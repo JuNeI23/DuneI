@@ -816,6 +816,28 @@ class SystemeTest(unittest.TestCase):
         self.cible.write_text("# a\n\n  # b\n", encoding="utf-8")
         self.assertEqual(self.types(), (["sudo-copy"], []))
 
+    def paquet(self, etat):
+        """Simule pacman : etat vaut « unmodified », « modified » ou None (échec) pour le fichier cible."""
+        def faux(argv, **_):
+            if etat is None:
+                return mock.Mock(returncode=1, stdout="")
+            sortie = "sudo\n" if argv[1] == "-Qqo" else f"Backup Files    : {self.cible} [{etat}]\n"
+            return mock.Mock(returncode=0, stdout=sortie)
+        return mock.patch("deploy.subprocess.run", side_effect=faux)
+
+    def test_reprise_paquet_intact(self):
+        self.cible.write_text("# a\ndeny = 3\n", encoding="utf-8")
+        with self.paquet("unmodified"):
+            self.assertEqual(self.types(), (["sudo-copy"], []))
+
+    def test_reprise_refusee_si_paquet_modifie_ou_pacman_en_echec(self):
+        self.cible.write_text("# a\ndeny = 3\n", encoding="utf-8")
+        for etat in ("modified", None):
+            with self.paquet(etat):
+                self.assert_refus()
+        with mock.patch("deploy.subprocess.run", side_effect=FileNotFoundError):
+            self.assert_refus()
+
     def test_reprise_refusee_si_reglage(self):
         self.cible.write_text("# a\ndeny = 3\n", encoding="utf-8")
         self.assert_refus()

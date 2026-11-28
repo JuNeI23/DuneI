@@ -585,6 +585,26 @@ def _systeme_actif(unite: str) -> bool:
         return False
 
 
+def _paquet_intact(path: Path) -> bool:
+    """Dit si un fichier de configuration appartient à un paquet pacman et n'a pas été modifié depuis.
+
+    Entrée : path — fichier à examiner. Sortie : True seulement si pacman désigne un paquet propriétaire et classe ce
+    fichier exact parmi ses fichiers de sauvegarde « unmodified » (formes « [unmodified] » et « UNMODIFIED » admises).
+    Erreurs : aucune exception ; pacman absent, fichier sans propriétaire, code de retour non nul ou fichier absent de la
+    liste donnent False, de sorte qu'une machine sans pacman garde le refus. Dépendances : subprocess (pacman).
+    """
+    def pacman(*args):
+        r = subprocess.run(["pacman", *args], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ""
+    try:
+        paquet = pacman("-Qqo", str(path)).strip()
+        mots = pacman("-Qii", paquet).split() if paquet else []
+    except OSError:
+        return False
+    return any(m == str(path) and mots[i + 1].strip("[]").lower() == "unmodified"
+               for i, m in enumerate(mots[:-1]))
+
+
 def _sans_reglage(path: Path) -> bool:
     """Reconnaissance d'un fichier qui ne règle rien : toutes ses lignes sont vides ou en commentaire (#).
 
@@ -633,16 +653,17 @@ def plan_systeme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
              rechargement de logind si l'un d'eux est sous logind.conf.d, de NetworkManager s'il est sous
              etc/NetworkManager et actif (sinon il lira le fichier à son démarrage), et daemon-reload si l'un d'eux est sous etc/systemd/system ; enfin un avis si la pile de system-auth ne
              concorde plus avec la règle polkit ; erreurs). Aucune action si tout est identique. Un fichier de paquet
-             qui ne règle rien (commentaires seuls) est repris.
+             qui ne règle rien (commentaires seuls) est repris, de même qu'un fichier de paquet resté intact.
     Erreurs : KeyError (par utilisateur) si l'uid n'a pas de compte ; sinon aucune exception, un fichier ou
-              un lien étranger à la place d'un fichier de DuneI devient un message. Dépendances : system_root, utilisateur, _ours, _sans_reglage, _derive_pam, SYSTEME, SYSTEM_MARK, CHAMP.
+              un lien étranger à la place d'un fichier de DuneI devient un message. Dépendances : system_root, utilisateur, _ours, _sans_reglage, _paquet_intact, _derive_pam, SYSTEME, SYSTEM_MARK, CHAMP.
     """
     root, actions, err = system_root(os.environ), [], []
     nom = utilisateur().encode()
     for src in sorted(p for p in (repo / SYSTEME).rglob("*") if p.is_file()):
         rel = src.relative_to(repo / SYSTEME)
         dst, contenu = root / rel, src.read_bytes().replace(CHAMP, nom)
-        if dst.is_symlink() or (dst.exists() and not _ours(dst, SYSTEM_MARK) and not _sans_reglage(dst)):
+        if dst.is_symlink() or (dst.exists() and not _ours(dst, SYSTEM_MARK)
+                                            and not _sans_reglage(dst) and not _paquet_intact(dst)):
             err.append(f"{dst} existe mais n'a pas été posé par DuneI")
         elif not dst.exists() or dst.read_bytes() != contenu:
             actions.append(("sudo-copy", src, dst, contenu))
