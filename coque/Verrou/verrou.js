@@ -86,3 +86,21 @@ function lecteurActif(lecteurs) { return Array.from(lecteurs).find(l => l.isPlay
 // Entrées : titre ; artiste, éventuellement vide. Sortie : {titre, artiste}, l'artiste précédé d'un point médian
 // (« · Hans Zimmer »), ou vide s'il n'y en a pas. Erreurs : aucune. Dépendances : aucune.
 function ligneMedia(titre, artiste) { return { titre, artiste: artiste ? "· " + artiste : "" } }
+
+// suiteEmpreinte — décision du verrou après chaque issue de la vérification par le doigt.
+// Entrées : resultat, "succes" (Success), "refus" (MaxTries), "bloque" (Failed) ou "erreur" (Error) ; erreurs, les
+// instants en millisecondes des Error précédentes ; maintenant, l'instant courant ; relance, le délai après une
+// Error ; blocage, le délai après un compte bloqué.
+// Sortie : {action, delai, erreurs}. action vaut "reconnu" (déverrouiller), "refuse" (montrer le refus puis relancer
+// aussitôt, delai 0), "relance" (relancer après delai ms) ou "arret" (cesser de relancer, delai 0). erreurs garde les
+// instants des Error de moins de 2 s, instant courant compris, pour l'appel suivant ; elle est vide pour tout autre
+// résultat et après un arrêt, le prochain démarrage repartant de zéro. Trois Error en moins de 2 s arrêtent les relances.
+// Erreurs : aucune ; un résultat inconnu est traité comme une Error. Dépendances : aucune.
+function suiteEmpreinte(resultat, erreurs, maintenant, relance, blocage) {
+    if (resultat === "succes") return { action: "reconnu", delai: 0, erreurs: [] }
+    if (resultat === "refus") return { action: "refuse", delai: 0, erreurs: [] }
+    if (resultat === "bloque") return { action: "relance", delai: blocage, erreurs: [] }
+    const recentes = Array.from(erreurs).filter(t => maintenant - t < 2000).concat([maintenant])
+    return recentes.length >= 3 ? { action: "arret", delai: 0, erreurs: [] }
+                                : { action: "relance", delai: relance, erreurs: recentes }
+}

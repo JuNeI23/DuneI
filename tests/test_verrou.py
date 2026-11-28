@@ -152,6 +152,18 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         r = self.appeler("issue", e, "succes", "")
         self.assertEqual((r["etat"]["texte"], r["action"]), ("", "deverrouiller"))
 
+    def test_suite_empreinte(self):
+        """Vérifie la décision après chaque issue de l'empreinte : reconnu, refus, blocage, erreur isolée, rafale de
+        trois erreurs sous 2 s (arrêt, liste vidée) et oubli des erreurs de plus de 2 s. Entrées, sortie : aucune."""
+        s = lambda r, e, t=10000: self.appeler("suiteEmpreinte", r, e, t, 1000, 60000)
+        self.assertEqual(s("succes", [9000]), {"action": "reconnu", "delai": 0, "erreurs": []})
+        self.assertEqual(s("refus", [9000]), {"action": "refuse", "delai": 0, "erreurs": []})
+        self.assertEqual(s("bloque", [9000]), {"action": "relance", "delai": 60000, "erreurs": []})
+        self.assertEqual(s("erreur", []), {"action": "relance", "delai": 1000, "erreurs": [10000]})
+        self.assertEqual(s("erreur", [9000, 9500]), {"action": "arret", "delai": 0, "erreurs": []})
+        self.assertEqual(s("erreur", [5000, 6000]), {"action": "relance", "delai": 1000, "erreurs": [10000]})
+        self.assertEqual(s("erreur", [7000, 9000]), {"action": "relance", "delai": 1000, "erreurs": [9000, 10000]})
+
     def test_lecteur_actif(self):
         """Vérifie que le premier lecteur qui joue est choisi, sinon null. Entrées, sortie : aucune."""
         r = self.appeler("lecteurActif", [{"isPlaying": False}, {"isPlaying": True, "n": 2}, {"isPlaying": True, "n": 3}])
