@@ -46,6 +46,7 @@ verrouMessage = 3000              # Durée d'affichage du message d'échec sous 
 verrouPam = 10000                 # Garde de la vérification PAM : au-delà, elle est abandonnée (L2-22).
 verrouReprise = 3000              # Délai de reprise du verrou après un signal du compositeur (L2-22).
 verrouSecousse = 420              # Durée de la secousse du champ à l'échec (L2-22).
+verrouRefus = 900                 # Durée d'affichage des points rouges d'un échec avant que le champ ne se referme (L2-22).
 verrouRetrait = 200               # Retrait du contenu au déverrouillage, avant la remontée du bloc (L2-22, Verrou.qml).
 autorise = 800                    # Tenue d'« Autorisé » dans l'île repliée, une fois la demande accordée (L2-24).
 

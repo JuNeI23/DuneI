@@ -32,17 +32,18 @@ function ordreValable(recu, courant) { return recu >= courant }
 
 
 // Textes des échecs de la vérification, tels que le verrou les affiche.
-const ECHEC = "Mot de passe incorrect", IMPOSSIBLE = "Vérification impossible"
+const IMPOSSIBLE = "Vérification impossible"
 
 // frappe — transition du champ de mot de passe à la réception d'une touche.
-// Entrées : etat, {texte, ouvert, verifie, message} ; touche, {nature : "imprimable" | "retour" | "echap" | "entree" |
+// Entrées : etat, {texte, ouvert, verifie, message, refus} ; touche, {nature : "imprimable" | "retour" | "echap" | "entree" |
 // "repos", texte : le caractère de la touche imprimable}. Sortie : {etat, action}, action valant null, "rearmer"
 // (une touche imprimable : le délai de repos repart) ou "verifier" (Entrée sur un texte non vide). Pendant la
 // vérification, toute touche est ignorée : l'état revient tel quel. Le texte est compté en caractères entiers
-// (Array.from), pour que Retour arrière retire un « é » ou un « € » d'un seul coup.
+// (Array.from), pour que Retour arrière retire un « é » ou un « € » d'un seul coup. Toute touche qui change l'état
+// efface les points d'un échec (refus remis à 0).
 // Erreurs : aucune ; une nature inconnue laisse l'état inchangé. Dépendances : aucune.
 function frappe(etat, touche) {
-    const avec = champs => Object.assign({}, etat, champs)
+    const avec = champs => Object.assign({}, etat, { refus: 0 }, champs)
     if (etat.verifie) return { etat, action: null }
     const vide = avec({ texte: "", ouvert: false })
     switch (touche.nature) {
@@ -62,15 +63,18 @@ function frappe(etat, touche) {
 
 // issue — transition du champ quand la vérification PAM se termine.
 // Entrées : etat, l'état du champ ; quoi, "succes" | "echec" | "impossible" ; messagePam, le message d'erreur de PAM
-// (vide si PAM n'en a pas donné), affiché tel quel à la place du texte « Mot de passe incorrect » en cas d'échec.
-// Sortie : {etat, action} ; le champ est vidé et fermé, la vérification terminée ; action valant "deverrouiller"
-// (succès), "secouer" (échec) ou null (impossible).
+// (vide si PAM n'en a pas donné, le cas d'un simple mauvais mot de passe), affiché tel quel sous le champ.
+// Sortie : {etat, action} ; le texte est toujours vidé et la vérification terminée. Un échec garde le champ ouvert
+// et y laisse refus points, autant que de caractères tapés, que la coque montre en rouge pendant la secousse ;
+// action "secouer". Un succès ferme le champ (action "deverrouiller"), une impossibilité aussi, avec son message
+// (action null).
 // Erreurs : aucune ; un « quoi » inconnu est traité comme « impossible ». Dépendances : aucune.
 function issue(etat, quoi, messagePam) {
-    const fin = message => Object.assign({}, etat, { texte: "", ouvert: false, verifie: false, message })
-    if (quoi === "succes") return { etat: fin(""), action: "deverrouiller" }
-    if (quoi === "echec") return { etat: fin(messagePam || ECHEC), action: "secouer" }
-    return { etat: fin(IMPOSSIBLE), action: null }
+    const fin = (message, refus) => Object.assign({}, etat, { texte: "", ouvert: refus > 0, verifie: false, message,
+                                                              refus })
+    if (quoi === "succes") return { etat: fin("", 0), action: "deverrouiller" }
+    if (quoi === "echec") return { etat: fin(messagePam || "", Array.from(etat.texte).length), action: "secouer" }
+    return { etat: fin(IMPOSSIBLE, 0), action: null }
 }
 
 // lecteurActif — le lecteur de médias à afficher.

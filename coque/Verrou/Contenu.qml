@@ -14,8 +14,10 @@ import "verrou.js" as Logique
 // ressort « spectacle ». vu passé à faux, tout revient à l'état de départ sans retard, au ressort « overlay ». En
 // mouvement réduit, les déplacements se posent et seuls les fondus restent.
 // Champ : caché au repos (un rond de champHauteur, invisible, 10 px plus bas) ; il s'ouvre à la largeur champLargeur
-// quand la saisie est ouverte, au ressort « spectacle » ; chaque point grandit de 0 à 1 à son arrivée ; un échec secoue
-// le champ (verrouSecousse ms, sauf en mouvement réduit). Le message de la saisie se lit sous le champ, en accent.
+// quand la saisie est ouverte, au ressort « spectacle » ; seul le point qui arrive grandit de 0 à 1 ; un échec passe les
+// points en color.error et secoue le champ (verrouSecousse ms, sauf en mouvement réduit), puis le champ se referme. Le
+// message de la saisie (celui de PAM, ou « Vérification impossible ») se lit sous le champ, en accent ; un simple mauvais
+// mot de passe n'en a pas.
 // Média : pochette et titre · artiste sur une ligne bornée à mediaLargeur (ellipse), absente quand rien ne joue ; un
 // changement de titre fond d'un titre à l'autre.
 // Entrées : width et height, taille logique de l'écran ; echelle, rapport pixels physiques / logiques de l'écran
@@ -27,11 +29,12 @@ import "verrou.js" as Logique
 // progres, avancée du recul de l'horloge (0 au départ, 1 posé) ; enMouvement, vrai tant qu'un élément avance ;
 // poser(), qui pose chaque élément sur l'état de vu ; mesures, objet de lecture des essais.
 // Rôles : fond surface-base sous l'image ; heures et date texteBureau, minutes texteBureauSurvol (clair ou foncé selon
-// Theme.bureauClair, D205) ; champ surface-base à liseré border-subtle d'un pixel logique ; points texteBureau ;
-// message accent ; titre texteBureau, artiste texteBureauSurvol. Horloge en interlettrage horlogeInterlettrage.
+// Theme.bureauClair, D205) ; champ surface-base à liseré border-subtle d'un pixel logique ; points texteBureau,
+// color.error à l'échec ; message accent ; titre texteBureau, artiste texteBureauSurvol. Horloge en interlettrage
+// horlogeInterlettrage.
 // Erreurs : image du bureau illisible → aplat surface-base seul (journal de Qt). Dépendances : Theme (verrou, typo,
-// color, imageBureau, texteBureau, motion, mouvementReduit…), Ressort, Theme/fichiers.js (url), verrou.js (heures,
-// minutes, dateLongue), Quickshell (SystemClock), QtQuick.Effects (MultiEffect).
+// color, imageBureau, texteBureau, motion, mouvementReduit…), Ressort, ColorSpring, Theme/fichiers.js (url),
+// verrou.js (heures, minutes, dateLongue), Quickshell (SystemClock), QtQuick.Effects (MultiEffect).
 Item {
     id: contenu
 
@@ -54,7 +57,8 @@ Item {
     readonly property var mesures: ({ champLargeur: _champ.width, champOpacite: _champ.opacity,
                                       message: texteMessage.text, mediaVisible: ligne.visible,
                                       titre: ligne.titre, artiste: ligne.artiste,
-                                      ligneLargeur: ligne.width })
+                                      ligneLargeur: ligne.width, premierPoint: repetePoints.itemAt(0)?.scale ?? 0,
+                                      teintePoints: String(teintePoints.value) })
 
     // Entree — un élément qui apparaît : un ressort de déplacement d et un ressort de fondu f, de 0 (retiré) à 1
     // (posé), lancés après un retard à l'arrivée, sans retard au retrait.
@@ -327,19 +331,30 @@ Item {
             anchors.centerIn: parent
             spacing: contenu.v.pointEcart ?? 0
             Repeater {
-                model: contenu.saisie?.points ?? 0
+                id: repetePoints
+                model: modelePoints
                 Rectangle {
-                    id: point
                     width: contenu.v.point ?? 0
                     height: width
                     radius: width / 2
-                    color: Theme.texteBureau
+                    color: teintePoints.value
                     scale: arrivee.value
                     Ressort { id: arrivee; transition: "spectacle"; cible: 0; Component.onCompleted: cible = 1 }
                 }
             }
         }
     }
+
+    // Points du champ : un élément par caractère. Le modèle ne gagne ou ne perd que la différence, pour que seul le
+    // point qui arrive grandisse ; un Repeater lié au nombre recréerait tous les points à chaque frappe.
+    ListModel { id: modelePoints }
+    readonly property int nombrePoints: saisie?.points ?? 0
+    onNombrePointsChanged: {
+        while (modelePoints.count < nombrePoints) modelePoints.append({})
+        if (modelePoints.count > nombrePoints) modelePoints.remove(nombrePoints, modelePoints.count - nombrePoints)
+    }
+    // Teinte des points : texteBureau, color.error tant que la saisie montre un échec.
+    ColorSpring { id: teintePoints; target: (contenu.saisie?.refuse ? Theme.color?.error : Theme.texteBureau) ?? "transparent" }
 
     // décalage — décalage horizontal du champ pendant la secousse, en pixels logiques.
     property real decalage: 0

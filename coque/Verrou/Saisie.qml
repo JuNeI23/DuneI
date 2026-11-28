@@ -6,12 +6,13 @@ import "verrou.js" as Logique
 // Saisie — le champ de mot de passe de l'écran verrouillé et son dialogue avec PAM (L2-22, voie B).
 // Rôle : reçoit les touches du clavier du verrou, tient l'état du champ (verrou.js, frappe et issue) et, sur Entrée,
 // ouvre une conversation PAM : la première question reçoit le mot saisi, la fin donne le succès, l'échec ou
-// l'impossibilité. Trois minuteries : le repos du champ (il se referme seul), la durée d'un message d'échec et la garde
-// de la vérification (une pile PAM muette est abandonnée). Aucune touche n'est lue pendant la vérification.
+// l'impossibilité. Quatre minuteries : le repos du champ (il se referme seul), la durée d'un message, celle des points
+// rouges d'un échec et la garde de la vérification (une pile PAM muette est abandonnée). Aucune touche n'est lue pendant la vérification.
 // Entrées : pret (le verrou de session est acquis : Entrée avant lui attend), pile (nom de la pile PAM, « hyprlock »),
-// dossierPile (son dossier, « /etc/pam.d »), repos, dureeMessage et garde (délais en ms, les jetons par défaut) ;
+// dossierPile (son dossier, « /etc/pam.d »), repos, dureeMessage, refusDuree et garde (délais en ms, les jetons par défaut) ;
 // touche(key, texte), vider() et annuler().
-// Sorties : points (nombre de caractères saisis), ouvert, verifie, message ; signaux secoue() (échec, pour la
+// Sorties : points (nombre de caractères saisis, ou de points d'un échec), refuse (les points sont ceux d'un échec),
+// ouvert, verifie, message (celui de PAM ou « Vérification impossible », vide pour un simple mauvais mot de passe) ; signaux secoue() (échec, pour la
 // secousse) et reussi() (le verrou peut se lever). Erreurs : tout échec de PAM est affiché « Vérification impossible »,
 // le champ restant utilisable. Dépendances : quickshell ≥ 0.3 (Quickshell.Services.Pam), Theme.motion.delays, verrou.js.
 Item {
@@ -22,11 +23,14 @@ Item {
     property string dossierPile: "/etc/pam.d"
     property int repos: Theme.motion?.delays.verrouChampRepos ?? 8000
     property int dureeMessage: Theme.motion?.delays.verrouMessage ?? 3000
+    property int refusDuree: Theme.motion?.delays.verrouRefus ?? 900
     property int garde: Theme.motion?.delays.verrouPam ?? 10000
 
     // État du champ tel que le tiennent frappe et issue.
-    property var etat: ({ texte: "", ouvert: false, verifie: false, message: "" })
-    readonly property int points: Array.from(etat.texte).length
+    property var etat: ({ texte: "", ouvert: false, verifie: false, message: "", refus: 0 })
+    readonly property int points: etat.refus || Array.from(etat.texte).length
+    // Vrai tant que les points d'un échec restent affichés (en rouge), jusqu'à la fin de refusDuree ou la touche suivante.
+    readonly property bool refuse: (etat.refus ?? 0) > 0
     readonly property bool ouvert: etat.ouvert
     readonly property bool verifie: etat.verifie
     readonly property string message: etat.message
@@ -41,14 +45,14 @@ Item {
 
     // appliquer — pose le nouvel état du champ et exécute l'action demandée par la logique.
     // Entrée : res, {etat, action}. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : repos, message (minuteries), lancer, secoue, reussi.
+    // Dépendances : repos, effacement, finRefus (minuteries), lancer, secoue, reussi.
     function appliquer(res) {
         etat = res.etat
         if (!etat.ouvert || etat.verifie) repos.stop()
         if (etat.message !== "") effacement.restart()
         if (res.action === "rearmer") repos.restart()
         else if (res.action === "verifier") lancer()
-        else if (res.action === "secouer") secoue()
+        else if (res.action === "secouer") { secoue(); finRefus.restart() }
         else if (res.action === "deverrouiller") reussi()
     }
 
@@ -73,7 +77,7 @@ Item {
     // début et fin de verrou, pour que rien ne passe d'un verrou au suivant). Relevé : abort() est synchrone, rend
     // active faux et n'émet ni completed ni error ; une issue tardive serait de toute façon ignorée par terminer, la
     // vérification n'étant plus en cours. Entrées, sortie : aucune. Erreurs : aucune.
-    // Dépendances : pam, delaiGarde, repos, effacement.
+    // Dépendances : pam, delaiGarde, repos, effacement, finRefus.
     function annuler() {
         enAttente = false
         delaiGarde.stop()
@@ -82,7 +86,8 @@ Item {
         messagePam = ""
         repos.stop()
         effacement.stop()
-        etat = ({ texte: "", ouvert: false, verifie: false, message: "" })
+        finRefus.stop()
+        etat = ({ texte: "", ouvert: false, verifie: false, message: "", refus: 0 })
     }
 
     // lancer — ouvre la conversation PAM, dès que le verrou est acquis, et arme la garde.
@@ -127,6 +132,8 @@ Item {
     }
 
     Timer { id: repos; interval: saisie.repos; onTriggered: saisie.appliquer(Logique.frappe(saisie.etat, { nature: "repos", texte: "" })) }
+    // Fin d'un échec : les points rouges s'effacent et le champ se referme, sauf si une touche les a déjà remplacés.
+    Timer { id: finRefus; interval: saisie.refusDuree; onTriggered: if (saisie.refuse) saisie.vider() }
     Timer { id: effacement; interval: saisie.dureeMessage; onTriggered: if (!saisie.etat.verifie) saisie.etat = Object.assign({}, saisie.etat, { message: "" }) }
     Timer { id: delaiGarde; interval: saisie.garde; onTriggered: { if (pam.active) pam.abort(); saisie.terminer("impossible") } }
 }

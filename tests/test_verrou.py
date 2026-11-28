@@ -18,7 +18,7 @@ from pathlib import Path
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 # État vide du champ, tel que le rend la logique avant toute frappe.
-VIDE = {"texte": "", "ouvert": False, "verifie": False, "message": ""}
+VIDE = {"texte": "", "ouvert": False, "verifie": False, "message": "", "refus": 0}
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
@@ -120,16 +120,24 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.frappe(e, "retour")["etat"]["texte"], "é")
 
     def test_issue_echec(self):
-        """Vérifie le message, le vidage, la fermeture et la secousse d'un échec. Entrées, sortie : aucune."""
-        e = {**VIDE, "texte": "ab", "ouvert": True, "verifie": True}
+        """Vérifie qu'un échec vide le texte, garde le champ ouvert avec un point rouge par caractère tapé, sans message
+        propre, et secoue ; le message de PAM, s'il y en a un, s'affiche tel quel. Entrées, sortie : aucune."""
+        e = {**VIDE, "texte": "aé€", "ouvert": True, "verifie": True}
         r = self.appeler("issue", e, "echec", "")
-        self.assertEqual(r["etat"], {"texte": "", "ouvert": False, "verifie": False,
-                                     "message": "Mot de passe incorrect"})
+        self.assertEqual(r["etat"], {"texte": "", "ouvert": True, "verifie": False, "message": "", "refus": 3})
         self.assertEqual(r["action"], "secouer")
         pam = "The account is locked due to 3 failed logins."
         r = self.appeler("issue", e, "echec", pam)
-        self.assertEqual((r["etat"]["message"], r["etat"]["texte"], r["etat"]["ouvert"], r["etat"]["verifie"],
-                          r["action"]), (pam, "", False, False, "secouer"))
+        self.assertEqual((r["etat"]["message"], r["etat"]["texte"], r["etat"]["refus"], r["action"]),
+                         (pam, "", 3, "secouer"))
+
+    def test_frappe_efface_refus(self):
+        """Vérifie qu'une touche après un échec efface ses points : la frappe repart d'un point, Retour arrière ou Échap
+        referment le champ. Entrées, sortie : aucune."""
+        e = {**VIDE, "ouvert": True, "refus": 4}
+        self.assertEqual(self.frappe(e, "imprimable", "x")["etat"], {**VIDE, "texte": "x", "ouvert": True})
+        self.assertEqual(self.frappe(e, "retour")["etat"], VIDE)
+        self.assertEqual(self.frappe(e, "echap")["etat"], VIDE)
 
     def test_issue_impossible(self):
         """Vérifie le message et le vidage d'une vérification impossible. Entrées, sortie : aucune."""
@@ -358,14 +366,16 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
                                                                                             False))
 
     def test_echec_garde_le_verrou(self):
-        """Un mauvais mot de passe affiche « Mot de passe incorrect » et laisse le verrou tenu."""
+        """Un mauvais mot de passe montre ses points en rouge, sans message, puis referme le champ, et laisse le verrou
+        tenu."""
         self.appel("pile", "question")
         self.verrou("tomber", 1)
         self.tenu()
         self.appel("taper", "faux")
         self.appel("entree")
-        m = self.jusqua(lambda: (m := self.mesure())["message"] and m, "message d'échec")
-        self.assertEqual((m["message"], m["voulu"], m["tient"]), ("Mot de passe incorrect", True, True))
+        m = self.jusqua(lambda: (m := self.mesure())["refuse"] and m, "points d'échec")
+        self.assertEqual((m["points"], m["message"], m["voulu"], m["tient"]), (4, "", True, True))
+        self.jusqua(lambda: not self.mesure()["refuse"] and self.mesure()["points"] == 0, "champ refermé")
         self.assertTrue(self.etat()["couvre"])
 
     def test_remonter_ignore_si_tenu(self):
@@ -687,20 +697,22 @@ class SaisieTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((e["points"], e["secousses"], e["verifie"]), (0, 0, False))
 
     def test_question_fausse(self):
-        """« mauvais » : une secousse et le message, effacé après le délai court. Entrées, sortie : aucune."""
-        self.appel("delais", 8000, 600, 8000)
+        """« mauvais » : une secousse, sept points marqués comme ceux d'un échec et aucun message, puis le champ se
+        referme après refusDuree. Entrées, sortie : aucune."""
         self.saisir("question", "mauvais")
         self.jusqua(lambda: self.etat()["secousses"] == 1, "secousse attendue")
-        self.assertEqual(self.etat()["message"], "Mot de passe incorrect")
-        self.assertEqual(self.etat()["reussis"], 0)
-        self.jusqua(lambda: self.etat()["message"] == "", "message effacé après le délai")
+        e = self.etat()
+        self.assertEqual((e["refuse"], e["points"], e["ouvert"], e["message"], e["reussis"]), (True, 7, True, "", 0))
+        self.jusqua(lambda: not self.etat()["ouvert"], "champ refermé après le délai")
+        self.assertEqual((self.etat()["refuse"], self.etat()["points"]), (False, 0))
 
-    def test_message_efface_a_la_frappe(self):
-        """La frappe suivante efface le message. Entrées, sortie : aucune. Erreurs : échec."""
+    def test_frappe_apres_echec(self):
+        """La frappe qui suit un échec efface ses points et repart d'un point. Entrées, sortie : aucune."""
         self.saisir("question", "mauvais")
-        self.jusqua(lambda: self.etat()["message"] != "", "message attendu")
+        self.jusqua(lambda: self.etat()["refuse"], "échec attendu")
         self.appel("taper", "a")
-        self.assertEqual(self.etat()["message"], "")
+        e = self.etat()
+        self.assertEqual((e["refuse"], e["points"], e["ouvert"]), (False, 1, True))
 
     def test_pile_introuvable(self):
         """Pile absente : « Vérification impossible », champ utilisable. Entrées, sortie : aucune."""
@@ -813,6 +825,26 @@ class ContenuTest(EssaiCoque, unittest.TestCase):
         self.appel("vu", "true")
         self.appel("ouvrir", 3)
         self.jusqua(lambda: self.mesure()["points"] == 3, "trois points")
+
+    def test_points_gardes(self):
+        """Une frappe de plus ne recrée pas les points déjà là : le premier reste à l'échelle 1 pendant que le
+        quatrième grandit."""
+        self.appel("vu", "true")
+        self.appel("ouvrir", 3)
+        self.jusqua(lambda: self.mesure()["premierPoint"] == 1, "premier point posé")
+        self.appel("ouvrir", 4)
+        self.assertEqual(self.mesure()["premierPoint"], 1)
+
+    def test_points_rouges(self):
+        """Les points d'un échec changent de teinte, puis la reprennent quand l'échec s'efface."""
+        self.appel("vu", "true")
+        self.appel("ouvrir", 3)
+        time.sleep(0.5)
+        repos = self.mesure()["teintePoints"]
+        self.appel("refuser", "true")
+        self.jusqua(lambda: self.mesure()["teintePoints"] != repos, "points rouges")
+        self.appel("refuser", "false")
+        self.jusqua(lambda: self.mesure()["teintePoints"] == repos, "teinte de repos", 2)
 
     def test_message(self):
         """Le message de la saisie est affiché."""

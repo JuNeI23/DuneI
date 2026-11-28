@@ -32,6 +32,7 @@
     "verrouPam": 10000,
     "verrouReprise": 3000,
     "verrouSecousse": 420,
+    "verrouRefus": 900,
     "verrouRetrait": 200,
     "autorise": 800
   },

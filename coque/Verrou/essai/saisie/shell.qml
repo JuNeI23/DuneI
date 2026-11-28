@@ -50,7 +50,8 @@ ShellRoot {
         function annuler(): void { saisie.annuler() }
         // etat — l'état de la saisie et les compteurs. Sortie : JSON.
         function etat(): string {
-            return JSON.stringify({ points: saisie.points, ouvert: saisie.ouvert, verifie: saisie.verifie,
+            return JSON.stringify({ points: saisie.points, refuse: saisie.refuse, ouvert: saisie.ouvert,
+                                    verifie: saisie.verifie,
                                     message: saisie.message, reussis: essai.reussis, secousses: essai.secousses })
         }
     }

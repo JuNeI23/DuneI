@@ -21,6 +21,7 @@ ShellRoot {
         property int points: 0
         property bool ouvert: false
         property bool verifie: false
+        property bool refuse: false
         property string message: ""
         signal secoue()
     }
@@ -54,6 +55,8 @@ ShellRoot {
         function fermer(): void { saisie.points = 0; saisie.ouvert = false }
         // message — pose le message de la saisie. Entrée : texte. Sortie : aucune.
         function message(texte: string): void { saisie.message = texte }
+        // refuser — montre ou non les points comme ceux d'un échec. Entrée : oui. Sortie : aucune.
+        function refuser(oui: bool): void { saisie.refuse = oui }
         // secouer — émet la secousse d'un échec. Entrées, sortie : aucune.
         function secouer(): void { saisie.secoue() }
         // lecteurs — remplace les faux lecteurs. Entrée : json, un objet {isPlaying, trackTitle, trackArtist,

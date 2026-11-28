@@ -145,7 +145,8 @@ ShellRoot {
             return JSON.stringify({ position: Verrou.position, opacite: Verrou.opacite, verrou: Overlays.verrou,
                                     montre: Verrou.montre, clavier: Verrou.clavier, vu: Verrou.vu,
                                     voulu: Verrou.voulu, tient: Verrou.tient, anime: Verrou.anime,
-                                    points: Verrou.saisie.points, message: Verrou.saisie.message,
+                                    points: Verrou.saisie.points, refuse: Verrou.saisie.refuse,
+                                    message: Verrou.saisie.message,
                                     verifie: Verrou.saisie.verifie,
                                     tPose: essai.tPose, tVoulu: essai.tVoulu, tVuFaux: essai.tVuFaux,
                                     tVouluFaux: essai.tVouluFaux })
