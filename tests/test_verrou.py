@@ -154,7 +154,8 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
 
     def test_suite_empreinte(self):
         """Vérifie la décision après chaque issue de l'empreinte : reconnu, refus, blocage, erreur isolée, rafale de
-        trois erreurs sous 2 s (arrêt, liste vidée) et oubli des erreurs de plus de 2 s. Entrées, sortie : aucune."""
+        trois erreurs dont chacune suit la précédente de moins de 2 s (arrêt, liste vidée), chaîne rompue par un écart
+        d'au moins 2 s, et cadence d'une relance à 1 s qui finit par s'arrêter. Entrées, sortie : aucune."""
         s = lambda r, e, t=10000: self.appeler("suiteEmpreinte", r, e, t, 1000, 60000)
         self.assertEqual(s("succes", [9000]), {"action": "reconnu", "delai": 0, "erreurs": []})
         self.assertEqual(s("refus", [9000]), {"action": "refuse", "delai": 0, "erreurs": []})
@@ -163,6 +164,9 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(s("erreur", [9000, 9500]), {"action": "arret", "delai": 0, "erreurs": []})
         self.assertEqual(s("erreur", [5000, 6000]), {"action": "relance", "delai": 1000, "erreurs": [10000]})
         self.assertEqual(s("erreur", [7000, 9000]), {"action": "relance", "delai": 1000, "erreurs": [9000, 10000]})
+        # Cadence réelle d'une relance à 1 s, temps de PAM compris : les écarts successifs restent sous 2 s, la chaîne
+        # s'arrête à la troisième erreur.
+        self.assertEqual(s("erreur", [8000, 9100], 10200), {"action": "arret", "delai": 0, "erreurs": []})
 
     def test_lecteur_actif(self):
         """Vérifie que le premier lecteur qui joue est choisi, sinon null. Entrées, sortie : aucune."""

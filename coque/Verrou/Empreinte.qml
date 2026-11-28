@@ -8,8 +8,8 @@ import "verrou.js" as Logique
 // pam_fprintd, max-tries=1, sans délai). Il tourne tant que actif est vrai et s'abandonne (abort) dès qu'il devient
 // faux. Chaque issue passe par Logique.suiteEmpreinte : un doigt reconnu émet reconnu() ; un doigt refusé émet
 // refuse() puis relance aussitôt ; un compte bloqué relance après le délai de blocage, sans signal ; une erreur
-// (lecteur réclamé, absent, aucun doigt enregistré) relance après le délai de relance, et trois erreurs rapprochées
-// arrêtent les relances jusqu'à reprendre(). Aucun message de PAM n'est lu ni comparé : ils sont traduits, seuls les
+// (lecteur réclamé, absent, aucun doigt enregistré) relance après le délai de relance, et trois erreurs dont chacune
+// suit la précédente de moins de 2 s arrêtent les relances, jusqu'à reprendre() ou jusqu'au verrou suivant. Aucun message de PAM n'est lu ni comparé : ils sont traduits, seuls les
 // PamResult décident. Une question de la pile (aucune n'est prévue) reste sans réponse.
 // Entrées : actif (la vérification doit tourner : verrou tenu, contenu montré, déverrouillage non commencé) ; pile et
 // dossierPile (la pile PAM et son dossier, remplacés par les essais) ; relance et blocage (délais en ms, les jetons par
@@ -67,12 +67,12 @@ Item {
         lancer()
     }
 
-    // onActifChanged — actif : la vérification démarre, sauf après un arrêt (reprendre la relance) ; inactif : la
-    // relance prévue est annulée et la vérification en cours abandonnée, le lecteur étant rendu. Relevé au banc :
-    // abort() est synchrone et n'émet ni completed ni error. Entrées, sortie : aucune. Erreurs : aucune.
-    // Dépendances : lancer, suite, pam.
+    // onActifChanged — actif (nouveau verrou) : l'arrêt et la chaîne d'erreurs du verrou précédent sont levés, et la
+    // vérification démarre ; inactif : la relance prévue est annulée et la vérification en cours abandonnée, le
+    // lecteur étant rendu. Relevé au banc : abort() est synchrone et n'émet ni completed ni error.
+    // Entrées, sortie : aucune. Erreurs : aucune. Dépendances : lancer, suite, pam.
     onActifChanged: {
-        if (actif) { if (!arrete) lancer(); return }
+        if (actif) { arrete = false; erreurs = []; lancer(); return }
         suite.stop()
         if (pam.active) pam.abort()
     }
