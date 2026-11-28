@@ -58,13 +58,17 @@ function heure(secondes) {
 }
 
 // ligne — texte de la ligne d'état et sa gravité.
-// Entrées : etat, rendu par etat() ; o, {echec, restants, jusqua, supplement}, tous facultatifs : dernier essai refusé,
-// rendus de verrou(), message de PAM. Sortie : {texte, erreur}. Le message de PAM ne paraît, tel quel, qu'hors échec.
-// Erreurs : aucune. Dépendances : heure, NOMBRES.
+// Entrées : etat, rendu par etat() ; o, {echec, restants, jusqua, supplement, doigt, doigtRefus}, tous facultatifs :
+// dernier essai refusé, rendus de verrou(), message de PAM, attente du doigt et doigt refusé (L2-37), deux booléens que
+// le contrôleur tire de la présence du message, de supplementaryIsError et d'isResponseRequired, jamais de son texte.
+// Sortie : {texte, erreur}. Un refus du mot de passe prime ; viennent ensuite le doigt refusé, l'attente du doigt, puis
+// le message de PAM tel quel. Erreurs : aucune. Dépendances : heure, NOMBRES.
 function ligne(etat, o) {
     if (etat === "verrouille") return { texte: "Compte verrouillé. Réessayer à " + heure(o.jusqua) + ".", erreur: true }
     if (etat === "verification") return { texte: "Vérification", erreur: false }
     if (etat !== "saisie") return { texte: "", erreur: false }
+    if (!o.echec && o.doigtRefus) return { texte: "Empreinte non reconnue.", erreur: true }
+    if (!o.echec && o.doigt) return { texte: "Doigt ou mot de passe", erreur: false }
     if (!o.echec) return { texte: o.supplement || "", erreur: false }
     const n = o.restants
     const suite = n > 0 ? " " + (NOMBRES[n] || n) + (n > 1 ? " essais restants." : " essai restant.") : ""
