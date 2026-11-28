@@ -1296,6 +1296,15 @@ class PolicesTest(unittest.TestCase):
         (self.repo / "polices" / "Fraunces.ttf").unlink()
         self.assertIn("aucune police", self.plan()[1][0])
 
+    def test_parent_lien(self):
+        """Un dossier de données qui est un lien vers un vrai dossier est admis : la police s'y copie."""
+        reel = Path(self.tmp.name) / "ailleurs"
+        reel.mkdir()
+        self.data.symlink_to(reel)
+        actions, err = self.plan()
+        self.assertEqual(err, [])
+        self.assertEqual([a[0] for a in actions], ["mkdir", "mkdir", "copy", "fc-cache"])
+
     def test_dans_destinations(self):
         """La destination est inscrite et l'action de cache se décrit."""
         self.assertIn("polices", deploy.DESTINATIONS)

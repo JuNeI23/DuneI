@@ -429,7 +429,8 @@ def plan_polices(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
              destination, puis une action fc-cache sur le dossier s'il y a eu une copie et que fc-cache
              existe ; erreurs). Un dossier déjà à jour ne produit aucune action.
     Erreurs : aucune exception ; dossier source absent ou sans police, dossier de destination qui n'est pas
-              un dossier réel, destination qui est un lien ou un dossier deviennent des messages.
+              un dossier (le dossier de DuneI ne peut être un lien ; ses parents, si), destination qui est un lien ou un
+              dossier deviennent des messages.
     Dépendances : data_home, shutil.which, POLICES.
     """
     src, dossier = repo / "polices", data_home(os.environ).joinpath(*POLICES)
@@ -438,7 +439,8 @@ def plan_polices(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
         return [], [f"aucune police dans {src}"]
     actions, err = [], []
     for d in (dossier.parent.parent, dossier.parent, dossier):
-        if d.is_symlink() or (d.exists() and not d.is_dir()):
+        # Un parent peut être un lien vers un dossier (données montées ailleurs) ; le dossier de DuneI, non.
+        if (d == dossier and d.is_symlink()) or (d.exists() and not d.is_dir()):
             return [], [f"{d} existe mais n'est pas un dossier réel"]
         if not d.exists():
             actions.append(("mkdir", d))

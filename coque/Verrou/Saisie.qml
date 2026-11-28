@@ -124,7 +124,7 @@ Item {
             if (!saisie.repondu) { saisie.repondu = true; respond(saisie.etat.texte) }
             else { abort(); saisie.terminer("impossible") }
         }
-        // Le message d'erreur de PAM remplace le texte « Mot de passe incorrect » en cas d'échec.
+        // Le message d'erreur de PAM (compte bloqué par faillock, par exemple) s'affiche sous le champ en cas d'échec.
         onPamMessage: if (messageIsError) saisie.messagePam = message
         onCompleted: result => saisie.terminer(result === PamResult.Success ? "succes"
                                                : result === PamResult.Failed ? "echec" : "impossible")

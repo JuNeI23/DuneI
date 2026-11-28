@@ -118,7 +118,7 @@ Item {
         entrees.forEach(e => e.aller(vu, !vu || entreeAnimee))
         eMedia.aller(mediaVisible, !vu || entreeAnimee)
     }
-    Component.onCompleted: { poser(); if (saisie?.message) texteMessage.text = saisie.message }
+    Component.onCompleted: { poser(); synchroniserPoints(); if (saisie?.message) texteMessage.text = saisie.message }
 
     // Un lecteur qui apparaît ou disparaît pendant que le contenu est vu : la ligne monte ou descend en fondant.
     Connections {
@@ -360,10 +360,18 @@ Item {
     }
 
     // Points du champ : un élément par caractère. Le modèle ne gagne ou ne perd que la différence, pour que seul le
-    // point qui arrive grandisse ; un Repeater lié au nombre recréerait tous les points à chaque frappe.
+    // point qui arrive grandisse ; un Repeater lié au nombre recréerait tous les points à chaque frappe. La fin d'un
+    // échec vide le modèle, pour que la frappe suivante reparte d'un point neuf qui grandit.
     ListModel { id: modelePoints }
     readonly property int nombrePoints: saisie?.points ?? 0
-    onNombrePointsChanged: {
+    readonly property bool refusPoints: saisie?.refuse ?? false
+    onNombrePointsChanged: synchroniserPoints()
+    onRefusPointsChanged: if (!refusPoints) { modelePoints.clear(); synchroniserPoints() }
+
+    // synchroniserPoints — ajuste le modèle des points au nombre de caractères de la saisie, à la création (une surface
+    // née pendant la frappe montre déjà les points tapés) comme à chaque changement.
+    // Entrées, sortie : aucune. Erreurs : aucune. Dépendances : modelePoints, nombrePoints.
+    function synchroniserPoints() {
         while (modelePoints.count < nombrePoints) modelePoints.append({})
         if (modelePoints.count > nombrePoints) modelePoints.remove(nombrePoints, modelePoints.count - nombrePoints)
     }

@@ -5151,3 +5151,16 @@ règle par `font.variableAxes` (Qt 6.7 et suivants), contrôlé sur Quickshell 0
 texte.
 
 *Touché : `polices/`, `deploy.py`, `tokens.toml`, `dunei_theme/emitters/fontconfig.py`, `coque/Verrou/Contenu.qml`, bible 0.52.*
+
+### D240 · Un mauvais mot de passe se dit par des points rouges, sans message
+
+28 novembre 2026 · L2-22, remplace les « deux messages » de D238. Nicolas, à la recette : « l'affiche de "mot de passe
+incorrect" est pas dingue, mets simplement les symboles du mdp en rouge et secoue le mdp ». À un refus, le texte est vidé
+de la mémoire comme avant, mais le champ reste ouvert avec autant de points que de caractères tapés, en `color.error`,
+pendant la secousse ; il se referme après `delays.verrouRefus` (900 ms), ou dès la touche suivante, qui repart d'un point.
+« Mot de passe incorrect » disparaît. Restent sous le champ, 3 s, un message d'erreur de PAM (compte bloqué par
+`faillock`), seul moyen de savoir pourquoi le déverrouillage échoue, et « Vérification impossible ». Même recette :
+« à chaque touche tapée les symboles se rétrécissent » venait du `Repeater` lié à un nombre, qui recréait tous les points ;
+un modèle qui ne gagne ou ne perd que la différence fait grandir le seul point qui arrive.
+
+*Touché : `coque/Verrou/verrou.js`, `Saisie.qml`, `Contenu.qml`, `motion.toml` (`verrouRefus`), bible 0.53, fiche 2.6.*
