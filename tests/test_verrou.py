@@ -1031,6 +1031,21 @@ class SourceTest(unittest.TestCase):
         self.assertRegex(self.lire("Verrou/Verrou.qml"), r"surface:\s*Component\s*\{\s*Surface\s*\{\s*\}\s*\}")
         self.assertIn("Surface 1.0 Surface.qml", self.lire("Verrou/qmldir"))
 
+    def test_glyphe_empreinte(self):
+        """L2-37 : le glyphe d'empreinte naît d'un refus du doigt, en color.error, par les ressorts du thème ; il réutilise
+        la secousse des points, ne la duplique pas, et se règle par des jetons."""
+        contenu = self.lire("Verrou/Contenu.qml")
+        self.assertRegex(contenu, r"id:\s*glypheEmpreinte")
+        self.assertRegex(contenu, r'nom:\s*"dunei-empreinte"')
+        self.assertRegex(contenu, r"couleur:\s*Theme\.color\?\.error")
+        self.assertRegex(contenu, r'Ressort\s*\{\s*id:\s*glypheFondu;[^}]*nature:\s*"fondu"')
+        self.assertRegex(contenu, r"taille:\s*Theme\.reglages\?\.medallionGlyph")
+        self.assertRegex(contenu, r"target:\s*contenu\.empreinte")
+        self.assertRegex(contenu, r"function onRefuse\(\)[^\n]*secousse\.restart\(\)")
+        self.assertIn("verrouRefus", contenu)
+        self.assertEqual(contenu.count("id: secousse"), 1)
+        self.assertIn("empreinte: Verrou.empreinte", self.lire("Verrou/Surface.qml"))
+
     def test_image_partagee(self):
         """L'image du bureau est la même dans le bloc et la surface (même Contenu) : cache: true, jamais false."""
         contenu = self.lire("Verrou/Contenu.qml")

@@ -31,6 +31,7 @@ ATTENDUS = (
        "microphone-sensitivity-muted", "microphone-sensitivity-high", "audio-headset", "audio-input-microphone"]
     + ["battery-caution"]
     + ["system-lock-screen", "system-suspend", "system-reboot", "system-shutdown"]
+    + ["dunei-empreinte"]
 )
 
 
@@ -47,6 +48,13 @@ class IconesTest(unittest.TestCase):
         for v in {g for n in self.noms.values() for g in glyphes(n)}:
             for g in (self.graisse, "fill"):
                 self.assertTrue((SVG / g / nom_fichier(v, g)).is_file(), f"{g}/{v}")
+
+    def test_empreinte_en_bold(self):
+        """L2-37 : le glyphe d'empreinte du verrou est le Phosphor fingerprint, servi en graisse bold."""
+        self.assertEqual(self.noms["dunei-empreinte"], "fingerprint")
+        self.assertEqual(self.graisse, "bold")
+        self.assertTrue((SVG / "bold" / nom_fichier("fingerprint", "bold")).is_file())
+        self.assertTrue(any((ROOT / "generated" / "icons").rglob("dunei-empreinte-symbolic.svg")))
 
     def test_variants_suivent_la_graisse(self):
         icones = tomllib.loads((ROOT / "tokens.toml").read_text(encoding="utf-8"))["icons"]

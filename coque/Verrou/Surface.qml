@@ -40,6 +40,7 @@ WlSessionLockSurface {
             vu: Verrou.vu
             entreeAnimee: Verrou.anime
             saisie: Verrou.saisie
+            empreinte: Verrou.empreinte
             media: Verrou.media
         }
     }
