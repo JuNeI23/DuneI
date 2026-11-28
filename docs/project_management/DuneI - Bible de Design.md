@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.51. Historique en fin de document.
+Document normatif. Version 0.52. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -198,11 +198,11 @@ Dans toute zone de lecture continue : **78 caractères maximum**. C'est la seule
 
 ## 4. Typographie
 
-**Deux familles, trois rôles.**
+**Trois familles, trois rôles.**
 
 - **Interface** — Source Sans 3 variable. Tout le shell, sans exception.
 - **Données littérales** — Source Code Pro, version statique patchée Nerd Font Mono pour terminal et barre d'état. La version variable n'existe pas patchée (D23).
-- **Affichage** — pas de troisième famille. Source Sans 3 en grand corps, poids léger, interlettrage resserré.
+- **Affichage** — Fraunces, variable, réservée à l'affichage monumental : l'horloge du verrou (700 px). Axes `wght` 300, `SOFT` 100, `opsz` 144, interlettrage -24 px, jetons du chapitre `[verrou]` ; la police est livrée dans le dépôt avec sa licence OFL et posée par `make install` (D239). La troisième famille est réservée à ce rôle : aucun autre texte ne la prend, tout le reste reste en Source Sans 3.
 
 **Quand employer le monospace :** pour tout ce que l'utilisateur pourrait copier, comparer caractère par caractère, ou dont l'alignement porte du sens. Chemins, adresses IP et MAC, empreintes, journaux, identifiants de périphériques, hexadécimal, code. **Rien d'autre** — un nom de fichier dans un explorateur n'est pas du monospace.
 
@@ -975,6 +975,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.52 | 2026-11-28 | Chapitre 4 : le rôle « affichage » prend Fraunces variable (horloge du verrou), troisième famille réservée à ce rôle ; l'ancienne règle « pas de troisième famille » est amendée (L2-22, D239) |
 | 0.51 | 2026-11-28 | Couche 3 et transitions : verrouillage en voie B, un seul dessinateur de la chute à la remontée, ni pastille ni nom, champ caché, média sous la date, couleurs par jetons (L2-22, D236 à D238) |
 | 0.50 | 2026-11-26 | Couche 3 : ligne « Verrouillage / connexion » (chute, apparition au recul, cession, remontée, calques au-dessus du verrou ; L2-22, D226 à D229, D233) |
 | 0.45 | 2026-11-23 | Ligne « Sélecteur de fenêtres » de la couche 3 : plus de cadre ni de plaque de verre, rangée et légende posées sur le voile, vignette choisie agrandie à 1,15 en pleine image et autres grisées à 0,5, écart 32, titre coupé sans déplacer la rangée, vignettes nettes par paliers (L2-80, D211, D212) |

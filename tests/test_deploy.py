@@ -1237,6 +1237,71 @@ class IconesTest(unittest.TestCase):
         self.assertIn("DuneI", deploy.describe(actions[-1]))
 
 
+class PolicesTest(unittest.TestCase):
+    """Déploiement des polices livrées : copie, idempotence, refus et rafraîchissement du cache (D239)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.repo, self.data = t / "depot", t / "data"
+        (self.repo / "polices").mkdir(parents=True)
+        (self.repo / "polices" / "Fraunces.ttf").write_bytes(b"police")
+        self.dest = self.data / "fonts" / "dunei"
+        self.cache = True  # Vrai : le faux shutil.which trouve fc-cache.
+        patches = [mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(self.data)}),
+                   mock.patch("deploy.shutil.which", lambda exe: "/faux/" + exe if self.cache else None)]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def plan(self):
+        """plan_polices sur le dépôt temporaire. Entrée : aucune. Sortie : (actions, erreurs). Erreurs : aucune. Dépendances : plan_polices."""
+        return deploy.plan_polices(self.repo, self.tmp_cfg)
+
+    @property
+    def tmp_cfg(self):
+        """Dossier de configuration factice, inutilisé par le plan. Entrée : aucune. Sortie : Path. Erreurs : aucune. Dépendances : aucune."""
+        return Path(self.tmp.name) / "cfg"
+
+    def test_premier_passage(self):
+        """Les trois dossiers sont créés, la police copiée, puis le cache rafraîchi."""
+        actions, err = self.plan()
+        self.assertEqual(err, [])
+        self.assertEqual(actions, [("mkdir", self.data), ("mkdir", self.data / "fonts"), ("mkdir", self.dest),
+                                   ("copy", self.repo / "polices" / "Fraunces.ttf", self.dest / "Fraunces.ttf"),
+                                   ("fc-cache", self.dest)])
+
+    def test_idempotent_apres_application(self):
+        """Une fois copiée, la police ne produit plus aucune action ; une copie différente est remplacée."""
+        self.dest.mkdir(parents=True)
+        (self.dest / "Fraunces.ttf").write_bytes(b"autre")
+        actions = self.plan()[0]
+        self.assertEqual([a[0] for a in actions], ["copy", "fc-cache"])
+        with mock.patch("deploy.subprocess.run") as run:
+            deploy.apply(actions)
+        run.assert_called_once_with(["fc-cache", str(self.dest)], check=True)
+        self.assertEqual(self.plan(), ([], []))
+
+    def test_sans_fc_cache(self):
+        """Sans fc-cache, la copie a lieu sans rafraîchissement."""
+        self.cache = False
+        self.assertEqual([a[0] for a in self.plan()[0]], ["mkdir", "mkdir", "mkdir", "copy"])
+
+    def test_refus(self):
+        """Un lien à la place du dossier, ou une source absente, devient une erreur."""
+        self.dest.parent.mkdir(parents=True)
+        self.dest.symlink_to(self.tmp.name)
+        self.assertIn("n'est pas un dossier réel", self.plan()[1][0])
+        (self.repo / "polices" / "Fraunces.ttf").unlink()
+        self.assertIn("aucune police", self.plan()[1][0])
+
+    def test_dans_destinations(self):
+        """La destination est inscrite et l'action de cache se décrit."""
+        self.assertIn("polices", deploy.DESTINATIONS)
+        self.assertIn("cache de polices", deploy.describe(("fc-cache", self.dest)))
+
+
 class FondsTest(unittest.TestCase):
     """Le dossier des fonds d'écran est créé s'il manque, sans jamais recevoir d'image (L2-27)."""
 

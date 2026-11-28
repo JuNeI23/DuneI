@@ -807,6 +807,16 @@ class ContenuTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.fail(f"{message} (mesure : {self.mesure()})\n{self.journal()}")
 
+    def test_horloge_en_fraunces(self):
+        """L'horloge demande la famille d'affichage des jetons (Fraunces) et occupe de la place ; sans la police
+        installée (make install), le test est sauté."""
+        famille = json.loads((ROOT / "generated" / "coque-tokens.json").read_text(encoding="utf-8"))["typo"]["affichage"]
+        if famille not in subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True).stdout:
+            self.skipTest(f"{famille} n'est pas installée")
+        self.appel("vu", "true")
+        m = self.jusqua(lambda: (lambda m: m if m["horlogeLargeur"] > 0 else None)(self.mesure()), "horloge posée")
+        self.assertEqual((m["horlogeFamille"], famille), (famille, "Fraunces"))
+
     def test_champ_cache_au_repos(self):
         """Fermé, le champ est invisible."""
         self.appel("vu", "true")

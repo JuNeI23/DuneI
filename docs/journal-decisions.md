@@ -5135,3 +5135,19 @@ qui joue ; rien en pause ; lecture seule, aucun contrôle. Le mot de passe n'est
 Non éprouvé avant la recette : PAM sur le vrai compte et MPRIS (aucun bus au banc).
 
 *Touché : `coque/Verrou/`, `tokens.toml`, `motion.toml`, fiche du verrouillage 2.4.*
+
+### D239 · L'horloge du verrou passe à Fraunces, police variable livrée dans le dépôt
+
+28 novembre 2026 · L2-22, amende la règle « pas de troisième famille » de la bible (§ 4). **Raison.** Nicolas juge Source
+Sans 3 trop banale à 700 px. Huit polices ont été comparées sur la maquette v5 (`verrou-v5.html`) : Fraunces, Cormorant
+Garamond, Instrument Serif, Mona Sans, Bricolage Grotesque, Syne, Unbounded et Outfit ; Fraunces est choisie. **Réglages
+validés sur maquette** : axes `wght` 300, `SOFT` 100, `opsz` 144, interlettrage -24 px (remplace -8), même corps (700 px),
+même ligne (500). Ils sont des jetons de `[verrou]` ; le rôle `affichage` de `[type]` nomme la famille et fontconfig en
+fait l'indirection comme pour l'interface et le monospace. **Livraison.** Le paquet AUR `otf-fraunces` (2020) n'est pas
+variable : le fichier variable de `google/fonts` (`ofl/fraunces`) est livré dans `polices/` avec sa licence OFL, et
+`make install` le copie dans `$XDG_DATA_HOME/fonts/dunei/` puis rafraîchit le cache fontconfig. **Portée.** La famille
+d'affichage ne sert qu'à l'horloge ; la date, le média et le champ restent en Source Sans 3. En QML, la police variable se
+règle par `font.variableAxes` (Qt 6.7 et suivants), contrôlé sur Quickshell 0.3.2 : les axes modifient bien la largeur du
+texte.
+
+*Touché : `polices/`, `deploy.py`, `tokens.toml`, `dunei_theme/emitters/fontconfig.py`, `coque/Verrou/Contenu.qml`, bible 0.52.*

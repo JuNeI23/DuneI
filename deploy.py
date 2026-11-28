@@ -24,6 +24,9 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   le dossier de configuration, nomment ce thème (marqués DuneI ; un fichier étranger est refusé, jamais
   écrasé) et org.gnome.desktop.interface icon-theme est réglé par gsettings s'il diffère. Sans gsettings,
   une note le signale (L4-12).
+- polices : chaque police de polices/ (Fraunces, variable, livrée avec sa licence OFL : D239) est copiée vers
+  $XDG_DATA_HOME/fonts/dunei/ (~/.local/share/fonts/dunei par défaut), dossier propre à DuneI, puis le cache
+  fontconfig de ce dossier est rafraîchi par fc-cache s'il existe et si une copie a eu lieu.
 - applis : la configuration de chaque application de DuneI est liée à sa place sous le dossier de
   configuration ; l'application doit être installée. Les autres fichiers de son dossier sont laissés
   en place. Seul kitty, le terminal provisoire, y figure (L1-18).
@@ -94,6 +97,7 @@ COPIES = ("energie.lua", "hyprland-layers.lua", "hyprland-tokens.lua", "hyprland
           "motion.lua")
 GENERIC = "generique.lua"                     # Nom donné à la configuration générique de la machine.
 TEMP = ".{}.dunei"                            # Nom temporaire, sans extension .lua, invisible pour require.
+POLICES = ("fonts", "dunei")                  # Dossier des polices livrées, sous le dossier de données.
 FONTCONFIG = ("fonts.conf", "conf.d/50-dunei.conf")  # Fichier de generated/ → chemin sous fontconfig/.
 MARK = "GÉNÉRÉ depuis tokens.toml"                    # Avertissement de deuxième ligne : le fichier est à DuneI.
 IDLE = ("hypridle.conf", "GÉNÉRÉ depuis energie.toml")       # Fichier de generated/ copié sous hypr/, et sa marque.
@@ -413,6 +417,41 @@ def plan_icones(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
         actions.append(("gsettings-absent", nom))
     elif lu.stdout.strip() != f"'{nom}'":
         actions.append(("gsettings", *GSETTINGS, nom))
+    return actions, err
+
+
+def plan_polices(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
+    """Inspection du déploiement des polices livrées par DuneI, sans aucune modification (D239).
+
+    Entrées : repo — racine du dépôt ; home — dossier de configuration racine (inutilisé : les polices
+              vivent sous le dossier de données).
+    Sortie : (création des dossiers manquants, copie de chaque polices/*.ttf absent ou différent de sa
+             destination, puis une action fc-cache sur le dossier s'il y a eu une copie et que fc-cache
+             existe ; erreurs). Un dossier déjà à jour ne produit aucune action.
+    Erreurs : aucune exception ; dossier source absent ou sans police, dossier de destination qui n'est pas
+              un dossier réel, destination qui est un lien ou un dossier deviennent des messages.
+    Dépendances : data_home, shutil.which, POLICES.
+    """
+    src, dossier = repo / "polices", data_home(os.environ).joinpath(*POLICES)
+    sources = sorted(src.glob("*.ttf"))
+    if not sources:
+        return [], [f"aucune police dans {src}"]
+    actions, err = [], []
+    for d in (dossier.parent.parent, dossier.parent, dossier):
+        if d.is_symlink() or (d.exists() and not d.is_dir()):
+            return [], [f"{d} existe mais n'est pas un dossier réel"]
+        if not d.exists():
+            actions.append(("mkdir", d))
+    copies = 0
+    for police in sources:
+        dest = dossier / police.name
+        if dest.is_symlink() or dest.is_dir():
+            err.append(f"{dest} existe mais n'est pas un fichier réel")
+        elif not dest.exists() or dest.read_bytes() != police.read_bytes():
+            actions.append(("copy", police, dest))
+            copies += 1
+    if copies and shutil.which("fc-cache"):
+        actions.append(("fc-cache", dossier))
     return actions, err
 
 
@@ -868,7 +907,7 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
 
 
 NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
-DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "applis": plan_applis,
+DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "polices": plan_polices, "applis": plan_applis,
                 "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
                 "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier).
 
@@ -905,6 +944,7 @@ def describe(action: tuple) -> str:
         "mkdir": "créer le dossier {0}",
         "copy": "copier {0} vers {1}",
         "link": "lier {1} à {0}",
+        "fc-cache": "rafraîchir le cache de polices de {0}",
         "ecrire": "écrire {0}",
         "gsettings": "régler {0} {1} à {2}",
         "gsettings-absent": "gsettings introuvable ou muet : le thème d'icônes {0} n'est pas déclaré à GSettings (les settings.ini GTK le déclarent déjà)",
@@ -952,7 +992,7 @@ def apply(actions: list[tuple]) -> None:
     Entrée : actions — liste produite par plan, sans erreur.
     Sortie : aucune. Erreurs : OSError si le système de fichiers refuse une opération ou si une commande
              est absente ; subprocess.CalledProcessError si une commande échoue.
-    Dépendances : os, subprocess, tempfile, TEMP.
+    Dépendances : os, subprocess (systemctl, gsettings, fc-cache…), tempfile, TEMP.
     """
     for kind, *args in actions:
         if kind == "mkdir":
@@ -969,6 +1009,8 @@ def apply(actions: list[tuple]) -> None:
             os.replace(tmp, dst)
         elif kind == "gsettings":
             subprocess.run(["gsettings", "set", *args], check=True)
+        elif kind == "fc-cache":
+            subprocess.run(["fc-cache", str(args[0])], check=True)
         elif kind == "link":
             args[1].symlink_to(args[0])
         elif kind == "switch":

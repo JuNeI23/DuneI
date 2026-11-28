@@ -30,11 +30,12 @@ import "verrou.js" as Logique
 // poser(), qui pose chaque élément sur l'état de vu ; mesures, objet de lecture des essais.
 // Rôles : fond surface-base sous l'image ; heures et date texteBureau, minutes texteBureauSurvol (clair ou foncé selon
 // Theme.bureauClair, D205) ; champ surface-base à liseré border-subtle d'un pixel logique ; points texteBureau,
-// color.error à l'échec ; message accent ; titre texteBureau, artiste texteBureauSurvol. Horloge en interlettrage
-// horlogeInterlettrage.
-// Erreurs : image du bureau illisible → aplat surface-base seul (journal de Qt). Dépendances : Theme (verrou, typo,
+// color.error à l'échec ; message accent ; titre texteBureau, artiste texteBureauSurvol. Horloge en Fraunces variable
+// (Theme.typo.affichage, D239), aux axes horlogeGraisse, horlogeDouceur et horlogeOptique et à l'interlettrage
+// horlogeInterlettrage ; tout le reste du verrou garde la famille de l'interface.
+// Erreurs : image du bureau illisible → aplat surface-base seul (journal de Qt). Dépendances : Theme (verrou, typo dont affichage,
 // color, imageBureau, texteBureau, motion, mouvementReduit…), Ressort, ColorSpring, Theme/fichiers.js (url),
-// verrou.js (heures, minutes, dateLongue), Quickshell (SystemClock), QtQuick.Effects (MultiEffect).
+// verrou.js (heures, minutes, dateLongue), la police Fraunces (polices/, posée par make install), Quickshell (SystemClock), QtQuick.Effects (MultiEffect).
 Item {
     id: contenu
 
@@ -58,7 +59,8 @@ Item {
                                       message: texteMessage.text, mediaVisible: ligne.visible,
                                       titre: ligne.titre, artiste: ligne.artiste,
                                       ligneLargeur: ligne.width, premierPoint: repetePoints.itemAt(0)?.scale ?? 0,
-                                      teintePoints: String(teintePoints.value) })
+                                      teintePoints: String(teintePoints.value),
+                                      horlogeFamille: heures.font.family, horlogeLargeur: heures.contentWidth })
 
     // Entree — un élément qui apparaît : un ressort de déplacement d et un ressort de fondu f, de 0 (retiré) à 1
     // (posé), lancés après un retard à l'arrivée, sans retard au retrait.
@@ -126,14 +128,25 @@ Item {
         function onPresentChanged() { if (contenu.vu) eMedia.aller(contenu.media.present, true) }
     }
 
-    // police — police du verrou : famille de l'interface, taille en pixels logiques, graisse et interlettrage donnés.
-    // Entrées : px, taille ; poids, graisse ; espace, interlettrage en pixels logiques (facultatif, 0 par défaut).
+    // police — police du verrou : famille donnée (celle de l'interface par défaut), taille en pixels logiques, graisse,
+    // interlettrage et axes variables donnés.
+    // Entrées : px, taille ; poids, graisse ; espace, interlettrage en pixels logiques (facultatif, 0 par défaut) ;
+    // famille, nom de la famille (facultatif, Theme.typo.interface par défaut) ; axes, objet { étiquette: valeur } des
+    // axes d'une police variable (facultatif, aucun par défaut).
     // Sortie : une valeur font. Erreurs : aucune ; une taille nulle (jetons absents) devient 1.
     // Dépendances : Theme.typo.
-    function police(px, poids, espace) {
-        return Qt.font({ family: Theme.typo?.interface ?? "", pixelSize: px || 1, weight: poids,
-                         letterSpacing: espace ?? 0 })
+    function police(px, poids, espace, famille, axes) {
+        return Qt.font({ family: famille ?? Theme.typo?.interface ?? "", pixelSize: px || 1, weight: poids,
+                         letterSpacing: espace ?? 0, variableAxes: axes ?? ({}) })
     }
+
+    // horlogePolice — police de l'horloge : Fraunces variable (famille d'affichage), graisse, douceur et taille optique
+    // des jetons du verrou.
+    // Entrée : aucune. Sortie : une valeur font. Erreurs : aucune ; jetons absents, axes à leur défaut de police.
+    // Dépendances : police, Theme.typo.affichage, contenu.v (horloge, horlogeGraisse, horlogeDouceur, horlogeOptique,
+    // horlogeInterlettrage).
+    readonly property font horlogePolice: police(v.horloge, Font.Light, v.horlogeInterlettrage, Theme.typo?.affichage,
+        { "wght": v.horlogeGraisse ?? 300, "SOFT": v.horlogeDouceur ?? 100, "opsz": v.horlogeOptique ?? 144 })
 
     SystemClock { id: horloge; precision: SystemClock.Minutes }
 
@@ -165,15 +178,16 @@ Item {
         scale: (contenu.v.recul ?? 1) + (1 - (contenu.v.recul ?? 1)) * eHorloge.d
         opacity: eHorloge.f
         Text {
+            id: heures
             text: Logique.heures(horloge.date)
             color: Theme.texteBureau
-            font: contenu.police(contenu.v.horloge, Font.ExtraLight, contenu.v.horlogeInterlettrage)
+            font: contenu.horlogePolice
             renderType: Text.CurveRendering
         }
         Text {
             text: Logique.minutes(horloge.date)
             color: Theme.texteBureauSurvol
-            font: contenu.police(contenu.v.horloge, Font.ExtraLight, contenu.v.horlogeInterlettrage)
+            font: contenu.horlogePolice
             renderType: Text.CurveRendering
         }
     }

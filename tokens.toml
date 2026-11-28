@@ -518,7 +518,10 @@ secousse = 7                  # poussée du champ à l'échec, en px
 horloge = 700                 # corps de l'horloge ; heures et minutes sur une ligne
 horloge_haut = 34             # haut de la ligne de l'horloge, depuis le haut de l'écran
 horloge_ligne = 500           # hauteur de la ligne de l'horloge, chiffres centrés dedans (maquette verrou-v2)
-horloge_interlettrage = -8    # espace ajouté après chaque chiffre de l'horloge (letter-spacing de la maquette)
+horloge_graisse = 300         # axe wght de l'horloge (Fraunces variable, maquette verrou-v5)
+horloge_douceur = 100         # axe SOFT de l'horloge : empattements adoucis au maximum
+horloge_optique = 144         # axe opsz de l'horloge : taille optique d'affichage, la plus fine
+horloge_interlettrage = -24   # espace ajouté après chaque chiffre de l'horloge (letter-spacing de la maquette v5)
 recul = 3.4                   # échelle de l'horloge au départ de l'apparition, ramenée à 1
 date = 22                     # corps de la date
 date_haut = 556               # position de la date depuis le haut
@@ -635,6 +638,7 @@ extended = 900
 # déclarée dans [type.installed] et produite une seule fois dans fonts.conf.
 interface = "Source Sans 3"
 mono = "Source Code Pro"
+affichage = "Fraunces"      # affichage monumental, réservé à l'horloge du verrou (D239) ; police variable livrée dans polices/
 base_size = 13
 scale = [11, 12, 13, 15, 18, 22, 28]
 line_height_body = 1.45
@@ -654,6 +658,7 @@ fallback_chain = ["Noto Sans", "Noto Sans CJK JP", "Noto Color Emoji", "Noto San
 # par pictogramme.
 interface = "SourceSans3VF"
 mono = "SauceCodePro Nerd Font Mono"
+affichage = "Fraunces"      # déployée par make install dans $XDG_DATA_HOME/fonts/dunei/ ; le paquet AUR otf-fraunces (2020) n'est pas variable
 
 [type.rendering]
 # Écran dense (162 ppp) : niveaux de gris, hinting léger. hintnone reste à juger

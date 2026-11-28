@@ -1,6 +1,6 @@
 # Verrouillage (L2-22)
 
-Version 2.5 — 2026-11-28 — voie B : la coque devient le verrouilleur, `hyprlock` reste en secours (validée)
+Version 2.6 — 2026-11-28 — voie B : la coque devient le verrouilleur, `hyprlock` reste en secours (validée) ; horloge en Fraunces, échec en points rouges
 
 ## Intention
 
@@ -50,7 +50,7 @@ d'essai était magenta, pour que la moindre image d'elle se voie.
   `hyprlock` ; le clavier va à `hyprlock` (`wl_keyboard.enter` reçu).
 - **Relais des textes.** Une étiquette `cmd[update:60000:1]` et une image à `reload_cmd` se rafraîchissent sur
   `SIGUSR2` ; sans le troisième champ `:1`, l'étiquette ne change pas. À l'échelle 1,25, l'horloge Qt (Source Sans 3
-  ExtraLight, 700 px) et celle de Pango (`weight="200"`, taille explicite) diffèrent de 0,12 à 0,14 en moyenne sur 255 ;
+  ExtraLight, 700 px, avant le passage à Fraunces : D239) et celle de Pango (`weight="200"`, taille explicite) diffèrent de 0,12 à 0,14 en moyenne sur 255 ;
   la pastille et le champ, images rendues d'avance, gardent exactement place et taille.
 - **Double translucidité.** Des minutes translucides brillent pendant que les deux horloges se superposent. Des
   minutes opaques suppriment l'effet (écart de 1,97 ramené à 0,09).
@@ -322,13 +322,15 @@ notification le dit.
 - **Le champ** : caché au repos. La première touche imprimable l'ouvre depuis un rond (ressort `spectacle`) et y met
   son point ; chaque touche ajoute un point. Retour arrière jusqu'à vide, Échap, ou `verrouChampRepos` (8 s) sans
   frappe : le champ se vide et se referme. Entrée lance la vérification ; les touches sont ignorées jusqu'à la réponse.
-  Échec : le champ secoue, se vide et se referme, et un message s'affiche sous lui pendant `verrouMessage` (3 s) ; une
-  nouvelle frappe l'efface. Succès : voir Déverrouillage. Le champ et ses points sont sur tous les écrans à la fois ;
+  Échec : les points passent en `color.error` et le champ secoue, sans aucun message « Mot de passe incorrect » ; le
+  champ se referme et se vide après `verrouRefus` (900 ms). Seuls un message d'erreur de PAM et « Vérification
+  impossible » s'affichent sous le champ, pendant `verrouMessage` (3 s) ; une nouvelle frappe l'efface. Les points
+  gardés d'une frappe à l'autre ne sont plus recréés : seul le point qui arrive grandit. Succès : voir Déverrouillage. Le champ et ses points sont sur tous les écrans à la fois ;
   le clavier va à la surface qu'Hyprland désigne.
 - **PAM** : un `PamContext` sur la pile de `hyprlock` (`/etc/pam.d/hyprlock`) : même politique, même `faillock` que
   le secours, rien à installer. Un seul `start()` à la fois. La question de PAM reçoit le mot de passe tapé
-  (`respond`). `Failed` : « Mot de passe incorrect ». Un message d'erreur de PAM (compte bloqué par `faillock`, par
-  exemple) s'affiche tel quel à la place. `start()` qui rend faux, `Error` ou `MaxTries` : « Vérification
+  (`respond`). `Failed` : points rouges secoués, sans message. Un message d'erreur de PAM (compte bloqué par `faillock`, par
+  exemple) s'affiche tel quel. `start()` qui rend faux, `Error` ou `MaxTries` : « Vérification
   impossible », le champ reste utilisable. Le mot de passe n'est gardé que le temps de la vérification, puis effacé.
 - **Le média** : `Mpris` ; le premier lecteur qui joue (`isPlaying`). Une ligne sous la date : pochette carrée à coins
   arrondis (si le lecteur en donne une), titre, puis « · artiste » en couleur secondaire. Rien quand rien ne joue, y
@@ -407,6 +409,16 @@ moment voulu.
 - Recette à l'écran par Nicolas : les trois entrées (touche, menu, inactivité), la veille, l'ouverture de session, un
   mot de passe faux puis juste, un média qui joue puis en pause, jour et nuit, mouvement réduit.
 
+## Police de l'horloge
+
+L'horloge du verrou (heures et minutes, 700 px, ligne de 500 px) est en Fraunces, police variable OFL, et non plus en
+Source Sans 3 ExtraLight (D239). Réglages validés sur la maquette `verrou-v5.html` : `wght` 300, `SOFT` 100,
+`opsz` 144, interlettrage -24 px, portés par les jetons `horloge_graisse`, `horloge_douceur`, `horloge_optique` et
+`horloge_interlettrage` de `[verrou]` ; la famille est le rôle `affichage` de `[type]`. En QML, `Contenu.qml` règle les
+axes par `font.variableAxes`. La police est livrée dans `polices/` et posée par `make install` dans
+`$XDG_DATA_HOME/fonts/dunei/` ; la date, le média et le champ restent en Source Sans 3. Le secours `hyprlock` garde sa
+police propre : l'écart d'horloge entre les deux voies est connu et sans conséquence, la coque tenant le verrou.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -422,3 +434,4 @@ moment voulu.
 | 2.3 | 2026-11-28 | Relevés de la tâche 10 (banc complet) : aucune image de session sur vingt cycles ni sous le verrou quand la coque tombe ; fuite en chute et au relais ; défauts du rideau périmé, du verrou supplanté et de la relance rapide |
 | 2.4 | 2026-11-28 | Tâche 10b : rideau sans journal périmé, relais conditionné à `onLockLocked` lu, à `depuis` (heure de la demande) et à une coque vue sans verrou, coque supplantée relancée, `poserSec` à toute coque sous un autre ordre ; relevés rejoués au banc ; fuite en chute et au relais notée comme limite connue |
 | 2.5 | 2026-11-28 | Relecture finale (et sa re-relecture : ligne relue avant le kill, notification fidèle à l'état de la session) : prise sous `hyprlock` prouvée par `onLockLocked` seul, `hyprlock` sans ligne tué et relancé derrière le même rideau, jamais sur un compositeur muet ; rideau sauf sur une session franchement rendue ; `systemctl`, `systemd-run` et `logger` bornés ; mineur de la tâche 10b noté comme limite connue |
+| 2.6 | 2026-11-28 | Horloge en Fraunces variable aux axes des jetons (D239) ; échec en points `color.error` secoués sans message « Mot de passe incorrect », champ refermé après `verrouRefus` ; points gardés d'une frappe à l'autre |
