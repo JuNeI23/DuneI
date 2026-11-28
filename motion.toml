@@ -49,6 +49,8 @@ verrouSecousse = 420              # Durée de la secousse du champ à l'échec (
 verrouRefus = 900                 # Durée d'affichage des points rouges d'un échec avant que le champ ne se referme (L2-22).
 verrouRetrait = 200               # Retrait du contenu au déverrouillage, avant la remontée du bloc (L2-22, Verrou.qml).
 autorise = 800                    # Tenue d'« Autorisé » dans l'île repliée, une fois la demande accordée (L2-24).
+empreinteRelance = 1000           # Relance de l'empreinte du verrou après une erreur de PAM : lecteur réclamé, absent (L2-37).
+empreinteBlocage = 60000          # Relance de l'empreinte du verrou quand faillock bloque le compte, sans doigt lu (L2-37).
 
 [periods]                         # Durée d'un cycle des mouvements continus, en millisecondes.
 spinner = 1200                    # Un cycle de la vague des trois grains de l'indicateur d'activité.

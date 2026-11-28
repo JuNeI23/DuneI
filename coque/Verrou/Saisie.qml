@@ -72,22 +72,29 @@ Item {
     // Entrées, sortie : aucune. Erreurs : aucune. Dépendances : appliquer.
     function vider() { appliquer(Logique.frappe(etat, { nature: "repos", texte: "" })) }
 
-    // annuler — abandonne tout, vérification comprise : la conversation PAM en cours est abandonnée, une Entrée en
-    // attente du verrou est oubliée, le texte est effacé et les minuteries s'arrêtent (le contrôleur l'appelle à chaque
-    // début et fin de verrou, pour que rien ne passe d'un verrou au suivant). Relevé : abort() est synchrone, rend
-    // active faux et n'émet ni completed ni error ; une issue tardive serait de toute façon ignorée par terminer, la
-    // vérification n'étant plus en cours. Entrées, sortie : aucune. Erreurs : aucune.
-    // Dépendances : pam, delaiGarde, repos, effacement, finRefus.
-    function annuler() {
+    // abandonner — abandonne la vérification en vol sans la conclure et efface le texte : le doigt a été reconnu, la
+    // vérification du mot de passe perd la course. abort() part avant que pam_unix rende son échec, et terminer
+    // n'est jamais appelé : aucun échec n'est inscrit dans faillock (éprouvé au banc, L2-37) et reussi() n'est pas émis
+    // une seconde fois. Relevé : abort() est synchrone, rend active faux et n'émet ni completed ni error ; une issue
+    // tardive serait de toute façon ignorée par terminer, la vérification n'étant plus en cours. Une Entrée en attente
+    // du verrou est oubliée. Entrées, sortie : aucune. Erreurs : aucune. Dépendances : pam, delaiGarde.
+    function abandonner() {
         enAttente = false
         delaiGarde.stop()
         if (pam.active) pam.abort()
         repondu = false
         messagePam = ""
+        etat = ({ texte: "", ouvert: false, verifie: false, message: "", refus: 0 })
+    }
+
+    // annuler — abandonne tout : la vérification comme abandonner, et les minuteries du champ s'arrêtent (le
+    // contrôleur l'appelle à chaque début et fin de verrou, pour que rien ne passe d'un verrou au suivant).
+    // Entrées, sortie : aucune. Erreurs : aucune. Dépendances : abandonner, repos, effacement, finRefus.
+    function annuler() {
+        abandonner()
         repos.stop()
         effacement.stop()
         finRefus.stop()
-        etat = ({ texte: "", ouvert: false, verifie: false, message: "", refus: 0 })
     }
 
     // lancer — ouvre la conversation PAM, dès que le verrou est acquis, et arme la garde.

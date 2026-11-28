@@ -8,10 +8,11 @@ import "../Theme"
 // contrôleur. Elle montre le même Contenu que le bloc, plein écran, à l'aplomb du bloc (même image du bureau, même
 // taille décodée, cache partagé) : la première image de la surface est donc celle du bloc, sans trou. Le contenu
 // (horloge, date, média, champ du mot de passe) y paraît selon Verrou.vu et y est animé selon Verrou.anime. Elle reçoit
-// le clavier du verrou et le transmet à la saisie, partagée par les écrans.
+// le clavier du verrou et le transmet à la saisie, partagée par les écrans ; une touche ou un mouvement du pointeur
+// relance l'empreinte si elle s'est arrêtée.
 // Entrées : aucune (le compositeur fixe la taille de la surface ; l'écran se lit par screen, posé par le verrou).
 // Sorties : la surface du verrou. Erreurs : aucune ; avant les jetons, le fond est un aplat transparent.
-// Dépendances : quickshell ≥ 0.3 (WlSessionLockSurface, Hyprland.monitorFor pour l'échelle, la même que celle du bloc), Verrou (vu, anime, saisie, media), Contenu, Theme (couleur).
+// Dépendances : quickshell ≥ 0.3 (WlSessionLockSurface, Hyprland.monitorFor pour l'échelle, la même que celle du bloc), Verrou (vu, anime, saisie, empreinte, media), Contenu, Theme (couleur).
 WlSessionLockSurface {
     id: surface
 
@@ -21,12 +22,17 @@ WlSessionLockSurface {
         anchors.fill: parent
         focus: true
 
-        // Keys.onPressed — transmet chaque touche à la saisie du verrou. Entrée : event (key, text). Sortie : aucune,
-        // l'événement est accepté. Erreurs : aucune. Dépendances : Verrou.saisie.
+        // Keys.onPressed — transmet chaque touche à la saisie du verrou et relance une empreinte arrêtée (la reprise
+        // après une veille passe par la première touche). Entrée : event (key, text). Sortie : aucune, l'événement est
+        // accepté. Erreurs : aucune. Dépendances : Verrou.saisie, Verrou.empreinte.
         Keys.onPressed: event => {
+            Verrou.empreinte.reprendre()
             Verrou.saisie.touche(event.key, event.text)
             event.accepted = true
         }
+
+        // Un mouvement du pointeur relance aussi une empreinte arrêtée, sans prendre aucun clic.
+        HoverHandler { onPointChanged: Verrou.empreinte.reprendre() }
 
         Contenu {
             anchors.fill: parent

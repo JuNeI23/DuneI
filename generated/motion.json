@@ -34,7 +34,9 @@
     "verrouSecousse": 420,
     "verrouRefus": 900,
     "verrouRetrait": 200,
-    "autorise": 800
+    "autorise": 800,
+    "empreinteRelance": 1000,
+    "empreinteBlocage": 60000
   },
   "periods": {
     "spinner": 1200
