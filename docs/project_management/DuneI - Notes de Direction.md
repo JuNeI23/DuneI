@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.72. Historique en fin de document.
+Version 1.73. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -743,15 +743,18 @@ quand la coque tombe verrou tenu. Une limite connue, dite à Nicolas : si la coq
 verrou, la session se voit 8 à 13 images. Un `make install` pendant un verrou ne s'applique qu'au changement de fichier
 suivant. L2-85 (pastille sur les petits écrans) tombe avec la pastille.
 
-Prochaine étape : la recette de L2-22 par Nicolas, après `make install` et le redémarrage de la coque (`SUPER + L`, menu,
-inactivité, veille, ouverture de session, mot de passe faux puis juste, média qui joue puis en pause, jour et nuit,
-mouvement réduit ; le risque `faillock` est annoncé avant le vrai mot de passe), puis L2-37, l'empreinte, qui vient juste
-après.
+La recette à l'écran a fait trois retouches, validées par Nicolas le 28 novembre 2026 : l'horloge passe en Fraunces
+variable (D239), seule troisième famille de polices, livrée dans le dépôt et posée par `make install` ; un mauvais mot de
+passe ne s'annonce plus par un message, ses points passent en rouge pendant la secousse puis le champ se referme ; les
+points ne sont plus recréés à chaque frappe.
+
+Prochaine étape : L2-37, l'empreinte.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |
 | 1.72 | 2026-11-28 | L2-22 en voie B (D236 à D238) : la coque verrouille, `hyprlock` en secours ; recette à l'écran en attente, puis L2-37 |
 | 1.71 | 2026-11-26 | L2-22 écrit (D226 à D235), recette à l'écran en attente ; `hyprlock` emprunté, spectacle à DuneI ; prochaine étape : la recette, puis L2-37 |
 | 1.70 | 2026-11-24 | L2-24 fait (D222 à D225), recette validée ; prochaine étape inchangée |
