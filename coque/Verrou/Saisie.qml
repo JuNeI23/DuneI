@@ -73,9 +73,10 @@ Item {
     function vider() { appliquer(Logique.frappe(etat, { nature: "repos", texte: "" })) }
 
     // abandonner — abandonne la vérification en vol sans la conclure et efface le texte : le doigt a été reconnu, la
-    // vérification du mot de passe perd la course. abort() part avant que pam_unix rende son échec, et terminer
-    // n'est jamais appelé : aucun échec n'est inscrit dans faillock (éprouvé au banc, L2-37) et reussi() n'est pas émis
-    // une seconde fois. Relevé : abort() est synchrone, rend active faux et n'émet ni completed ni error ; une issue
+    // vérification du mot de passe perd la course. Une vérification interrompue avant que pam_unix réponde
+    // n'inscrit rien dans faillock (éprouvé au banc, L2-37) ; un mauvais mot de passe que pam_unix a déjà refusé,
+    // pendant son délai d'échec, reste compté, à juste titre. terminer n'est jamais appelé, donc reussi() n'est pas
+    // émis une seconde fois. Relevé : abort() est synchrone, rend active faux et n'émet ni completed ni error ; une issue
     // tardive serait de toute façon ignorée par terminer, la vérification n'étant plus en cours. Une Entrée en attente
     // du verrou est oubliée. Entrées, sortie : aucune. Erreurs : aucune. Dépendances : pam, delaiGarde.
     function abandonner() {

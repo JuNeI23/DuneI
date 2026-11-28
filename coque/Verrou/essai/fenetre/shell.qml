@@ -9,9 +9,10 @@ import "Verrou"
 // Rôle : charge le singleton Verrou, fenêtres, verrou de session et clavier désactivés comme pour l'autorisation, et
 // remplace sa lecture de l'état du compositeur par une commande echo (session tenue par défaut), sa recherche d'un
 // lanceur par false (aucun lanceur) et le dossier de ses piles PAM, mot de passe et empreinte, par DUNEI_ESSAI_PAM
-// (pile « echec » par défaut pour les deux ; jamais /etc/pam.d, jamais le lecteur d'empreinte). tests/test_verrou.py (ControleurTest) la pilote par l'IPC « verrou » du singleton, comme le
-// lanceur, et par l'IPC « essai ». Elle trace la position et l'opacité du bloc à chaque changement, et l'instant
-// (Date.now, en ms) de la pose, de la demande du verrou, du retrait du contenu et du verrou rendu.
+// (pile « echec » par défaut pour les deux ; jamais /etc/pam.d, jamais le lecteur d'empreinte). tests/test_verrou.py
+// (ControleurTest) la pilote par l'IPC « verrou » du singleton, comme le lanceur, et par l'IPC « essai ». Elle trace la
+// position et l'opacité du bloc à chaque changement, et l'instant (Date.now, en ms) de la pose, de la demande du
+// verrou, du retrait du contenu et du verrou rendu.
 // Entrées : DUNEI_TOKENS_DIR, DUNEI_ETAT_DIR et DUNEI_ESSAI_PAM ; IPC « essai » : pret, lecture, lanceur, recherche,
 // position, reduit, demarrer, ouvrir, ouverts, mesure, montres, trace, pile, empreinte, reconnaitre, taper, entree,
 // dessiner, dessinAuto, attendre, refuser, reagir, ecrans.

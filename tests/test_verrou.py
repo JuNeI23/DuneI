@@ -158,9 +158,10 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         d'au moins 2 s, et cadence d'une relance à 1 s qui finit par s'arrêter. Entrées, sortie : aucune."""
         s = lambda r, e, t=10000: self.appeler("suiteEmpreinte", r, e, t, 1000, 60000)
         self.assertEqual(s("succes", [9000]), {"action": "reconnu", "delai": 0, "erreurs": []})
-        self.assertEqual(s("refus", [9000]), {"action": "refuse", "delai": 0, "erreurs": []})
+        self.assertEqual(s("refus", [9000]), {"action": "refuse", "delai": 1000, "erreurs": []})
         self.assertEqual(s("bloque", [9000]), {"action": "relance", "delai": 60000, "erreurs": []})
         self.assertEqual(s("erreur", []), {"action": "relance", "delai": 1000, "erreurs": [10000]})
+        self.assertEqual(s("x", []), s("erreur", []))
         self.assertEqual(s("erreur", [9000, 9500]), {"action": "arret", "delai": 0, "erreurs": []})
         self.assertEqual(s("erreur", [5000, 6000]), {"action": "relance", "delai": 1000, "erreurs": [10000]})
         self.assertEqual(s("erreur", [7000, 9000]), {"action": "relance", "delai": 1000, "erreurs": [9000, 10000]})

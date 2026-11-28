@@ -589,10 +589,13 @@ def _paquet_intact(path: Path) -> bool:
     """Dit si un fichier de configuration appartient à un paquet pacman et n'a pas été modifié depuis.
 
     Entrée : path — fichier à examiner. Sortie : True seulement si pacman désigne un paquet propriétaire et classe ce
-    fichier exact parmi ses fichiers de sauvegarde « unmodified » (formes « [unmodified] » et « UNMODIFIED » admises).
+    fichier exact parmi ses fichiers de sauvegarde « unmodified » (forme « <fichier> [unmodified] »).
     Erreurs : aucune exception ; pacman absent, fichier sans propriétaire, code de retour non nul ou fichier absent de la
     liste donnent False, de sorte qu'une machine sans pacman garde le refus. Dépendances : subprocess (pacman).
     """
+    # pacman — exécute pacman et rend sa sortie standard.
+    # Entrée : args, les arguments de la commande. Sortie : la sortie, ou une chaîne vide si le code de retour n'est pas
+    # nul. Erreurs : OSError si pacman est absent (attrapée par l'appelant). Dépendances : subprocess.
     def pacman(*args):
         r = subprocess.run(["pacman", *args], capture_output=True, text=True)
         return r.stdout if r.returncode == 0 else ""
@@ -620,9 +623,10 @@ def _sans_reglage(path: Path) -> bool:
 
 
 def _pile_auth(texte: str) -> list[str]:
-    """Lignes auth et -auth d'un fichier PAM, espaces normalisés, options propres à DuneI ôtées et lignes d'empreinte omises.
+    """Lignes auth et -auth d'un fichier PAM, espaces normalisés, options de DuneI ôtées, lignes d'empreinte omises.
 
-    Les lignes contenant pam_fprintd.so sont ignorées : le doigt est un ajout de DuneI (L2-37) que system-auth ne porte pas.
+    Les lignes contenant pam_fprintd.so sont ignorées : le doigt est un ajout de DuneI (L2-37) que system-auth
+    ne porte pas.
     Entrée : texte — contenu du fichier. Sortie : lignes dans l'ordre. Erreurs : aucune. Dépendances : PAM_OPTIONS.
     """
     lignes = (" ".join(l.split()) for l in texte.splitlines())

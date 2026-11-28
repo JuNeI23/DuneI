@@ -2,7 +2,7 @@
 # Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
 #
 # Authentification des demandes polkit (L2-24). Ce fichier prime sur celui du paquet, /usr/lib/pam.d/polkit-1, et reprend
-# en toutes lettres la pile auth de system-auth. Seul écart : authtok_err=die conv_err=die sur pam_unix. Une demande
+# en toutes lettres la pile auth de system-auth. Seul écart de la pile du mot de passe : authtok_err=die conv_err=die sur pam_unix. Une demande
 # annulée rompt la conversation sans mot de passe ; la pile s'arrête alors avant authfail, et l'annulation ne compte pas
 # comme un échec de connexion. Un mauvais mot de passe compte toujours. make install signale un system-auth qui change.
 #

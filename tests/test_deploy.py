@@ -895,8 +895,9 @@ class ReglesSystemeTest(unittest.TestCase):
 
     def test_pile_empreinte(self):
         self.assertEqual(self.actives("dunei-empreinte"), [
-            "auth required pam_faillock.so preauth",
-            "auth required pam_fprintd.so max-tries=1 timeout=-1",
+            "auth requisite pam_faillock.so preauth",
+            "auth requisite pam_fprintd.so max-tries=1 timeout=-1",
+            "auth required pam_faillock.so authsucc",
             "account required pam_permit.so"])
 
     def test_pile_sudo(self):

@@ -5,12 +5,13 @@ import "verrou.js" as Logique
 
 // Empreinte — la vérification par le doigt de l'écran verrouillé, en parallèle du mot de passe (L2-37, approche A).
 // Rôle : tient un PamContext sur une pile qui ne contient que l'empreinte (dunei-empreinte : faillock preauth puis
-// pam_fprintd, max-tries=1, sans délai). Il tourne tant que actif est vrai et s'abandonne (abort) dès qu'il devient
-// faux. Chaque issue passe par Logique.suiteEmpreinte : un doigt reconnu émet reconnu() ; un doigt refusé émet
-// refuse() puis relance aussitôt ; un compte bloqué relance après le délai de blocage, sans signal ; une erreur
+// pam_fprintd, max-tries=1, sans limite de temps). Il tourne tant que actif est vrai et s'abandonne (abort) dès qu'il devient
+// faux. Chaque issue passe par Logique.suiteEmpreinte : un doigt reconnu émet reconnu() ; un doigt refusé émet refuse()
+// puis relance après le délai de relance ; un compte bloqué relance après le délai de blocage, sans signal ; une erreur
 // (lecteur réclamé, absent, aucun doigt enregistré) relance après le délai de relance, et trois erreurs dont chacune
-// suit la précédente de moins de 2 s arrêtent les relances, jusqu'à reprendre() ou jusqu'au verrou suivant. Aucun message de PAM n'est lu ni comparé : ils sont traduits, seuls les
-// PamResult décident. Une question de la pile (aucune n'est prévue) reste sans réponse.
+// suit la précédente de moins de 2 s arrêtent les relances, jusqu'à reprendre() ou jusqu'au verrou suivant. Aucun
+// message de PAM n'est lu ni comparé : ils sont traduits, seuls les PamResult décident. Une question de la pile (aucune
+// n'est prévue) reste sans réponse.
 // Entrées : actif (la vérification doit tourner : verrou tenu, contenu montré, déverrouillage non commencé) ; pile et
 // dossierPile (la pile PAM et son dossier, remplacés par les essais) ; relance et blocage (délais en ms, les jetons par
 // défaut) ; reprendre().
@@ -45,7 +46,7 @@ Item {
 
     // suivre — applique la décision de suiteEmpreinte à une issue : signal, relance différée ou arrêt.
     // Entrée : resultat, « succes », « refus », « bloque » ou « erreur ». Sortie : erreurs, arrete ; reconnu() ou
-    // refuse() ; la minuterie de relance armée au délai décidé (0 pour un refus, au tour de boucle suivant, hors du
+    // refuse() ; la minuterie de relance armée au délai décidé (le délai de relance, y compris pour un refus, hors du
     // gestionnaire de PamContext). Erreurs : aucune. Dépendances : verrou.js (suiteEmpreinte), relance, blocage, suite.
     function suivre(resultat) {
         const s = Logique.suiteEmpreinte(resultat, erreurs, Date.now(), relance, blocage)

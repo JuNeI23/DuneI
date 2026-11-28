@@ -55,7 +55,7 @@ Item {
     readonly property bool reduit: Theme.mouvementReduit
     readonly property var entrees: [eHorloge, eMot0, eMot1, eMot2]
     readonly property bool enMouvement: entrees.some(e => e.enMouvement) || eMedia.enMouvement || rChamp.moving
-        || secousse.running
+        || secousse.running || glypheFondu.moving || glypheAbaisse.moving
     readonly property bool champOuvert: vu && (saisie?.ouvert ?? false)
     readonly property bool mediaVisible: vu && (media?.present ?? false)
     // Mesures lues par les essais : le champ, ses points, le message et la ligne du média tels qu'affichés.
