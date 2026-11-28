@@ -45,6 +45,7 @@ class FontconfigEmitTest(unittest.TestCase):
             ("monospace", [t["mono"]]),
             (t["interface"], [t["installed"]["interface"], *chain]),
             (t["mono"], [t["installed"]["mono"], *chain]),
+            (t["affichage"], [t["installed"]["affichage"], *chain]),
         ])
 
     def test_serif_untouched(self):

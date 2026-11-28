@@ -56,7 +56,7 @@ def emit(model: dict) -> str:
     Sortie : contenu de fonts.conf : rendu, familles génériques, noms canoniques.
     Erreurs : ValueError si une valeur de rendu est refusée (check_rendering) ; KeyError si une
               clé de [type], [type.installed] ou [type.rendering] manque.
-    Dépendances : check_rendering, alias, GENERICS.
+    Dépendances : check_rendering, alias, GENERICS. Chaque rôle de [type.installed] reçoit son alias canonique.
     """
     t = model["raw"]["type"]
     r = t["rendering"]
@@ -75,7 +75,7 @@ def emit(model: dict) -> str:
         "  <!-- Familles génériques vers les noms canoniques. -->\n",
         *(alias(g, [t[role]]) for g, role in GENERICS.items()),
         "  <!-- Noms canoniques vers les familles installées, puis la chaîne de repli. -->\n",
-        *(alias(t[role], [t["installed"][role], *t["fallback_chain"]]) for role in GENERICS.values()),
+        *(alias(t[role], [fam, *t["fallback_chain"]]) for role, fam in t["installed"].items()),
         "</fontconfig>\n",
     ]
     return "".join(out)
