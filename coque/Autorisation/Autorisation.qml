@@ -363,10 +363,14 @@ Singleton {
 
         // Retours du flux courant : réponse attendue ou non, message de PAM, échec, fin. Un flux remplacé n'est plus
         // écouté. Une réponse attendue alors qu'une phrase est gardée la reçoit, une seule fois, et la vérification
-        // continue ; sans phrase gardée, la saisie se rouvre. Entrées : aucune. Sortie : etat, ligne, fermeture,
-        // enAttente effacée. Erreurs : aucune. Dépendances : evaluer, echouer, finir, flux.submit.
+        // continue ; sans phrase gardée, la saisie se rouvre. Une réponse attendue efface aussi le message de PAM
+        // reçu avant elle : celui qu'un module envoie juste avant sa propre question (le message anglais de
+        // pam_fprintd, quand le mot de passe est demandé après le doigt) disparaît, tandis qu'un message arrivé après
+        // la question reste affiché. Entrées : aucune. Sortie : etat, ligne, fermeture, supplement et enAttente
+        // effacés. Erreurs : aucune. Dépendances : evaluer, echouer, finir, flux.submit.
         function onIsResponseRequiredChanged() {
             const f = autorisation.flux
+            if (f.isResponseRequired) autorisation.supplement = ""
             if (f.isResponseRequired && prive.enAttente) {
                 const texte = prive.enAttente
                 prive.enAttente = ""

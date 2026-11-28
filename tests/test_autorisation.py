@@ -378,6 +378,17 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         self.appel("poser", "1", '{"isResponseRequired": true}')
         self.assertEqual(self.appels(1), [])
 
+    def test_doigt_puis_mot_de_passe(self):
+        """Le mot de passe demandé après le doigt (délai écoulé ou deux refus) efface le message de PAM de cette phase :
+        la ligne revient vide, que ce message ait été une erreur ou non. Erreurs : assertion."""
+        for i, supplement in enumerate(('{"supplementaryIsError": true, "supplementaryMessage": "Failed to match fingerprint"}',
+                                        '{"supplementaryMessage": "Place your finger on the fingerprint reader"}')):
+            with self.subTest(supplement=supplement):
+                self.demander(**self.DOIGT)
+                self.appel("poser", str(i), supplement)
+                self.appel("poser", str(i), '{"isResponseRequired": true}')
+                self.assertEqual(self.etat()["ligne"], {"texte": "", "erreur": False})
+
     def test_doigt_echec(self):
         """Une phrase gardée puis un échec signalé : elle ne part pas dans la conversation suivante. Erreurs : assertion."""
         self.demander(**self.DOIGT)
