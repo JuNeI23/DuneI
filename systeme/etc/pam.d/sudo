@@ -1,0 +1,14 @@
+#%PAM-1.0
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+#
+# Pile de sudo (L2-37). Elle reprend celle d'Arch et la fait précéder du doigt. preauth respecte un compte bloqué avant
+# toute lecture ; son doublon avec celui de system-auth est sans effet. pam_fprintd, en sufficient, valide la commande
+# dès que le doigt est reconnu : max-tries=2 laisse deux lectures, timeout=10 borne l'attente à dix secondes avant le
+# mot de passe, qui reste toujours possible. Une pile sudo cassée se répare avec pkexec, dont la pile est distincte.
+
+auth       required                    pam_faillock.so      preauth
+auth       sufficient                  pam_fprintd.so       max-tries=2 timeout=10
+auth       include                     system-auth
+account    include                     system-auth
+session    include                     system-auth
+session    optional                    pam_systemd.so       class=none

@@ -860,6 +860,31 @@ class ReglesSystemeTest(unittest.TestCase):
         self.assertIn("authtok_err=die", unix[0])
         self.assertIn("conv_err=die", unix[0])
         self.assertEqual([l for l in conf if l and not l.startswith("#")], ["deny = 5"])
+        actives = [" ".join(l.split()) for l in pam if l and not l.startswith("#")]
+        i = actives.index("auth required pam_faillock.so preauth")
+        self.assertEqual(actives[i + 1], "auth sufficient pam_fprintd.so max-tries=2 timeout=10")
+
+    def actives(self, nom):
+        """Lignes actives d'une pile de systeme/etc/pam.d, espaces normalisés, après contrôle de l'en-tête."""
+        lignes = (ROOT / "systeme/etc/pam.d" / nom).read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lignes[0], "#%PAM-1.0")
+        self.assertIn(deploy.SYSTEM_MARK, lignes[1])
+        return [" ".join(l.split()) for l in lignes if l.strip() and not l.lstrip().startswith("#")]
+
+    def test_pile_empreinte(self):
+        self.assertEqual(self.actives("dunei-empreinte"), [
+            "auth required pam_faillock.so preauth",
+            "auth required pam_fprintd.so max-tries=1 timeout=-1",
+            "account required pam_permit.so"])
+
+    def test_pile_sudo(self):
+        self.assertEqual(self.actives("sudo"), [
+            "auth required pam_faillock.so preauth",
+            "auth sufficient pam_fprintd.so max-tries=2 timeout=10",
+            "auth include system-auth",
+            "account include system-auth",
+            "session include system-auth",
+            "session optional pam_systemd.so class=none"])
 
     def test_regle_pam_reprend_system_auth(self):
         pile = deploy._pile_auth((ROOT / "systeme" / deploy.PAM_REGLE).read_text(encoding="utf-8"))

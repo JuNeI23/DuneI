@@ -600,12 +600,14 @@ def _sans_reglage(path: Path) -> bool:
 
 
 def _pile_auth(texte: str) -> list[str]:
-    """Lignes auth et -auth d'un fichier PAM, espaces normalisés et options propres à DuneI ôtées.
+    """Lignes auth et -auth d'un fichier PAM, espaces normalisés, options propres à DuneI ôtées et lignes d'empreinte omises.
 
+    Les lignes contenant pam_fprintd.so sont ignorées : le doigt est un ajout de DuneI (L2-37) que system-auth ne porte pas.
     Entrée : texte — contenu du fichier. Sortie : lignes dans l'ordre. Erreurs : aucune. Dépendances : PAM_OPTIONS.
     """
     lignes = (" ".join(l.split()) for l in texte.splitlines())
-    return [l.replace(PAM_OPTIONS, "") for l in lignes if l.startswith(("auth ", "-auth "))]
+    return [l.replace(PAM_OPTIONS, "") for l in lignes
+            if l.startswith(("auth ", "-auth ")) and "pam_fprintd.so" not in l]
 
 
 def _derive_pam(repo: Path, root: Path) -> bool:

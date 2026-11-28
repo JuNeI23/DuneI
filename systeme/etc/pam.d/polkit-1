@@ -5,8 +5,13 @@
 # en toutes lettres la pile auth de system-auth. Seul écart : authtok_err=die conv_err=die sur pam_unix. Une demande
 # annulée rompt la conversation sans mot de passe ; la pile s'arrête alors avant authfail, et l'annulation ne compte pas
 # comme un échec de connexion. Un mauvais mot de passe compte toujours. make install signale un system-auth qui change.
+#
+# Le doigt (L2-37) passe avant le mot de passe : pam_fprintd, en sufficient, valide la demande dès qu'il reconnaît le
+# doigt. max-tries=2 laisse deux lectures avant de retomber sur le mot de passe, et timeout=10 borne l'attente du doigt
+# à dix secondes. Placé après preauth, il respecte un compte bloqué. Le contrôle de dérive ignore cette ligne.
 
 auth       required                    pam_faillock.so      preauth
+auth       sufficient                  pam_fprintd.so       max-tries=2 timeout=10
 -auth      [success=2 default=ignore]  pam_systemd_home.so
 auth       [success=1 authtok_err=die conv_err=die default=bad]  pam_unix.so  try_first_pass nullok
 auth       [default=die]               pam_faillock.so      authfail

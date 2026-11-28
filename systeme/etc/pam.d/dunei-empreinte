@@ -1,0 +1,13 @@
+#%PAM-1.0
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+#
+# Pile du doigt pour le verrou de la coque (L2-37). Le verrou la fait tourner dans un second contexte PAM, en parallèle
+# de la saisie du mot de passe ; elle ne contient donc que l'empreinte.
+#
+# preauth fait respecter un blocage faillock sans compter les doigts manqués. max-tries=1 rend la main à chaque refus,
+# pour que la coque l'affiche puis relance la lecture. timeout=-1 attend sans limite, afin d'éviter une relance
+# périodique pendant que l'écran reste verrouillé.
+
+auth       required                    pam_faillock.so      preauth
+auth       required                    pam_fprintd.so       max-tries=1 timeout=-1
+account    required                    pam_permit.so
