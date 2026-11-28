@@ -121,6 +121,7 @@
   "typo": {
     "interface": "Source Sans 3",
     "mono": "Source Code Pro",
+    "affichage": "Fraunces",
     "baseSize": 13,
     "scale": [
       11,
@@ -1824,7 +1825,10 @@
     "horloge": 700,
     "horlogeHaut": 34,
     "horlogeLigne": 500,
-    "horlogeInterlettrage": -8,
+    "horlogeGraisse": 300,
+    "horlogeDouceur": 100,
+    "horlogeOptique": 144,
+    "horlogeInterlettrage": -24,
     "recul": 3.4,
     "date": 22,
     "dateHaut": 556,

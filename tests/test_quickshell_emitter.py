@@ -110,7 +110,8 @@ class QuickshellEmitterTest(unittest.TestCase):
     def test_verrou(self):
         """Les jetons du verrouillage (L2-22) sont émis en camelCase sous verrou, en px logiques ou en ms (apparition*)."""
         self.assertEqual(self.out["verrou"], {"horloge": 700, "horlogeHaut": 34, "horlogeLigne": 500,
-                                              "horlogeInterlettrage": -8, "recul": 3.4, "date": 22, "dateHaut": 556,
+                                              "horlogeGraisse": 300, "horlogeDouceur": 100, "horlogeOptique": 144,
+                                              "horlogeInterlettrage": -24, "recul": 3.4, "date": 22, "dateHaut": 556,
                                               "champLargeur": 280, "champHauteur": 36, "champBas": 56, "point": 8,
                                               "pointEcart": 7, "message": 15, "messageBas": 24, "media": 16,
                                               "mediaHaut": 606, "mediaLargeur": 640, "pochette": 30,
