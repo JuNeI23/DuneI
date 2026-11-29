@@ -5,7 +5,8 @@ import "verrou.js" as Logique
 
 // Empreinte — la vérification par le doigt de l'écran verrouillé, en parallèle du mot de passe (L2-37, approche A).
 // Rôle : tient un PamContext sur une pile qui ne contient que l'empreinte (dunei-empreinte : faillock preauth puis
-// pam_fprintd, max-tries=1, sans limite de temps). Il tourne tant que actif est vrai et s'abandonne (abort) dès qu'il devient
+// pam_fprintd, max-tries=1, sans limite de temps). Il tourne tant que actif est vrai et s'abandonne (abort) dès
+// qu'il devient
 // faux. Chaque issue passe par Logique.suiteEmpreinte : un doigt reconnu émet reconnu() ; un doigt refusé émet refuse()
 // puis relance après le délai de relance ; un compte bloqué relance après le délai de blocage, sans signal ; une erreur
 // (lecteur réclamé, absent, aucun doigt enregistré) relance après le délai de relance, et trois erreurs dont chacune
