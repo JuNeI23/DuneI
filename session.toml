@@ -9,7 +9,11 @@ version = "0.1.0"
 [demarrage]
 # gcr-ssh-agent.socket (gcr-4) : agent SSH de la session, qui range les phrases de passe dans le trousseau (L2-25) ;
 # SSH_AUTH_SOCK vient de config/uwsm/env.d/dunei-ssh-agent.
-services = ["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service", "gcr-ssh-agent.socket"]
+# gnome-keyring-daemon.socket (gnome-keyring) : démarré dès l'installation, sans attendre une nouvelle connexion, pour
+# que pam_gnome_keyring trouve le démon au déverrouillage ; sinon il garde le mot de passe pour une ouverture de session
+# qui n'arrive jamais au verrou, et le trousseau « login » n'est ni créé ni ouvert (L2-25).
+services = ["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service", "gcr-ssh-agent.socket",
+            "gnome-keyring-daemon.socket"]
 # Unités retirées : make install les désactive, les arrête et supprime le fichier que DuneI avait copié (sans effet
 # si elles sont déjà absentes). nm-applet cède la place à la coque (L2-11) ; nm-connection-editor reste le recours.
 retires = ["nm-applet.service"]

@@ -506,7 +506,7 @@ class DeployTest(unittest.TestCase):
 
     def test_session_real_list(self):
         self.assertEqual(lire_session(ROOT), (["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service",
-                                               "gcr-ssh-agent.socket"], []))
+                                               "gcr-ssh-agent.socket", "gnome-keyring-daemon.socket"], []))
 
     def test_session_refusals(self):
         for body, word in (('version = "0.1.0"\n[demarrage]\nservices = []\n', "non vide"),
@@ -1143,6 +1143,13 @@ class TrousseauTest(unittest.TestCase):
             actions, err = deploy.plan_services(ROOT, Path(self.tmp.name) / "cfg")
         self.assertEqual(err, [])
         self.assertIn(("enable", "gcr-ssh-agent.socket"), actions)
+
+    def test_socket_trousseau_demarree(self):
+        """Le socket du démon, activé par le paquet mais arrêté jusqu'à la connexion suivante, est démarré."""
+        with mock.patch("deploy._etat", return_value=("enabled", False)), mock.patch("deploy.shutil.which", return_value="/x"):
+            actions, err = deploy.plan_services(ROOT, Path(self.tmp.name) / "cfg")
+        self.assertEqual(err, [])
+        self.assertIn(("start", "gnome-keyring-daemon.socket"), actions)
 
     def test_ssh_auth_sock_resolu(self):
         fragment = ROOT / "config/uwsm/env.d/dunei-ssh-agent"
