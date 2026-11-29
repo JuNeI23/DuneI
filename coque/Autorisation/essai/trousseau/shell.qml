@@ -5,10 +5,11 @@ import "Autorisation"
 
 // Coque d'essai de l'agent du trousseau (L2-25), sans jamais lancer le vrai pont ni toucher gnome-keyring.
 // Rôle : construit AgentTrousseau sur le faux pont de tests/donnees/trousseau/faux-pont, qui rejoue un scénario de
-// lignes JSON relevées, et rend compte du flux courant et de ses issues. tests/test_trousseau.py la pilote. La saisie
-// passée par l'IPC soumettre n'est ni journalisée ni rendue par etat.
+// lignes JSON relevées, et rend compte du flux courant et de ses issues. tests/test_trousseau.py la pilote. L'IPC
+// soumettre n'existe que dans cette coque d'essai, pour un secret factice : la coque de session ne reçoit jamais de
+// mot de passe par l'IPC ni en argument. La saisie n'est ni journalisée ni rendue par etat ou tout.
 // Entrées : DUNEI_FAUX_PONT (chemin du faux pont) et DUNEI_ETAT_DIR (dossier du test, où le faux pont écrit ce qu'il
-// reçoit) ; IPC « essai » : lancer, etat, soumettre, annuler.
+// reçoit) ; IPC « essai » : lancer, etat, tout, soumettre, annuler.
 // Sorties : « essai : prêt » au démarrage ; « essai : échec », « essai : réussi », « essai : clos » au journal.
 // Erreurs : celles d'AgentTrousseau, dans le journal. Dépendances : quickshell ≥ 0.3 (IpcHandler), AgentTrousseau ;
 // lien essai/trousseau/Autorisation vers le module, car Quickshell ne suit pas les imports hors du dossier de la coque.
@@ -62,6 +63,18 @@ ShellRoot {
                              description: f.description, avertissement: f.avertissement, nouveau: f.nouveau,
                              repondu: f.repondu, actionId: f.actionId, isResponseRequired: f.isResponseRequired,
                              isCompleted: f.isCompleted, isCancelled: f.isCancelled } })
+        }
+
+        // tout — chaque propriété de l'agent et du flux courant, sans liste choisie, en JSON ; un objet est rendu par
+        // son texte. Entrées : aucune. Sortie : texte.
+        function tout(): string {
+            const vider = o => {
+                if (!o) return null
+                const r = {}
+                for (const k in o) if (typeof o[k] !== "function") r[k] = o[k] !== null && typeof o[k] === "object" ? String(o[k]) : o[k]
+                return r
+            }
+            return JSON.stringify({ agent: vider(essai.agent), flux: vider(essai.agent?.flux) })
         }
 
         // soumettre — soumet une saisie au flux courant. Entrée : texte. Sortie : aucune.

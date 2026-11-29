@@ -9,7 +9,8 @@ import "saisie.js" as Saisie
 // trousseau », sans rien envoyer. Le mot de passe ne fait que passer de submit à canal.write : il n'est ni journalisé,
 // ni gardé dans une propriété lisible, ni rendu par l'IPC.
 // Entrées : canal, le Process du pont (write) ; recevoir(m), un message « demande » du pont ; submit(texte),
-//           cancelAuthenticationRequest() ; redemander(m), reussir(), abandonner(), appelées par AgentTrousseau.
+//           cancelAuthenticationRequest() ; redemander(m), poursuivre(m), reussir(),
+//           abandonner(), appelées par AgentTrousseau.
 // Sorties : genre (« trousseau »), demande (« password » ou « confirm »), titre, bouton, message, description,
 //           avertissement, nouveau, repondu (une réponse est partie au pont), actionId, supplementaryMessage,
 //           supplementaryIsError, isResponseRequired, isCompleted, isSuccessful, isCancelled ; signaux
@@ -102,6 +103,15 @@ QtObject {
         recevoir(m)
         repondu = false
         authenticationFailed()
+        isResponseRequired = true
+    }
+
+    // poursuivre — la session passe à une autre étape après une réponse acceptée (confirm après password-new) : la
+    // saisie se rouvre sur les textes reçus, sans échec. Entrée : m, la nouvelle demande. Sortie : textes, repondu faux,
+    // isResponseRequired vrai. Erreurs : aucune. Dépendances : recevoir.
+    function poursuivre(m) {
+        recevoir(m)
+        repondu = false
         isResponseRequired = true
     }
 

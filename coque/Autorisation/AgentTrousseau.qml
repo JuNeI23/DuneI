@@ -4,10 +4,13 @@ import Quickshell.Io
 // AgentTrousseau — pont des demandes de gnome-keyring vers l'îlot d'autorisation (L2-25), mêmes noms qu'AgentPolkit.
 // Rôle : lance dunei-trousseau-prompter comme processus enfant, lit ses lignes JSON et tient la demande courante sous
 // la forme d'un FluxTrousseau, qu'Autorisation reçoit comme un AuthFlow. Une demande reçue alors que la réponse du
-// flux ouvert est partie, du même type, est un mot de passe refusé : le flux échoue puis se rouvre. La fin de la
-// session de demandes accorde le flux s'il a répondu, l'annule sinon. Le pont mort, la demande ouverte est annulée et
-// le pont relancé après reprise s'il était enregistré ; un pont qui n'a jamais pris le nom n'est pas relancé ici :
-// Autorisation reconstruit l'agent par ses reprises.
+// flux ouvert est partie est la suite de la même session : du même type, c'est un mot de passe refusé, et le flux
+// échoue puis se rouvre ; d'un autre type (confirm après password-new), le flux se poursuit sur la nouvelle étape. La
+// fin de la session de demandes n'accorde le flux que si sa dernière demande a reçu une réponse ; elle l'annule sinon,
+// redemande restée sans réponse comprise. Le pont mort, la demande ouverte est annulée, même après une réponse, et le
+// pont relancé après reprise s'il était enregistré ; un pont qui n'a jamais pris le nom, ou qui l'a perdu, n'est pas
+// relancé ici : Autorisation reconstruit l'agent par ses reprises. Les flux naissent sans parent, à la charge du
+// ramasse-miettes JavaScript : un flux qu'Autorisation garde encore n'est jamais détruit sous elle.
 // Entrées : commande, la ligne de commande du pont (défaut ["dunei-trousseau-prompter"]), lue au lancement ;
 //           reprise, délai de relance en ms (défaut 2000).
 // Sorties : enregistre, vrai après {"pret": true} et jusqu'à {"perdu": true} ou la mort du pont ; flux, le
@@ -51,27 +54,30 @@ QtObject {
         else if (m?.fin === true) clore()
     }
 
-    // recevoir — une demande du pont : redemande sur le flux ouvert après une réponse du même type, nouveau flux
-    // sinon (le précédent, s'il en est, est laissé). Entrée : m, le message « demande ». Sortie : flux. Erreurs : aucune.
-    // Dépendances : fabrique, FluxTrousseau (recevoir, redemander), oublier.
+    // recevoir — une demande du pont. Sur un flux ouvert qui a répondu : redemande si elle est du même type,
+    // poursuite sur la nouvelle étape sinon. Sans flux ouvert, ou sur un flux ouvert resté sans réponse (hors
+    // séquence), nouveau flux ; l'ancien est d'abord annulé, jamais laissé ouvert. Entrée : m, le message « demande ».
+    // Sortie : flux. Erreurs : aucune. Dépendances : fabrique, FluxTrousseau (recevoir, redemander, poursuivre,
+    // abandonner).
     function recevoir(m) {
-        if (flux && !flux.isCompleted && flux.repondu && flux.demande === m.demande) { flux.redemander(m); return }
-        const ancien = flux
-        const f = fabrique.createObject(agent, { canal: pont })
+        if (flux && !flux.isCompleted && flux.repondu) {
+            flux.demande === m.demande ? flux.redemander(m) : flux.poursuivre(m)
+            return
+        }
+        if (flux && !flux.isCompleted) flux.abandonner()
+        const f = fabrique.createObject(null, { canal: pont })
         f.recevoir(m)
         flux = f
-        oublier(ancien)
     }
 
-    // clore — fin de la session de demandes : le flux ouvert est accordé s'il a répondu, annulé sinon, puis retiré.
-    // Entrées : aucune. Sortie : flux null. Erreurs : aucune ; sans flux, rien. Dépendances : FluxTrousseau (reussir,
-    // abandonner), oublier.
+    // clore — fin de la session de demandes : le flux ouvert est accordé si sa dernière demande a reçu une réponse
+    // (redemander et poursuivre remettent repondu à faux), annulé sinon, puis retiré. Entrées : aucune. Sortie : flux
+    // null. Erreurs : aucune ; sans flux, rien. Dépendances : FluxTrousseau (reussir, abandonner).
     function clore() {
         const f = flux
         if (!f) return
         if (!f.isCompleted) f.repondu ? f.reussir() : f.abandonner()
         flux = null
-        oublier(f)
     }
 
     // perdre — le pont est mort : la demande ouverte est annulée et retirée ; relancé après reprise s'il était
@@ -85,8 +91,4 @@ QtObject {
         clore()
         if (relancer) relance.restart()
     }
-
-    // oublier — détruit un flux retiré, au tour de boucle suivant, quand ses lecteurs l'ont lâché. Entrée : f, le flux
-    // ou null. Sortie : aucune. Erreurs : aucune. Dépendances : Qt.callLater.
-    function oublier(f) { if (f) Qt.callLater(() => f.destroy()) }
 }

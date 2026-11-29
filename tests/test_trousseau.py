@@ -192,23 +192,85 @@ class AgentTrousseauTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((e["succes"], e["echecs"]), (1, 1))
         self.assertEqual(self.reponses(), [f"reponse reçue {len(SECRET)}"])
 
-    def test_confirmation(self):
-        """Vérifie qu'une demande « confirm » envoie {"confirme": true} et aboutit. Erreurs : assertion."""
-        f = self.demarrer("confirmer")["flux"]
-        self.assertEqual(f["demande"], "confirm")
+    def test_creation_puis_confirmation(self):
+        """Vérifie la séquence de gnome-keyring pour un mot de passe vide : password-new, puis confirm dans la même
+        session. Le même flux se poursuit, ni clos ni échoué, et la confirmation envoie {"confirme": true} avant la
+        réussite. Erreurs : assertion."""
+        self.demarrer("confirmer")
+        self.appel("soumettre", SECRET)
+        self.appel("soumettre", SECRET)
+        e = self.jusqua(lambda e: e["flux"]["demande"] == "confirm" and e["flux"]["isResponseRequired"],
+                        "confirmation attendue")
+        self.assertFalse(e["flux"]["isCompleted"] or e["flux"]["repondu"] or e["flux"]["nouveau"], e)
+        self.assertEqual((e["echecs"], e["succes"], e["annules"], e["accordes"]), (0, 0, 0, 0))
         self.appel("soumettre", "x")
         e = self.jusqua(lambda e: e["flux"] is None, "flux retiré attendu")
-        self.assertEqual(e["succes"], 1)
+        self.assertEqual((e["succes"], e["accordes"], e["annules"]), (1, 1, 0))
         self.assertIn('{"confirme": true}', self.pont())
-        self.assertEqual(self.reponses(), [])
+        self.assertEqual(self.reponses(), [f"reponse reçue {len(SECRET)}"])
+        self.assertNotIn("TypeError", self.journal())
+
+    def test_fin_apres_redemande_annule(self):
+        """Vérifie qu'une fin de session après une redemande restée sans réponse annule le flux : le client a lâché
+        après un mot de passe faux, rien n'est accordé. Erreurs : assertion."""
+        self.demarrer("lache")
+        self.appel("soumettre", "faux")
+        self.jusqua(lambda e: e["echecs"] == 1 and e["flux"]["isResponseRequired"], "redemande attendue")
+        (self.dir / "fin").touch()
+        e = self.jusqua(lambda e: e["flux"] is None, "flux retiré attendu")
+        self.assertEqual((e["annules"], e["succes"], e["accordes"]), (1, 0, 0))
+
+    def test_pont_mort_apres_reponse(self):
+        """Vérifie que la mort du pont après une réponse, avant la fin, annule la demande sans jamais l'accorder.
+        Erreurs : assertion."""
+        self.demarrer("mortreponse")
+        self.appel("soumettre", SECRET)
+        e = self.jusqua(lambda e: e["flux"] is None, "flux retiré attendu")
+        self.assertEqual((e["annules"], e["succes"], e["accordes"]), (1, 0, 0))
+        self.assertNotIn("essai : réussi", self.journal())
+
+    def test_perdu_sans_relance(self):
+        """Vérifie qu'un pont qui perd le nom, puis sort, annule la demande et n'est pas relancé par l'agent : la
+        relance revient aux reprises d'Autorisation. Erreurs : assertion."""
+        self.demarrer("perdu")
+        (self.dir / "perdu").touch()
+        e = self.jusqua(lambda e: e["flux"] is None and not e["enregistre"], "perte attendue")
+        self.assertEqual((e["annules"], e["succes"]), (1, 0))
+        time.sleep(1)   # Plus de trois fois la reprise de l'essai (300 ms).
+        self.assertEqual(self.pont().count("lancement "), 1, self.pont())
+        self.assertFalse(self.etat()["enregistre"])
+
+    def test_pont_jamais_enregistre(self):
+        """Vérifie qu'un pont qui sort sans jamais être prêt laisse enregistre à faux, sans flux ni relance.
+        Erreurs : assertion."""
+        self.appel("lancer", "muet")
+        self.jusqua(lambda e: "lancement " in self.pont(), "lancement attendu")
+        time.sleep(1)   # Plus de trois fois la reprise de l'essai (300 ms).
+        e = self.etat()
+        self.assertFalse(e["enregistre"])
+        self.assertIsNone(e["flux"])
+        self.assertEqual(self.pont().count("lancement "), 1, self.pont())
+
+    def verifier_tout(self) -> None:
+        """Vérifie que ni l'état choisi ni le relevé de toutes les propriétés de l'agent et du flux ne portent SECRET.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : assertion, aussi si le relevé n'a pas lu le flux et l'agent
+        (garde contre un relevé vide qui passerait sans rien prouver). Dépendances : appel.
+        """
+        tout = json.loads(self.appel("tout"))
+        self.assertTrue({"titre", "isResponseRequired", "canal"} <= tout["flux"].keys(), tout)
+        self.assertTrue({"commande", "flux", "pont"} <= tout["agent"].keys(), tout)
+        for texte in (self.appel("etat"), json.dumps(tout, ensure_ascii=False)):
+            self.assertNotIn(SECRET, texte)
 
     def test_reponse_jamais_en_ipc(self):
-        """Vérifie que la réponse ne paraît ni dans l'état IPC ni dans les journaux de la coque et du faux pont, en
-        création (première saisie gardée) comme après un refus. Erreurs : assertion."""
+        """Vérifie que la réponse ne paraît ni dans l'IPC (état choisi et relevé de toutes les propriétés de l'agent
+        et du flux) ni dans les journaux de la coque et du faux pont, en création (première saisie gardée) comme après
+        un refus. Erreurs : assertion."""
         self.demarrer("creer")
         self.appel("soumettre", SECRET)
         self.jusqua(lambda e: e["flux"]["titre"] == "Confirmer", "« Confirmer » attendu")
-        self.assertNotIn(SECRET, self.appel("etat"))
+        self.verifier_tout()
         self.appel("soumettre", SECRET)
         self.jusqua(lambda e: e["flux"] is None, "flux retiré attendu")
         self.lancer(self.dir)
@@ -216,7 +278,7 @@ class AgentTrousseauTest(EssaiCoque, unittest.TestCase):
         self.demarrer("echec")
         self.appel("soumettre", SECRET)
         self.jusqua(lambda e: e["echecs"] == 1, "redemande attendue")
-        self.assertNotIn(SECRET, self.appel("etat"))
+        self.verifier_tout()
         self.appel("soumettre", SECRET)
         self.jusqua(lambda e: e["flux"] is None, "flux retiré attendu")
         for texte in (self.appel("etat"), self.journal(), self.pont()):

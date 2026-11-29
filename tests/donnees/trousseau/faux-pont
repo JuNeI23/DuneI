@@ -5,12 +5,17 @@
 #   pont ; écrit dans le journal du dossier de test chaque ligne reçue de la coque, jamais un mot de passe : une
 #   réponse y est notée « reponse reçue » suivie de sa longueur. Se met dans son propre groupe de processus, que le
 #   test tue en fin d'essai.
-# Entrées : scénario (ouvrir, echec, fin, mort, creer, confirmer) et dossier de test ; sur l'entrée standard, les
-#   lignes de la coque. Déclencheurs : les fichiers « fin » et « mort » du dossier de test, que le test crée.
+# Entrées : scénario et dossier de test ; sur l'entrée standard, les lignes de la coque. Scénarios : ouvrir (une
+#   demande, fin après la réponse), echec (redemande après la première réponse, puis fin), lache (redemande, puis fin
+#   sans nouvelle réponse au déclencheur « fin »), fin (fin sans réponse au déclencheur « fin »), mort (mort en demande
+#   au déclencheur « mort »), mortreponse (mort juste après la réponse), perdu (« perdu » et code 1 au déclencheur
+#   « perdu »), muet (code 1 sans jamais être prêt), creer (nouveau mot de passe), confirmer (nouveau mot de passe puis
+#   confirm, séquence de gnome-keyring pour un mot de passe vide). Les scénarios fin, mort, mortreponse et perdu ne
+#   rejouent leur demande qu'au premier lancement ; relancé, le faux pont est seulement prêt.
 # Sortie : lignes JSON sur la sortie standard ; dans <dossier>/faux-pont.log, « lancement <pid> » à chaque départ,
 #   puis une ligne par message reçu.
-# Erreurs : code 1 dans le scénario « mort » une fois déclenché ; code 0 à la fin de l'entrée standard ou à la
-#   mort de la coque (parent changé). Dépendances : Python 3, config/bin/dunei-trousseau-prompter (traduire).
+# Erreurs : code 1 dans les scénarios mort, mortreponse, perdu et muet ; code 0 à la fin de l'entrée standard ou à
+#   la mort de la coque (parent changé). Dépendances : Python 3, config/bin/dunei-trousseau-prompter (traduire).
 import importlib.machinery
 import importlib.util
 import json
@@ -24,14 +29,16 @@ PONT = ICI.parents[2] / "config" / "bin" / "dunei-trousseau-prompter"
 INCORRECT = "The unlock password was incorrect"
 
 
-def traduire(proprietes: dict) -> dict:
-    """Traduit des propriétés gcr comme le vrai pont. Entrée : le dict des propriétés. Sortie : le message pour la
-    coque, sans le champ « demande ». Erreurs : ImportError si le vrai pont ne se charge pas.
-    Dépendances : importlib, le vrai pont."""
+def charger():
+    """Charge le vrai pont, une fois, pour sa fonction traduire. Entrées : aucune. Sortie : le module.
+    Erreurs : ImportError si le vrai pont ne se charge pas. Dépendances : importlib, le vrai pont."""
     chargeur = importlib.machinery.SourceFileLoader("pont", str(PONT))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader("pont", chargeur))
     chargeur.exec_module(module)
-    return module.traduire(proprietes)
+    return module
+
+
+VRAI = charger()
 
 
 def releve(nom: str, **changes) -> dict:
@@ -47,8 +54,8 @@ def emettre(message: dict) -> None:
 
 def demande(genre: str, proprietes: dict) -> None:
     """Émet une demande. Entrées : genre (password ou confirm), propriétés gcr. Sortie : aucune. Erreurs : aucune.
-    Dépendances : emettre, traduire."""
-    emettre({"demande": genre, **traduire(proprietes)})
+    Dépendances : emettre, traduire du vrai pont."""
+    emettre({"demande": genre, **VRAI.traduire(proprietes)})
 
 
 def noter(journal: Path, texte: str) -> None:
@@ -68,7 +75,6 @@ def lire(journal: Path) -> dict | None:
         message = json.loads(ligne)
     except ValueError:
         message = {}
-    ligne = None
     if isinstance(message.get("reponse"), str):
         noter(journal, f"reponse reçue {len(message['reponse'])}")
     else:
@@ -93,28 +99,37 @@ def main() -> int:
     journal, parent = dossier / "faux-pont.log", os.getppid()
     premier = not journal.exists()
     noter(journal, f"lancement {os.getpid()}")
+    if scenario == "muet":
+        return 1
     emettre({"pret": True})
     ouvrir = releve("ouvrir")
-    if scenario in ("ouvrir", "echec"):
+    if scenario in ("ouvrir", "echec", "lache"):
         demande("password", ouvrir)
         reponse = lire(journal)
-        if scenario == "echec" and reponse and "reponse" in reponse:
+        if scenario != "ouvrir" and reponse and "reponse" in reponse:
             demande("password", {**ouvrir, "warning": INCORRECT})
-            lire(journal)
+            if scenario == "lache":
+                attendre(dossier / "fin", parent)
+            else:
+                lire(journal)
         emettre({"fin": True})
-    elif scenario in ("fin", "mort") and premier:
+    elif scenario in ("fin", "mort", "mortreponse", "perdu") and premier:
         demande("password", ouvrir)
+        if scenario == "mortreponse":
+            lire(journal)
+            return 1
         attendre(dossier / scenario, parent)
-        if scenario == "mort":
+        if scenario == "perdu":
+            emettre({"perdu": True})
+        if scenario != "fin":
             return 1
         emettre({"fin": True})
-    elif scenario == "creer":
+    elif scenario in ("creer", "confirmer"):
         demande("password", releve("creer"))
         lire(journal)
-        emettre({"fin": True})
-    elif scenario == "confirmer":
-        demande("confirm", releve("creer", **{"password-new": False, "message": "Store passwords unencrypted?"}))
-        lire(journal)
+        if scenario == "confirmer":
+            demande("confirm", releve("creer", **{"password-new": False, "message": "Store passwords unencrypted?"}))
+            lire(journal)
         emettre({"fin": True})
     while lire(journal) is not None:
         pass
