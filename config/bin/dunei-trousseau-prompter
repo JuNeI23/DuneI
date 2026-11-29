@@ -6,8 +6,8 @@
 #   l'entrée standard, est rendue au client par son rappel PromptReady. Le mot de passe voyage chiffré vers le client
 #   par l'échange [sx-aes-1] de gcr : Diffie-Hellman sur le groupe MODP de 1536 bits de l'IKE, clé tirée par
 #   HKDF-SHA256 (sans sel ni info, 16 octets), AES-128-CBC avec remplissage PKCS7 et vecteur aléatoire de 16 octets.
-#   Le secret partagé est écrit sans zéro de tête pour les clients gcr (gcr-3 et gcr-4), et complété à la longueur du
-#   nombre premier pour gnome-keyring-daemon, dont le module PKCS#11 (gkm-dh-mechanism.c) le complète ainsi.
+#   Le secret partagé est écrit sans zéro de tête, forme qu'attendent gcr-3, gcr-4 et gnome-keyring-daemon (éprouvé
+#   face au démon réel par l'essai d'endurance, cas d'un secret à octet de tête nul compris).
 #   Une seule session de demandes est servie à la fois ; les suivantes attendent leur tour, comme le mode SINGLE de
 #   Gcr.SystemPrompter. La coque lance ce pont comme processus enfant : le nom se libère à sa mort.
 # Entrées : --nom <nom de bus> (défaut org.gnome.keyring.SystemPrompter) ; sur l'entrée standard, une ligne par
@@ -54,10 +54,13 @@ XML = f"""<node><interface name="{INTERFACE}">
 
 def emettre(message: dict) -> None:
     """Écrit un message vers la coque. Entrée : le dict à envoyer. Sortie : une ligne JSON sur la sortie standard,
-    vidée aussitôt. Erreurs : OSError si la sortie est fermée ; levée dans un rappel GLib, elle est imprimée
-    sur la sortie d'erreur et la boucle continue, jusqu'à la fin de l'entrée standard qui arrête le pont.
-    Dépendances : json, sys."""
-    print(json.dumps(message, ensure_ascii=False), flush=True)
+    vidée aussitôt. Erreurs : aucune ; une sortie fermée (coque morte) fait taire le pont : la sortie est
+    remplacée par /dev/null, pour que ni l'arrêt en cours ni la sortie de Python n'échouent sur le tube rompu.
+    Dépendances : json, os, sys."""
+    try:
+        print(json.dumps(message, ensure_ascii=False), flush=True)
+    except OSError:
+        sys.stdout = open(os.devnull, "w")
 
 
 def traduire(proprietes: dict) -> dict:
@@ -71,11 +74,10 @@ def traduire(proprietes: dict) -> dict:
             "avertissement": texte("warning"), "nouveau": proprietes.get("password-new") is True}
 
 
-def octets(n: int, longueur: int = 0) -> bytes:
-    """Écrit un entier en octets gros-boutistes. Entrées : un entier positif ; la longueur voulue (0 : sans zéro de
-    tête, forme de gcr ; sinon complétée de zéros à gauche). Sortie : ses octets. Erreurs : OverflowError si
-    l'entier dépasse la longueur demandée. Dépendances : aucune."""
-    return n.to_bytes(longueur or (n.bit_length() + 7) // 8, "big")
+def octets(n: int) -> bytes:
+    """Écrit un entier en octets gros-boutistes, sans zéro de tête. Entrée : un entier positif. Sortie : ses octets.
+    Erreurs : aucune. Dépendances : aucune."""
+    return n.to_bytes((n.bit_length() + 7) // 8, "big")
 
 
 def b64(donnees: bytes) -> str:
@@ -94,28 +96,13 @@ def lire_echange(texte: str) -> dict:
     return dict(l.split("=", 1) for l in lignes[1:] if "=" in l)
 
 
-def deriver(public_pair: int, prive: int, complet: bool) -> bytes:
-    """Tire la clé de transport partagée avec le client. Entrées : la clé publique Diffie-Hellman du client, la clé
-    privée du pont, et vrai pour compléter le secret partagé à 192 octets (gnome-keyring-daemon), faux pour l'écrire
-    sans zéro de tête (gcr). Sortie : 16 octets, HKDF-SHA256 sans sel ni info du secret partagé. Erreurs :
-    ValueError si la clé publique du client sort de l'intervalle ]1, p − 1[. Dépendances : cryptography."""
+def deriver(public_pair: int, prive: int) -> bytes:
+    """Tire la clé de transport partagée avec le client. Entrées : la clé publique Diffie-Hellman du client et la
+    clé privée du pont. Sortie : 16 octets, HKDF-SHA256 sans sel ni info du secret partagé écrit sans zéro de tête.
+    Erreurs : ValueError si la clé publique du client sort de l'intervalle ]1, p − 1[. Dépendances : cryptography."""
     if not 1 < public_pair < PREMIER - 1:
         raise ValueError("clé publique hors du groupe")
-    partage = octets(pow(public_pair, prive, PREMIER), (PREMIER.bit_length() + 7) // 8 if complet else 0)
-    return HKDF(hashes.SHA256(), 16, None, b"").derive(partage)
-
-
-def executable(bus: Gio.DBusConnection, nom: str) -> str:
-    """Nomme le programme d'un client du bus. Entrées : la connexion et le nom unique du client. Sortie : le nom de
-    base de son exécutable (/proc/<pid>/exe), ou "" s'il est introuvable. Erreurs : aucune, tout échec donne "".
-    Dépendances : Gio, GLib, os."""
-    try:
-        pid = bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-                            "GetConnectionUnixProcessID", GLib.Variant("(s)", (nom,)), GLib.VariantType("(u)"),
-                            Gio.DBusCallFlags.NONE, 2000, None)[0]
-        return os.path.basename(os.readlink(f"/proc/{pid}/exe"))
-    except (GLib.Error, OSError):
-        return ""
+    return HKDF(hashes.SHA256(), 16, None, b"").derive(octets(pow(public_pair, prive, PREMIER)))
 
 
 def chiffrer(cle: bytes, secret: bytes) -> tuple[bytes, bytes]:
@@ -176,7 +163,7 @@ class Prompter:
                 raise ValueError("genre inconnu")
             if session.transport is None:
                 session.transport = deriver(int.from_bytes(base64.b64decode(lire_echange(echange)["public"]), "big"),
-                                            session.prive, executable(self.bus, client) == "gnome-keyring-daemon")
+                                            session.prive)
         except (ValueError, KeyError):
             return invocation.return_dbus_error("org.freedesktop.DBus.Error.InvalidArgs", "échange invalide")
         session.proprietes.update(proprietes)
@@ -194,8 +181,7 @@ class Prompter:
     def pret(self, session: Session, reponse: str, proprietes: dict, echange: str) -> None:
         """Appelle PromptReady sur le rappel du client, sans attendre. Entrées : la session, la réponse ("", "yes"
         ou "no"), les propriétés modifiées (nom → GLib.Variant de type v) et le message d'échange. Sortie : aucune ;
-        si l'appel
-        échoue (client parti), la session est fermée sans PromptDone. Erreurs : aucune. Dépendances : Gio, GLib."""
+        si l'appel échoue (client parti), la session est fermée sans PromptDone. Erreurs : aucune. Dépendances : Gio, GLib."""
         def fini(bus, resultat):
             """Termine l'appel PromptReady. Entrées : la connexion et le résultat Gio. Sortie : aucune ; un échec
             (client parti) ferme la session et passe à la suivante. Erreurs : GLib.Error rattrapée.
@@ -284,8 +270,10 @@ def lire_entree(source, _condition, prompter: Prompter, boucle) -> bool:
     Dépendances : json, GLib."""
     ligne = source.readline()
     if not ligne:
-        prompter.terminer()
-        boucle.quit()
+        try:
+            prompter.terminer()
+        finally:
+            boucle.quit()
         return False
     try:
         reponse = json.loads(ligne)

@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -225,6 +226,34 @@ class TrousseauPontTest(unittest.TestCase):
         self.assertEqual(self.resultat(client), {"password": None})
         self.assertEqual(self.pont.wait(timeout=10), 0)
 
+    def test_coque_morte_en_demande(self):
+        # Bus tenu par un sleep, pour qu'il survive au premier pont : la relance doit acquérir le nom.
+        adresse = Path(self.tmp.name) / "adresse-durable"
+        tenue = subprocess.Popen(["dbus-run-session", "--", "sh", "-c",
+                                  'echo "$DBUS_SESSION_BUS_ADDRESS" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 120',
+                                  "sh", str(adresse)], start_new_session=True)
+        self.groupes.append(tenue)
+        for _ in range(100):
+            if adresse.exists():
+                break
+            time.sleep(0.05)
+        self.env["DBUS_SESSION_BUS_ADDRESS"] = adresse.read_text().strip()
+        pont = subprocess.Popen([str(SCRIPT), "--nom", NOM], env=self.env, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        self.groupes.append(pont)
+        self.assertEqual(json.loads(pont.stdout.readline()), {"pret": True})
+        client = self.client("password")
+        self.assertEqual(json.loads(pont.stdout.readline())["demande"], "password")
+        pont.stdin.close()
+        pont.stdout.close()
+        pont.stdin = pont.stdout = None
+        self.assertEqual(self.resultat(client), {"password": None})
+        self.assertEqual(pont.wait(timeout=10), 0)
+        relance = subprocess.Popen([str(SCRIPT), "--nom", NOM], env=self.env, stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        self.groupes.append(relance)
+        self.assertEqual(json.loads(relance.stdout.readline()), {"pret": True})
+
     def test_surrogat_vaut_annulation(self):
         client = self.client("password")
         self.lire()
@@ -266,6 +295,68 @@ class TrousseauPontTest(unittest.TestCase):
         self.assertEqual(second.wait(timeout=10), 1)
 
 
+# Endurance, exécutée dans dbus-run-session : un coffre créé, puis N ouvertures, chacune après un verrouillage par
+# l'API Secret Service, donc N sessions de demandes et N échanges Diffie-Hellman neufs. Écrit le nombre de succès.
+LONG = """
+import json, subprocess, sys, threading, time
+from gi.repository import Gio, GLib
+pont, n = sys.argv[1], int(sys.argv[2])
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+proc = subprocess.Popen([pont], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+assert json.loads(proc.stdout.readline()) == {"pret": True}
+def repondre():
+    for ligne in proc.stdout:
+        if json.loads(ligne).get("demande"):
+            proc.stdin.write(json.dumps({"reponse": "essai1"}) + "\\n")
+            proc.stdin.flush()
+threading.Thread(target=repondre, daemon=True).start()
+d = subprocess.Popen(["gnome-keyring-daemon", "--foreground", "--components=secrets"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def service(methode, args, signature):
+    return bus.call_sync("org.freedesktop.secrets", "/org/freedesktop/secrets", "org.freedesktop.Secret.Service",
+                         methode, GLib.Variant(signature, args), None, 0, -1, None)
+for _ in range(100):
+    try:
+        service("ReadAlias", ("default",), "(s)")
+        break
+    except GLib.Error:
+        time.sleep(0.1)
+subprocess.run(["secret-tool", "store", "--label=essai", "a", "b"], input="valeur", text=True, timeout=30, check=True)
+coffre = service("ReadAlias", ("default",), "(s)")[0]
+reussites = 0
+for _ in range(n):
+    service("Lock", ([coffre],), "(ao)")
+    sortie = subprocess.run(["secret-tool", "lookup", "a", "b"], capture_output=True, text=True, timeout=30)
+    reussites += sortie.stdout == "valeur"
+d.terminate(); d.wait(timeout=10)
+proc.stdin.close(); proc.wait(timeout=10)
+print(json.dumps({"reussites": reussites, "n": n}), flush=True)
+"""
+
+
+def environnement_vide(tmp: str) -> dict:
+    """Environnement d'essai limité à PATH, LANG, HOME et aux quatre dossiers XDG, tous créés dans tmp."""
+    dossiers = {v: str(Path(tmp) / v.lower()) for v in
+                ("XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}
+    for chemin in dossiers.values():
+        os.makedirs(chemin, mode=0o700)
+    return {"PATH": os.environ["PATH"], "LANG": "C.UTF-8", "HOME": tmp, **dossiers}
+
+
+def piloter(script: str, args: list, env: dict, delai: int) -> tuple[subprocess.Popen, str, str]:
+    """Lance un pilote dans dbus-run-session, attend sa fin, tue son groupe, et rend (processus, sortie, erreur)."""
+    pilote = subprocess.Popen(["dbus-run-session", "--", sys.executable, "-c", script, *args], env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        sortie, erreur = pilote.communicate(timeout=delai)
+    finally:
+        try:
+            os.killpg(pilote.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    return pilote, sortie, erreur
+
+
 @unittest.skipUnless(DEMON_DISPONIBLE, "gnome-keyring-daemon ou secret-tool absent")
 class TrousseauDemonTest(unittest.TestCase):
     """De bout en bout avec gnome-keyring-daemon (client gcr-3) : création d'un coffre par secret-tool store, puis,
@@ -274,21 +365,8 @@ class TrousseauDemonTest(unittest.TestCase):
 
     def test_coffre_cree_puis_ouvert(self):
         with tempfile.TemporaryDirectory() as tmp:
-            dossiers = {v: str(Path(tmp) / v.lower()) for v in
-                        ("XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}
-            for chemin in dossiers.values():
-                os.makedirs(chemin, mode=0o700)
-            env = {"PATH": os.environ["PATH"], "LANG": "C.UTF-8", "HOME": tmp, **dossiers}
-            pilote = subprocess.Popen(["dbus-run-session", "--", sys.executable, "-c", DEMON, str(SCRIPT)], env=env,
-                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                      start_new_session=True)
-            try:
-                sortie, erreur = pilote.communicate(timeout=90)
-            finally:
-                try:
-                    os.killpg(pilote.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+            env = environnement_vide(tmp)
+            pilote, sortie, erreur = piloter(DEMON, [str(SCRIPT)], env, 90)
             self.assertEqual(pilote.returncode, 0, erreur)
             bilan = json.loads(sortie.splitlines()[-1])
             genres = [(d.get("demande"), bool(d.get("avertissement"))) for d in bilan["demandes"] if "demande" in d]
@@ -296,9 +374,24 @@ class TrousseauDemonTest(unittest.TestCase):
             self.assertEqual(bilan["lookup"], "valeur")
             self.assertEqual(genres, [("password", False), ("password", False), ("password", True)])
             self.assertTrue(bilan["demandes"][0]["nouveau"])
-            self.assertTrue(list((Path(dossiers["XDG_DATA_HOME"]) / "keyrings").glob("*.keyring")))
+            self.assertTrue(list((Path(env["XDG_DATA_HOME"]) / "keyrings").glob("*.keyring")))
             for secret in ("essai1", "faux"):
                 self.assertNotIn(secret, erreur)
+
+
+@unittest.skipUnless(DEMON_DISPONIBLE and os.environ.get("DUNEI_ESSAI_LONG") == "1",
+                     "endurance sur demande seulement : DUNEI_ESSAI_LONG=1")
+class TrousseauEnduranceTest(unittest.TestCase):
+    """Quelques centaines d'ouvertures face au vrai démon : chaque session tire une paire Diffie-Hellman neuve, et le
+    secret partagé commence par un octet nul une fois sur 256 environ. Toutes doivent rendre la valeur, ce qui
+    éprouve la forme sans zéro de tête du secret face au démon."""
+
+    def test_ouvertures_repetees(self):
+        n = int(os.environ.get("DUNEI_ESSAI_N", "400"))
+        with tempfile.TemporaryDirectory() as tmp:
+            pilote, sortie, erreur = piloter(LONG, [str(SCRIPT), str(n)], environnement_vide(tmp), 30 + n)
+            self.assertEqual(pilote.returncode, 0, erreur)
+            self.assertEqual(json.loads(sortie.splitlines()[-1]), {"reussites": n, "n": n})
 
 
 if __name__ == "__main__":
