@@ -926,7 +926,7 @@ class ReglesSystemeTest(unittest.TestCase):
     def test_pile_hyprlock(self):
         self.assertEqual(self.actives("hyprlock"), [
             "auth required pam_faillock.so preauth", *self.MOT_DE_PASSE,
-            "auth optional pam_gnome_keyring.so",
+            "-auth optional pam_gnome_keyring.so",
             "account include system-auth", "password include system-auth", "session include system-auth"])
 
     def test_regles_pam_reprennent_system_auth(self):

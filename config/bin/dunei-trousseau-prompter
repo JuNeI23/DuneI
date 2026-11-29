@@ -59,7 +59,7 @@ def emettre(message: dict) -> None:
     place du descripteur de la sortie, pour que ni l'arrêt en cours ni la sortie de Python n'échouent sur le tube
     rompu ; le descripteur ouvert pour cela est refermé aussitôt. Dépendances : json, os, sys."""
     try:
-        print(json.dumps(message, ensure_ascii=False), flush=True)
+        print(json.dumps(message), flush=True)
     except OSError:
         nul = os.open(os.devnull, os.O_WRONLY)
         os.dup2(nul, sys.stdout.fileno())
@@ -279,26 +279,32 @@ class Prompter:
         self.suivante()
 
 
-def lire_entree(source, _condition, prompter: Prompter, boucle) -> bool:
-    """Lit une ligne de la coque et la remet au prompter. Entrées : le flux de l'entrée standard, la condition
-    GLib, le prompter et la boucle principale. Sortie : True pour rester à l'écoute, False à la fin de l'entrée (les
-    clients sont libérés, puis la boucle est arrêtée). Erreurs : une ligne qui n'est pas un objet JSON est ignorée,
-    sans jamais être répétée.
-    Dépendances : json, GLib."""
-    ligne = source.readline()
-    if not ligne:
+def lire_entree(source, _condition, prompter: Prompter, boucle, tampon: bytearray) -> bool:
+    """Lit ce qui est disponible sur l'entrée de la coque et remet chaque ligne complète au prompter. Entrées : le
+    flux de l'entrée standard, la condition GLib, le prompter, la boucle principale et le tampon d'octets du pont,
+    qui garde la fin d'une ligne incomplète d'un réveil au suivant. Sortie : True pour rester à l'écoute, False à la
+    fin de l'entrée (les clients sont libérés, puis la boucle est arrêtée). Le descripteur est lu directement, sans
+    passer par le tampon de sys.stdin : une ligne déjà lue mais pas encore traitée ne resterait pas cachée, car GLib ne
+    se réveillerait plus pour elle. Erreurs : une ligne qui n'est pas un objet JSON est ignorée, sans jamais être
+    répétée. Dépendances : json, os, GLib."""
+    morceau = os.read(source.fileno(), 65536)
+    if not morceau:
         try:
             prompter.terminer()
         finally:
             boucle.quit()
         return False
-    try:
-        reponse = json.loads(ligne)
-    except ValueError:
-        reponse = None
-    ligne = None
-    if isinstance(reponse, dict):
-        prompter.repondre(reponse)
+    tampon += morceau
+    while (fin := tampon.find(b"\n")) >= 0:
+        ligne = bytes(tampon[:fin])
+        del tampon[:fin + 1]
+        try:
+            reponse = json.loads(ligne)
+        except ValueError:
+            reponse = None
+        ligne = None
+        if isinstance(reponse, dict):
+            prompter.repondre(reponse)
     return True
 
 
@@ -328,7 +334,7 @@ def main() -> int:
     bus.register_object(CHEMIN, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], prompter.appel, None, None)
     Gio.bus_own_name_on_connection(bus, args.nom, Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
                                    lambda *_: emettre({"pret": True}), perdu)
-    GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, lire_entree, prompter, boucle)
+    GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, lire_entree, prompter, boucle, bytearray())
     boucle.run()
     return etat["code"]
 

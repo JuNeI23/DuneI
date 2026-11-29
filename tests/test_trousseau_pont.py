@@ -212,6 +212,14 @@ class TrousseauPontTest(unittest.TestCase):
         self.ecrire({"reponse": "s3cret"})
         self.assertEqual(self.resultat(client), {"password": "s3cret"})
 
+    def test_deux_lignes_en_une_ecriture(self):
+        """Deux lignes écrites d'un coup sont traitées au même réveil : la seconde ne reste pas dans un tampon."""
+        client = self.client("password")
+        self.lire()
+        self.pont.stdin.write('pas du json\n{"reponse": "s3cret"}\n')
+        self.pont.stdin.flush()
+        self.assertEqual(self.resultat(client), {"password": "s3cret"})
+
     def test_annulation(self):
         client = self.client("password")
         self.assertEqual(self.lire()["demande"], "password")
