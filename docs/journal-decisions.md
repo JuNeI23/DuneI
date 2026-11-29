@@ -5353,6 +5353,24 @@ l'abandon, sans effet sur le compteur.
 
 *Touché : notes de direction, carnet.*
 
+## 2026-11-29 — Environnement de développement (L3-23)
+
+### D250 · Code - OSS depuis les dépôts Arch
+
+Le paquet `code` rejoint le groupe `outils`. Code - OSS couvre l’édition et la navigation
+TypeScript, et Arch le fournit dans `extra`. VSCodium passe par l’AUR sur Arch et sort du
+périmètre des dépôts autorisés par DuneI. L’atelier IA reste régi par L1-26 et chaque projet
+fixe ses versions de runtime et ses réglages d’éditeur.
+
+Recette sur Caladan avec un projet Next.js : ouverture du projet dans Code - OSS, `npm ci` avec Node 22
+et npm 12.0.2, génération de Prisma et réponse HTTP 307 de Next.js sur la racine. Le service
+TypeScript du projet résout l’import de la page d’accueil vers `src/utils/routes.ts`.
+La navigation dans l’interface reste à confirmer.
+
+*Touché : manifeste des paquets, backlog, notes de direction, carnet.*
+
+## 2026-11-29 — Trousseau de secrets (L2-25)
+
 ### D251 · Le trousseau est `gnome-keyring`, et ses invites passent par un pont vers l'îlot (approche A)
 
 29 novembre 2026 · L2-25. Repérage : `gnome-keyring` 1:51.1 sert l'API freedesktop Secret Service

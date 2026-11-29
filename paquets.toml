@@ -67,6 +67,7 @@ session = [
 # Outils de Nicolas, hors design, réinstallés sur une nouvelle machine.
 outils = [
     "vim",            # éditeur
+    "code",           # Code - OSS, éditeur de développement (L3-23)
     "htop",           # moniteur de processus
     "github-cli",     # gh
     "shellcheck",     # analyse des scripts

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.76. Historique en fin de document.
+Version 1.77. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -761,6 +761,9 @@ paquets arriveront en `.pacnew`, à examiner. Le doigt ne déverrouille jamais l
 veille n'est pas câblée en propre (une touche ou le pointeur relancent l'écoute), et `hyprlock` comme la coque peuvent
 réclamer le lecteur au démarrage de session.
 
+L3-23 est en recette sur Caladan. Code - OSS ouvre le projet de recette, et Next.js a répondu en local
+avec les versions du Dockerfile. La navigation TypeScript à l’écran reste à confirmer (D250).
+
 Le trousseau de secrets est en place (L2-25, D251 à D260), recette validée à l'écran par Nicolas le 29 novembre 2026.
 `gnome-keyring` sert l'API Secret Service ; ses invites passent par un pont Python (`dunei-trousseau-prompter`, D-Bus brut
 faute d'une liaison PyGObject fiable, JSON sur stdio) jusqu'à l'îlot d'autorisation, qui dit « Ouvrir le trousseau », « Créer le
@@ -776,8 +779,9 @@ Prochaine étape : L2-26, le démon de thème, avec le rechargement à chaud (ra
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.76 | 2026-11-29 | L2-25 fait (D251 à D260) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
-| 1.75 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
+| 1.77 | 2026-11-29 | L2-25 fait (D251 à D260) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
+| 1.76 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
+| 1.75 | 2026-11-29 | L3-23 en recette sur Caladan (D250). |
 | 1.74 | 2026-11-29 | L2-37 fait (D241 à D249) et recetté à l'écran : le doigt déverrouille la coque, l'îlot, `sudo` et `hyprlock` ; prochaine étape : L2-25, le trousseau |
 | 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |
 | 1.72 | 2026-11-28 | L2-22 en voie B (D236 à D238) : la coque verrouille, `hyprlock` en secours ; recette à l'écran en attente, puis L2-37 |

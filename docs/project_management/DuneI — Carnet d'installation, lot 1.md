@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.68. Historique en fin de document.
+Version 1.69. Historique en fin de document.
 
 Socle amorçable.
 
@@ -750,6 +750,21 @@ envoie lui-même chaque changement de l'atelier (règle écrite dans `claude/CLA
   `/etc/pacman.d/mirrorlist` en attendant L2-39 (D75).
 - La première session de Claude Code dans `~/DuneI` demande la confiance accordée au dossier : sans elle,
   `autoMemoryDirectory` n'est pas lu.
+
+### Éditeur de développement — L3-23
+
+Le groupe `outils` déclare `code` (Code - OSS, dépôt Arch `extra`). Après `make paquets`,
+`pacman -Q code` confirme la pose et `code /chemin/du/projet` ouvre le dossier dans l’éditeur.
+
+Pour un projet web, suivre les versions et les commandes de son dépôt. Pour le projet de recette, le Dockerfile
+en vigueur lors de la recette utilise Node 22 et npm 12.0.2. Avec ces versions disponibles dans le
+terminal du projet, `npm ci` installe les dépendances verrouillées et génère le client Prisma.
+`npm run dev -- --hostname 127.0.0.1` démarre le serveur local. La recette sur Caladan a utilisé
+un runtime temporaire et a obtenu une réponse HTTP 307 sur la racine.
+
+Code - OSS dispose de la navigation TypeScript. Si nécessaire, utiliser **TypeScript: Select
+TypeScript Version** pour sélectionner la version du projet. Les recommandations d’extensions
+et les réglages propres à chaque projet sont dans son dossier `.vscode`.
 
 ### Machine virtuelle de recette
 
@@ -2779,8 +2794,9 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.68 | 2026-11-29 | Le trousseau (L2-25, D251 à D260) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |
-| 1.67 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
+| 1.69 | 2026-11-29 | Le trousseau (L2-25, D251 à D260) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |
+| 1.68 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
+| 1.67 | 2026-11-29 | Procédure d’ouverture et de reprise d’un projet web dans Code - OSS (L3-23, D250). |
 | 1.66 | 2026-11-29 | L'empreinte (L2-37, D241 à D249) : enregistrement des doigts, piles PAM `dunei-empreinte`, `polkit-1`, `sudo` et `hyprlock`, `.pacnew` de `sudo` et de `hyprlock` à examiner, réparation, recette ; `hyprlock.conf` active l'empreinte |
 | 1.65 | 2026-11-28 | Verrouillage (L2-22, D239) : l'horloge passe à Fraunces variable, livrée dans `polices/` et posée par `make install` ; recette d'échec mise à jour (points rouges, plus de message) |
 | 1.64 | 2026-11-28 | Le verrouillage en voie B (L2-22, D236 à D238) : la coque verrouille, `hyprlock` en secours ; reprise derrière le bloc et le rideau, `Restart=always`, `SIGTERM` jamais `SIGUSR1` ; pile PAM de `hyprlock` ; fichiers produits supprimés ; limite connue du plantage en chute ; `make install` pendant un verrou ; recette réécrite |

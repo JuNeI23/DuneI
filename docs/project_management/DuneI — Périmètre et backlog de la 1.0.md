@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.82. Historique en fin de document.
+Version 1.83. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **195 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -366,7 +366,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-20 | E | Configuré | Navigateur — installation et configuration |
 | L3-21 | E | Configuré | Client de visioconférence |
 | L3-22 | E | Configuré | Client de messagerie |
-| L3-23 | E | Configuré | Environnement de développement |
+| L3-23 | E | Configuré | Environnement de développement avec Code - OSS dans `extra` (D250). Installation et démarrage local vérifiés sur Caladan avec un projet Next.js. Navigation TypeScript à confirmer à l’écran. |
 | L3-24 | E | Configuré | Impression — outil tiers assumé visible |
 | L3-25 | E | Écrit | Recenser les applications de palier D et leur traitement |
 | L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) |
@@ -544,8 +544,9 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.82 | 2026-11-29 | L2-25 fait (D251 à D260), recette validée à l'écran ; prochaine étape : L2-26, le démon de thème |
-| 1.81 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
+| 1.83 | 2026-11-29 | L2-25 fait (D251 à D260), recette validée à l'écran ; prochaine étape : L2-26, le démon de thème |
+| 1.82 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
+| 1.81 | 2026-11-29 | L3-23 en recette sur Caladan (D250). |
 | 1.80 | 2026-11-29 | L2-37 fait (D241 à D249), recette validée à l'écran ; prochaine étape : L2-25, le trousseau de secrets ; L2-22 noté recetté (D239, D240) ; 195 éléments |
 | 1.79 | 2026-11-28 | L2-22 en voie B (D236 à D238), recette à l'écran en attente ; L2-85 retiré avec la pastille ; 195 éléments |
 | 1.78 | 2026-11-26 | L2-22 fait (D226 à D234), recette à l'écran en attente ; ajout de L2-85, pastille sur la date des petits écrans ; 196 éléments |
