@@ -1,5 +1,7 @@
 """Pont du trousseau — dunei-trousseau-prompter lancé sur un bus de session privé (dbus-run-session), face au client
-réel de gcr-4 (Gcr.SystemPrompt.open_for_prompter) joué dans un processus séparé sur le même bus."""
+réel de gcr-4 (Gcr.SystemPrompt.open_for_prompter) joué dans un processus séparé sur le même bus, face à un client
+D-Bus brut pour les appels hors séquence, puis de bout en bout face au vrai gnome-keyring-daemon, dans des dossiers
+temporaires et un environnement vidé, sans jamais atteindre la session réelle."""
 
 import importlib.machinery
 import importlib.util
@@ -18,6 +20,7 @@ SCRIPT = ROOT / "config" / "bin" / "dunei-trousseau-prompter"
 NOM = "org.dunei.EssaiPrompter"
 TYPELIB = Path("/usr/lib/girepository-1.0/Gcr-4.typelib")
 DISPONIBLE = shutil.which("dbus-run-session") is not None and TYPELIB.exists()
+DEMON_DISPONIBLE = DISPONIBLE and all(shutil.which(o) for o in ("gnome-keyring-daemon", "secret-tool"))
 
 # Client gcr : ouvre une demande sur le prompter, règle ses propriétés, joue l'action donnée en argument et écrit le
 # résultat en une ligne JSON. Il tourne dans son propre processus, car le bus de session est un singleton par processus.
@@ -34,6 +37,82 @@ if action == "password":
 elif action == "confirm":
     print(json.dumps({"confirm": int(prompt.confirm(None))}), flush=True)
 prompt.close(None)
+"""
+
+# Client D-Bus brut : exporte le rappel, joue des appels hors séquence et écrit le nom de chaque erreur reçue.
+BRUT = """
+import base64, json, secrets, sys
+from gi.repository import Gio, GLib
+nom, chemin = sys.argv[1], "/org/dunei/Rappel"
+XML = '<node><interface name="org.gnome.keyring.internal.Prompter.Callback"><method name="PromptReady">' \
+      '<arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="s" direction="in"/></method>' \
+      '<method name="PromptDone"/></interface></node>'
+bus, boucle, recus = Gio.bus_get_sync(Gio.BusType.SESSION, None), GLib.MainLoop(), []
+def appel(_b, _c, _p, _i, methode, parametres, invocation):
+    recus.append([methode] + (list(parametres)[:1] if methode == "PromptReady" else []))
+    invocation.return_value(None)
+    boucle.quit()
+bus.register_object(chemin, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], appel, None, None)
+def prompter(methode, *args, signature):
+    try:
+        bus.call_sync(nom, "/org/gnome/keyring/Prompter", "org.gnome.keyring.internal.Prompter", methode,
+                      GLib.Variant(signature, args), None, Gio.DBusCallFlags.NONE, 5000, None)
+        return "ok"
+    except GLib.Error as erreur:
+        return Gio.DBusError.get_remote_error(erreur)
+public = base64.b64encode(pow(2, secrets.randbits(256), 2 ** 1536 - 1).to_bytes(192, "big")).decode()
+sortie = [prompter("PerformPrompt", chemin, "password", {}, "x", signature="(osa{sv}s)")]
+sortie.append(prompter("BeginPrompting", chemin, signature="(o)")); boucle.run()
+sortie.append(prompter("BeginPrompting", chemin, signature="(o)"))
+sortie.append(prompter("PerformPrompt", chemin, "password", {}, "illisible", signature="(osa{sv}s)"))
+sortie.append(prompter("PerformPrompt", chemin, "autre", {}, "[sx-aes-1]\\npublic=" + public, signature="(osa{sv}s)"))
+sortie.append(prompter("PerformPrompt", chemin, "password", {}, "[sx-aes-1]\\npublic=" + public,
+                       signature="(osa{sv}s)"))
+sortie.append(prompter("PerformPrompt", chemin, "password", {}, "[sx-aes-1]\\npublic=" + public,
+                       signature="(osa{sv}s)"))
+print(json.dumps(sortie), flush=True)
+boucle.run()
+sortie = prompter("StopPrompting", chemin, signature="(o)")
+boucle.run()
+print(json.dumps({"stop": sortie, "recus": recus}), flush=True)
+"""
+
+# Pilote de bout en bout, exécuté dans dbus-run-session : le pont, puis gnome-keyring-daemon et secret-tool. Le
+# pont répond aux demandes de mot de passe dans l'ordre de RÉPONSES ; le pilote écrit un bilan JSON.
+DEMON = """
+import json, subprocess, sys, threading, time
+from gi.repository import Gio, GLib
+pont, reponses, demandes = sys.argv[1], ["essai1", "faux", "essai1"], []
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+proc = subprocess.Popen([pont], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+assert json.loads(proc.stdout.readline()) == {"pret": True}
+def repondre():
+    for ligne in proc.stdout:
+        message = json.loads(ligne)
+        demandes.append(message)
+        if message.get("demande") == "password":
+            proc.stdin.write(json.dumps({"reponse": reponses.pop(0)}) + "\\n")
+        elif message.get("demande"):
+            proc.stdin.write(json.dumps({"annule": True}) + "\\n")
+        proc.stdin.flush()
+threading.Thread(target=repondre, daemon=True).start()
+def demon():
+    d = subprocess.Popen(["gnome-keyring-daemon", "--foreground", "--components=secrets"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        if bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
+                         GLib.Variant("(s)", ("org.freedesktop.secrets",)), None, 0, -1, None)[0]:
+            return d
+        time.sleep(0.1)
+    raise SystemExit("démon absent")
+d = demon()
+store = subprocess.run(["secret-tool", "store", "--label=essai", "a", "b"], input="valeur", text=True, timeout=30)
+d.terminate(); d.wait(timeout=10)
+d = demon()
+lookup = subprocess.run(["secret-tool", "lookup", "a", "b"], capture_output=True, text=True, timeout=30)
+d.terminate(); d.wait(timeout=10)
+proc.stdin.close(); proc.wait(timeout=10)
+print(json.dumps({"store": store.returncode, "lookup": lookup.stdout, "demandes": demandes}), flush=True)
 """
 
 
@@ -135,6 +214,35 @@ class TrousseauPontTest(unittest.TestCase):
     def test_fin(self):
         client = self.client("close")
         client.communicate(timeout=10)
+        self.assertEqual(client.returncode, 0)
+        self.assertEqual(self.lire(), {"fin": True})
+
+    def test_entree_fermee_en_demande(self):
+        client = self.client("password")
+        self.assertEqual(self.lire()["demande"], "password")
+        self.pont.stdin.close()
+        self.pont.stdin = None
+        self.assertEqual(self.resultat(client), {"password": None})
+        self.assertEqual(self.pont.wait(timeout=10), 0)
+
+    def test_surrogat_vaut_annulation(self):
+        client = self.client("password")
+        self.lire()
+        self.pont.stdin.write('{"reponse": "\\ud800"}\n')
+        self.pont.stdin.flush()
+        self.assertEqual(self.resultat(client), {"password": None})
+
+    def test_appels_hors_sequence(self):
+        brut = subprocess.Popen([sys.executable, "-c", BRUT, NOM], env=self.env, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, start_new_session=True)
+        self.groupes.append(brut)
+        echec, invalide = "org.freedesktop.DBus.Error.Failed", "org.freedesktop.DBus.Error.InvalidArgs"
+        self.assertEqual(json.loads(brut.stdout.readline()), [echec, "ok", echec, invalide, invalide, "ok", echec])
+        self.assertEqual(self.lire()["demande"], "password")
+        self.ecrire({"annule": True})
+        sortie, erreur = brut.communicate(timeout=10)
+        self.assertEqual(json.loads(sortie), {"stop": "ok", "recus": [["PromptReady", ""], ["PromptReady", "no"],
+                                                                        ["PromptDone"]]}, erreur)
         self.assertEqual(self.lire(), {"fin": True})
 
     def test_secret_hors_sortie(self):
@@ -156,6 +264,41 @@ class TrousseauPontTest(unittest.TestCase):
         self.groupes.append(second)
         self.assertEqual(json.loads(second.stdout.readline()), {"perdu": True})
         self.assertEqual(second.wait(timeout=10), 1)
+
+
+@unittest.skipUnless(DEMON_DISPONIBLE, "gnome-keyring-daemon ou secret-tool absent")
+class TrousseauDemonTest(unittest.TestCase):
+    """De bout en bout avec gnome-keyring-daemon (client gcr-3) : création d'un coffre par secret-tool store, puis,
+    démon relancé, ouverture par secret-tool lookup après un mot de passe faux. Tout vit dans un dossier temporaire
+    (HOME, XDG_*), sous un environnement vidé : ni le vrai coffre ni /run/user ne sont atteints."""
+
+    def test_coffre_cree_puis_ouvert(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dossiers = {v: str(Path(tmp) / v.lower()) for v in
+                        ("XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")}
+            for chemin in dossiers.values():
+                os.makedirs(chemin, mode=0o700)
+            env = {"PATH": os.environ["PATH"], "LANG": "C.UTF-8", "HOME": tmp, **dossiers}
+            pilote = subprocess.Popen(["dbus-run-session", "--", sys.executable, "-c", DEMON, str(SCRIPT)], env=env,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                      start_new_session=True)
+            try:
+                sortie, erreur = pilote.communicate(timeout=90)
+            finally:
+                try:
+                    os.killpg(pilote.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            self.assertEqual(pilote.returncode, 0, erreur)
+            bilan = json.loads(sortie.splitlines()[-1])
+            genres = [(d.get("demande"), bool(d.get("avertissement"))) for d in bilan["demandes"] if "demande" in d]
+            self.assertEqual(bilan["store"], 0)
+            self.assertEqual(bilan["lookup"], "valeur")
+            self.assertEqual(genres, [("password", False), ("password", False), ("password", True)])
+            self.assertTrue(bilan["demandes"][0]["nouveau"])
+            self.assertTrue(list((Path(dossiers["XDG_DATA_HOME"]) / "keyrings").glob("*.keyring")))
+            for secret in ("essai1", "faux"):
+                self.assertNotIn(secret, erreur)
 
 
 if __name__ == "__main__":
