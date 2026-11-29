@@ -436,6 +436,10 @@ class DuneiVerrouTest(unittest.TestCase):
         self.assertIn("secours de la voie B", texte.splitlines()[0])
         self.assertIn("cmd[update:60000] date '+%w %-d %-m' | awk", texte)
         self.assertIn("fade_on_empty = true", texte)
+        # Empreinte (L2-37) : activée, messages français, invite affichée sous le champ.
+        self.assertIn("enabled = true", texte)
+        self.assertIn("ready_message = Doigt ou mot de passe", texte)
+        self.assertIn("text = $FPRINTPROMPT", texte)
         self.assertIsNone(re.search(r"^\s*(image|path)\b", texte, re.M))
 
     # Relances de hyprlock, coque absente.

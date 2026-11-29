@@ -816,6 +816,28 @@ class SystemeTest(unittest.TestCase):
         self.cible.write_text("# a\n\n  # b\n", encoding="utf-8")
         self.assertEqual(self.types(), (["sudo-copy"], []))
 
+    def paquet(self, etat):
+        """Simule pacman : etat vaut « unmodified », « modified » ou None (échec) pour le fichier cible."""
+        def faux(argv, **_):
+            if etat is None:
+                return mock.Mock(returncode=1, stdout="")
+            sortie = "sudo\n" if argv[1] == "-Qqo" else f"Backup Files    : {self.cible} [{etat}]\n"
+            return mock.Mock(returncode=0, stdout=sortie)
+        return mock.patch("deploy.subprocess.run", side_effect=faux)
+
+    def test_reprise_paquet_intact(self):
+        self.cible.write_text("# a\ndeny = 3\n", encoding="utf-8")
+        with self.paquet("unmodified"):
+            self.assertEqual(self.types(), (["sudo-copy"], []))
+
+    def test_reprise_refusee_si_paquet_modifie_ou_pacman_en_echec(self):
+        self.cible.write_text("# a\ndeny = 3\n", encoding="utf-8")
+        for etat in ("modified", None):
+            with self.paquet(etat):
+                self.assert_refus()
+        with mock.patch("deploy.subprocess.run", side_effect=FileNotFoundError):
+            self.assert_refus()
+
     def test_reprise_refusee_si_reglage(self):
         self.cible.write_text("# a\ndeny = 3\n", encoding="utf-8")
         self.assert_refus()
@@ -844,6 +866,9 @@ class SystemeTest(unittest.TestCase):
         self.assertEqual((err, actions[-1]), ([], ("pam-derive", pam)))
         self.assertIn("pam-derive", deploy.NOTES)
         self.assertIn(str(pam), deploy.describe(actions[-1]))
+        pam.write_text(identique, encoding="utf-8")
+        self.ecrire("etc/pam.d/sudo", self.REGLE + "auth required pam_neuf.so\n")
+        self.assertIn("pam-derive", self.types()[0])
 
 
 class ReglesSystemeTest(unittest.TestCase):
@@ -851,7 +876,7 @@ class ReglesSystemeTest(unittest.TestCase):
 
     def test_regles_systeme(self):
         pam, conf = ((ROOT / "systeme" / f).read_text(encoding="utf-8").splitlines()
-                     for f in (deploy.PAM_REGLE, "etc/security/faillock.conf"))
+                     for f in (deploy.PAM_REGLES[0], "etc/security/faillock.conf"))
         for lignes in (pam, conf):
             self.assertIn(deploy.SYSTEM_MARK, lignes[1])
         self.assertEqual(pam[0], "#%PAM-1.0")
@@ -860,17 +885,58 @@ class ReglesSystemeTest(unittest.TestCase):
         self.assertIn("authtok_err=die", unix[0])
         self.assertIn("conv_err=die", unix[0])
         self.assertEqual([l for l in conf if l and not l.startswith("#")], ["deny = 5"])
+        actives = [" ".join(l.split()) for l in pam if l and not l.startswith("#")]
+        i = actives.index("auth required pam_faillock.so preauth")
+        self.assertEqual(actives[i + 1], "auth sufficient pam_fprintd.so max-tries=2 timeout=10")
 
-    def test_regle_pam_reprend_system_auth(self):
-        pile = deploy._pile_auth((ROOT / "systeme" / deploy.PAM_REGLE).read_text(encoding="utf-8"))
-        self.assertEqual(pile, [
+    def actives(self, nom):
+        """Lignes actives d'une pile de systeme/etc/pam.d, espaces normalisés, après contrôle de l'en-tête."""
+        lignes = (ROOT / "systeme/etc/pam.d" / nom).read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lignes[0], "#%PAM-1.0")
+        self.assertIn(deploy.SYSTEM_MARK, lignes[1])
+        return [" ".join(l.split()) for l in lignes if l.strip() and not l.lstrip().startswith("#")]
+
+    def test_pile_empreinte(self):
+        self.assertEqual(self.actives("dunei-empreinte"), [
+            "auth requisite pam_faillock.so preauth",
+            "auth requisite pam_fprintd.so max-tries=1 timeout=-1",
+            "auth required pam_faillock.so authsucc",
+            "account required pam_permit.so"])
+
+    def test_pile_sudo(self):
+        self.assertEqual(self.actives("sudo"), [
             "auth required pam_faillock.so preauth",
-            "-auth [success=2 default=ignore] pam_systemd_home.so",
-            "auth [success=1 default=bad] pam_unix.so try_first_pass nullok",
-            "auth [default=die] pam_faillock.so authfail",
-            "auth optional pam_permit.so",
-            "auth required pam_env.so",
-            "auth required pam_faillock.so authsucc"])
+            "auth sufficient pam_fprintd.so max-tries=2 timeout=10",
+            *self.MOT_DE_PASSE,
+            "account include system-auth",
+            "session include system-auth",
+            "session optional pam_systemd.so class=none"])
+
+    MOT_DE_PASSE = [
+        "-auth [success=2 default=ignore] pam_systemd_home.so",
+        "auth [success=1 authtok_err=die conv_err=die default=bad] pam_unix.so try_first_pass nullok",
+        "auth [default=die] pam_faillock.so authfail",
+        "auth optional pam_permit.so",
+        "auth required pam_env.so",
+        "auth required pam_faillock.so authsucc"]
+
+    def test_pile_hyprlock(self):
+        self.assertEqual(self.actives("hyprlock"), [
+            "auth required pam_faillock.so preauth", *self.MOT_DE_PASSE,
+            "account include system-auth", "password include system-auth", "session include system-auth"])
+
+    def test_regles_pam_reprennent_system_auth(self):
+        for regle in deploy.PAM_REGLES:
+            with self.subTest(regle=regle):
+                pile = deploy._pile_auth((ROOT / "systeme" / regle).read_text(encoding="utf-8"))
+                self.assertEqual(pile, [
+                    "auth required pam_faillock.so preauth",
+                    "-auth [success=2 default=ignore] pam_systemd_home.so",
+                    "auth [success=1 default=bad] pam_unix.so try_first_pass nullok",
+                    "auth [default=die] pam_faillock.so authfail",
+                    "auth optional pam_permit.so",
+                    "auth required pam_env.so",
+                    "auth required pam_faillock.so authsucc"])
 
 
 class SocleTest(unittest.TestCase):

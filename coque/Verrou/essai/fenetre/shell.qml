@@ -8,13 +8,14 @@ import "Verrou"
 // Coque d'essai du contrôleur du verrou (L2-22), sans calque, sans clavier, sans jamais lire le vrai compositeur.
 // Rôle : charge le singleton Verrou, fenêtres, verrou de session et clavier désactivés comme pour l'autorisation, et
 // remplace sa lecture de l'état du compositeur par une commande echo (session tenue par défaut), sa recherche d'un
-// lanceur par false (aucun lanceur) et le dossier de ses piles PAM par DUNEI_ESSAI_PAM (pile « echec » par défaut ;
-// jamais /etc/pam.d). tests/test_verrou.py (ControleurTest) la pilote par l'IPC « verrou » du singleton, comme le
-// lanceur, et par l'IPC « essai ». Elle trace la position et l'opacité du bloc à chaque changement, et l'instant
-// (Date.now, en ms) de la pose, de la demande du verrou, du retrait du contenu et du verrou rendu.
+// lanceur par false (aucun lanceur) et le dossier de ses piles PAM, mot de passe et empreinte, par DUNEI_ESSAI_PAM
+// (pile « echec » par défaut pour les deux ; jamais /etc/pam.d, jamais le lecteur d'empreinte). tests/test_verrou.py
+// (ControleurTest) la pilote par l'IPC « verrou » du singleton, comme le lanceur, et par l'IPC « essai ». Elle trace la
+// position et l'opacité du bloc à chaque changement, et l'instant (Date.now, en ms) de la pose, de la demande du
+// verrou, du retrait du contenu et du verrou rendu.
 // Entrées : DUNEI_TOKENS_DIR, DUNEI_ETAT_DIR et DUNEI_ESSAI_PAM ; IPC « essai » : pret, lecture, lanceur, recherche,
-// position, reduit, demarrer, ouvrir, ouverts, mesure, montres, trace, pile, taper, entree, dessiner, dessinAuto,
-// attendre, refuser, reagir, ecrans.
+// position, reduit, demarrer, ouvrir, ouverts, mesure, montres, trace, pile, empreinte, reconnaitre, taper, entree,
+// dessiner, dessinAuto, attendre, refuser, reagir, ecrans.
 // Sorties : « essai : prêt » au démarrage. Erreurs : celles de Theme et de Verrou, dans le journal.
 // Dépendances : quickshell ≥ 0.3 (IpcHandler), Verrou, Overlays, Theme ; liens essai/fenetre/ vers les modules de la
 // coque, car Quickshell ne suit pas les imports hors du dossier de la coque.
@@ -42,6 +43,8 @@ ShellRoot {
         Verrou.fenetree = false
         Verrou.saisie.dossierPile = Quickshell.env("DUNEI_ESSAI_PAM") || "/nonexistent/dunei-essai-pam"
         Verrou.saisie.pile = "echec"
+        Verrou.empreinte.dossierPile = Verrou.saisie.dossierPile
+        Verrou.empreinte.pile = "echec"
         Verrou.clavierExclusif = false
         Verrou.lecture = ["echo", "{\"locked\": true}"]
         Verrou.presence = ["false"]
@@ -147,13 +150,21 @@ ShellRoot {
                                     voulu: Verrou.voulu, tient: Verrou.tient, anime: Verrou.anime,
                                     points: Verrou.saisie.points, refuse: Verrou.saisie.refuse,
                                     message: Verrou.saisie.message,
-                                    verifie: Verrou.saisie.verifie,
+                                    verifie: Verrou.saisie.verifie, empreinte: Verrou.empreinte.actif,
                                     tPose: essai.tPose, tVoulu: essai.tVoulu, tVuFaux: essai.tVuFaux,
                                     tVouluFaux: essai.tVouluFaux })
         }
 
         // pile — choisit la pile PAM factice de la saisie. Entrée : nom.
         function pile(nom: string): void { Verrou.saisie.pile = nom }
+
+        // empreinte — choisit la pile PAM factice de l'empreinte, prise au prochain démarrage de sa vérification.
+        // Entrée : nom.
+        function empreinte(nom: string): void { Verrou.empreinte.pile = nom }
+
+        // reconnaitre — simule un doigt reconnu : émet le signal reconnu de l'empreinte, comme son PamContext.
+        // Entrées : aucune.
+        function reconnaitre(): void { Verrou.empreinte.reconnu() }
 
         // taper — frappe chaque caractère du texte dans la saisie du verrou. Entrée : texte.
         function taper(texte: string): void { for (const c of Array.from(texte)) Verrou.saisie.touche(0, c) }

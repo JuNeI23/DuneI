@@ -12,7 +12,10 @@ import "autorisation.js" as Logique
 // demande en cours vaut annulation ; une demande close par polkit ferme sans annuler. flux repasse à null avant l'appel
 // d'annulation : celui-ci ne part donc qu'une fois, et jamais après une demande close. Une seconde demande remplace la
 // première, qui est laissée : l'annuler fermerait la seconde (essai réel 2a). Le mot de passe ne fait que passer de
-// soumettre à flux.submit : il n'est ni retenu, ni journalisé, ni rendu par l'IPC.
+// soumettre à flux.submit : il n'est ni journalisé, ni rendu par l'IPC, ni lié à aucun texte visible. Tapé pendant
+// l'attente du doigt (L2-37), il est seulement gardé dans prive.enAttente, hors de portée des autres composants,
+// jusqu'à ce que PAM le demande, puis effacé aussitôt envoyé ; une fin de demande, une annulation, un échec ou une
+// nouvelle demande l'effacent aussi.
 // Entrées : surFlux(f), retenu sous le verrou (C.Overlays.verrou) jusqu'à la remontée du bloc ; lecteur, null par
 //           défaut : une fonction qui rend {faillock, conf}, à la place de la commande faillock et de faillock.conf
 //           (coques d'essai) ; clavierExclusif et fenetree, vrais par défaut, transmis à la scène ; marche
@@ -68,7 +71,12 @@ Singleton {
     // Écran de la demande, figé à l'ouverture : il borne la hauteur du cadre.
     readonly property var ecran: scene.ecran
     readonly property bool saisieOuverte: flux !== null && etat === "saisie" && Theme.motion !== null && gardeEchue
-    readonly property var ligne: Logique.ligne(etat, { echec: echec, restants: restants, jusqua: jusqua, supplement: supplement })
+    // Attente du doigt et doigt refusé (L2-37) : un message de PAM présent alors qu'aucune réponse n'est attendue, selon
+    // supplementaryIsError ; jamais d'après son texte, traduit.
+    readonly property bool doigt: flux !== null && supplement !== "" && !flux.isResponseRequired && !flux.supplementaryIsError
+    readonly property bool doigtRefus: flux !== null && supplement !== "" && !flux.isResponseRequired && flux.supplementaryIsError
+    readonly property var ligne: Logique.ligne(etat, { echec: echec, restants: restants, jusqua: jusqua, supplement: supplement,
+                                                      doigt: doigt, doigtRefus: doigtRefus })
     readonly property string utilisateur: Quickshell.env("USER") ?? ""
 
     // Le clavier est pris pendant une demande, et rendu dès qu'elle est accordée, avant que l'île ne se replie.
@@ -206,6 +214,7 @@ Singleton {
         message = f.message
         action = f.actionId
         supplement = f.supplementaryMessage
+        prive.enAttente = ""
         enVol = false
         echec = false
         echecs = []
@@ -226,10 +235,13 @@ Singleton {
         if (moi && f.selectedIdentity?.string !== moi.string) f.selectedIdentity = moi
     }
 
-    // evaluer — recalcule l'état de la demande en cours. Entrées : aucune. Sortie : etat ; sans flux, il garde sa
-    // dernière valeur pendant la sortie de la fenêtre. Erreurs : aucune. Dépendances : Logique.etat.
+    // evaluer — recalcule l'état de la demande en cours ; l'attente du doigt, ou son refus, ouvre la saisie comme une
+    // réponse attendue, pour qu'une phrase puisse être tapée pendant ce temps. Entrées : aucune. Sortie : etat ; sans
+    // flux, il garde sa dernière valeur pendant la sortie de la fenêtre. Erreurs : aucune. Dépendances : Logique.etat,
+    // doigt, doigtRefus.
     function evaluer() {
-        if (flux) etat = Logique.etat({ termine: false, verrouille: jusqua !== null, enVol: enVol, requis: flux.isResponseRequired })
+        if (flux) etat = Logique.etat({ termine: false, verrouille: jusqua !== null, enVol: enVol,
+                                        requis: flux.isResponseRequired || doigt || doigtRefus })
     }
 
     // armer — relance la garde de frappe, quand la fenêtre est prête puis quand elle reçoit le clavier : jusque-là, les
@@ -244,14 +256,17 @@ Singleton {
     // Entrées : aucune. Sortie : garde. Erreurs : aucune. Dépendances : garde.
     function frappe() { if (flux && !gardeEchue) garde.restart() }
 
-    // soumettre — envoie la réponse à PAM. Entrée : texte, la réponse. Sortie : aucune ; le champ est vidé.
-    // Erreurs : aucune ; texte vide, garde en cours, compte verrouillé ou réponse non attendue : rien ne part.
+    // soumettre — envoie la réponse à PAM ; pendant l'attente du doigt, PAM ne la demandant pas encore, elle est gardée
+    // dans prive.enAttente et partira à la demande (onIsResponseRequiredChanged). Entrée : texte, la réponse.
+    // Sortie : aucune ; enVol vrai (état « Vérification »), champ vidé. Erreurs : aucune ; texte vide, garde en cours,
+    // compte verrouillé ou demande sans saisie ouverte : rien ne part ni n'est gardé.
     // Dépendances : saisieOuverte, flux.submit, evaluer, vider.
     function soumettre(texte: string) {
-        if (!texte || !saisieOuverte || !flux?.isResponseRequired) return
+        if (!texte || !saisieOuverte) return
         enVol = true
         supplement = ""
-        flux.submit(texte)
+        if (flux.isResponseRequired) flux.submit(texte)
+        else prive.enAttente = texte
         vider()
         evaluer()
     }
@@ -266,9 +281,10 @@ Singleton {
 
     // finir — oublie la demande et ferme la fenêtre, sans annuler ; accordée, « Autorisé » tient d'abord
     // delays.autorise. Entrée : reussi, vrai si polkit l'a accordée.
-    // Sortie : flux null, etat « succes » si reussi, champ vidé, garde arrêtée. Erreurs : aucune. Dépendances : scene.
+    // Sortie : flux null, etat « succes » si reussi, champ et phrase gardée vidés, garde arrêtée. Erreurs : aucune. Dépendances : scene.
     function finir(reussi: bool) {
         repriseVerrou = false
+        prive.enAttente = ""
         if (!flux) { ouvert = false; return }
         flux = null
         garde.stop()
@@ -285,9 +301,11 @@ Singleton {
     function accordee() { return flux.isCompleted && !flux.isCancelled }
 
     // echouer — un mot de passe refusé : la ligne le dit et le compte est relu ; trois échecs en chaîne annulent, car
-    // Quickshell rouvre une conversation PAM à chaque échec, sans plafond. Entrées : aucune. Sortie : echec, echecs.
+    // Quickshell rouvre une conversation PAM à chaque échec, sans plafond ; une phrase encore gardée est effacée, pour
+    // ne pas partir dans la conversation suivante. Entrées : aucune. Sortie : echec, echecs, phrase gardée effacée.
     // Erreurs : aucune. Dépendances : Logique.rafale, annuler, lire, evaluer.
     function echouer() {
+        prive.enAttente = ""
         const maintenant = Date.now()
         if (Logique.rafale(echecs, maintenant)) { annuler(); return }
         echecs = echecs.concat([maintenant])
@@ -332,18 +350,38 @@ Singleton {
         value: scene.ouvert && (scene.fenetre || autorisation.repriseVerrou) ? scene.ecran?.name ?? "" : ""
     }
 
+    // Phrase tapée pendant l'attente du doigt (L2-37), retenue jusqu'à ce que PAM la demande. Elle vit dans cet objet
+    // sans nom public : ni l'IPC, ni le journal, ni aucun texte visible ne la lisent.
+    QtObject {
+        id: prive
+        property string enAttente: ""
+    }
+
     Connections {
         target: autorisation.flux
         ignoreUnknownSignals: true
 
         // Retours du flux courant : réponse attendue ou non, message de PAM, échec, fin. Un flux remplacé n'est plus
-        // écouté. Entrées : aucune. Sortie : etat, ligne, fermeture. Erreurs : aucune. Dépendances : evaluer, echouer,
-        // finir.
+        // écouté. Une réponse attendue alors qu'une phrase est gardée la reçoit, une seule fois, et la vérification
+        // continue ; sans phrase gardée, la saisie se rouvre. Une réponse attendue efface aussi le message de PAM
+        // reçu avant elle : celui qu'un module envoie juste avant sa propre question (le message anglais de
+        // pam_fprintd, quand le mot de passe est demandé après le doigt) disparaît, tandis qu'un message arrivé après
+        // la question reste affiché. Entrées : aucune. Sortie : etat, ligne, fermeture, supplement et enAttente
+        // effacés. Erreurs : aucune. Dépendances : evaluer, echouer, finir, flux.submit.
         function onIsResponseRequiredChanged() {
-            if (autorisation.flux.isResponseRequired) autorisation.enVol = false
+            const f = autorisation.flux
+            if (f.isResponseRequired) autorisation.supplement = ""
+            if (f.isResponseRequired && prive.enAttente) {
+                const texte = prive.enAttente
+                prive.enAttente = ""
+                f.submit(texte)
+            } else if (f.isResponseRequired) autorisation.enVol = false
             autorisation.evaluer()
         }
-        function onSupplementaryMessageChanged() { autorisation.supplement = autorisation.flux.supplementaryMessage }
+        function onSupplementaryMessageChanged() {
+            autorisation.supplement = autorisation.flux.supplementaryMessage
+            autorisation.evaluer()
+        }
         function onAuthenticationFailed() { autorisation.echouer() }
         function onAuthenticationSucceeded() { autorisation.finir(true) }
         function onIsCompletedChanged() { if (autorisation.flux?.isCompleted) autorisation.finir(autorisation.accordee()) }

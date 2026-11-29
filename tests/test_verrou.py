@@ -152,6 +152,23 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         r = self.appeler("issue", e, "succes", "")
         self.assertEqual((r["etat"]["texte"], r["action"]), ("", "deverrouiller"))
 
+    def test_suite_empreinte(self):
+        """Vérifie la décision après chaque issue de l'empreinte : reconnu, refus, blocage, erreur isolée, rafale de
+        trois erreurs dont chacune suit la précédente de moins de 2 s (arrêt, liste vidée), chaîne rompue par un écart
+        d'au moins 2 s, et cadence d'une relance à 1 s qui finit par s'arrêter. Entrées, sortie : aucune."""
+        s = lambda r, e, t=10000: self.appeler("suiteEmpreinte", r, e, t, 1000, 60000)
+        self.assertEqual(s("succes", [9000]), {"action": "reconnu", "delai": 0, "erreurs": []})
+        self.assertEqual(s("refus", [9000]), {"action": "refuse", "delai": 1000, "erreurs": []})
+        self.assertEqual(s("bloque", [9000]), {"action": "relance", "delai": 60000, "erreurs": []})
+        self.assertEqual(s("erreur", []), {"action": "relance", "delai": 1000, "erreurs": [10000]})
+        self.assertEqual(s("x", []), s("erreur", []))
+        self.assertEqual(s("erreur", [9000, 9500]), {"action": "arret", "delai": 0, "erreurs": []})
+        self.assertEqual(s("erreur", [5000, 6000]), {"action": "relance", "delai": 1000, "erreurs": [10000]})
+        self.assertEqual(s("erreur", [7000, 9000]), {"action": "relance", "delai": 1000, "erreurs": [9000, 10000]})
+        # Cadence réelle d'une relance à 1 s, temps de PAM compris : les écarts successifs restent sous 2 s, la chaîne
+        # s'arrête à la troisième erreur.
+        self.assertEqual(s("erreur", [8000, 9100], 10200), {"action": "arret", "delai": 0, "erreurs": []})
+
     def test_lecteur_actif(self):
         """Vérifie que le premier lecteur qui joue est choisi, sinon null. Entrées, sortie : aucune."""
         r = self.appeler("lecteurActif", [{"isPlaying": False}, {"isPlaying": True, "n": 2}, {"isPlaying": True, "n": 3}])
@@ -364,6 +381,72 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         m, e = self.mesure(), self.etat()
         self.assertEqual((m["position"], m["verrou"], e["pose"], e["couvre"], e["remonte"]), (0, False, False, False,
                                                                                             False))
+
+    def test_empreinte_active_au_verrou_tenu(self):
+        """L'empreinte ne tourne que verrou tenu et contenu montré : fausse avant la chute, vraie une fois le verrou
+        tenu, fausse dès que le déverrouillage commence (contenu retiré), avant même que le verrou soit rendu."""
+        self.assertFalse(self.mesure()["empreinte"])
+        self.verrou("tomber", 1)
+        self.assertFalse(self.mesure()["empreinte"])
+        self.assertTrue(self.tenu()["empreinte"])
+        self.appel("reconnaitre")
+        m = self.mesure()
+        self.assertEqual((m["empreinte"], m["vu"]), (False, False))
+
+    def test_empreinte_reconnue_libere(self):
+        """Un doigt reconnu, verrou tenu, suit le chemin du mot de passe juste : contenu retiré, verrou rendu
+        verrouRetrait plus tard, clavier rendu et bloc remonté."""
+        self.verrou("tomber", 1)
+        self.tenu()
+        self.appel("reconnaitre")
+        self.jusqua(lambda: not self.mesure()["voulu"], "verrou rendu")
+        m = self.mesure()
+        self.assertGreaterEqual(m["tVouluFaux"] - m["tVuFaux"], self.delais["verrouRetrait"] * 0.9)
+        self.assertEqual((m["vu"], m["tient"], m["clavier"]), (False, False, False))
+        self.jusqua(lambda: not self.mesure()["montre"], "bloc caché")
+        self.assertEqual((self.etat()["couvre"], self.etat()["remonte"]), (False, False))
+
+    def test_empreinte_sans_verrou_ignoree(self):
+        """Un doigt reconnu hors du verrou tenu ne fait rien : sans bloc, puis bloc posé et verrou refusé (mode d'essai
+        « refuser »), le bloc reste et la demande aussi."""
+        self.appel("reconnaitre")
+        self.assertEqual((self.etat()["couvre"], self.mesure()["voulu"]), (False, False))
+        self.appel("refuser", "true")
+        self.verrou("tomber", 1)
+        self.jusqua(lambda: self.mesure()["voulu"], "verrou demandé")
+        self.appel("reconnaitre")
+        time.sleep(self.delais["verrouRetrait"] / 1000 + 0.3)
+        m, e = self.mesure(), self.etat()
+        self.assertEqual((e["couvre"], e["remonte"], m["voulu"]), (True, False, True))
+
+    def test_empreinte_abandonne_la_saisie(self):
+        """Doigt reconnu pendant la vérification d'un mot de passe (pile « lente ») : la vérification est abandonnée,
+        le texte effacé, et le verrou est rendu une seule fois."""
+        self.appel("pile", "lente")
+        self.verrou("tomber", 1)
+        self.tenu()
+        self.appel("taper", "x")
+        self.appel("entree")
+        self.jusqua(lambda: self.mesure()["verifie"], "vérification en cours")
+        self.appel("reconnaitre")
+        m = self.mesure()
+        self.assertEqual((m["verifie"], m["points"], m["vu"]), (False, 0, False))
+        self.jusqua(lambda: not self.etat()["couvre"], "remontée")
+        self.assertEqual(self.etat()["ordre"], 1)
+
+    def test_empreinte_par_pam(self):
+        """Le PamContext de l'empreinte, sur la pile factice « succes », déverrouille seul dès que le verrou est tenu ;
+        sur la pile « echec » par défaut (compte bloqué), le verrou reste tenu."""
+        self.verrou("tomber", 1)
+        self.tenu()
+        time.sleep(0.5)
+        self.assertEqual((self.etat()["tient"], self.mesure()["empreinte"]), (True, True))
+        self.appel("lecture", "false")
+        self.jusqua(lambda: not self.etat()["couvre"], "remontée", 3.5)
+        self.appel("lecture", "true")
+        self.appel("empreinte", "succes")
+        self.verrou("tomber", 2)
+        self.jusqua(lambda: not self.etat()["couvre"], "déverrouillage au doigt", 3.5)
 
     def test_echec_garde_le_verrou(self):
         """Un mauvais mot de passe montre ses points en rouge, sans message, puis referme le champ, et laisse le verrou
@@ -949,6 +1032,21 @@ class SourceTest(unittest.TestCase):
         self.assertRegex(self.lire("Verrou/Verrou.qml"), r"surface:\s*Component\s*\{\s*Surface\s*\{\s*\}\s*\}")
         self.assertIn("Surface 1.0 Surface.qml", self.lire("Verrou/qmldir"))
 
+    def test_glyphe_empreinte(self):
+        """L2-37 : le glyphe d'empreinte naît d'un refus du doigt, en color.error, par les ressorts du thème ; il réutilise
+        la secousse des points, ne la duplique pas, et se règle par des jetons."""
+        contenu = self.lire("Verrou/Contenu.qml")
+        self.assertRegex(contenu, r"id:\s*glypheEmpreinte")
+        self.assertRegex(contenu, r'nom:\s*"dunei-empreinte"')
+        self.assertRegex(contenu, r"couleur:\s*Theme\.color\?\.error")
+        self.assertRegex(contenu, r'Ressort\s*\{\s*id:\s*glypheFondu;[^}]*nature:\s*"fondu"')
+        self.assertRegex(contenu, r"taille:\s*Theme\.reglages\?\.medallionGlyph")
+        self.assertRegex(contenu, r"target:\s*contenu\.empreinte")
+        self.assertRegex(contenu, r"function onRefuse\(\)[^\n]*secousse\.restart\(\)")
+        self.assertIn("verrouRefus", contenu)
+        self.assertEqual(contenu.count("id: secousse"), 1)
+        self.assertIn("empreinte: Verrou.empreinte", self.lire("Verrou/Surface.qml"))
+
     def test_image_partagee(self):
         """L'image du bureau est la même dans le bloc et la surface (même Contenu) : cache: true, jamais false."""
         contenu = self.lire("Verrou/Contenu.qml")
@@ -1008,6 +1106,25 @@ class SourceTest(unittest.TestCase):
             res = subprocess.run(["/bin/sh", "-c", script, "sh", motif], capture_output=True, text=True, timeout=5,
                                  env={**env, "PATH": f"{tmp}:/usr/bin:/bin"})
         self.assertEqual((res.returncode, res.stdout.strip()), (1, f"-u {os.getuid()} -f {motif}"))
+
+    def test_empreinte_source(self):
+        """Empreinte : un PamContext sur la pile dunei-empreinte de /etc/pam.d, déclaré dans qmldir, qui ne compare
+        jamais un message de PAM (ils sont traduits) ; le verrou abandonne la saisie avant de se libérer au doigt, et
+        la surface relance l'empreinte à la touche et au mouvement du pointeur."""
+        empreinte = self.lire("Verrou/Empreinte.qml")
+        self.assertIn('property string pile: "dunei-empreinte"', empreinte)
+        self.assertIn('property string dossierPile: "/etc/pam.d"', empreinte)
+        self.assertRegex(empreinte, r"PamContext\s*\{")
+        for interdit in ("message ===", "message.includes", "message ==", "onPamMessage"):
+            self.assertNotIn(interdit, empreinte)
+        self.assertIn("Empreinte 1.0 Empreinte.qml", self.lire("Verrou/qmldir"))
+        verrou = self.lire("Verrou/Verrou.qml")
+        self.assertRegex(verrou, r"readonly property Empreinte empreinte: Empreinte \{ actif: verrou\.tient && verrou\.vu \}")
+        self.assertRegex(verrou, r"function onReconnu\(\) \{[^}]*verrou\.saisie\.abandonner\(\)[^}]*verrou\.liberer\(\)")
+        self.assertRegex(verrou, r"function onReussi\(\) \{ verrou\.liberer\(\) \}")
+        surface = self.lire("Verrou/Surface.qml")
+        self.assertRegex(surface, r"Keys\.onPressed[^}]*Verrou\.empreinte\.reprendre\(\)")
+        self.assertRegex(surface, r"HoverHandler \{[^}]*Verrou\.empreinte\.reprendre\(\)")
 
     def test_ressort_spectacle(self):
         """La chute et la remontée vont au ressort « spectacle »."""

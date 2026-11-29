@@ -1,0 +1,21 @@
+#%PAM-1.0
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+#
+# Pile du doigt pour le verrou de la coque (L2-37). Le verrou la fait tourner dans un second contexte PAM, en parallèle
+# de la saisie du mot de passe ; elle ne contient donc que l'empreinte.
+#
+# preauth, en requisite, fait respecter un blocage faillock sans compter les doigts manqués : un compte bloqué rend
+# Failed aussitôt, sans que le lecteur soit lu. max-tries=1 rend la main à chaque refus, pour que la coque l'affiche
+# puis relance la lecture. timeout=-1 attend sans limite, afin d'éviter une relance périodique pendant que l'écran
+# reste verrouillé.
+#
+# pam_fprintd est lui aussi en requisite, et non en required : avec required, un doigt refusé laisserait la pile
+# continuer jusqu'à authsucc, qui remettrait à zéro le compte de faillock et blanchirait ainsi des essais de mot de
+# passe par un doigt manqué. En requisite, authsucc ne s'exécute qu'après un doigt reconnu, et il efface alors les
+# fautes de frappe antérieures du mot de passe. Les PamResult lus par Empreinte.qml restent inchangés : requisite rend
+# le code du module lui-même (MaxTries, AuthInfoUnavail…).
+
+auth       requisite                   pam_faillock.so      preauth
+auth       requisite                   pam_fprintd.so       max-tries=1 timeout=-1
+auth       required                    pam_faillock.so      authsucc
+account    required                    pam_permit.so

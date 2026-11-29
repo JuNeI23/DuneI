@@ -116,7 +116,7 @@ SESSION_VERSION = "0.1.0"
 UNITES = "config/systemd/user"                               # Unités et surcharges utilisateur du dépôt, copiées sous systemd/user/.
 MASQUE = "systemd/user/wayland-session-xdg-autostart@.target"  # Autostart XDG d'uwsm, masqué : liste blanche.
 SESSION_WANTS = "systemd/user/graphical-session.target.wants"  # Services accrochés à la session graphique.
-PAM_REGLE = "etc/pam.d/polkit-1"                              # Règle PAM de polkit, écrite en toutes lettres (L2-24).
+PAM_REGLES = ("etc/pam.d/polkit-1", "etc/pam.d/sudo", "etc/pam.d/hyprlock")  # Piles écrites en toutes lettres (L2-24, L2-37).
 PAM_SOURCE = "etc/pam.d/system-auth"                         # Pile du système dont la règle est reprise.
 PAM_OPTIONS = "authtok_err=die conv_err=die "                # Seul écart voulu : une annulation ne compte pas.
 CHAMP = b"{utilisateur}"                                     # Champ des fichiers système, rempli par l'utilisateur courant.
@@ -585,6 +585,29 @@ def _systeme_actif(unite: str) -> bool:
         return False
 
 
+def _paquet_intact(path: Path) -> bool:
+    """Dit si un fichier de configuration appartient à un paquet pacman et n'a pas été modifié depuis.
+
+    Entrée : path — fichier à examiner. Sortie : True seulement si pacman désigne un paquet propriétaire et classe ce
+    fichier exact parmi ses fichiers de sauvegarde « unmodified » (forme « <fichier> [unmodified] »).
+    Erreurs : aucune exception ; pacman absent, fichier sans propriétaire, code de retour non nul ou fichier absent de la
+    liste donnent False, de sorte qu'une machine sans pacman garde le refus. Dépendances : subprocess (pacman).
+    """
+    # pacman — exécute pacman et rend sa sortie standard.
+    # Entrée : args, les arguments de la commande. Sortie : la sortie, ou une chaîne vide si le code de retour n'est pas
+    # nul. Erreurs : OSError si pacman est absent (attrapée par l'appelant). Dépendances : subprocess.
+    def pacman(*args):
+        r = subprocess.run(["pacman", *args], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ""
+    try:
+        paquet = pacman("-Qqo", str(path)).strip()
+        mots = pacman("-Qii", paquet).split() if paquet else []
+    except OSError:
+        return False
+    return any(m == str(path) and mots[i + 1].strip("[]").lower() == "unmodified"
+               for i, m in enumerate(mots[:-1]))
+
+
 def _sans_reglage(path: Path) -> bool:
     """Reconnaissance d'un fichier qui ne règle rien : toutes ses lignes sont vides ou en commentaire (#).
 
@@ -600,27 +623,30 @@ def _sans_reglage(path: Path) -> bool:
 
 
 def _pile_auth(texte: str) -> list[str]:
-    """Lignes auth et -auth d'un fichier PAM, espaces normalisés et options propres à DuneI ôtées.
+    """Lignes auth et -auth d'un fichier PAM, espaces normalisés, options de DuneI ôtées, lignes d'empreinte omises.
 
+    Les lignes contenant pam_fprintd.so sont ignorées : le doigt est un ajout de DuneI (L2-37) que system-auth
+    ne porte pas.
     Entrée : texte — contenu du fichier. Sortie : lignes dans l'ordre. Erreurs : aucune. Dépendances : PAM_OPTIONS.
     """
     lignes = (" ".join(l.split()) for l in texte.splitlines())
-    return [l.replace(PAM_OPTIONS, "") for l in lignes if l.startswith(("auth ", "-auth "))]
+    return [l.replace(PAM_OPTIONS, "") for l in lignes
+            if l.startswith(("auth ", "-auth ")) and "pam_fprintd.so" not in l]
 
 
 def _derive_pam(repo: Path, root: Path) -> bool:
-    """Écart entre la pile d'authentification de la règle polkit de DuneI et celle de system-auth (L2-24).
+    """Écart entre la pile d'authentification d'une règle PAM de DuneI et celle de system-auth (L2-24, L2-37).
 
-    Entrées : repo — racine du dépôt ; root — racine du système. Sortie : vrai si les piles diffèrent ; faux si
-              elles concordent ou si l'un des deux fichiers est absent ou illisible.
-    Erreurs : aucune. Dépendances : _pile_auth, SYSTEME, PAM_REGLE, PAM_SOURCE.
+    Entrées : repo — racine du dépôt ; root — racine du système. Sortie : vrai si l'une des règles présentes dans le
+              dépôt diffère de system-auth ; faux si toutes concordent, ou si system-auth est absent ou illisible.
+    Erreurs : aucune. Dépendances : _pile_auth, SYSTEME, PAM_REGLES, PAM_SOURCE.
     """
     try:
-        regle = (repo / SYSTEME / PAM_REGLE).read_text(encoding="utf-8")
-        source = (root / PAM_SOURCE).read_text(encoding="utf-8")
+        source = _pile_auth((root / PAM_SOURCE).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return False
-    return _pile_auth(regle) != _pile_auth(source)
+    regles = (repo / SYSTEME / r for r in PAM_REGLES)
+    return any(_pile_auth(r.read_text(encoding="utf-8")) != source for r in regles if r.is_file())
 
 
 def plan_systeme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -630,17 +656,18 @@ def plan_systeme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     Sortie : (copies avec sudo des fichiers absents ou différents, une fois {utilisateur} rempli ; puis
              rechargement de logind si l'un d'eux est sous logind.conf.d, de NetworkManager s'il est sous
              etc/NetworkManager et actif (sinon il lira le fichier à son démarrage), et daemon-reload si l'un d'eux est sous etc/systemd/system ; enfin un avis si la pile de system-auth ne
-             concorde plus avec la règle polkit ; erreurs). Aucune action si tout est identique. Un fichier de paquet
-             qui ne règle rien (commentaires seuls) est repris.
+             concorde plus avec les règles PAM de DuneI ; erreurs). Aucune action si tout est identique. Un fichier de paquet
+             qui ne règle rien (commentaires seuls) est repris, de même qu'un fichier de paquet resté intact.
     Erreurs : KeyError (par utilisateur) si l'uid n'a pas de compte ; sinon aucune exception, un fichier ou
-              un lien étranger à la place d'un fichier de DuneI devient un message. Dépendances : system_root, utilisateur, _ours, _sans_reglage, _derive_pam, SYSTEME, SYSTEM_MARK, CHAMP.
+              un lien étranger à la place d'un fichier de DuneI devient un message. Dépendances : system_root, utilisateur, _ours, _sans_reglage, _paquet_intact, _derive_pam, SYSTEME, SYSTEM_MARK, CHAMP.
     """
     root, actions, err = system_root(os.environ), [], []
     nom = utilisateur().encode()
     for src in sorted(p for p in (repo / SYSTEME).rglob("*") if p.is_file()):
         rel = src.relative_to(repo / SYSTEME)
         dst, contenu = root / rel, src.read_bytes().replace(CHAMP, nom)
-        if dst.is_symlink() or (dst.exists() and not _ours(dst, SYSTEM_MARK) and not _sans_reglage(dst)):
+        if dst.is_symlink() or (dst.exists() and not _ours(dst, SYSTEM_MARK)
+                                            and not _sans_reglage(dst) and not _paquet_intact(dst)):
             err.append(f"{dst} existe mais n'a pas été posé par DuneI")
         elif not dst.exists() or dst.read_bytes() != contenu:
             actions.append(("sudo-copy", src, dst, contenu))
@@ -977,7 +1004,7 @@ def describe(action: tuple) -> str:
         "atelier-repris": "{0} avait remplacé son lien : son contenu est repris dans le clone (git status le montre) et le lien est remis",
         "atelier-repris-garde": "{0} avait une modification non validée dans le clone : conservée sous le nom {1} avant la reprise",
         "atelier-garde": "{0} existait déjà : conservé sous le nom {1}, remplacé par le lien de l'atelier",
-        "pam-derive": "la pile auth de {0} ne concorde plus avec etc/pam.d/polkit-1 de DuneI : revoir la règle (L2-24)",
+        "pam-derive": "la pile auth de {0} ne concorde plus avec les règles PAM de DuneI (polkit-1, sudo, hyprlock) : les revoir (L2-24, L2-37)",
         "hors-liste": "{0} est accroché à la session sans figurer dans session.toml ; laissé en place",
     }[kind].format(*args)
 

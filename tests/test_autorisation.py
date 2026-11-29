@@ -109,6 +109,19 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
             with self.subTest(etat=etat, donnees=donnees):
                 self.assertEqual(self.appeler("ligne", etat, donnees), {"texte": texte, "erreur": erreur})
 
+    def test_ligne_doigt(self):
+        """Vérifie la ligne pendant l'attente du doigt (L2-37) : libellé propre au lieu du message de PAM, refus du doigt
+        en erreur, et priorité d'un mot de passe refusé. Sortie : aucune. Erreurs : assertion."""
+        anglais = "Place your finger on the fingerprint reader"
+        for donnees, texte, erreur in (
+                ({"supplement": anglais, "doigt": True}, "Doigt ou mot de passe", False),
+                ({"supplement": "Failed to match fingerprint", "doigtRefus": True}, "Empreinte non reconnue.", True),
+                ({"supplement": anglais, "doigt": False, "doigtRefus": False}, anglais, False),
+                ({"echec": True, "restants": 2, "doigt": True}, "Mot de passe incorrect. Deux essais restants.", True),
+                ({"echec": True, "restants": 2, "doigtRefus": True}, "Mot de passe incorrect. Deux essais restants.", True)):
+            with self.subTest(donnees=donnees):
+                self.assertEqual(self.appeler("ligne", "saisie", donnees), {"texte": texte, "erreur": erreur})
+
     def test_rafale(self):
         """Vérifie la détection de trois échecs en moins d'une seconde. Sortie : aucune. Erreurs : assertion."""
         self.assertTrue(self.appeler("rafale", [0, 400], 900))
@@ -324,6 +337,75 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         for _ in range(3):
             self.appel("emettre", "0", "authenticationFailed")
         self.assertEqual((self.appels(), self.etat()["ouvert"]), ([["annuler"]], False))
+
+    DOIGT = {"isResponseRequired": False, "supplementaryMessage": "Place your finger on the fingerprint reader"}
+
+    def test_doigt_phrase_gardee(self):
+        """Pendant l'attente du doigt, la ligne dit « Doigt ou mot de passe » et le champ reste ouvert ; une phrase tapée
+        est gardée, en « Vérification », puis part une seule fois dès que PAM la demande, sans paraître dans le journal
+        ni dans l'IPC (L2-37). Erreurs : assertion."""
+        self.demander(**self.DOIGT)
+        e = self.saisie()
+        self.assertEqual((e["etat"], e["ligne"]), ("saisie", {"texte": "Doigt ou mot de passe", "erreur": False}))
+        avant = self.vides()
+        self.appel("soumettre", SECRET)
+        self.assertEqual((self.appels(), self.etat()["etat"]), ([], "verification"))
+        self.assertGreater(self.vides(), avant)
+        self.appel("soumettre", SECRET)     # En vol : une seconde phrase n'est pas retenue.
+        self.appel("poser", "0", '{"supplementaryMessage": "", "isResponseRequired": true}')
+        self.assertEqual((self.appels(), self.etat()["etat"]), ([["submit", SECRET]], "verification"))
+        self.appel("poser", "0", '{"isResponseRequired": true}')
+        self.assertEqual(self.appels(), [["submit", SECRET]])
+        self.assertNotIn(SECRET, self.journal())
+        self.assertNotIn(SECRET, self.appel("etat", cible="autorisation"))
+
+    def test_doigt_refuse(self):
+        """Un doigt refusé, réponse non attendue, dit « Empreinte non reconnue. » en erreur. Erreurs : assertion."""
+        self.demander(**self.DOIGT)
+        self.appel("poser", "0", '{"supplementaryIsError": true, "supplementaryMessage": "Failed to match fingerprint"}')
+        self.assertEqual(self.etat()["ligne"], {"texte": "Empreinte non reconnue.", "erreur": True})
+
+    def test_doigt_annulation(self):
+        """Une phrase gardée puis une annulation : rien n'est soumis, et la demande suivante ne la reçoit pas.
+        Erreurs : assertion."""
+        self.demander(**self.DOIGT)
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.appel("annuler")
+        self.assertEqual(self.appels(0), [["annuler"]])
+        self.demander(**self.DOIGT)
+        self.saisie()
+        self.appel("poser", "1", '{"isResponseRequired": true}')
+        self.assertEqual(self.appels(1), [])
+
+    def test_doigt_puis_mot_de_passe(self):
+        """Le mot de passe demandé après le doigt (délai écoulé ou deux refus) efface le message de PAM de cette phase :
+        la ligne revient vide, que ce message ait été une erreur ou non. Erreurs : assertion."""
+        for i, supplement in enumerate(('{"supplementaryIsError": true, "supplementaryMessage": "Failed to match fingerprint"}',
+                                        '{"supplementaryMessage": "Place your finger on the fingerprint reader"}')):
+            with self.subTest(supplement=supplement):
+                self.demander(**self.DOIGT)
+                self.appel("poser", str(i), supplement)
+                self.appel("poser", str(i), '{"isResponseRequired": true}')
+                self.assertEqual(self.etat()["ligne"], {"texte": "", "erreur": False})
+
+    def test_doigt_echec(self):
+        """Une phrase gardée puis un échec signalé : elle ne part pas dans la conversation suivante. Erreurs : assertion."""
+        self.demander(**self.DOIGT)
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.appel("emettre", "0", "authenticationFailed")
+        self.appel("poser", "0", '{"isResponseRequired": true}')
+        self.assertEqual(self.appels(), [])
+
+    def test_doigt_nouvelle_demande(self):
+        """Une phrase gardée n'est pas reportée sur la demande qui remplace la sienne. Erreurs : assertion."""
+        self.demander(**self.DOIGT)
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.demander(**self.DOIGT)
+        self.appel("poser", "1", '{"isResponseRequired": true}')
+        self.assertEqual((self.appels(0), self.appels(1)), ([], []))
 
     REGLE = "#%PAM-1.0\n# Posé par DuneI depuis systeme/\n"
 

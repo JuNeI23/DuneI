@@ -821,6 +821,8 @@ procédure reste « une commande » et la machine se reproduit sans étape cach�
 
 ### D46 · Empreinte renvoyée à sa feature
 
+*Close par D241 le 29 novembre 2026 : L2-37 est faite, le doigt déverrouille la coque, `sudo`, `polkit` et le secours `hyprlock`.*
+
 Hors de L1-09 : `hyprlock.conf` désactive l'empreinte. Le lecteur Goodix est reconnu par `fprintd`, sans
 doigt enregistré. Nouvelle ligne de backlog, **L2-37**, au lot 2 : le déverrouillage par empreinte
 touche `hyprlock` (L2-22), l'agent d'authentification (L2-24), `sudo` et la connexion, qui s'écrivent
@@ -5164,3 +5166,186 @@ pendant la secousse ; il se referme après `delays.verrouRefus` (900 ms), ou dè
 un modèle qui ne gagne ou ne perd que la différence fait grandir le seul point qui arrive.
 
 *Touché : `coque/Verrou/verrou.js`, `Saisie.qml`, `Contenu.qml`, `motion.toml` (`verrouRefus`), bible 0.53, fiche 2.6.*
+
+## 2026-11-28 au 2026-11-29 — Empreinte (L2-37)
+
+### D241 · Le doigt déverrouille partout, en parallèle du mot de passe, sans jamais le remplacer (clôt D46)
+
+28 novembre 2026 · L2-37, clôt D46. **Le doigt est un chemin de plus, jamais le seul.** Dans la coque, un second
+`PamContext` écoute le doigt sur sa propre pile (`dunei-empreinte`) pendant que le champ attend le mot de passe : les deux
+chemins courent en parallèle et le premier qui réussit déverrouille (approche A de la fiche). Il n'y a ni mode « doigt »
+ni mode « mot de passe » à choisir, rien ne se bascule : Nicolas pose le doigt ou tape, comme il l'entend. Le même principe
+vaut pour l'îlot d'autorisation (D245), pour `sudo` (D243) et pour le secours `hyprlock` (D248). **Le doigt ne déverrouille
+jamais le disque** : `fprintd` vit en espace utilisateur, bien après l'initramfs, et la phrase de passe reste demandée à
+chaque démarrage (carnet, « Lecteur d'empreinte »).
+
+- **Raison.** D46 renvoyait l'empreinte à sa propre conception parce qu'une décision de sécurité ne se prend pas en passant.
+  La voie native de Quickshell est le `PamContext` ; deux vérifications en parallèle ont été éprouvées au banc, et d'autres
+  coques du même genre (DankMaterialShell, caelestia, end-4) font de même. **Écartée : l'approche B**, un dialogue D-Bus
+  direct avec `fprintd`, comme `hyprlock`. Elle gère mieux la veille, mais demande un programme auxiliaire (Quickshell n'a
+  pas de client D-Bus en QML) et saute les contrôles de compte (`faillock`) ; elle ne serait reprise que si A butait sur la
+  veille à l'essai. **Écarté aussi : `pam-fprint-grosshack`** (AUR, non maintenu depuis 2022, retours mitigés), qui ferait
+  le parallèle pour `sudo` : la pile séquentielle de D243 est la seule voie tenable pour `polkit` et `sudo`.
+- **Coût.** Deux conversations PAM vivent en même temps sur le verrou, donc deux piles à tenir d'accord avec `system-auth`
+  (D247) ; et la reprise après une veille n'est pas câblée explicitement : une touche ou un mouvement du pointeur
+  relancent l'écoute (D246). Si l'usage montrait un trou, il suffirait d'écouter `PrepareForSleep` de `logind`.
+
+*Touché : `coque/Verrou/Empreinte.qml`, `Verrou.qml`, `verrou.js` (`suiteEmpreinte`), `Saisie.qml` (`abandonner`),
+`systeme/etc/pam.d/dunei-empreinte`, fiche et plan de l'empreinte.*
+
+### D242 · La pile du verrou exige le doigt (`requisite`) et ne remet `faillock` à zéro que sur un succès
+
+28 novembre 2026 · L2-37. **Pile `dunei-empreinte`, du doigt seul** : `auth requisite pam_faillock.so preauth`, puis
+`auth requisite pam_fprintd.so max-tries=1 timeout=-1`, puis `auth required pam_faillock.so authsucc`, puis
+`account required pam_permit.so`. Trois choix tiennent dans ces lignes.
+
+- **`requisite` sur `pam_fprintd`.** Un doigt refusé met fin à la pile : `authsucc`, qui remet le compteur de `faillock` à
+  zéro, n'est jamais atteint. Avec `sufficient` ou `required`, un doigt faux aurait suivi le chemin de la réussite et
+  effacé les fautes de frappe du mot de passe : l'empreinte aurait servi à blanchir le compteur. Un doigt refusé ne compte
+  donc pas comme un échec (il n'y a pas de `authfail`), et il ne remet rien à zéro non plus. *Décision de la relecture
+  finale, dans l'intérêt de la sécurité.*
+- **`preauth` en `requisite`.** Un compte bloqué s'arrête à `preauth` sans attendre un doigt inutile : le verrou n'ouvre pas
+  la lecture et la coque fait son nouvel essai après 60 s (D246).
+- **`authsucc` après le doigt.** Une lecture réussie remet le compteur à zéro, comme le fait un mot de passe juste : les
+  fautes de frappe d'une heure plus tôt ne s'accumulent pas indéfiniment contre le compte.
+- **`max-tries=1` et `timeout=-1`.** Une seule lecture par conversation, sans délai propre : c'est la coque qui relance (D246),
+  ce qui lui laisse la maîtrise du glyphe et de la cadence.
+
+*Coût si faux : une ligne de pile à rétablir, rien d'autre. Écarté : un compte de `faillock` sur chaque doigt refusé, qui
+aurait bloqué le compte en cinq doigts mal posés.*
+
+*Touché : `systeme/etc/pam.d/dunei-empreinte`, `deploy.py`.*
+
+### D243 · Le doigt est `sufficient` à 10 s dans `polkit-1` et `sudo`, avant le mot de passe
+
+28 novembre 2026 · L2-37. Dans `polkit-1` et `sudo`, la ligne `auth sufficient pam_fprintd.so max-tries=2 timeout=10` est
+placée après `preauth` ; viennent ensuite, écrites en toutes lettres, les lignes `auth` de `system-auth` (D248 dit pourquoi
+elles ne sont plus incluses). **Raison.** Ici le doigt est un raccourci, pas une condition : réussi, il suffit ; refusé,
+expiré ou absent, la pile continue sur le mot de passe sans autre geste. `sufficient` convient donc, alors que le verrou,
+qui n'a que le doigt dans sa pile, exige `requisite` (D242). **Dix secondes** : choix de Nicolas, le même délai dans l'îlot
+et dans `sudo`. Plus court, il aurait demandé de se hâter ; plus long, il aurait fait attendre celui qui tape déjà son mot
+de passe.
+
+*Coût : un `sudo` lancé hors de portée du lecteur (à distance, terminal sans doigt posé) attend jusqu'à 10 s avant l'invite
+du mot de passe ; il suffit de taper, l'invite arrive d'elle-même (D245 fait de même dans l'îlot). `faillock` reste
+`preauth` avant le doigt : un compte bloqué ne lit aucun doigt.*
+
+*Touché : `systeme/etc/pam.d/polkit-1`, `systeme/etc/pam.d/sudo`, `deploy.py`, carnet.*
+
+### D244 · Le doigt refusé se dit par un glyphe d'empreinte sous la date, rien au repos
+
+28 novembre 2026 · L2-37. Nicolas a retenu l'**option 2** de la fiche pour dire que le lecteur a refusé. **Au repos, rien** : l'écran
+verrouillé reste le décor sobre de D238, sans icône de plus. **Sur un refus**, un glyphe d'empreinte Phosphor bold
+(`fingerprint`, icône `dunei-empreinte` de la section `[verrou]` de `icones/correspondances.toml`, bold par D101) paraît sous
+la date, à la taille `medallionGlyph` (18) et en `color.error`, avec la secousse du champ, puis s'efface au ressort fondu
+`verrouRefus` (900 ms, le même délai que les points rouges de D240). Le glyphe ne porte aucun texte : « Empreinte non
+reconnue » tiendrait mal sous une horloge monumentale et dirait en mots ce que la secousse et la couleur disent déjà.
+
+- **Raison.** Un indice permanent aurait promis une écoute que le verrou ne garantit pas (compte bloqué, lecteur absent) ;
+  un verrou muet quand le doigt est refusé aurait laissé Nicolas sans réponse. Le refus est le seul moment où l'information
+  est utile. Le blocage du compte ne fait pas paraître le glyphe : aucun doigt n'a été lu, et le message de PAM sous le
+  champ le dit déjà.
+- **Coût.** Rien n'indique, au repos, que le doigt est lu : il faut le savoir. Si l'usage le réclamait, un indice discret
+  s'ajouterait sans toucher au refus.
+
+*Touché : `coque/Verrou/Contenu.qml`, `icones/correspondances.toml`, `icones/phosphor/`, `motion.toml` (`verrouRefus`), bible 0.54.*
+
+### D245 · L'îlot d'autorisation dit « Doigt ou mot de passe », garde la phrase tapée et efface le supplément anglais
+
+28 novembre 2026 · L2-37, précise D225. Avec `sufficient` (D243), l'agent polkit reçoit d'abord l'invite du doigt, puis,
+si elle échoue ou expire, celle du mot de passe. Trois règles font que l'îlot ne gêne jamais celui qui tape.
+
+- **Libellé.** Pendant l'attente du doigt, le champ dit « Doigt ou mot de passe » ; à un refus, la ligne d'état dit
+  « Empreinte non reconnue. ». Le libellé d'état est celui de l'état présent, sans sous-titre (le principe de D181).
+- **Phrase gardée.** Ce qui est tapé pendant l'attente du doigt n'est pas perdu : l'îlot montre « Vérification », le garde et
+  le soumet dès que PAM demande le mot de passe. Sans cela, quelqu'un qui tape sans attendre verrait sa phrase refusée ou effacée au moment où
+  l'invite change.
+- **Supplément effacé.** `fprintd` laisse un supplément en anglais dans l'invite ; il est
+  effacé dès que le mot de passe est demandé, pour ne pas laisser une consigne périmée à côté du champ.
+  **Attente du doigt : 10 s**, comme dans `sudo` (D243).
+
+*Coût : l'îlot garde un petit état de plus (la phrase en attente), testé dans `tests/test_autorisation.py`. Un compte bloqué
+peut afficher un instant « Empreinte non reconnue. » avant que `faillock` soit lu, car `preauth` n'est pas silencieux dans
+cette pile : le garder silencieux aurait écarté la pile de `system-auth`, que le contrôle de dérive compare (D247).*
+
+*Touché : `coque/Autorisation/Autorisation.qml`, `autorisation.js`, `tests/test_autorisation.py`, bible 0.54.*
+
+### D246 · Relance du doigt, arrêt après trois erreurs rapprochées, nouvel essai d'un compte bloqué
+
+28 novembre 2026 · L2-37. La coque, seule maîtresse de la cadence (D242), suit ces règles, toutes dans `verrou.js`
+(`suiteEmpreinte`) et testées sans lecteur. **Doigt refusé** : relance après `empreinteRelance` (1 s) ; une relance
+immédiate aurait fait pulser le glyphe tant qu'un doigt reste posé sur le lecteur. **Trois erreurs consécutives à moins de
+2 s d'écart** (lecteur absent, occupé ou muet) : l'écoute s'arrête ; elle reprend à la prochaine touche ou au prochain
+mouvement du pointeur et s'efface au verrouillage suivant. Un écart de 2 s ou plus remet la chaîne à zéro : une erreur
+isolée n'arrête rien. **Compte bloqué** (`preauth` refuse, aucun doigt lu) : pas de glyphe, nouvel essai après `empreinteBlocage` (60 s), sans
+boucle. Les deux délais sont des jetons de `motion.toml` (1000 et 60000).
+
+- **Raison.** Une chaîne d'erreurs rapprochées veut dire pas de doigt enregistré, pas de lecteur ou lecteur en panne : le
+  mot de passe reste, et réessayer sans fin ne servirait à rien. Mais un arrêt jusqu'au prochain verrou laisserait le doigt
+  mort si le lecteur n'était que réclamé un instant par un autre processus (cas observé au banc) ; une touche ou un
+  mouvement du pointeur relancent donc l'écoute une fois. Une relance à 1 s plutôt qu'à 0 évite de faire pulser le glyphe.
+  *Choix de Claude, à corriger au besoin.*
+- **Règle corrigée en cours de route.** La première écriture de la fenêtre comparait les erreurs à la première de la chaîne
+  et non à la précédente ; la relecture de la tâche 3 l'a relevé contre la fiche, et la règle est devenue « écart avec
+  l'erreur précédente inférieur à 2 s ». `onError` n'est pas câblé : toute erreur est suivie d'un `completed(Error)`, accepté.
+- **Coût.** La reprise après veille n'est pas câblée en propre : la première touche ou le premier mouvement relancent
+  l'écoute (voir D241 pour le correctif possible).
+
+*Touché : `coque/Verrou/verrou.js`, `Empreinte.qml`, `Verrou.qml`, `Saisie.qml` (`abandonner`), `motion.toml`
+(`empreinteRelance`, `empreinteBlocage`), `tests/test_verrou.py`.*
+
+### D247 · `make install` reprend un fichier de paquet resté intact ; la dérive des piles se contrôle
+
+28 novembre 2026 · L2-37, précise D45 et D223. `/etc/pam.d/sudo` et `/etc/pam.d/hyprlock` sont des fichiers de paquet sans
+marque `SYSTEM_MARK` : `plan_systeme` refusait de les écraser. Il apprend à les reprendre quand ils sont **encore intacts** :
+`_paquet_intact` (`pacman -Qqo` pour trouver le paquet, puis `pacman -Qii`) ne rend vrai que si le fichier est marqué
+`[unmodified]`. Un fichier modifié à la main reste refusé, comme avant. **Contrôle de dérive.** `pam-derive` compare désormais
+les trois piles écrites en toutes lettres (`PAM_REGLES` : `polkit-1`, `sudo`, `hyprlock`) à `system-auth` ; `_pile_auth` ignore
+les lignes `pam_fprintd`, qui sont la différence voulue.
+
+- **Raison.** Écrire une pile PAM complète au lieu d'inclure `system-auth` (D248) fait que la pile suit mal les évolutions
+  du paquet `pambase` ; le contrôle de dérive est ce qui empêche une pile périmée de passer inaperçue. La reprise des
+  fichiers intacts évite une étape manuelle, contraire à « une commande » (D45).
+- **Coût.** Les mises à jour d'Arch de `sudo` et de `hyprlock` livreront désormais leur fichier en `.pacnew`, que `pacman`
+  ne remplace plus : à examiner à chaque fois (carnet), en gardant nos lignes. Un oubli ne casse rien tant que les piles du
+  paquet restent compatibles, et `pam-derive` le dit si `system-auth` change.
+
+*Touché : `deploy.py` (`_paquet_intact`, `plan_systeme`, `_pile_auth`, `PAM_REGLES`), `tests/test_deploy.py`, carnet.*
+
+### D248 · Secours `hyprlock` au doigt et piles qui ne comptent plus un abandon comme un échec
+
+28-29 novembre 2026 · L2-37, trouvé pendant la recette. **Secours.** `hyprlock.conf` active l'empreinte
+(`fingerprint enabled = true`), `ready_message` « Doigt ou mot de passe », `present_message` « Lecture… », et une étiquette
+`$FPRINTPROMPT` à 0,-130. `hyprlock` lit le doigt par `fprintd` en D-Bus, hors de PAM : sa pile ne porte donc aucune ligne
+`pam_fprintd`. Il n'existe pas d'option pour le texte d'échec, qui resterait en anglais (`$FPRINTFAIL`) : il n'est pas affiché,
+l'écran se contente de redemander. **La découverte.** Quand le doigt ouvre `hyprlock`, celui-ci abandonne la demande de mot
+de passe qu'il avait ouverte en parallèle ; `pam_unix` rend alors `authtok_err` (code 20), que la pile du paquet comptait
+comme un échec pour `faillock` (`deny = 5`, D224). Cinq ouvertures au doigt en quinze minutes auraient donc bloqué le compte
+dix minutes. Un Ctrl+C à l'invite de `sudo` comptait de même. **Relevé** sur un banc PAM isolé (`pam_start_confdir` par
+`ctypes`, `faillock` dans un dossier temporaire) : un abandon rend 20 (`authtok_err`), un mauvais mot de passe 7 (`auth_err`).
+
+**Règle.** Les piles `hyprlock` et `sudo` écrivent `system-auth` en toutes lettres avec `authtok_err=die conv_err=die` sur
+`pam_unix` : un abandon met fin à la pile avant `authfail`, un mauvais mot de passe compte toujours. `polkit-1` avait déjà
+cet écart depuis D223 et le reprend. `hyprlock` trace encore « pam_authenticate failed » dans son débogage : c'est
+l'abandon, sans effet sur le compteur.
+
+- **Raison.** Le doigt n'a de sens que si l'ouvrir ne ronge pas la tolérance du mot de passe. `faillock` doit compter ce
+  qui est une tentative, pas ce qui est un renoncement.
+- **Coût.** Trois piles copiées au lieu d'une inclusion, et le risque de dérive que D247 contrôle. Écarté : relever
+  `deny`, qui aurait affaibli la protection contre un vrai essai de mots de passe.
+- **Vérifié à l'écran** le 29 novembre : `faillock --user` vide après chaque essai (verrou, îlot, `sudo`, secours).
+
+*Touché : `systeme/etc/pam.d/hyprlock`, `sudo`, `polkit-1`, `config/hypr/hyprlock.conf`, `deploy.py`, `tests/test_deploy.py`.*
+
+### D249 · Limites assumées de l'empreinte
+
+29 novembre 2026 · L2-37. Recette validée à l'écran par Nicolas ; les limites suivantes sont connues, dites et acceptées.
+
+- **Le disque** n'est jamais déverrouillé par le doigt (D241).
+- **Reprise après veille** : non câblée explicitement ; une touche ou le pointeur relancent l'écoute (D246).
+- **Le lecteur au démarrage de session** : `hyprlock` (verrou initial) et la coque peuvent tous deux le réclamer ; c'est
+  ce que la relance par touche ou par pointeur (D246) rattrape.
+- **Compte bloqué** : l'îlot peut afficher brièvement « Empreinte non reconnue. » (D245).
+- **Texte d'échec de `hyprlock`** : non affiché, faute d'option pour le traduire (D248).
+
+*Touché : notes de direction, carnet.*

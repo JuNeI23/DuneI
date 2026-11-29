@@ -18,7 +18,8 @@ import "verrou.js" as Logique
 // laisse la coque de session fermer lanceur, sélecteur et menu de déconnexion.
 // Déroulé : le bloc posé et dessiné (une image de chaque écran, signalée par dessine, plus verrouRelais, au plus
 // verrouRelaisMax après la pose, car un écran qui ne bouge pas ne rend plus d'image), le verrou est demandé (voulu) ;
-// tenu (secure), le clavier passe à la surface du verrou et le contenu s'y montre. Le succès de PAM retire le contenu,
+// tenu (secure), le clavier passe à la surface du verrou et le contenu s'y montre. Le succès de PAM (mot de passe ou
+// doigt, ce dernier abandonnant une vérification du mot de passe en vol) retire le contenu,
 // puis, verrouRetrait plus tard, rend le verrou et fait remonter le bloc. Seuls ce succès et le suivi du compositeur
 // rendent le verrou : remonter est sans effet tant qu'il est tenu ; il ne vaut que pour une chute sans verrou ou un
 // verrou refusé.
@@ -46,7 +47,7 @@ import "verrou.js" as Logique
 //           abrégé) ; position (1 posé, 0 caché ; fixe à 1 en mouvement réduit) ; opacite ; matiere (1 image, 0 verre) ;
 //           actif (vaut Overlays.verrou) ; montre (calque du bloc mappé : vrai dès actif, faux un tour de boucle après
 //           la fin d'actif, s'il ne l'est pas redevenu) ; vu ; prendClavier ; saisie (Saisie, prête quand tient) ; media
-//           (Media) ; signal tombe().
+//           (Media) ; empreinte (Empreinte, active verrou tenu et contenu montré) ; signal tombe().
 // Erreurs : ordre périmé : ignoré ; lecture illisible ou commande absente : la lecture ne compte pas comme rendue ;
 //           recherche d'un lanceur indécidable (délai dépassé, erreur de pgrep, commande absente) : le « rendu » ne
 //           compte pas et la série n'avance pas ; le bloc reste ; écran qui ne dessine pas : le verrou est demandé au
@@ -54,7 +55,7 @@ import "verrou.js" as Logique
 // Dépendances : Quickshell (Singleton, Variants, screens), Quickshell.Io (Process, StdioCollector, IpcHandler),
 //           Quickshell.Wayland (WlSessionLock), Ressort, Theme (motion.delays : verrouRelais, verrouRelaisMax,
 //           verrouRetrait ; mouvementReduit), C.Overlays (popover, attention, verrou), verrou.js (ordreValable),
-//           Bloc.qml, Saisie.qml, Media.qml.
+//           Bloc.qml, Saisie.qml, Empreinte.qml, Media.qml.
 Singleton {
     id: verrou
 
@@ -111,6 +112,9 @@ Singleton {
     readonly property bool images: !attendreImages || Quickshell.screens.every(e => verrou.dessines[e.name] === true)
 
     readonly property Saisie saisie: Saisie { pret: verrou.tient }
+    // Empreinte : elle tourne verrou tenu et contenu montré ; vu tombe au premier instant du déverrouillage (liberer,
+    // relever, couvrir), ce qui l'abandonne avant que le verrou soit rendu, et ne revient qu'avec un verrou tenu.
+    readonly property Empreinte empreinte: Empreinte { actif: verrou.tient && verrou.vu }
     readonly property Media media: Media {}
 
     signal tombe()
@@ -338,15 +342,31 @@ Singleton {
     // Déverrouillage : le contenu se retire dans la surface du verrou, puis le verrou est rendu et le bloc remonte.
     Timer { id: liberation; interval: Theme.motion?.delays.verrouRetrait ?? 0; onTriggered: verrou.relever() }
 
+    // liberer — le déverrouillage commence, par le mot de passe ou par le doigt : le contenu se retire (l'empreinte
+    // s'abandonne avec vu), et le verrou sera rendu verrouRetrait plus tard. Entrées : aucune. Sortie : vu,
+    // liberation. Erreurs : aucune ; sans verrou tenu, rien. Dépendances : tient, liberation.
+    function liberer() {
+        if (!tient) return
+        vu = false
+        liberation.restart()
+    }
+
     Connections {
         target: verrou.saisie
-        // onReussi — PAM a accepté le mot de passe : le contenu se retire, et le verrou sera rendu verrouRetrait plus
-        // tard. Entrées : aucune. Sortie : vu, liberation. Erreurs : aucune ; sans verrou tenu, rien.
-        // Dépendances : tient, liberation.
-        function onReussi() {
-            if (!verrou.tient) return
-            verrou.vu = false
-            liberation.restart()
+        // onReussi — PAM a accepté le mot de passe. Entrées, sortie : aucune. Dépendances : liberer.
+        function onReussi() { verrou.liberer() }
+    }
+
+    Connections {
+        target: verrou.empreinte
+        // onReconnu — le doigt a été reconnu : une vérification du mot de passe en vol est abandonnée, sans échec
+        // inscrit, puis le verrou se libère comme pour le mot de passe. Entrées, sortie : aucune. Erreurs : aucune ;
+        // hors de l'empreinte active (verrou non tenu, déverrouillage commencé), rien. Dépendances : empreinte,
+        // saisie, liberer.
+        function onReconnu() {
+            if (!verrou.empreinte.actif) return
+            verrou.saisie.abandonner()
+            verrou.liberer()
         }
     }
 

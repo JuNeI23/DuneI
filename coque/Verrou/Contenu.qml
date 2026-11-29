@@ -4,6 +4,7 @@ import Quickshell
 import "../Theme"
 import "../Theme/fichiers.js" as Fichiers
 import "verrou.js" as Logique
+import "../Composants" as C
 
 // Contenu — l'écran verrouillé tel que la coque le dessine (L2-22, voie B) : fond du bureau, horloge monumentale, date,
 // ligne du média, champ du mot de passe caché et message, avec leur apparition et leur retrait.
@@ -24,7 +25,9 @@ import "verrou.js" as Logique
 // (décodage de l'image à sa taille physique) ; vu, vrai par défaut : le contenu posé, faux : retiré (seul le fond
 // reste) ; entreeAnimee, vrai par défaut : faux, l'arrivée de vu se pose sans mouvement (bloc sous le verrou), le
 // retrait restant animé ; saisie, la Saisie dont le champ est le reflet (points, ouvert, verifie, message, signal
-// secoue), ou null ; media, le Media affiché, ou null. À la création, l'état de vu se pose sans mouvement.
+// secoue), ou null ;
+// empreinte, l'Empreinte dont chaque refus fait paraître le glyphe sous la date (signal refuse), ou null ; media, le
+// Media affiché, ou null. À la création, l'état de vu se pose sans mouvement.
 // Sorties : fond, l'élément du fond (rendu même contenu caché) ; pret, faux tant que l'image du bureau se décode ;
 // progres, avancée du recul de l'horloge (0 au départ, 1 posé) ; enMouvement, vrai tant qu'un élément avance ;
 // poser(), qui pose chaque élément sur l'état de vu ; mesures, objet de lecture des essais.
@@ -33,7 +36,7 @@ import "verrou.js" as Logique
 // color.error à l'échec ; message accent ; titre texteBureau, artiste texteBureauSurvol. Horloge en Fraunces variable
 // (Theme.typo.affichage, D239), aux axes horlogeGraisse, horlogeDouceur et horlogeOptique et à l'interlettrage
 // horlogeInterlettrage ; tout le reste du verrou garde la famille de l'interface.
-// Erreurs : image du bureau illisible → aplat surface-base seul (journal de Qt). Dépendances : Theme (verrou, typo dont affichage,
+// Erreurs : image du bureau illisible → aplat surface-base seul (journal de Qt). Dépendances : Composants (Icone), Theme (verrou, typo dont affichage,
 // color, imageBureau, texteBureau, motion, mouvementReduit…), Ressort, ColorSpring, Theme/fichiers.js (url),
 // verrou.js (heures, minutes, dateLongue), la police Fraunces (polices/, posée par make install), Quickshell (SystemClock), QtQuick.Effects (MultiEffect).
 Item {
@@ -43,6 +46,7 @@ Item {
     property bool vu: true
     property bool entreeAnimee: true
     property var saisie: null
+    property var empreinte: null
     property var media: null
     readonly property Item fond: _fond
     readonly property bool pret: image.status !== Image.Loading
@@ -51,7 +55,7 @@ Item {
     readonly property bool reduit: Theme.mouvementReduit
     readonly property var entrees: [eHorloge, eMot0, eMot1, eMot2]
     readonly property bool enMouvement: entrees.some(e => e.enMouvement) || eMedia.enMouvement || rChamp.moving
-        || secousse.running
+        || secousse.running || glypheFondu.moving || glypheAbaisse.moving
     readonly property bool champOuvert: vu && (saisie?.ouvert ?? false)
     readonly property bool mediaVisible: vu && (media?.present ?? false)
     // Mesures lues par les essais : le champ, ses points, le message et la ligne du média tels qu'affichés.
@@ -397,6 +401,33 @@ Item {
         // onSecoue — lance la secousse du champ, sauf en mouvement réduit. Entrées : aucune. Sortie : aucune.
         // Erreurs : aucune. Dépendances : secousse.
         function onSecoue() { if (!contenu.reduit) secousse.restart() }
+    }
+
+    // Glyphe d'empreinte (L2-37) : un doigt refusé fait paraître le glyphe Phosphor bold en color.error sous la date, ou
+    // sous la ligne du média quand elle est visible, centré au-dessus du champ ; il suit la secousse du champ, reste
+    // verrouRefus ms puis fond. Rien ne paraît au repos ; un refus de plus relance la secousse et la minuterie.
+    property bool glypheVu: false
+    Ressort { id: glypheFondu; transition: "spectacle"; nature: "fondu"; cible: contenu.vu && contenu.glypheVu ? 1 : 0 }
+    Ressort { id: glypheAbaisse; transition: "spectacle"; cible: contenu.mediaVisible ? 1 : 0 }
+    Timer { id: glypheMinuterie; interval: Theme.motion?.delays.verrouRefus ?? 0; onTriggered: contenu.glypheVu = false }
+    C.Icone {
+        id: glypheEmpreinte
+        readonly property real hautDate: (contenu.v.dateHaut ?? 0) + metriqueDate.height
+        readonly property real hautMedia: (contenu.v.mediaHaut ?? 0) + ligne.height
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenterOffset: contenu.decalage
+        y: hautDate + (hautMedia - hautDate) * glypheAbaisse.value + (contenu.v.mediaEcart ?? 0)
+        opacity: glypheFondu.value
+        visible: opacity > 0
+        nom: "dunei-empreinte"
+        taille: Theme.reglages?.medallionGlyph ?? 0
+        couleur: Theme.color?.error ?? "transparent"
+    }
+    Connections {
+        target: contenu.empreinte
+        // onRefuse — montre le glyphe, relance la minuterie de fondu et secoue, sauf en mouvement réduit. Entrées :
+        // aucune. Sortie : aucune. Erreurs : aucune. Dépendances : glypheVu, glypheMinuterie, secousse.
+        function onRefuse() { contenu.glypheVu = true; glypheMinuterie.restart(); if (!contenu.reduit) secousse.restart() }
     }
 
     // Message : centré, le bas à messageBas du bas de l'écran, en accent ; il fond à l'arrivée et au départ et garde son

@@ -86,3 +86,27 @@ function lecteurActif(lecteurs) { return Array.from(lecteurs).find(l => l.isPlay
 // Entrées : titre ; artiste, éventuellement vide. Sortie : {titre, artiste}, l'artiste précédé d'un point médian
 // (« · Hans Zimmer »), ou vide s'il n'y en a pas. Erreurs : aucune. Dépendances : aucune.
 function ligneMedia(titre, artiste) { return { titre, artiste: artiste ? "· " + artiste : "" } }
+
+// suiteEmpreinte — décision du verrou après chaque issue de la vérification par le doigt.
+// Entrées : resultat, "succes" (Success), "refus" (MaxTries), "bloque" (Failed) ou "erreur" (Error) ; erreurs, les
+// instants en millisecondes des Error précédentes ; maintenant, l'instant courant ; relance, le délai après une
+// Error ; blocage, le délai après un compte bloqué.
+// Sortie : {action, delai, erreurs}. action vaut "reconnu" (déverrouiller), "refuse" (montrer le refus puis relancer
+// après delai ms, afin qu'un doigt resté sur le lecteur ne fasse pas battre le glyphe à la cadence du capteur),
+// "relance" (relancer après delai ms) ou "arret" (cesser de relancer, delai 0). erreurs est la
+// chaîne des Error consécutives, instant courant compris, dont chacune suit la précédente de moins de 2 s : un écart
+// d'au moins 2 s la fait repartir de l'instant courant. Trois Error dans la chaîne arrêtent les relances, ce qu'une
+// relance à 1 s atteint bien, chaque écart y valant 1 s plus le temps de PAM. erreurs est vide pour tout autre
+// résultat et après un arrêt, le prochain démarrage repartant de zéro.
+// Erreurs : aucune ; un résultat inconnu est traité comme une Error. Dépendances : aucune.
+function suiteEmpreinte(resultat, erreurs, maintenant, relance, blocage) {
+    if (resultat === "succes") return { action: "reconnu", delai: 0, erreurs: [] }
+    if (resultat === "refus") return { action: "refuse", delai: relance, erreurs: [] }
+    if (resultat === "bloque") return { action: "relance", delai: blocage, erreurs: [] }
+    const t = Array.from(erreurs).concat([maintenant])
+    let debut = t.length - 1
+    while (debut > 0 && t[debut] - t[debut - 1] < 2000) debut--
+    const chaine = t.slice(debut)
+    return chaine.length >= 3 ? { action: "arret", delai: 0, erreurs: [] }
+                              : { action: "relance", delai: relance, erreurs: chaine }
+}
