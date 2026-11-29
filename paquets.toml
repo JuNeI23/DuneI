@@ -49,6 +49,7 @@ session = [
     "qt6-shadertools",              # compilation des shaders de la coque, qsb (D80)
     "libnotify",                    # notify-send, utilisé par les notifications de connexion de la coque (L2-11)
     "libqalculate",                 # calcul et conversions du lanceur (L2-16)
+    "python-cryptography",          # échange chiffré du pont du trousseau (L2-25)
     "hypridle",                     # échelle d'inactivité (D41)
     "hyprlock",                     # verrouillage (D41, D42)
     "greetd",                       # gestionnaire de connexion
