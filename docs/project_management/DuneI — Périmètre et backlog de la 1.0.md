@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.79. Historique en fin de document.
+Version 1.80. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **195 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -290,7 +290,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-34 | C | Écrit | Brancher les tokens sur la bibliothèque de composants — **fait (D81)** : `coque-tokens.json` généré (couleurs sRGB, états composés, anneau de focus, matière, tailles), déployé sous `~/.config/dunei/` et surveillé par le module QML `coque/Theme` ; bascule de teinte d'un bloc, ressort de couleur `ColorSpring`, planche de contrôle `coque/outils/planche` (validée à l'écran) |
 | L2-35 | B | Écrit | Flou des overlays et de la couche 1 ; ombre de gouttière de la fenêtre active, à étudier (D29, D31) |
 | L2-36 | B | Écrit | Localiser le pointeur — halo autour du pointeur, Ctrl gauche tenu une seconde ; touche réservée en L1-16 (D35) |
-| L2-37 | B | Configuré | Déverrouillage par empreinte — `fprintd` ; lecteur Goodix déjà reconnu, aucun doigt enregistré ; `hyprlock` (désactivé dans `hyprlock.conf` pour l'instant), `sudo` et connexion ; à traiter avec L2-22 et L2-24, la conception de l'interface restant au lot 5 (D46) |
+| L2-37 | B | Configuré | Déverrouillage par empreinte — `fprintd` ; lecteur Goodix déjà reconnu ; `hyprlock`, `sudo` et connexion ; à traiter avec L2-22 et L2-24, la conception de l'interface restant au lot 5 (D46) — **fait (D241 à D249), recette validée à l'écran par Nicolas le 29 novembre 2026** : le doigt ouvre le verrou de la coque (second `PamContext` sur la pile `dunei-empreinte`, en parallèle du mot de passe), l'îlot d'autorisation (« Doigt ou mot de passe », phrase tapée gardée), `sudo` et le secours `hyprlock`, avec repli sur le mot de passe ; attente du doigt de 10 s ; un doigt refusé ne compte pas pour `faillock` et un abandon non plus (`authtok_err=die`) ; glyphe d'empreinte `error` sous la date au refus, rien au repos ; `make install` reprend les fichiers de paquet restés intacts (`sudo`, `hyprlock`), leurs mises à jour arriveront en `.pacnew` ; le doigt ne déverrouille jamais le disque ; limites : reprise après veille non câblée (une touche ou le pointeur relancent), lecteur réclamé par `hyprlock` et la coque au démarrage de session ; reste L2-25 |
 | L2-38 | B | Écrit | Avis « N mises à jour prêtes » dans la barre — nombre de paquets préchargés par `dunei-precharge` en attente de `dunei-maj` (D57) |
 | L2-39 | A | Configuré | Tri et vérification des miroirs — la liste écrite par `archinstall` (France, Allemagne, Suisse) n'est ni triée par vitesse ni purgée des miroirs retirés ; outil à choisir après repérage, `reflector` ou autre (D75) |
 | L2-40 | C | Écrit | Thèmes statiques clair et sombre — à mener juste après L2-01, en plus de la colorisation par la teinte : des gris neutres, sans la teinte brun-orange qui dessert les contrôles ; rôle `knob` pour les boutons d'interrupteur et les poignées, aujourd'hui en `textPrimary` (D82) | — **fait (D83, D84)** : quatre thèmes, famille (thématisée, dominante) × moment (nuit, jour), précalculés dans `coque-tokens.json` et choisis à chaud par la commande `dunei-theme` (fichier `~/.config/dunei/theme.json`) ; rôles `knob` et `control-off`, planchers de contraste par rôle, contours des contrôles blancs du jour ; jour thématisé sur base colorée, dérogation au corps de texte accordée par Nicolas (D84). Le futur bouton jour/nuit de la coque et l'écran de paramètres appelleront `dunei-theme bascule` et `dunei-theme famille <nom>` ; ils ne sont pas dans cette tâche
@@ -544,6 +544,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.80 | 2026-11-29 | L2-37 fait (D241 à D249), recette validée à l'écran ; prochaine étape : L2-25, le trousseau de secrets ; 195 éléments |
 | 1.79 | 2026-11-28 | L2-22 en voie B (D236 à D238), recette à l'écran en attente ; L2-85 retiré avec la pastille ; 195 éléments |
 | 1.78 | 2026-11-26 | L2-22 fait (D226 à D234), recette à l'écran en attente ; ajout de L2-85, pastille sur la date des petits écrans ; 196 éléments |
 | 1.77 | 2026-11-24 | L2-24 fait (D222 à D225), recette validée ; 195 éléments |

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.73. Historique en fin de document.
+Version 1.74. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -748,12 +748,28 @@ variable (D239), seule troisième famille de polices, livrée dans le dépôt et
 passe ne s'annonce plus par un message, ses points passent en rouge pendant la secousse puis le champ se referme ; les
 points ne sont plus recréés à chaque frappe.
 
-Prochaine étape : L2-37, l'empreinte.
+Le doigt déverrouille désormais la machine (L2-37, D241 à D249), recette validée à l'écran par Nicolas le 29 novembre 2026.
+Le lecteur Goodix ouvre le verrou de la coque, où un second `PamContext` écoute le doigt en parallèle du mot de passe, puis
+l'îlot d'autorisation (« Doigt ou mot de passe »), `sudo` et le secours `hyprlock`, toujours avec repli sur le mot de passe ;
+l'attente du doigt est de dix secondes. Un doigt refusé ne compte pas pour `faillock`, et un abandon non plus : la recette a
+montré que l'ouverture de `hyprlock` au doigt, comme un Ctrl+C à l'invite de `sudo`, comptait comme un mot de passe faux
+(`authtok_err`), si bien que cinq ouvertures auraient bloqué le compte ; les piles de `hyprlock` et de `sudo` sont donc
+écrites en toutes lettres avec un écart sur `pam_unix`, que le contrôle de dérive compare à `system-auth`. Le verrou ne dit
+rien du doigt au repos et montre un glyphe d'empreinte rouge sous la date à un refus. Conséquence à connaître : `make
+install` reprend `/etc/pam.d/sudo` et `/etc/pam.d/hyprlock` quand ils sont intacts, et les mises à jour d'Arch de ces deux
+paquets arriveront en `.pacnew`, à examiner. Le doigt ne déverrouille jamais le disque. Limites connues : la reprise après
+veille n'est pas câblée en propre (une touche ou le pointeur relancent l'écoute), et `hyprlock` comme la coque peuvent
+réclamer le lecteur au démarrage de session.
+
+Prochaine étape : L2-25, le trousseau de secrets. Il vient dans l'ordre du lot 2 une fois l'authentification et le
+verrouillage faits, et il est la prochaine ligne vitale du backlog encore ouverte (démon de thème, L2-26, et raccourcis
+globaux, L2-28, suivent).
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.74 | 2026-11-29 | L2-37 fait (D241 à D249) et recetté à l'écran : le doigt déverrouille la coque, l'îlot, `sudo` et `hyprlock` ; prochaine étape : L2-25, le trousseau |
 | 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |
 | 1.72 | 2026-11-28 | L2-22 en voie B (D236 à D238) : la coque verrouille, `hyprlock` en secours ; recette à l'écran en attente, puis L2-37 |
 | 1.71 | 2026-11-26 | L2-22 écrit (D226 à D235), recette à l'écran en attente ; `hyprlock` emprunté, spectacle à DuneI ; prochaine étape : la recette, puis L2-37 |

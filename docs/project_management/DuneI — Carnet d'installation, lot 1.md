@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.65. Historique en fin de document.
+Version 1.66. Historique en fin de document.
 
 Socle amorçable.
 
@@ -980,7 +980,7 @@ Une vidéo en lecture plein écran suspend l'échelle : Firefox demande le bloca
 
 **Rétroéclairage du clavier pendant la veille.** Le pilote `thinkpad_acpi` l'éteint à la mise en veille (`kbdlight_suspend`, `led_classdev_suspend`) ; constat visuel à l'écran en attente.
 
-**`hyprlock.conf`, repli** (D41, D236). Configuration minimale, liée sous `~/.config/hypr/` : curseur masqué, saisie vide ignorée, fond uni, champ de saisie, empreinte désactivée. Aucun choix esthétique : ses couleurs sont figées et ne suivent pas le thème. Depuis L2-22, ce n'est plus la configuration normale mais le repli du lanceur, statique et sans image, quand la coque est absente, muette ou n'a pas pris le verrou à l'échéance, et à l'ouverture de session, le temps que la coque prenne le relais. `SUPER + L` lance `loginctl lock-session` ; `energie.toml` est le seul endroit qui nomme le verrouilleur (`verrouilleur`, désormais `dunei-verrou`, nommé par son chemin complet `"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/dunei-verrou"`, car les scripts de Hyprland ne sont pas dans le PATH). `misc.allow_session_lock_restore` est vrai : un `hyprlock` planté se relance depuis un autre terminal, avec authentification.
+**`hyprlock.conf`, repli** (D41, D236). Configuration minimale, liée sous `~/.config/hypr/` : curseur masqué, saisie vide ignorée, fond uni, champ de saisie, empreinte activée (D248, L2-37). Aucun choix esthétique : ses couleurs sont figées et ne suivent pas le thème. Depuis L2-22, ce n'est plus la configuration normale mais le repli du lanceur, statique et sans image, quand la coque est absente, muette ou n'a pas pris le verrou à l'échéance, et à l'ouverture de session, le temps que la coque prenne le relais. `SUPER + L` lance `loginctl lock-session` ; `energie.toml` est le seul endroit qui nomme le verrouilleur (`verrouilleur`, désormais `dunei-verrou`, nommé par son chemin complet `"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/dunei-verrou"`, car les scripts de Hyprland ne sont pas dans le PATH). `misc.allow_session_lock_restore` est vrai : un `hyprlock` planté se relance depuis un autre terminal, avec authentification.
 
 **Le verrouillage (L2-22, D236 à D239).** La coque est le verrouilleur : `WlSessionLock` et `PamContext` de Quickshell, dans `coque/Verrou/`, un seul dessinateur de la chute à la remontée. `SUPER + L`, le menu de déconnexion, le lanceur et l'échelle d'inactivité passent par `loginctl lock-session`, qui appelle `dunei-verrou` (clé `verrouilleur` de `energie.toml`). Ce lanceur, un script POSIX de `config/hypr/scripts/`, lié sous `~/.config/hypr/scripts/` et non dans `~/.local/bin`, est nommé par son chemin complet : `hypridle` (`lock_cmd`) et `dunei-verrou-initial` l'exécutent par `sh -c`, qui développe `${XDG_CONFIG_HOME:-$HOME/.config}`, comme pour `dunei-attenuer` ; un nom nu rendait 127, sans verrou. Il ne dessine plus rien : il se place dans sa propre unité transitoire (`systemd-run --user`), pour qu'un redémarrage d'`hypridle` ne le tue pas, demande à la coque de faire tomber le bloc sous un numéro d'ordre, puis surveille le verrou. La coque pose le bloc, prend le verrou derrière lui et joue l'apparition dans sa propre surface. Si la session n'est pas tenue 1,5 s après l'appel, ou si la coque est absente ou muette, il lance `hyprlock` avec le repli. La seule vérité du verrou est `hyprctl -j locked`. La variante `dunei-verrou --sec` (clé `verrouilleur_initial`, verrou de l'ouverture de session) et la mise en veille posent le verrou sans chute ni apparition. **Police de l'horloge (D239) :** Fraunces, variable, livrée dans `polices/` avec sa licence OFL ; `make install` la copie dans `~/.local/share/fonts/dunei/` (ou `$XDG_DATA_HOME/fonts/dunei/`) et rafraîchit le cache par `fc-cache` ; `fc-list | grep Fraunces` doit la nommer. Le paquet AUR `otf-fraunces` n'est pas utilisé : il n'est pas variable. Sans la police, l'horloge retombe sur la police du système.
 
@@ -2394,6 +2394,66 @@ Aucun paquet à installer : polkit et PAM sont déjà là. `make install` pose d
   automatiques (`tests.test_autorisation`) n'ouvrent jamais de conversation PAM ni polkit.
 - **Le verrou.** Cinq échecs en quinze minutes ferment le compte dix minutes, `sudo` et hyprlock compris.
 
+## Le doigt — L2-37
+
+Un seul paquet, `fprintd`, déjà posé sur `caladan` (`machines.caladan` de `paquets.toml`). Le lecteur est un Goodix
+`27c6:6594`. `make install` pose, avec `sudo`, quatre piles PAM depuis `systeme/etc/pam.d/` (D241 à D248) ; le doigt ne
+remplace jamais le mot de passe, il s'y ajoute, et il ne déverrouille jamais le disque au démarrage.
+
+- **Enregistrer un doigt.** `fprintd-enroll` enregistre l'index droit ; `fprintd-enroll -f left-index-finger` en choisit un
+  autre (`-f` accepte les noms de doigts de `fprintd`). Le lecteur demande plusieurs poses ; le dire à Nicolas avant de
+  lancer la commande, qui attend son doigt.
+- **Lister, vérifier, supprimer.** `fprintd-list $USER` donne les doigts enregistrés ; `fprintd-verify` lit un doigt et dit s'il
+  est reconnu ; `fprintd-delete $USER` les supprime tous (à refaire ensuite, un doigt à la fois, par `fprintd-enroll`).
+- **Les piles posées.**
+  - `dunei-empreinte`, pile du verrou de la coque, du doigt seul : `pam_faillock preauth` (`requisite`), puis
+    `pam_fprintd max-tries=1 timeout=-1` (`requisite`), puis `pam_faillock authsucc` (`required`), puis `pam_permit` pour
+    le compte. Un compte bloqué s'arrête à `preauth` sans lire de doigt ; un doigt refusé n'atteint jamais `authsucc`, donc
+    ne remet pas le compteur à zéro et ne compte pas comme un échec (D242).
+  - `polkit-1` et `sudo` : `pam_fprintd max-tries=2 timeout=10` en `sufficient` après `preauth`, puis la pile `auth` de
+    `system-auth` écrite en toutes lettres, avec `authtok_err=die conv_err=die` sur `pam_unix` (D243, D248).
+  - `hyprlock`, le secours : la même pile `system-auth` écrite en toutes lettres, sans ligne de doigt, car `hyprlock` lit le
+    doigt par `fprintd` en D-Bus, hors de PAM. `hyprlock.conf` active l'empreinte (`ready_message` « Doigt ou mot de
+    passe », `present_message` « Lecture… »).
+  - L'écart `authtok_err=die conv_err=die` fait qu'un abandon (le doigt qui ouvre `hyprlock` pendant qu'une demande de mot de
+    passe est ouverte, ou un Ctrl+C à l'invite de `sudo`) ne compte pas pour `faillock`. Un mauvais mot de passe compte
+    toujours : `deny = 5`, dix minutes de blocage. `hyprlock` trace encore « pam_authenticate failed » dans son débogage :
+    c'est cet abandon, sans effet.
+- **Reprise des fichiers de paquet.** `/etc/pam.d/sudo` et `/etc/pam.d/hyprlock` appartiennent à leur paquet. `make install`
+  les reprend seulement s'ils sont intacts (`pacman -Qii` les marque `[unmodified]`) et refuse sinon, comme pour tout fichier
+  système modifié à la main (D247). **Conséquence :** les mises à jour d'Arch de `sudo` et de `hyprlock` livreront leur
+  fichier en `.pacnew`. À chaque `dunei-maj` qui en signale un, comparer (`pacdiff`, ou `diff /etc/pam.d/sudo
+  /etc/pam.d/sudo.pacnew`), reporter ce qui change côté paquet sans toucher aux lignes `pam_fprintd` ni à `authtok_err=die`,
+  puis supprimer le `.pacnew`. `pam-derive`, le contrôle de dérive des piles, compare les piles de `polkit-1`, de
+  `sudo` et de `hyprlock` à `system-auth` (en ignorant les lignes `pam_fprintd`) et dit si l'une d'elles a décroché.
+- **Le verrou de la coque.** Un second `PamContext` écoute le doigt pendant que le champ attend le mot de passe. Relance 1 s
+  après un refus (`empreinteRelance`) ; trois erreurs à moins de 2 s l'une de l'autre arrêtent l'écoute, reprise à la
+  prochaine touche ou au prochain mouvement du pointeur ; un compte bloqué est retenté après 60 s (`empreinteBlocage`).
+- **Le secours.** Doigt illisible ou lecteur en panne : le mot de passe passe toujours. Pile à réparer : `pkexec` ne dépend
+  pas de `sudo`, donc `pkexec cp` ou `pkexec $EDITOR /etc/pam.d/sudo` rétablit une pile qui bloquerait `sudo` (garder en
+  outre un terminal `sudo -s` ouvert pendant toute modification de pile, comme pour L2-24). Compte bloqué par erreur :
+  `faillock --user $USER` le lit et `pkexec faillock --user $USER --reset` le libère. Retour arrière complet : annuler le
+  commit qui pose les piles, `make install`, puis restaurer les fichiers de paquet par `sudo pacman -S sudo hyprlock`
+  (qui réécrit les fichiers jamais modifiés ; sinon, `pacman -Qkk` dit lesquels).
+- **Limites connues.** La reprise après veille n'est pas câblée en propre : une touche ou le pointeur relancent l'écoute.
+  `hyprlock` et la coque peuvent toutes deux réclamer le lecteur au démarrage de session. Un compte bloqué peut afficher
+  un instant « Empreinte non reconnue. » dans l'îlot. Le texte d'échec de `hyprlock` reste en anglais et n'est pas affiché.
+- **Essais.** Annoncer le risque `faillock` avant tout essai d'authentification réel : une demande annulée ou un mauvais mot
+  de passe compte. Les essais automatiques (`tests.test_deploy`, `tests.test_verrou`, `tests.test_autorisation`) n'ouvrent
+  jamais de conversation PAM réelle.
+
+**Recette de l'empreinte (L2-37)**, à l'écran par Nicolas le 29 novembre 2026, après `make install` et le redémarrage de la
+coque ; `faillock --user $USER` lu vide après chaque essai, une fois les piles de `hyprlock` et de `sudo` corrigées (D248).
+
+- [x] Verrou, doigt : le doigt enregistré déverrouille, sans toucher au clavier
+- [x] Verrou, doigt refusé : le glyphe d'empreinte rouge paraît sous la date avec la secousse du champ, puis s'efface ; rien au repos
+- [x] Verrou, mot de passe : il déverrouille toujours, doigt posé ou non ; mot de passe puis doigt, et doigt puis mot de passe
+- [x] Veille et reprise : une touche ou le pointeur relancent l'écoute
+- [x] Îlot d'autorisation : `pkexec /usr/bin/id` au doigt ; une phrase tapée pendant l'attente du doigt est gardée et soumise ; l'annulation ne compte pas
+- [x] `sudo` : au doigt, puis, doigt absent ou refusé, repli sur le mot de passe ; Ctrl+C à l'invite sans effet sur `faillock`
+- [x] Secours `hyprlock` : déverrouillage au doigt, sans effet sur `faillock`
+- [ ] Un `.pacnew` de `sudo` ou de `hyprlock`, quand il arrivera : à examiner (rien à faire tant qu'il n'y en a pas)
+
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
 Rien de plus à installer : la fenêtre des popovers est dans la coque (`dunei-coque.service`), et `make install` lie
@@ -2652,7 +2712,7 @@ chiffrée : Nicolas les a gardés sans les refaire (D78).
 
 ### Le matériel à statuer
 
-- [x] Le lecteur d'empreinte est identifié, et son issue consignée au journal — Goodix `27c6:6594`, reconnu par `fprintd` ; renvoyé à L2-37 (D46)
+- [x] Le lecteur d'empreinte est identifié, et son issue consignée au journal — Goodix `27c6:6594`, reconnu par `fprintd` ; traité par L2-37, fait (D46, D241 à D249 ; voir « Le doigt — L2-37 »)
 
 ### Le critère qui conclut le lot
 
@@ -2681,6 +2741,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.66 | 2026-11-29 | L'empreinte (L2-37, D241 à D249) : enregistrement des doigts, piles PAM `dunei-empreinte`, `polkit-1`, `sudo` et `hyprlock`, `.pacnew` de `sudo` et de `hyprlock` à examiner, réparation, recette ; `hyprlock.conf` active l'empreinte |
 | 1.65 | 2026-11-28 | Verrouillage (L2-22, D239) : l'horloge passe à Fraunces variable, livrée dans `polices/` et posée par `make install` ; recette d'échec mise à jour (points rouges, plus de message) |
 | 1.64 | 2026-11-28 | Le verrouillage en voie B (L2-22, D236 à D238) : la coque verrouille, `hyprlock` en secours ; reprise derrière le bloc et le rideau, `Restart=always`, `SIGTERM` jamais `SIGUSR1` ; pile PAM de `hyprlock` ; fichiers produits supprimés ; limite connue du plantage en chute ; `make install` pendant un verrou ; recette réécrite |
 | 1.63 | 2026-11-26 | Verrouillage, relecture finale (D235) : `dunei-verrou` nommé par son chemin complet dans `energie.toml`, hors du PATH ; suivi borné d'une unité qui finit ; lanceur ajouté à la table des fichiers déployés |
