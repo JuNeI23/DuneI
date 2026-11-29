@@ -22,8 +22,9 @@ import "../Presquile" as P
 //           essais) ; touche(nom), qu'appellent la racine et la coque d'essai.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
 // Dépendances : Autorisation (titre, bouton, confirmation, saisieOuverte, soumettre, annuler, frappe), P.Encoche,
-//           C.VignetteVerre, C.Texte, C.ChampSecret, C.Bouton, C.Activite, C.Icone, C.Coche, Ressort, ColorSpring, Theme (autorisation, tokens.presquile, tokens.bureauxVirtuels, space, radius,
-//           icons, color, typo, motion.delays.gardeFrappe).
+//           C.VignetteVerre, C.Texte, C.ChampSecret, C.Bouton, C.Activite, C.Icone, C.Coche, Ressort, ColorSpring,
+//           Theme (autorisation, tokens.presquile, tokens.bureauxVirtuels, space, radius, icons, color, typo,
+//           motion.delays.gardeFrappe).
 // Cotes : jetons [autorisation] (largeur 460, vignette 56, rangée 32, rayon 18) ; marge space.scale[3] (16), écart
 //         space.scale[2] (12) ; un message trop long défile, l'île restant à space.scale[6] (48) du bas de l'écran.
 FocusScope {
@@ -360,7 +361,11 @@ FocusScope {
                 onRecuChanged: { ancien = montre; montre = recu; croiseBouton.reprendre(0, 0) }
                 Component.onCompleted: montre = recu
                 Ressort { id: croiseBouton; transition: "state"; nature: "fondu"; cible: 1 }
-                Ressort { id: largeurActions; transition: "window"; cible: Math.max(autoriser.implicitWidth, fermer.implicitWidth) }
+                Ressort {
+                    id: largeurActions
+                    transition: "window"
+                    cible: Math.max(autoriser.implicitWidth, fermer.implicitWidth)
+                }
 
                 C.Bouton {
                     anchors.fill: parent

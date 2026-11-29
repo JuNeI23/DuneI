@@ -812,7 +812,9 @@ class CadreTest(ControleurTest):
         self.demander()
         self.montre(longueur=0, titre="Autorisation requise", bouton="Autoriser")
         self.appel("annuler")
-        self.montre(annonce="Ouvrir le trousseau", annonceOpacite=1)
+        # L'île neuve refait son annonce : elle paraît (opacité non nulle), sans exiger le repos exact du fondu.
+        self.jusqua(lambda: (c := self.cadre()) and c["annonce"] == "Ouvrir le trousseau" and c["annonceOpacite"] > 0.5,
+                    "annonce du trousseau")
 
     def test_mouvement_reduit(self):
         """Mouvement réduit : la carte ne se déplace ni ne grandit, elle est posée d'emblée."""

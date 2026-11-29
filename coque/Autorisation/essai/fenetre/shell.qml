@@ -15,8 +15,8 @@ import "Autorisation"
 // FluxTrousseau, dont le pont est un faux canal qui retient en mémoire les lignes écrites ; ou bien un vrai
 // AgentTrousseau, sur le faux pont de tests/donnees/trousseau (DUNEI_FAUX_PONT), jamais le vrai pont : la mise en marche
 // du trousseau est coupée au démarrage. tests/test_autorisation.py (ControleurTest, CadreTest) et tests/test_trousseau.py
-// (IlotTrousseauTest) la pilotent ; elle sert aussi aux captures. Elle sert la cible « notifications », dont l'état « ne pas déranger » vaut
-// toujours « true ».
+// (IlotTrousseauTest) la pilotent ; elle sert aussi aux captures. Elle sert la cible « notifications », dont l'état
+// « ne pas déranger » vaut toujours « true ».
 // Entrées : DUNEI_TOKENS_DIR, DUNEI_ETAT_DIR et DUNEI_FAUX_PONT ; IPC « essai » : pret, fenetree, lire, releves,
 // demander, trousseau, appliquer, poser, emettre, appels, soumettre, annuler, frapper, identite, agent, agentEtat,
 // agentTrousseau, trousseauEtat, perdreTrousseau, pont, fluxAgent, terminerSansSucces, clore, cloreTrousseau, cadre,

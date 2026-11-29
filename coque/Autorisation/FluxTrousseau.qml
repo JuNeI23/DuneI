@@ -16,8 +16,8 @@ import "saisie.js" as Saisie
 //           abandonner(), appelées par AgentTrousseau.
 // Sorties : genre (« trousseau »), demande (« password » ou « confirm »), titre, bouton, message, description,
 //           avertissement, nouveau, repondu (une réponse est partie au pont), ecart (échec par deux saisies
-//           différentes), actionId, supplementaryMessage, supplementaryIsError, isResponseRequired, isCompleted, isSuccessful, isCancelled ; signaux
-//           authenticationFailed(), authenticationSucceeded().
+//           différentes), actionId, supplementaryMessage, supplementaryIsError, isResponseRequired, isCompleted,
+//           isSuccessful, isCancelled ; signaux authenticationFailed(), authenticationSucceeded().
 // Erreurs : aucune ; une soumission hors saisie ou après la fin est ignorée. Dépendances : QtQuick, saisie.js (première saisie, une copie par flux), AgentTrousseau.
 QtObject {
     id: flux

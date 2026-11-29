@@ -20,9 +20,9 @@ import "autorisation.js" as Logique
 // partie, avec son annonce. Une demande du trousseau arrivée pendant une demande polkit attend dans file, sans la
 // remplacer ni l'annuler ; file ne tient donc que des demandes du trousseau. Le titre et le bouton viennent du flux
 // s'il les porte (trousseau), « Autorisation requise » et « Autoriser » sinon ; une demande de confirmation (demande
-// « confirm ») se soumet sans texte. Le choix de l'identité, le relevé de faillock et la rafale d'échecs ne jouent que pour polkit : rien de ce que fait une
-// demande du trousseau, annulation comprise, ne lit ni ne touche faillock. Le mot de passe ne fait que passer de
-// soumettre à flux.submit : il n'est ni journalisé, ni rendu par l'IPC, ni lié à aucun texte visible. Tapé pendant
+// « confirm ») se soumet sans texte. Le choix de l'identité, le relevé de faillock et la rafale d'échecs ne jouent
+// que pour polkit : rien de ce que fait une demande du trousseau, annulation comprise, ne lit ni ne touche faillock.
+// Le mot de passe ne fait que passer de soumettre à flux.submit : il n'est ni journalisé, ni rendu par l'IPC, ni lié à aucun texte visible. Tapé pendant
 // l'attente du doigt (L2-37), il est seulement gardé dans prive.enAttente, hors de portée des autres composants,
 // jusqu'à ce que PAM le demande, puis effacé aussitôt envoyé ; une fin de demande, une annulation, un échec ou une
 // nouvelle demande l'effacent aussi.
@@ -32,7 +32,7 @@ import "autorisation.js" as Logique
 //           (autorisation.active), regle, fabrique, reprises et avertir, remplacés par les essais ; marcheTrousseau
 //           (trousseau.active), fabriqueTrousseau et avertirTrousseau, de même pour l'agent du trousseau.
 //           demarrer() charge les agents réels : la coque de session seule l'appelle. IPC « autorisation » : etat.
-// Sorties : flux (null au repos) ; file (demandes en attente de l'autre source) ; titre, bouton, confirmation (gardés
+// Sorties : flux (null au repos) ; file (demandes du trousseau en attente derrière polkit) ; titre, bouton, confirmation (gardés
 //           pendant la sortie de la fenêtre) ; agentTrousseau ; ouvert ; etat (voir Logique.etat ; garde sa dernière
 //           valeur pendant la sortie de la fenêtre) ; message, action (textes reçus, à peindre en texte brut) ; ligne
 //           ({texte, erreur}) ; saisieOuverte (état saisie et garde écoulée) ; fenetre ; ecran ; prendClavier ; armer(),
@@ -55,8 +55,9 @@ Singleton {
     property string titre: "Autorisation requise"
     property string bouton: "Autoriser"
     property bool confirmation: false
-    // Demandes de l'autre source que celle ouverte (ou retenue sous le verrou), une par source, dans l'ordre d'arrivée.
-    // Tableau JavaScript : il tient les flux du trousseau, nés sans parent, à l'abri du ramasse-miettes.
+    // Demandes du trousseau en attente derrière une demande polkit, ouverte ou retenue sous le verrou, ou écartées par
+    // elle (suspendre), la suspendue en tête ; une nouvelle demande du trousseau remplace la précédente. Tableau
+    // JavaScript : il tient les flux du trousseau, nés sans parent, à l'abri du ramasse-miettes.
     property var file: []
     property bool enVol: false
     property bool echec: false
@@ -99,13 +100,25 @@ Singleton {
     // onFenetreChanged — la fenêtre de la demande reprise est là : elle annonce désormais seule l'écran couvert. Sa
     // destruction effective, qui suit de peu son retrait du porteur, est suivie : la demande suivante de la file ne
     // s'ouvre qu'ensuite, car une fenêtre encore vivante recevrait l'ouverture et lancerait sa montée sur des objets
-    // détruits. Entrées : aucune. Sortie : repriseVerrou, prive.fenetreVivante. Erreurs : aucune.
-    // Dépendances : prive, reprendre.
+    // détruits. Seule la fenêtre suivie, la dernière construite, compte : la destruction tardive d'une fenêtre plus
+    // ancienne ne la déclare pas partie. Entrées : aucune. Sortie : repriseVerrou, prive.suivie. Erreurs : aucune.
+    // Dépendances : prive, oublierFenetre.
     onFenetreChanged: {
         if (!fenetre) return
         repriseVerrou = false
-        prive.fenetreVivante = true
-        fenetre.Component.destruction.connect(() => { prive.fenetreVivante = false; Qt.callLater(autorisation.reprendre) })
+        const w = fenetre
+        prive.suivie = w
+        w.Component.destruction.connect(() => autorisation.oublierFenetre(w))
+    }
+
+    // oublierFenetre — une fenêtre de la scène est détruite ; si c'est la fenêtre suivie, la file peut reprendre. Une
+    // propriété var qui tient un objet en destruction peut déjà valoir null : une suivie nulle compte aussi comme partie.
+    // Entrée : w, la fenêtre détruite. Sortie : prive.suivie null, voir reprendre. Erreurs : aucune ; une fenêtre plus
+    // ancienne que la suivie, encore vivante, ne change rien. Dépendances : prive, reprendre.
+    function oublierFenetre(w) {
+        if (prive.suivie && prive.suivie !== w) return
+        prive.suivie = null
+        Qt.callLater(autorisation.reprendre)
     }
     property alias ouvert: scene.ouvert
     readonly property var fenetre: scene.fenetre
@@ -397,8 +410,7 @@ Singleton {
     }
 
     // source — source d'une demande. Entrée : f, un flux, ou null. Sortie : « trousseau » pour un flux qui porte ce
-    // genre,
-    // « polkit » pour un autre flux, « » pour null. Erreurs : aucune. Dépendances : aucune.
+    // genre, « polkit » pour un autre flux, « » pour null. Erreurs : aucune. Dépendances : aucune.
     function source(f) { return f ? f.genre || "polkit" : "" }
 
     // textes — relit du flux courant son titre, son bouton, son message et sa nature : ceux du trousseau changent en
@@ -427,7 +439,7 @@ Singleton {
     // Entrées : aucune. Sortie : voir surFlux. Erreurs : aucune ; file vide, demande ouverte, fenêtre encore là ou autre
     // attention ouverte, rien. Dépendances : prendre, surFlux, scene, C.Overlays (verrou, attention).
     function reprendre() {
-        if (flux || scene.present || prive.fenetreVivante || C.Overlays.verrou || !file.length) return
+        if (flux || scene.present || prive.suivie || C.Overlays.verrou || !file.length) return
         if (C.Overlays.attention && C.Overlays.attention !== scene) return
         const f = prendre()
         if (f) surFlux(f)
@@ -569,8 +581,8 @@ Singleton {
     QtObject {
         id: prive
         property string enAttente: ""
-        // Vrai de la construction de la fenêtre de la scène à sa destruction effective (voir onFenetreChanged).
-        property bool fenetreVivante: false
+        // Dernière fenêtre construite de la scène, de sa construction à sa destruction effective (onFenetreChanged).
+        property var suivie: null
     }
 
     Connections {
