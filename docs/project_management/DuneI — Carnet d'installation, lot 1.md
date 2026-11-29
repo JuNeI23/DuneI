@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.66. Historique en fin de document.
+Version 1.67. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1423,7 +1423,7 @@ bureau spécial, `accueil`, qui s'affiche par-dessus le bureau courant.
 | `SUPER + Maj + 1…4` | Envoyer la fenêtre au bureau, sans la suivre |
 | `SUPER + S` / `SUPER + Maj + S` | Afficher ou masquer l'accueil / y ranger la fenêtre |
 | `SUPER + Q`, `E`, `F`, `R` | Terminal, fichiers, navigateur, lanceur (kitty, dolphin, firefox : provisoires ; le lanceur est celui de la coque, L2-16) |
-| `Print`, `SHIFT + Print`, `CTRL + Print` | Capturer une zone, une fenêtre choisie au clic, l'écran actif : rôle `capture`, tenu par hyprshot jusqu'à L2-30 ; image dans `~/Images/Captures` et dans le presse-papiers (D79) |
+| `Print`, `SHIFT + Print`, `CTRL + Print` | Capturer une zone, une fenêtre choisie au clic, l'écran actif : rôle `capture`, tenu par hyprshot jusqu'à L2-30 ; image dans `~/Documents/Images/Captures` et dans le presse-papiers (D79) |
 | `SUPER + W` | Ouvrir ou refermer la galerie de fonds d'écran dans la presqu'île de l'écran actif (L2-60) |
 | `SUPER + L` | Verrouiller : `loginctl lock-session`, qui lance `dunei-verrou` (L1-09, L2-22) |
 | `SUPER + Échap` | Ouvrir ou fermer le menu de déconnexion (coque, L2-23) |
@@ -2741,6 +2741,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.67 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.66 | 2026-11-29 | L'empreinte (L2-37, D241 à D249) : enregistrement des doigts, piles PAM `dunei-empreinte`, `polkit-1`, `sudo` et `hyprlock`, `.pacnew` de `sudo` et de `hyprlock` à examiner, réparation, recette ; `hyprlock.conf` active l'empreinte |
 | 1.65 | 2026-11-28 | Verrouillage (L2-22, D239) : l'horloge passe à Fraunces variable, livrée dans `polices/` et posée par `make install` ; recette d'échec mise à jour (points rouges, plus de message) |
 | 1.64 | 2026-11-28 | Le verrouillage en voie B (L2-22, D236 à D238) : la coque verrouille, `hyprlock` en secours ; reprise derrière le bloc et le rideau, `Restart=always`, `SIGTERM` jamais `SIGUSR1` ; pile PAM de `hyprlock` ; fichiers produits supprimés ; limite connue du plantage en chute ; `make install` pendant un verrou ; recette réécrite |

@@ -1561,6 +1561,9 @@ peut donc être une table de variantes, que l'entrée du raccourci nomme par `va
 `clavier.lua` refuse une variante manquante, inconnue, ou demandée à un rôle qui n'en a pas. Remplacer
 l'outil reste l'affaire de `roles.lua` seul.
 
+Complément du 29 novembre 2026. À la demande de Nicolas, les trois variantes du rôle `capture`
+enregistrent désormais dans `~/Documents/Images/Captures`. Hyprshot crée le dossier à la première capture.
+
 *Touché : carnet (raccourcis), backlog (L2-30), direction.*
 
 ### D80 · La coque est écrite en QML sur Quickshell ; sobriété exigée, sans budget chiffré

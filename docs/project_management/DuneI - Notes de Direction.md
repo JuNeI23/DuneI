@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.74. Historique en fin de document.
+Version 1.75. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -348,9 +348,9 @@ choix. Le dépôt est cloné sur la machine et le développement s'y fait : le l
 
 **Capture provisoire — 22 octobre 2026.** Pour constituer le portfolio d'inspiration de la coque, rangé dans
 l'atelier privé parce que ses images appartiennent à leurs auteurs, `Print` capture désormais une zone,
-`SHIFT + Print` une fenêtre choisie au clic et `CTRL + Print` l'écran actif. L'image va dans
-`~/Images/Captures` et dans le presse-papiers. L'outil, hyprshot, est provisoire : il tient un rôle
-`capture` à trois variantes, que la capture DuneI (L2-30) reprendra (D79).
+`SHIFT + Print` une fenêtre choisie au clic et `CTRL + Print` l'écran actif. L'image est copiée dans le
+presse-papiers et, depuis le 29 novembre 2026, enregistrée dans `~/Documents/Images/Captures`. L'outil,
+hyprshot, tient provisoirement le rôle `capture` à trois variantes, que la capture DuneI (L2-30) reprendra (D79).
 **Technologie de la coque — 22 octobre 2026.** Le lot 2 s'ouvre sur son choix fondateur : la coque est
 écrite en QML sur Quickshell (D80). Le repérage a comparé dix candidats, dont trois voies Rust ; Quickshell
 est le seul à fournir d'origine le polkit, les vignettes de fenêtres, le verrouillage et les shaders. Une
@@ -769,6 +769,7 @@ globaux, L2-28, suivent).
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.75 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.74 | 2026-11-29 | L2-37 fait (D241 à D249) et recetté à l'écran : le doigt déverrouille la coque, l'îlot, `sudo` et `hyprlock` ; prochaine étape : L2-25, le trousseau |
 | 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |
 | 1.72 | 2026-11-28 | L2-22 en voie B (D236 à D238) : la coque verrouille, `hyprlock` en secours ; recette à l'écran en attente, puis L2-37 |
