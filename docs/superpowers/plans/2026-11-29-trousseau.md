@@ -228,7 +228,7 @@ d'attente entre les deux sources. Une ligne `pam_gnome_keyring.so` dans la pile 
 
 ### Tâche 7 : documentation et PR
 
-- [x] Journal : décisions D250 et suivantes (gnome-keyring et approche A, pont sur stdio et écart à la règle polkit,
+- [x] Journal : décisions D251 et suivantes (gnome-keyring et approche A, pont sur stdio et écart à la règle polkit,
   création de « login » par la voie PAM, pile `hyprlock`, file d'attente entre sources, course au démarrage acceptée).
 - [x] Carnet : section trousseau (paquet, étape de création, migration de `gh`, agent SSH, limites : mot de passe de
   session changé, fenêtre GTK sans coque) ; backlog L2-25 « fait » ; direction (dernier paragraphe = prochaine étape,

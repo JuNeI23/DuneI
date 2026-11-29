@@ -761,7 +761,7 @@ paquets arriveront en `.pacnew`, à examiner. Le doigt ne déverrouille jamais l
 veille n'est pas câblée en propre (une touche ou le pointeur relancent l'écoute), et `hyprlock` comme la coque peuvent
 réclamer le lecteur au démarrage de session.
 
-Le trousseau de secrets est en place (L2-25, D250 à D259), recette validée à l'écran par Nicolas le 29 novembre 2026.
+Le trousseau de secrets est en place (L2-25, D251 à D260), recette validée à l'écran par Nicolas le 29 novembre 2026.
 `gnome-keyring` sert l'API Secret Service ; ses invites passent par un pont Python (`dunei-trousseau-prompter`, D-Bus brut
 faute d'une liaison PyGObject fiable, JSON sur stdio) jusqu'à l'îlot d'autorisation, qui dit « Ouvrir le trousseau », « Créer le
 trousseau » (bouton « Créer ») ou « Ouvrir la clé ». Le trousseau « login » se crée au premier verrou suivi d'un déverrouillage
@@ -776,7 +776,7 @@ Prochaine étape : L2-26, le démon de thème, avec le rechargement à chaud (ra
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.76 | 2026-11-29 | L2-25 fait (D250 à D259) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
+| 1.76 | 2026-11-29 | L2-25 fait (D251 à D260) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
 | 1.75 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.74 | 2026-11-29 | L2-37 fait (D241 à D249) et recetté à l'écran : le doigt déverrouille la coque, l'îlot, `sudo` et `hyprlock` ; prochaine étape : L2-25, le trousseau |
 | 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |

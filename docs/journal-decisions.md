@@ -5353,7 +5353,7 @@ l'abandon, sans effet sur le compteur.
 
 *Touché : notes de direction, carnet.*
 
-### D250 · Le trousseau est `gnome-keyring`, et ses invites passent par un pont vers l'îlot (approche A)
+### D251 · Le trousseau est `gnome-keyring`, et ses invites passent par un pont vers l'îlot (approche A)
 
 29 novembre 2026 · L2-25. Repérage : `gnome-keyring` 1:51.1 sert l'API freedesktop Secret Service
 (`org.freedesktop.secrets`), que `libsecret`, `gh`, `git`, Electron et Chromium savent tous employer ; son démon est lié à
@@ -5364,19 +5364,19 @@ réutilise le code de l'îlot polkit (L2-24). La fenêtre GTK de `gcr-prompter` 
 
 - **Raison.** Un coffre qui s'ouvre dans une fenêtre étrangère à la coque romprait la règle de D225 (une seule demande
   d'autorisation, un seul visage).
-- **Coût.** Un pont à maintenir, et un format d'échange chiffré à tenir exact (D253).
+- **Coût.** Un pont à maintenir, et un format d'échange chiffré à tenir exact (D254).
 
 *Touché : `paquets.toml`, `config/bin/dunei-trousseau-prompter`, `coque/Autorisation/AgentTrousseau.qml`,
 `coque/Autorisation/FluxTrousseau.qml`, fiche et plan de L2-25.*
 
-### D251 · Le pont parle à la coque en lignes JSON sur stdio
+### D252 · Le pont parle à la coque en lignes JSON sur stdio
 
 29 novembre 2026 · L2-25. L'agent polkit (D225) s'appuie sur la bibliothèque d'agent de Quickshell. Il n'en existe pas pour les
 invites du trousseau : le pont est lancé par `AgentTrousseau.qml` comme processus fils, et ils s'échangent une ligne JSON par
 message sur l'entrée et la sortie standard. La coque le lance, et le relance une fois s'il tombe.
 
 - **Raison.** Un tube sur stdio est la voie la plus courte et la plus testable : un faux pont d'essai suffit pour éprouver la
-  coque, et la mort de la coque se lit comme une fin de flux (EOF) que le pont sait traiter (D257). C'est un écart assumé à la
+  coque, et la mort de la coque se lit comme une fin de flux (EOF) que le pont sait traiter (D258). C'est un écart assumé à la
   règle suivie pour polkit, qui passe par une bibliothèque d'agent.
 - **À la mort de la coque**, le pont répond « non » à l'invite en cours, la clôt et s'arrête. Vérifié sur la machine : un seul pont,
   enfant de `qs`, aucun orphelin.
@@ -5384,7 +5384,7 @@ message sur l'entrée et la sortie standard. La coque le lance, et le relance un
 *Touché : `config/bin/dunei-trousseau-prompter`, `coque/Autorisation/AgentTrousseau.qml`, `tests/test_trousseau_pont.py`,
 `tests/test_trousseau.py`.*
 
-### D252 · Le pont sert `org.gnome.keyring.internal.Prompter` en D-Bus brut, sans `Gcr.Prompt`
+### D253 · Le pont sert `org.gnome.keyring.internal.Prompter` en D-Bus brut, sans `Gcr.Prompt`
 
 29 novembre 2026 · L2-25. La première idée était un objet PyGObject implémentant `Gcr.Prompt`. Relevé : PyGObject 3.58.1 passe un
 `user_data` nul aux méthodes virtuelles asynchrones de `Gcr.Prompt`, et le processus s'arrête sur une erreur de segmentation. Le
@@ -5392,11 +5392,11 @@ pont sert donc l'interface `org.gnome.keyring.internal.Prompter` directement sur
 
 - **Raison.** Un contournement par `ctypes` a été refusé pour un pont de sécurité, qui garde des mots de passe. Le D-Bus brut est plus long à écrire mais ne dépend d'aucun défaut de liaison.
 - **Réversibilité.** Si PyGObject corrige le défaut, `Gcr.Prompt` redevient possible sans toucher à la coque, le protocole sur
-  stdio (D251) ne changeant pas.
+  stdio (D252) ne changeant pas.
 
 *Touché : `config/bin/dunei-trousseau-prompter`, `tests/test_trousseau_pont.py`.*
 
-### D253 · L'échange `[sx-aes-1]` : `password-strength` toujours envoyé, secret partagé sans complément
+### D254 · L'échange `[sx-aes-1]` : `password-strength` toujours envoyé, secret partagé sans complément
 
 29 novembre 2026 · L2-25. Le démon chiffre les mots de passe qu'il échange avec l'invite : Diffie-Hellman MODP 1536, HKDF-SHA256
 vers 16 octets, AES-128-CBC. Deux découvertes, toutes deux faites contre le vrai démon.
@@ -5411,7 +5411,7 @@ vers 16 octets, AES-128-CBC. Deux découvertes, toutes deux faites contre le vra
 
 *Touché : `config/bin/dunei-trousseau-prompter`, `tests/test_trousseau_pont.py`.*
 
-### D254 · « login » se crée par la voie PAM du verrou, démon déjà lancé
+### D255 · « login » se crée par la voie PAM du verrou, démon déjà lancé
 
 29 novembre 2026 · L2-25. La connexion est automatique (D49) : aucun mot de passe tapé ne peut ouvrir un coffre à l'ouverture de
 session. La première occasion est le verrou. `systeme/etc/pam.d/hyprlock` gagne `auth optional pam_gnome_keyring.so`, en dernière
@@ -5428,9 +5428,9 @@ verrouiller une fois, puis déverrouiller au mot de passe (étape du carnet) ; `
 
 *Touché : `systeme/etc/pam.d/hyprlock`, `deploy.py` (pile `auth`, note `trousseau-absent`), `tests/test_deploy.py`, carnet.*
 
-### D255 · Le démon du trousseau est démarré à l'installation, par son unité `.socket`
+### D256 · Le démon du trousseau est démarré à l'installation, par son unité `.socket`
 
-29 novembre 2026 · L2-25, trouvé pendant la recette. D254 suppose le démon lancé au moment du verrou. `gnome-keyring-daemon.socket`
+29 novembre 2026 · L2-25, trouvé pendant la recette. D255 suppose le démon lancé au moment du verrou. `gnome-keyring-daemon.socket`
 est ajoutée à `session.toml` et démarrée dès `make install` : `deploy.py` accepte désormais les unités `.socket`.
 
 - **Raison.** Une activation par socket garantit que le démon existe avant que `pam_gnome_keyring` le cherche, sans exiger de
@@ -5439,7 +5439,7 @@ est ajoutée à `session.toml` et démarrée dès `make install` : `deploy.py` a
 
 *Touché : `session.toml`, `deploy.py`, `tests/test_deploy.py`.*
 
-### D256 · Une demande polkit passe devant une demande du trousseau
+### D257 · Une demande polkit passe devant une demande du trousseau
 
 29 novembre 2026 · L2-25. Quand une demande polkit arrive pendant une demande du trousseau, l'îlot sert d'abord polkit ; la
 demande du trousseau revient en tête de file sans être annulée. C'est un écart au point de vigilance 3 du plan (« la seconde
@@ -5451,7 +5451,7 @@ attend »).
 
 *Touché : `coque/Autorisation/`, `tests/test_autorisation.py`, fiche.*
 
-### D257 · Limites assumées du trousseau
+### D258 · Limites assumées du trousseau
 
 29 novembre 2026 · L2-25. Connues, dites à Nicolas et acceptées.
 
@@ -5465,7 +5465,7 @@ attend »).
 
 *Touché : notes de direction, carnet.*
 
-### D258 · Agent SSH, drapeaux Electron, aide `git` et migration de `gh`
+### D259 · Agent SSH, drapeaux Electron, aide `git` et migration de `gh`
 
 29 novembre 2026 · L2-25. Les clients du trousseau sont câblés ainsi.
 
@@ -5481,7 +5481,7 @@ attend »).
 
 *Touché : `session.toml`, `config/uwsm/env.d/dunei-ssh-agent`, `config/electron-flags.conf`, `deploy.py`, `tests/test_deploy.py`.*
 
-### D259 · Recette du trousseau : bouton « Créer », message du démon gardé en anglais
+### D260 · Recette du trousseau : bouton « Créer », message du démon gardé en anglais
 
 29 novembre 2026 · L2-25. Recette validée à l'écran par Nicolas le 29 novembre : ouverture, échec (« Mot de passe incorrect. »),
 création avec écart et « Autorisé » capturés sur l'îlot réel ; la clé SSH est couverte par les tests, seul le titre diffère.

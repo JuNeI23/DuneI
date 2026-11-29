@@ -2458,15 +2458,15 @@ coque ; `faillock --user $USER` lu vide après chaque essai, une fois les piles 
 
 Trois paquets du groupe `session` de `paquets.toml` : `gnome-keyring` (le coffre, API `org.freedesktop.secrets`),
 `python-cryptography` et `python-gobject` (le pont, `config/bin/dunei-trousseau-prompter`). Les invites du démon passent par
-ce pont jusqu'à l'îlot d'autorisation de la coque (D250 à D252) ; `make install` pose aussi `gnome-keyring-daemon.socket` et
-`gcr-ssh-agent.socket` (D255, D258).
+ce pont jusqu'à l'îlot d'autorisation de la coque (D251 à D253) ; `make install` pose aussi `gnome-keyring-daemon.socket` et
+`gcr-ssh-agent.socket` (D256, D259).
 
 - **Créer le trousseau « login ».** Une seule fois : verrouiller (`SUPER + L`), puis déverrouiller au mot de passe. La ligne
-  `pam_gnome_keyring` de la pile `hyprlock` crée alors `~/.local/share/keyrings/login.keyring` (D254). Tant que ce fichier
+  `pam_gnome_keyring` de la pile `hyprlock` crée alors `~/.local/share/keyrings/login.keyring` (D255). Tant que ce fichier
   manque, `make check` le dit par la note `trousseau-absent`.
 - **Ce que l'îlot demande.** « Ouvrir le trousseau » (bouton « Ouvrir »), « Créer le trousseau » (deux saisies, la seconde sous
   « Confirmer » ; un écart donne « Les deux saisies diffèrent » ; bouton « Créer »), « Ouvrir la clé » pour une clé SSH. Le
-  message du démon s'affiche tel qu'il arrive, en anglais (D259). Une demande polkit passe devant celle du trousseau (D256).
+  message du démon s'affiche tel qu'il arrive, en anglais (D260). Une demande polkit passe devant celle du trousseau (D257).
 - **Migrer `gh`.** `gh auth logout && gh auth login` : le jeton passe dans le trousseau (« (keyring) ») et
   `~/.config/gh/hosts.yml` n'a plus de `oauth_token` (`grep -c oauth_token ~/.config/gh/hosts.yml` rend 0). Une entrée en double
   entre `libsecret` et `gh` est possible et inoffensive.
@@ -2477,7 +2477,7 @@ ce pont jusqu'à l'îlot d'autorisation de la coque (D250 à D252) ; `make insta
 - **Limites connues.** Un mot de passe de session changé laisse « login » sur l'ancien (`gnome-keyring` ne suit que par
   `pam_sm_chauthtok`, absent ici) : le déverrouillage n'ouvre plus « login », et l'îlot demande l'ancien mot de passe à la
   première lecture d'un secret. DuneI n'a pas encore d'outil pour réaligner les deux mots de passe. Si la coque ne tourne pas, `gcr-prompter` ouvre sa
-  fenêtre GTK ; la même chose peut arriver si un client demande un secret avant que la coque ait lancé le pont (D257). Une fin
+  fenêtre GTK ; la même chose peut arriver si un client demande un secret avant que la coque ait lancé le pont (D258). Une fin
   d'invite reçue juste après une réponse compte comme réussite.
 - **Essais.** `tests/test_trousseau_pont.py` éprouve le pont de bout en bout contre le vrai démon ; l'endurance (1 200 échanges)
   se lance par `DUNEI_ESSAI_LONG=1`. Puis `tests/test_trousseau.py`, `tests/test_autorisation.py`, `tests/test_deploy.py`.
@@ -2779,7 +2779,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.68 | 2026-11-29 | Le trousseau (L2-25, D250 à D259) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |
+| 1.68 | 2026-11-29 | Le trousseau (L2-25, D251 à D260) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |
 | 1.67 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.66 | 2026-11-29 | L'empreinte (L2-37, D241 à D249) : enregistrement des doigts, piles PAM `dunei-empreinte`, `polkit-1`, `sudo` et `hyprlock`, `.pacnew` de `sudo` et de `hyprlock` à examiner, réparation, recette ; `hyprlock.conf` active l'empreinte |
 | 1.65 | 2026-11-28 | Verrouillage (L2-22, D239) : l'horloge passe à Fraunces variable, livrée dans `polices/` et posée par `make install` ; recette d'échec mise à jour (points rouges, plus de message) |
