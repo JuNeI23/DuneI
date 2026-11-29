@@ -6,7 +6,7 @@ import "saisie.js" as Saisie
 // pont, et rend compte de l'issue par les signaux et propriétés d'AuthFlow. Pour un nouveau mot de passe (nouveau), la
 // première saisie est gardée hors de toute propriété (saisie.js), le titre passe à « Confirmer » et la saisie se rouvre ; à la seconde,
 // deux saisies égales partent au pont, deux saisies différentes donnent un échec et le retour au titre « Créer le
-// trousseau », sans rien envoyer. Une confirmation (demande « confirm », « Store passwords unencrypted? » après une
+// trousseau », sans rien envoyer ; ses deux saisies portent le bouton « Créer ». Une confirmation (demande « confirm », « Store passwords unencrypted? » après une
 // création) prend le titre « Confirmer », son message reçu et le bouton « Autoriser » du cadre, et se soumet sans
 // texte ; une demande de mot de passe garde le titre choisi par le pont et le bouton « Ouvrir ». Le mot de passe ne
 // fait que passer de submit à canal.write : il n'est ni journalisé, ni gardé dans une propriété lisible, ni rendu par
@@ -26,7 +26,7 @@ QtObject {
     property var canal: null
     property string demande: "password"
     property string titre: ""
-    readonly property string bouton: demande === "confirm" ? "Autoriser" : "Ouvrir"
+    readonly property string bouton: demande === "confirm" ? "Autoriser" : nouveau ? "Créer" : "Ouvrir"
     property string message: ""
     property string description: ""
     property string avertissement: ""

@@ -485,9 +485,9 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         confirmation sans texte ; accordée, la demande dit « Autorisé » avant de se fermer. Erreurs : assertion."""
         i = self.trousseau(titre="Créer le trousseau", nouveau=True)
         self.saisie()
-        self.assertEqual(self.textes(), ("Créer le trousseau", "Ouvrir", False))
+        self.assertEqual(self.textes(), ("Créer le trousseau", "Créer", False))
         self.appel("soumettre", SECRET)
-        self.assertEqual((self.textes(), self.etat()["etat"], self.appels(i)), (("Confirmer", "Ouvrir", False), "saisie", []))
+        self.assertEqual((self.textes(), self.etat()["etat"], self.appels(i)), (("Confirmer", "Créer", False), "saisie", []))
         self.appel("soumettre", SECRET)
         self.assertEqual((self.appels(i), self.etat()["etat"]), ([{"reponse": SECRET}], "verification"))
         self.appel("appliquer", str(i), "poursuivre", json.dumps({"demande": "confirm", "titre": "Ouvrir le trousseau",
@@ -786,10 +786,10 @@ class CadreTest(ControleurTest):
         de champ et part par Entrée, sans texte. Erreurs : assertion."""
         i = self.trousseau(titre="Créer le trousseau", nouveau=True)
         self.saisie()
-        self.montre(titre="Créer le trousseau", bouton="Ouvrir", saisieVisible=True, champ=True)
+        self.montre(titre="Créer le trousseau", bouton="Créer", saisieVisible=True, champ=True)
         self.appel("taper", SECRET)
         self.appel("entree")
-        self.montre(titre="Confirmer", longueur=0, champ=True)
+        self.montre(titre="Confirmer", bouton="Créer", longueur=0, champ=True)
         avant = self.cadre()["saisieLargeur"]
         self.appel("appliquer", str(i), "poursuivre", json.dumps({"demande": "confirm", "message": "Store passwords unencrypted?"}))
         largeurs = {self.cadre()["saisieLargeur"] for _ in range(15)}     # Le bouton s'élargit au ressort, sans saut.

@@ -117,7 +117,7 @@ Textes, à valider à l'écran :
   une fois au mot de passe, et `pam_gnome_keyring` crée « login » quand elle manque (étape écrite au carnet, contrôlée
   par `make check` qui signale l'absence de `~/.local/share/keyrings/login.keyring`). L'îlot ne garde l'écran de
   création (`nouveau`) qu'en secours, si un client réclame un coffre avant cette étape : titre « Créer le trousseau »,
-  message « Mot de passe de session », saisie demandée deux fois de suite dans le même champ, la seconde sous
+  message « Mot de passe de session », bouton « Créer », saisie demandée deux fois de suite dans le même champ, la seconde sous
   « Confirmer », deux saisies différentes donnant la secousse rouge et le retour à la première. L'épreuve réelle
   vérifie le nom de la collection que crée chacune des deux voies (choix du constructeur, pour éviter une vérification
   par PAM qui compterait pour `faillock`) ;
