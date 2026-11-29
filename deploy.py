@@ -29,7 +29,11 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   fontconfig de ce dossier est rafraîchi par fc-cache s'il existe et si une copie a eu lieu.
 - applis : la configuration de chaque application de DuneI est liée à sa place sous le dossier de
   configuration ; l'application doit être installée. Les autres fichiers de son dossier sont laissés
-  en place. Seul kitty, le terminal provisoire, y figure (L1-18).
+  en place. Y figurent kitty, le terminal provisoire (L1-18), le fragment d'environnement uwsm qui donne
+  SSH_AUTH_SOCK à la session et electron-flags.conf, qui range les secrets d'Electron dans le trousseau (L2-25).
+- trousseau : credential.helper de git vaut libsecret si aucune aide n'est posée (une aide étrangère est
+  gardée) ; une note signale l'absence du trousseau « login » ($XDG_DATA_HOME/keyrings/login.keyring), que
+  pam_gnome_keyring crée au premier déverrouillage au mot de passe (L2-25).
 - bin : chaque fichier exécutable de config/bin/ est lié dans $XDG_BIN_HOME (~/.local/bin par défaut).
   Un fichier non exécutable, ou un fichier ou lien étranger à sa place, est refusé.
 - fonds : le dossier des fonds d'écran, nommé par tokens.toml ([bureau].dossier, relatif à $HOME), est créé
@@ -44,7 +48,7 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   ses fichiers sont liés sous le dossier personnel ; sans gh, sans accès ou sans clone possible, la
   destination est sautée avec une note.
 - services : hyprlock doit être installé ; les unités et surcharges de config/systemd/user/ sont
-  copiées, l'autostart XDG d'uwsm est masqué (liste blanche de session.toml) ; chaque service de la
+  copiées, l'autostart XDG d'uwsm est masqué (liste blanche de session.toml) ; chaque service ou socket de la
   liste est activé, démarré, ou redémarré si sa configuration change (daemon-reload d'abord). Chaque
   unité de demarrage.retires est désactivée et arrêtée, puis son fichier copié par DuneI supprimé ; sans
   effet si elle est déjà absente. Un service accroché à la session hors de la liste est signalé, jamais désactivé.
@@ -119,6 +123,9 @@ SESSION_WANTS = "systemd/user/graphical-session.target.wants"  # Services accroc
 PAM_REGLES = ("etc/pam.d/polkit-1", "etc/pam.d/sudo", "etc/pam.d/hyprlock")  # Piles écrites en toutes lettres (L2-24, L2-37).
 PAM_SOURCE = "etc/pam.d/system-auth"                         # Pile du système dont la règle est reprise.
 PAM_OPTIONS = "authtok_err=die conv_err=die "                # Seul écart voulu : une annulation ne compte pas.
+PAM_AJOUTS = ("pam_fprintd.so", "pam_gnome_keyring.so")      # Modules ajoutés par DuneI, absents de system-auth (L2-37, L2-25).
+AIDE_GIT = ("credential.helper", "libsecret")                # Aide d'identifiants de git, posée si aucune ne l'est (L2-25).
+COFFRE = "keyrings/login.keyring"                            # Trousseau « login » sous le dossier de données (L2-25).
 CHAMP = b"{utilisateur}"                                     # Champ des fichiers système, rempli par l'utilisateur courant.
 CONNEXION = ("greetd", "tuigreet")                           # Gestionnaire de connexion et écran provisoire exigés (L1-10).
 GESTIONNAIRE = "greetd.service"
@@ -126,7 +133,11 @@ DM = "etc/systemd/system/display-manager.service"            # Alias du gestionn
 VERROUILLEUR = "hyprlock"                                    # Verrouilleur exigé, lancé par dunei-verrou (L2-22).
 # Applications configurées par DuneI : exécutable exigé, paquet qui le fournit, fichier du dépôt, lien sous
 # le dossier de configuration.
-APPLIS = (("kitty", "kitty", "config/kitty/kitty.conf", "kitty/kitty.conf"),)  # Terminal provisoire jusqu'à L3-11 (L1-18).
+# Configuration liée sous le dossier de configuration : (exécutable exigé, paquet, source, cible). Sans exécutable
+# (None), le fichier est lié sans contrôle : electron-flags.conf vaut pour toute application Electron installée.
+APPLIS = (("kitty", "kitty", "config/kitty/kitty.conf", "kitty/kitty.conf"),   # Terminal provisoire jusqu'à L3-11 (L1-18).
+          ("uwsm", "uwsm", "config/uwsm/env.d/dunei-ssh-agent", "uwsm/env.d/dunei-ssh-agent"),  # SSH_AUTH_SOCK (L2-25).
+          (None, None, "config/electron-flags.conf", "electron-flags.conf"))  # Secrets d'Electron au trousseau (L2-25).
 # Exécutable exigé hors APPLIS → paquet qui le fournit ; paquets.toml doit déclarer chacun de ces paquets.
 PAQUETS = {"greetd": "greetd", "tuigreet": "greetd-tuigreet", "hyprlock": "hyprlock", "hypridle": "hypridle",
            "checkupdates": "pacman-contrib", "paccache": "pacman-contrib", "pacdiff": "pacman-contrib",
@@ -136,6 +147,7 @@ BIN = "config/bin"                                           # Exécutables de l
 SOCLE = "services.toml"                                      # Liste blanche des unités système activées (L1-25).
 SOCLE_VERSION = "0.1.0"
 SUFFIXES = (".service", ".socket", ".timer")                 # Types d'unité admis dans services.toml.
+SUFFIXES_SESSION = (".service", ".socket")                   # Types d'unité admis dans session.toml (gcr-ssh-agent.socket, L2-25).
 UFW_CONF = "etc/ufw/ufw.conf"                                # Configuration d'ufw sous la racine : ENABLED=yes si le pare-feu est allumé.
 MINUTEUR = "dunei-precharge.timer"                           # Minuteur du préchargement des mises à jour, posé par systeme/.
 GTK_SETTINGS = ("gtk-3.0/settings.ini", "gtk-4.0/settings.ini")  # Réglages GTK, sous le dossier de configuration, qui nomment le thème d'icônes.
@@ -462,14 +474,14 @@ def plan_applis(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
 
     Entrées : repo — racine du dépôt ; home — dossier de configuration racine.
     Sortie : (création du dossier et du lien de chaque application de APPLIS qui en manque ; erreurs).
-    Erreurs : aucune exception ; application introuvable, source absente, dossier qui n'en est pas un,
+    Erreurs : aucune exception ; application introuvable (si un exécutable est exigé), source absente, dossier qui n'en est pas un,
               fichier ou lien étranger à la place du lien deviennent des messages.
     Dépendances : shutil.which, _links_to, APPLIS.
     """
     actions, err = [], []
     for exe, paquet, source, cible in APPLIS:
         src, link = repo / source, home / cible
-        if not shutil.which(exe):
+        if exe and not shutil.which(exe):
             err.append(f"{exe} introuvable : sudo pacman -S --needed {paquet}")
         if not src.exists():
             err.append(f"source manquante : {src}")
@@ -556,6 +568,25 @@ def plan_crochets(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     return [("crochets", repo)], []
 
 
+def plan_trousseau(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
+    """Inspection de la configuration utilisateur du trousseau, sans aucune modification (L2-25).
+
+    Entrées : repo, home — inutilisés, pour l'interface commune de DESTINATIONS ; le dossier de données se lit
+              dans l'environnement.
+    Sortie : (pose de AIDE_GIT si git ne connaît aucune valeur de credential.helper, configurations système et
+             globale lues hors de tout dépôt ; puis un signalement ("trousseau-absent") si le trousseau « login »
+             manque, qui n'empêche rien ; erreurs, toujours vides). Une aide déjà posée, même étrangère, est gardée.
+    Erreurs : aucune exception ; sans git, l'aide n'est pas examinée (plan_crochets signale déjà son absence).
+    Dépendances : git, shutil.which, subprocess, data_home, AIDE_GIT, COFFRE.
+    """
+    coffre = data_home(os.environ) / COFFRE
+    actions = [] if coffre.exists() else [("trousseau-absent", coffre)]
+    if not shutil.which("git"):
+        return actions, []
+    aides = subprocess.run(["git", "config", "--get-all", AIDE_GIT[0]], capture_output=True, text=True, cwd="/").stdout.split()
+    return ([] if aides else [("aide-git", *AIDE_GIT)]) + actions, []
+
+
 def plan_maj(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     """Inspection de la mise à jour, sans aucune modification (spec 3.6).
 
@@ -623,15 +654,16 @@ def _sans_reglage(path: Path) -> bool:
 
 
 def _pile_auth(texte: str) -> list[str]:
-    """Lignes auth et -auth d'un fichier PAM, espaces normalisés, options de DuneI ôtées, lignes d'empreinte omises.
+    """Lignes auth et -auth d'un fichier PAM, espaces normalisés, options de DuneI ôtées, ajouts de DuneI omis.
 
-    Les lignes contenant pam_fprintd.so sont ignorées : le doigt est un ajout de DuneI (L2-37) que system-auth
-    ne porte pas.
-    Entrée : texte — contenu du fichier. Sortie : lignes dans l'ordre. Erreurs : aucune. Dépendances : PAM_OPTIONS.
+    Les lignes qui nomment un module de PAM_AJOUTS sont ignorées : le doigt (pam_fprintd.so, L2-37) et l'ouverture
+    du trousseau (pam_gnome_keyring.so, L2-25) sont des ajouts de DuneI que system-auth ne porte pas.
+    Entrée : texte — contenu du fichier. Sortie : lignes dans l'ordre. Erreurs : aucune.
+    Dépendances : PAM_OPTIONS, PAM_AJOUTS.
     """
     lignes = (" ".join(l.split()) for l in texte.splitlines())
     return [l.replace(PAM_OPTIONS, "") for l in lignes
-            if l.startswith(("auth ", "-auth ")) and "pam_fprintd.so" not in l]
+            if l.startswith(("auth ", "-auth ")) and not any(m in l for m in PAM_AJOUTS)]
 
 
 def _derive_pam(repo: Path, root: Path) -> bool:
@@ -709,11 +741,11 @@ def lire_session(repo: Path) -> tuple[list[str], list[str]]:
     """Lecture et contrôle de la liste blanche du démarrage de session.
 
     Entrée : repo — racine du dépôt.
-    Sortie : (services de demarrage.services, dans l'ordre ; erreurs). La liste est vide dès qu'une
+    Sortie : (unités de demarrage.services, dans l'ordre ; erreurs). La liste est vide dès qu'une
              erreur existe.
     Erreurs : aucune exception ; fichier illisible, version inattendue, liste absente ou vide, nom qui
-              n'est pas une unité .service, doublon deviennent des messages. Dépendances : tomllib,
-              SESSION, SESSION_VERSION.
+              n'est pas une unité .service ou .socket, doublon deviennent des messages. Dépendances : tomllib,
+              SESSION, SESSION_VERSION, SUFFIXES_SESSION.
     """
     try:
         with (repo / SESSION).open("rb") as fh:
@@ -725,8 +757,8 @@ def lire_session(repo: Path) -> tuple[list[str], list[str]]:
     services = raw.get("demarrage", {}).get("services") if isinstance(raw.get("demarrage"), dict) else None
     if not isinstance(services, list) or not services:
         return [], [f"{SESSION} : demarrage.services doit être une liste non vide"]
-    err = [f"{SESSION} : « {s} » n'est pas un nom d'unité .service" for s in services
-           if not (isinstance(s, str) and s.endswith(".service") and "/" not in s)]
+    err = [f"{SESSION} : « {s} » n'est pas un nom d'unité {' ou '.join(SUFFIXES_SESSION)}" for s in services
+           if not (isinstance(s, str) and s.endswith(SUFFIXES_SESSION) and "/" not in s)]
     err += [f"{SESSION} : « {s} » apparaît deux fois" for s in sorted({s for s in services if isinstance(s, str)})
             if services.count(s) > 1]
     return ([] if err else services), err
@@ -935,9 +967,9 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     return actions, err
 
 
-NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
+NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
 DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "polices": plan_polices, "applis": plan_applis,
-                "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
+                "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
                 "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier).
 
 
@@ -991,6 +1023,8 @@ def describe(action: tuple) -> str:
         "desactiver": "désactiver et arrêter {0}, retirée du démarrage de session",
         "supprimer": "supprimer {0}",
         "crochets": "activer les crochets du dépôt ({0}/.githooks)",
+        "aide-git": "poser l'aide d'identifiants de git ({0} = {1}, configuration globale)",
+        "trousseau-absent": "{0} manque : verrouiller puis déverrouiller une fois au mot de passe, pam_gnome_keyring crée alors le trousseau « login » (L2-25)",
         "chemin": "{0} n'est pas encore dans le PATH de cette session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion",
         "rtk-pose": "poser rtk (archive {0}) dans {2}",
         "rtk-remplace": "{0} contient déjà un autre rtk ; remplacé par la version épinglée {1}",
@@ -1021,7 +1055,7 @@ def apply(actions: list[tuple]) -> None:
     Entrée : actions — liste produite par plan, sans erreur.
     Sortie : aucune. Erreurs : OSError si le système de fichiers refuse une opération ou si une commande
              est absente ; subprocess.CalledProcessError si une commande échoue.
-    Dépendances : os, subprocess (systemctl, gsettings, fc-cache…), tempfile, TEMP.
+    Dépendances : os, subprocess (systemctl, gsettings, fc-cache, git…), tempfile, TEMP.
     """
     for kind, *args in actions:
         if kind == "mkdir":
@@ -1076,6 +1110,8 @@ def apply(actions: list[tuple]) -> None:
             subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
         elif kind == "crochets":
             subprocess.run(["git", "-C", str(args[0]), "config", "--local", "core.hooksPath", CROCHETS], check=True)
+        elif kind == "aide-git":
+            subprocess.run(["git", "config", "--global", *args], check=True)
         elif kind not in NOTES and not atelier.appliquer((kind, *args)):
             raise OSError(f"action inconnue : {kind}")
 
