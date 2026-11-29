@@ -3,7 +3,7 @@
 > **Pour les agents :** sous-compétence requise : superpowers:subagent-driven-development (recommandée) ou
 > superpowers:executing-plans, tâche par tâche. Les étapes se cochent (`- [ ]`).
 
-Version 0.1. Historique en fin de document.
+Version 0.2. Historique en fin de document.
 
 **But :** gnome-keyring fournit le Secret Service ; ses demandes de mot de passe montent dans l'îlot d'autorisation
 de la coque par un pont Python ; le mot de passe tapé au verrou ouvre le coffre au passage ; `gh`, `git`, SSH et
@@ -214,23 +214,23 @@ d'attente entre les deux sources. Une ligne `pam_gnome_keyring.so` dans la pile 
 
 ### Tâche 6 : épreuve sur la machine, banc imbriqué et recette
 
-- [ ] **Étape 1 :** `make install` ; redémarrer la coque ; `busctl --user status org.gnome.keyring.SystemPrompter`
+- [x] **Étape 1 :** `make install` ; redémarrer la coque ; `busctl --user status org.gnome.keyring.SystemPrompter`
   montre `qs` (ou le pont) comme propriétaire.
-- [ ] **Étape 2 : banc imbriqué** (risque `faillock` annoncé à Nicolas avant) : la pile `hyprlock` avec la ligne
+- [x] **Étape 2 : banc imbriqué** (risque `faillock` annoncé à Nicolas avant) : la pile `hyprlock` avec la ligne
   gnome-keyring, démon lancé, mot de passe juste → collection « login » créée puis ouverte ; mot de passe faux → un
   seul échec compté ; démon absent → l'authentification réussit quand même.
-- [ ] **Étape 3 : création réelle** : Nicolas verrouille puis déverrouille au mot de passe ; `login.keyring` existe ;
+- [x] **Étape 3 : création réelle** : Nicolas verrouille puis déverrouille au mot de passe ; `login.keyring` existe ;
   `make check` ne signale plus `trousseau-absent`.
-- [ ] **Étape 4 :** `secret-tool store`/`lookup`, `gh auth login` refait par Nicolas (puis `grep -c oauth_token
+- [x] **Étape 4 :** `secret-tool store`/`lookup`, `gh auth login` refait par Nicolas (puis `grep -c oauth_token
   ~/.config/gh/hosts.yml` vaut 0), `git` sur un dépôt HTTPS, une clé SSH de Nicolas s'il en crée une.
-- [ ] **Étape 5 :** captures `grim` de l'îlot (ouverture, échec, création, clé), comparées à l'îlot de polkit, puis
+- [x] **Étape 5 :** captures `grim` de l'îlot (ouverture, échec, création, clé), comparées à l'îlot de polkit, puis
   recette de Nicolas à l'écran.
 
 ### Tâche 7 : documentation et PR
 
-- [ ] Journal : décisions D250 et suivantes (gnome-keyring et approche A, pont sur stdio et écart à la règle polkit,
+- [x] Journal : décisions D250 et suivantes (gnome-keyring et approche A, pont sur stdio et écart à la règle polkit,
   création de « login » par la voie PAM, pile `hyprlock`, file d'attente entre sources, course au démarrage acceptée).
-- [ ] Carnet : section trousseau (paquet, étape de création, migration de `gh`, agent SSH, limites : mot de passe de
+- [x] Carnet : section trousseau (paquet, étape de création, migration de `gh`, agent SSH, limites : mot de passe de
   session changé, fenêtre GTK sans coque) ; backlog L2-25 « fait » ; direction (dernier paragraphe = prochaine étape,
   L2-26) ; bible si l'îlot gagne un usage (titres du trousseau cités comme composant). Numéros de version et tables
   d'historique.
@@ -240,4 +240,5 @@ d'attente entre les deux sources. Une ligne `pam_gnome_keyring.so` dans la pile 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.2 | 2026-11-29 | Tâches 6 et 7 cochées, hors suite complète, relecture, PR et fusion |
 | 0.1 | 2026-11-29 | Première version, d'après la fiche v0.2 |

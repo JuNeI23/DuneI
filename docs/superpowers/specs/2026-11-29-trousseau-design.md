@@ -1,6 +1,6 @@
 # L2-25 · Trousseau de secrets — conception
 
-Version 0.2. Historique en fin de document.
+Version 0.3. Historique en fin de document.
 
 ## Intention
 
@@ -186,5 +186,6 @@ d'environnement pour `SSH_AUTH_SOCK`, nom des décisions au journal.
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.3 | 2026-11-29 | Recette à l'écran validée : bouton « Créer » pendant la création, message du démon gardé en anglais, priorité à polkit ; socket du démon démarré à l'installation ; décisions D250 à D259 |
 | 0.2 | 2026-11-29 | Relecture du constructeur : création de « login » par la voie PAM, bifurcation du pont, course au démarrage, demande retenue sous le verrou |
 | 0.1 | 2026-11-29 | Première version, après le repérage et le choix de l'approche A |

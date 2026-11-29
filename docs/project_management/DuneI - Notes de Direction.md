@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.75. Historique en fin de document.
+Version 1.76. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -761,14 +761,22 @@ paquets arriveront en `.pacnew`, à examiner. Le doigt ne déverrouille jamais l
 veille n'est pas câblée en propre (une touche ou le pointeur relancent l'écoute), et `hyprlock` comme la coque peuvent
 réclamer le lecteur au démarrage de session.
 
-Prochaine étape : L2-25, le trousseau de secrets. Il vient dans l'ordre du lot 2 une fois l'authentification et le
-verrouillage faits, et il est la prochaine ligne vitale du backlog encore ouverte (démon de thème, L2-26, et raccourcis
-globaux, L2-28, suivent).
+Le trousseau de secrets est en place (L2-25, D250 à D259), recette validée à l'écran par Nicolas le 29 novembre 2026.
+`gnome-keyring` sert l'API Secret Service ; ses invites passent par un pont Python (`dunei-trousseau-prompter`, D-Bus brut
+faute d'une liaison PyGObject fiable, JSON sur stdio) jusqu'à l'îlot d'autorisation, qui dit « Ouvrir le trousseau », « Créer le
+trousseau » (bouton « Créer ») ou « Ouvrir la clé ». Le trousseau « login » se crée au premier verrou suivi d'un déverrouillage
+au mot de passe, le démon étant démarré dès `make install` par sa socket. Une demande polkit passe devant celle du trousseau,
+pour qu'une action invisible ne soit jamais accordée en silence par un doigt. L'agent SSH, l'aide `git`, les drapeaux
+Electron et `gh` (par `gh auth login`) s'y branchent. Limites connues : un mot de passe de session changé n'est pas suivi par
+« login », et la fenêtre GTK de `gcr-prompter` paraît si la coque ne tourne pas.
+
+Prochaine étape : L2-26, le démon de thème, avec le rechargement à chaud (raccourcis globaux, L2-28, ensuite).
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.76 | 2026-11-29 | L2-25 fait (D250 à D259) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
 | 1.75 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.74 | 2026-11-29 | L2-37 fait (D241 à D249) et recetté à l'écran : le doigt déverrouille la coque, l'îlot, `sudo` et `hyprlock` ; prochaine étape : L2-25, le trousseau |
 | 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.81. Historique en fin de document.
+Version 1.82. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **195 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -278,7 +278,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-22 | B | Écrit | Verrouillage — registre de spectacle ; `SUPER + L` est déjà lié à `loginctl lock-session` (L1-09, D41) ; le verrouilleur provisoire, `hyprlock`, ne se nomme qu'à un endroit, `verrouilleur` dans `energie.toml`, et c'est le seul point à remplacer ; l'esthétique du verrouillage reste ouverte, Nicolas acceptant d'y investir de la ressource machine — **fait (D236 à D240, voie B), recetté et validé à l'écran le 28 novembre 2026** : la coque verrouille elle-même (`WlSessionLock`, `PamContext` sur la pile de `hyprlock`), un seul dessinateur de la chute à la remontée ; `hyprlock` n'est plus qu'un secours ; lanceur `dunei-verrou` (seul nommé par `verrouilleur`) qui commande la coque et garde le verrou, reprise derrière le bloc et le rideau, `Restart=always` ; champ caché, sans pastille ni nom, média sous la date ; horloge en Fraunces (D239) et échec en points rouges sans message (D240) ; l'empreinte suit en L2-37 |
 | L2-23 | B | Fait | Menu de déconnexion — action destructrice en `error` (D204 à D210) : overlay d'attention sans plaque (socle `Scene`), cinq boutons en verre (`VignetteVerre`), celui sous le curseur agrandi de 1,15 et teinté d'accent, les autres gris, armé en `error` avec « Confirmer » ; double appui pour Quitter Hyprland, Redémarrer et Éteindre ; ouvert par le logo et `SUPER + Échap`, `SUPER + ALT + M` gardé en secours ; le lanceur l'ouvre armé. Recette validée à l'écran par Nicolas le 23 novembre ; elle a corrigé le masque de saisie de la barre (logo et engrenage des Réglages) et renommé « Déconnexion » en « Quitter Hyprland » (D210) |
 | L2-24 | B | Fait | Agent d'authentification — **fait (D222 à D225), recette validée par Nicolas le 2026-11-24** : agent polkit de la coque (module `Autorisation`), démarré avec `dunei-coque` et non par `session.toml` ; île à la forme de la presqu'île, garde de frappe, essais restants lus dans `faillock` ; règle PAM propre à polkit, pour qu'une annulation ne compte pas comme un échec ; cinq essais au lieu de trois |
-| L2-25 | B | Configuré | Trousseau de secrets |
+| L2-25 | B | Configuré | Trousseau de secrets — **fait (D250 à D259), recette validée à l'écran par Nicolas le 29 novembre 2026** : `gnome-keyring` (Secret Service), dont les invites passent par un pont (`dunei-trousseau-prompter`, D-Bus brut, JSON sur stdio) jusqu'à l'îlot d'autorisation (titres « Ouvrir le trousseau », « Créer le trousseau », « Ouvrir la clé » ; bouton « Créer » à la création) ; « login » se crée au premier verrou suivi d'un déverrouillage au mot de passe (`pam_gnome_keyring` dans la pile `hyprlock`, démon démarré par sa `.socket` à `make install`) ; une demande polkit passe devant celle du trousseau ; agent SSH (`gcr-ssh-agent.socket`), aide `git` `libsecret`, drapeaux Electron ; `gh` migré par `gh auth login` ; limites : mot de passe de session changé non suivi, fenêtre GTK de `gcr-prompter` si la coque ne tourne pas ou n'a pas encore lancé le pont ; prochaine étape : L2-26 |
 | L2-26 | B | Écrit | Démon de thème — rechargement à chaud |
 | L2-27 | B | Écrit | Application du fond d'écran — **fait (D121 à D123)** : calque `dunei-fond` de la coque (module `Fond`), sans démon ; commande `dunei-fond <image>` ou `--aucun`, dossier `~/Documents/Images/Wallpapers` créé par `make install` ; montée interruptible au ressort `spectacle`, pose sans animation au démarrage ; `bureau.json` porte `image`, et `fond` est calculé sur la bande de la barre (écart à D90). Sans image, le bureau reste l'aplat `surface-base` (D51). Écran externe, écran pivoté et extinction pendant une montée non éprouvés |
 | L2-28 | B | Mixte | Raccourcis clavier globaux et leur affichage ; touche réservée `SUPER + /` ; lire `hyprctl binds -j`, qui rend les descriptions de la table |
@@ -544,6 +544,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.82 | 2026-11-29 | L2-25 fait (D250 à D259), recette validée à l'écran ; prochaine étape : L2-26, le démon de thème |
 | 1.81 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.80 | 2026-11-29 | L2-37 fait (D241 à D249), recette validée à l'écran ; prochaine étape : L2-25, le trousseau de secrets ; L2-22 noté recetté (D239, D240) ; 195 éléments |
 | 1.79 | 2026-11-28 | L2-22 en voie B (D236 à D238), recette à l'écran en attente ; L2-85 retiré avec la pastille ; 195 éléments |

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.67. Historique en fin de document.
+Version 1.68. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2454,6 +2454,43 @@ coque ; `faillock --user $USER` lu vide après chaque essai, une fois les piles 
 - [x] Secours `hyprlock` : déverrouillage au doigt, sans effet sur `faillock`
 - [ ] Un `.pacnew` de `sudo` ou de `hyprlock`, quand il arrivera : à examiner (rien à faire tant qu'il n'y en a pas)
 
+## Le trousseau — L2-25
+
+Trois paquets du groupe `session` de `paquets.toml` : `gnome-keyring` (le coffre, API `org.freedesktop.secrets`),
+`python-cryptography` et `python-gobject` (le pont, `config/bin/dunei-trousseau-prompter`). Les invites du démon passent par
+ce pont jusqu'à l'îlot d'autorisation de la coque (D250 à D252) ; `make install` pose aussi `gnome-keyring-daemon.socket` et
+`gcr-ssh-agent.socket` (D255, D258).
+
+- **Créer le trousseau « login ».** Une seule fois : verrouiller (`SUPER + L`), puis déverrouiller au mot de passe. La ligne
+  `pam_gnome_keyring` de la pile `hyprlock` crée alors `~/.local/share/keyrings/login.keyring` (D254). Tant que ce fichier
+  manque, `make check` le dit par la note `trousseau-absent`.
+- **Ce que l'îlot demande.** « Ouvrir le trousseau » (bouton « Ouvrir »), « Créer le trousseau » (deux saisies, la seconde sous
+  « Confirmer » ; un écart donne « Les deux saisies diffèrent » ; bouton « Créer »), « Ouvrir la clé » pour une clé SSH. Le
+  message du démon s'affiche tel qu'il arrive, en anglais (D259). Une demande polkit passe devant celle du trousseau (D256).
+- **Migrer `gh`.** `gh auth logout && gh auth login` : le jeton passe dans le trousseau (« (keyring) ») et
+  `~/.config/gh/hosts.yml` n'a plus de `oauth_token` (`grep -c oauth_token ~/.config/gh/hosts.yml` rend 0). Une entrée en double
+  entre `libsecret` et `gh` est possible et inoffensive.
+- **Agent SSH.** `SSH_AUTH_SOCK` est posé par `config/uwsm/env.d/dunei-ssh-agent` : il vaut à la prochaine connexion.
+- **Aide `git`.** `deploy.py` pose `credential.helper libsecret` seulement si la clé est absente ; une valeur de l'utilisateur est
+  respectée. Si la configuration de `git` est illisible, la note `aide-git-illisible` le dit.
+- **Electron.** `config/electron-flags.conf` porte `--password-store=gnome-libsecret`.
+- **Limites connues.** Un mot de passe de session changé laisse « login » sur l'ancien (`gnome-keyring` ne suit que par
+  `pam_sm_chauthtok`, absent ici) : le changer dans le trousseau à la main. Si la coque ne tourne pas, `gcr-prompter` ouvre sa
+  fenêtre GTK ; la même chose peut arriver si un client demande un secret avant que la coque ait lancé le pont (D257). Une fin
+  d'invite reçue juste après une réponse compte comme réussite.
+- **Essais.** `tests/test_trousseau_pont.py` éprouve le pont de bout en bout contre le vrai démon ; l'endurance (1 200 échanges)
+  se lance par `DUNEI_ESSAI_LONG=1`. Puis `tests/test_trousseau.py`, `tests/test_autorisation.py`, `tests/test_deploy.py`.
+  Annoncer le risque `faillock` avant tout essai PAM réel.
+
+**Recette du trousseau (L2-25)**, à l'écran par Nicolas le 29 novembre 2026, après `make install` et le redémarrage de la coque.
+
+- [x] Ouverture : l'îlot « Ouvrir le trousseau » apparaît, le bon mot de passe l'accorde (« Autorisé »)
+- [x] Échec : « Mot de passe incorrect. » sur la ligne d'état
+- [x] Création : deux saisies, écart « Les deux saisies diffèrent. », bouton « Créer »
+- [x] Clé SSH : couverte par les tests, seul le titre diffère
+- [x] `login.keyring` créé par le verrou, `faillock` inchangé
+- [ ] `gh auth login` refait par Nicolas, si ce n'est déjà fait (`hosts.yml` sans `oauth_token`)
+
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
 Rien de plus à installer : la fenêtre des popovers est dans la coque (`dunei-coque.service`), et `make install` lie
@@ -2741,6 +2778,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.68 | 2026-11-29 | Le trousseau (L2-25, D250 à D259) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |
 | 1.67 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.66 | 2026-11-29 | L'empreinte (L2-37, D241 à D249) : enregistrement des doigts, piles PAM `dunei-empreinte`, `polkit-1`, `sudo` et `hyprlock`, `.pacnew` de `sudo` et de `hyprlock` à examiner, réparation, recette ; `hyprlock.conf` active l'empreinte |
 | 1.65 | 2026-11-28 | Verrouillage (L2-22, D239) : l'horloge passe à Fraunces variable, livrée dans `polices/` et posée par `make install` ; recette d'échec mise à jour (points rouges, plus de message) |
