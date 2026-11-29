@@ -1,3 +1,5 @@
 module Autorisation
 singleton Autorisation 1.0 Autorisation.qml
 CadreAutorisation 1.0 CadreAutorisation.qml
+AgentTrousseau 1.0 AgentTrousseau.qml
+FluxTrousseau 1.0 FluxTrousseau.qml

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.75. Historique en fin de document.
+Version 1.77. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -348,9 +348,9 @@ choix. Le dépôt est cloné sur la machine et le développement s'y fait : le l
 
 **Capture provisoire — 22 octobre 2026.** Pour constituer le portfolio d'inspiration de la coque, rangé dans
 l'atelier privé parce que ses images appartiennent à leurs auteurs, `Print` capture désormais une zone,
-`SHIFT + Print` une fenêtre choisie au clic et `CTRL + Print` l'écran actif. L'image va dans
-`~/Images/Captures` et dans le presse-papiers. L'outil, hyprshot, est provisoire : il tient un rôle
-`capture` à trois variantes, que la capture DuneI (L2-30) reprendra (D79).
+`SHIFT + Print` une fenêtre choisie au clic et `CTRL + Print` l'écran actif. L'image est copiée dans le
+presse-papiers et, depuis le 29 novembre 2026, enregistrée dans `~/Documents/Images/Captures`. L'outil,
+hyprshot, tient provisoirement le rôle `capture` à trois variantes, que la capture DuneI (L2-30) reprendra (D79).
 **Technologie de la coque — 22 octobre 2026.** Le lot 2 s'ouvre sur son choix fondateur : la coque est
 écrite en QML sur Quickshell (D80). Le repérage a comparé dix candidats, dont trois voies Rust ; Quickshell
 est le seul à fournir d'origine le polkit, les vignettes de fenêtres, le verrouillage et les shaders. Une
@@ -764,14 +764,23 @@ réclamer le lecteur au démarrage de session.
 L3-23 est en recette sur Caladan. Code - OSS ouvre le projet de recette, et Next.js a répondu en local
 avec les versions du Dockerfile. La navigation TypeScript à l’écran reste à confirmer (D250).
 
-Prochaine étape : L2-25, le trousseau de secrets. Il vient dans l'ordre du lot 2 une fois l'authentification et le
-verrouillage faits, et il est la prochaine ligne vitale du backlog encore ouverte (démon de thème, L2-26, et raccourcis
-globaux, L2-28, suivent).
+Le trousseau de secrets est en place (L2-25, D251 à D260), recette validée à l'écran par Nicolas le 29 novembre 2026.
+`gnome-keyring` sert l'API Secret Service ; ses invites passent par un pont Python (`dunei-trousseau-prompter`, D-Bus brut
+faute d'une liaison PyGObject fiable, JSON sur stdio) jusqu'à l'îlot d'autorisation, qui dit « Ouvrir le trousseau », « Créer le
+trousseau » (bouton « Créer ») ou « Ouvrir la clé ». Le trousseau « login » se crée au premier verrou suivi d'un déverrouillage
+au mot de passe, le démon étant démarré dès `make install` par sa socket. Une demande polkit passe devant celle du trousseau,
+pour qu'une action invisible ne soit jamais accordée en silence par un doigt. L'agent SSH, l'aide `git`, les drapeaux
+Electron et `gh` (par `gh auth login`) s'y branchent. Limites connues : un mot de passe de session changé n'est pas suivi par
+« login », et la fenêtre GTK de `gcr-prompter` paraît si la coque ne tourne pas.
+
+Prochaine étape : L2-26, le démon de thème, avec le rechargement à chaud (raccourcis globaux, L2-28, ensuite).
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.77 | 2026-11-29 | L2-25 fait (D251 à D260) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
+| 1.76 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.75 | 2026-11-29 | L3-23 en recette sur Caladan (D250). |
 | 1.74 | 2026-11-29 | L2-37 fait (D241 à D249) et recetté à l'écran : le doigt déverrouille la coque, l'îlot, `sudo` et `hyprlock` ; prochaine étape : L2-25, le trousseau |
 | 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |

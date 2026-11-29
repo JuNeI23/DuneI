@@ -87,6 +87,8 @@ Singleton {
     readonly property var verrou: tokens?.verrou
     // Agent d'authentification (L2-24) : mise en marche, cotes de l'île, poussée d'échec.
     readonly property var autorisation: tokens?.autorisation
+    // Trousseau des secrets (L2-25) : mise en marche du pont des demandes de gnome-keyring.
+    readonly property var trousseau: tokens?.trousseau
     // Pile de notifications (L2-19) : largeur, marge, écart, plafond, durée par défaut, icône, intérieur, lignes de corps.
     readonly property var notifications: tokens?.notifications
     // Pastille de la cloche (L2-67) : hauteur, corps, intérieur, boule et positions sur le glyphe.

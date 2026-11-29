@@ -1,0 +1,11 @@
+{
+  "caller-window": "",
+  "cancel-label": "Cancel",
+  "choice-chosen": false,
+  "choice-label": "",
+  "continue-label": "Unlock",
+  "description": "An application wants access to the keyring “Default keyring”, but it is locked",
+  "message": "Authentication required",
+  "title": "Unlock Keyring",
+  "warning": ""
+}

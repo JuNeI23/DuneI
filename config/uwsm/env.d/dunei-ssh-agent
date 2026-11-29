@@ -1,0 +1,9 @@
+# Fragment d'environnement de la session graphique, lu par uwsm (L2-25).
+# Posé par DuneI depuis config/uwsm/env.d/ — NE PAS MODIFIER À LA MAIN : make install le lie sous ~/.config/uwsm/env.d/.
+#
+# gcr-ssh-agent.socket (gcr-4, activé par session.toml) écoute sur $XDG_RUNTIME_DIR/gcr/ssh et range les phrases de
+# passe des clés dans le trousseau. uwsm source ce fragment au démarrage de la session, puis exporte la variable dans
+# l'environnement du gestionnaire systemd de l'utilisateur et dans celui d'activation de D-Bus : Hyprland, tout ce
+# qu'il lance (uwsm app) et toute unité utilisateur démarrée ensuite la reçoivent. Le chemin se résout ici, à
+# l'exécution, sans numéro d'utilisateur écrit en dur.
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"

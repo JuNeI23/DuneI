@@ -1,0 +1,11 @@
+{
+  "caller-window": "",
+  "cancel-label": "Cancel",
+  "choice-label": "",
+  "continue-label": "Continue",
+  "description": "An application wants to create a new keyring called “Default keyring”. Choose the password you want to use for it.",
+  "message": "Choose password for new keyring",
+  "password-new": true,
+  "title": "",
+  "warning": ""
+}

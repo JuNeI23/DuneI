@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+# dunei-trousseau-prompter — pont entre les demandes de gnome-keyring et l'îlot d'autorisation de la coque.
+# Rôle : posséder le nom de bus de session du prompter système de gnome-keyring et y servir, en D-Bus brut, l'interface
+#   interne org.gnome.keyring.internal.Prompter (BeginPrompting, PerformPrompt, StopPrompting) ; chaque demande est
+#   relayée à la coque en une ligne JSON sur la sortie standard, et la réponse de la coque, lue en une ligne JSON sur
+#   l'entrée standard, est rendue au client par son rappel PromptReady. Le mot de passe voyage chiffré vers le client
+#   par l'échange [sx-aes-1] de gcr : Diffie-Hellman sur le groupe MODP de 1536 bits de l'IKE, clé tirée par
+#   HKDF-SHA256 (sans sel ni info, 16 octets), AES-128-CBC avec remplissage PKCS7 et vecteur aléatoire de 16 octets.
+#   Le secret partagé est écrit sans zéro de tête, forme qu'attendent gcr-3, gcr-4 et gnome-keyring-daemon (éprouvé
+#   face au démon réel par l'essai d'endurance, cas d'un secret à octet de tête nul compris).
+#   Une seule session de demandes est servie à la fois ; les suivantes attendent leur tour, comme le mode SINGLE de
+#   Gcr.SystemPrompter. La coque lance ce pont comme processus enfant : le nom se libère à sa mort.
+# Entrées : --nom <nom de bus> (défaut org.gnome.keyring.SystemPrompter) ; sur l'entrée standard, une ligne par
+#   réponse : {"reponse": "<mot de passe>"}, {"confirme": true} ou {"annule": true}.
+# Sortie : sur la sortie standard, une ligne par message : {"pret": true} une fois le nom acquis ;
+#   {"demande": "password"|"confirm", "titre", "message", "description", "avertissement", "nouveau"} à chaque
+#   demande ; {"fin": true} à la fermeture de la session de demandes ; {"perdu": true} si le nom est perdu ou refusé.
+# Erreurs : code 1 si le nom est perdu ou refusé, ou si le bus de session est injoignable ; une ligne d'entrée
+#   illisible est ignorée ; la fin de l'entrée standard (coque morte) répond « no » à la demande ouverte, envoie
+#   PromptDone à chaque session inscrite, puis arrête le pont (code 0). Un appel D-Bus hors séquence reçoit
+#   une erreur org.freedesktop.DBus.Error.Failed, un échange ou un type de demande invalide l'erreur InvalidArgs.
+#   Le mot de passe n'est jamais écrit, journalisé ni gardé au-delà de son chiffrement pour le client.
+# Dépendances : Python 3, PyGObject (python-gobject), python-cryptography, bus de session D-Bus.
+import argparse
+import base64
+import gettext
+import json
+import os
+import secrets
+import sys
+
+from cryptography.hazmat.primitives import hashes, padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from gi.repository import Gio, GLib
+
+NOM = "org.gnome.keyring.SystemPrompter"
+CHEMIN = "/org/gnome/keyring/Prompter"
+INTERFACE = "org.gnome.keyring.internal.Prompter"
+RAPPEL = "org.gnome.keyring.internal.Prompter.Callback"
+SX = "sx-aes-1"
+# Groupe MODP de 1536 bits de l'IKE (RFC 3526, groupe 5), générateur 2 : « ietf-ike-grp-modp-1536 » d'egg-dh.c.
+PREMIER = int(
+    "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B"
+    "302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7EDEE386BFB5A899FA5AE9F24117C4B1FE6"
+    "49286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB9ED529077096966D"
+    "670C354E4ABC9804F1746C08CA237327FFFFFFFFFFFFFFFF", 16)
+XML = f"""<node><interface name="{INTERFACE}">
+  <method name="BeginPrompting"><arg name="callback" type="o" direction="in"/></method>
+  <method name="PerformPrompt"><arg name="callback" type="o" direction="in"/><arg name="type" type="s" direction="in"/>
+    <arg name="properties" type="a{{sv}}" direction="in"/><arg name="exchange" type="s" direction="in"/></method>
+  <method name="StopPrompting"><arg name="callback" type="o" direction="in"/></method>
+</interface></node>"""
+
+
+def emettre(message: dict) -> None:
+    """Écrit un message vers la coque. Entrée : le dict à envoyer. Sortie : une ligne JSON sur la sortie standard,
+    vidée aussitôt. Erreurs : aucune ; une sortie fermée (coque morte) fait taire le pont : /dev/null prend la
+    place du descripteur de la sortie, pour que ni l'arrêt en cours ni la sortie de Python n'échouent sur le tube
+    rompu ; le descripteur ouvert pour cela est refermé aussitôt. Dépendances : json, os, sys."""
+    try:
+        print(json.dumps(message), flush=True)
+    except OSError:
+        nul = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(nul, sys.stdout.fileno())
+        os.close(nul)
+
+
+def titre(proprietes: dict) -> str:
+    """Choisit le titre de l'îlot pour une demande. Entrée : les propriétés gcr cumulées de la demande. Sortie :
+    « Créer le trousseau » si password-new est vrai ; « Ouvrir la clé » pour une demande de gcr-ssh-agent, reconnue
+    à son titre « Unlock private key » (relevé tests/donnees/trousseau/cle-ssh.json), en anglais ou traduit dans le
+    domaine gettext gcr-4 de la langue courante ; sinon « Ouvrir le trousseau ». Erreurs : aucune.
+    Dépendances : gettext."""
+    if proprietes.get("password-new") is True:
+        return "Créer le trousseau"
+    cle = "Unlock private key"
+    ssh = proprietes.get("title") in (cle, gettext.dgettext("gcr-4", cle))
+    return "Ouvrir la clé" if ssh else "Ouvrir le trousseau"
+
+
+def traduire(proprietes: dict) -> dict:
+    """Traduit les propriétés gcr d'une demande en message pour la coque. Entrée : un dict aux clés gcr (title,
+    message, description, warning, password-new), chacune facultative. Sortie : le dict {"titre" (rendu par
+    titre), "message", "description", "avertissement", "nouveau"}, sans le champ « demande » ; une propriété
+    absente ou nulle donne une chaîne vide, ou False pour « nouveau » ; une valeur d'un autre type que celui
+    attendu (chaîne, booléen) est traitée comme absente. Erreurs : aucune. Dépendances : titre."""
+    texte = lambda cle: proprietes.get(cle) if isinstance(proprietes.get(cle), str) else ""  # noqa: E731
+    return {"titre": titre(proprietes), "message": texte("message"), "description": texte("description"),
+            "avertissement": texte("warning"), "nouveau": proprietes.get("password-new") is True}
+
+
+def octets(n: int) -> bytes:
+    """Écrit un entier en octets gros-boutistes, sans zéro de tête. Entrée : un entier positif. Sortie : ses octets.
+    Erreurs : aucune. Dépendances : aucune."""
+    return n.to_bytes((n.bit_length() + 7) // 8, "big")
+
+
+def b64(donnees: bytes) -> str:
+    """Encode des octets en base64 ASCII. Entrée : les octets. Sortie : la chaîne. Erreurs : aucune.
+    Dépendances : base64."""
+    return base64.b64encode(donnees).decode()
+
+
+def lire_echange(texte: str) -> dict:
+    """Lit un message [sx-aes-1] (format GKeyFile) envoyé par le client. Entrée : le texte reçu. Sortie : le dict
+    clé → valeur de la section sx-aes-1. Erreurs : ValueError si le texte n'a pas cette section.
+    Dépendances : aucune."""
+    lignes = texte.strip().splitlines()
+    if not lignes or lignes[0].strip() != f"[{SX}]":
+        raise ValueError("échange sans section sx-aes-1")
+    return dict(l.split("=", 1) for l in lignes[1:] if "=" in l)
+
+
+def deriver(public_pair: int, prive: int) -> bytes:
+    """Tire la clé de transport partagée avec le client. Entrées : la clé publique Diffie-Hellman du client et la
+    clé privée du pont. Sortie : 16 octets, HKDF-SHA256 sans sel ni info du secret partagé écrit sans zéro de tête.
+    Erreurs : ValueError si la clé publique du client sort de l'intervalle ]1, p − 1[. Dépendances : cryptography."""
+    if not 1 < public_pair < PREMIER - 1:
+        raise ValueError("clé publique hors du groupe")
+    return HKDF(hashes.SHA256(), 16, None, b"").derive(octets(pow(public_pair, prive, PREMIER)))
+
+
+def chiffrer(cle: bytes, secret: bytes) -> tuple[bytes, bytes]:
+    """Chiffre le mot de passe pour le client. Entrées : la clé de transport et le secret en octets. Sortie : le
+    couple (vecteur, texte chiffré) en AES-128-CBC, remplissage PKCS7. Erreurs : aucune. Dépendances : cryptography,
+    os."""
+    vecteur, rembourreur = os.urandom(16), padding.PKCS7(128).padder()
+    chiffreur = Cipher(algorithms.AES(cle), modes.CBC(vecteur)).encryptor()
+    return vecteur, chiffreur.update(rembourreur.update(secret) + rembourreur.finalize()) + chiffreur.finalize()
+
+
+class Session:
+    """Session de demandes d'un client gcr, identifiée par son nom unique et le chemin de son rappel. Elle tient sa
+    paire Diffie-Hellman, la clé de transport une fois tirée, les propriétés cumulées des demandes et le genre de la
+    demande en attente de réponse (None entre deux demandes)."""
+
+    def __init__(self, cle: tuple[str, str]):
+        """Crée la session et sa paire Diffie-Hellman. Entrée : (nom du client, chemin du rappel). Sortie : l'objet.
+        Erreurs : aucune. Dépendances : secrets."""
+        self.cle, self.proprietes, self.attente, self.transport = cle, {}, None, None
+        self.prive = secrets.randbelow(PREMIER - 3) + 2
+        self.publique = b64(octets(pow(2, self.prive, PREMIER)))
+
+
+class Prompter:
+    """Prompter système servi en D-Bus brut. Il garde les sessions inscrites (chacune surveillée par son nom de
+    bus), la file d'attente et la session active, et relaie les demandes de celle-ci à la coque."""
+
+    def __init__(self, bus: Gio.DBusConnection):
+        """Crée le prompter sur une connexion. Entrée : la connexion au bus de session. Sortie : l'objet.
+        Erreurs : aucune. Dépendances : Gio."""
+        self.bus, self.inscrits, self.file, self.active = bus, {}, [], None
+
+    def appel(self, _bus, client, _chemin, _interface, methode, parametres, invocation) -> None:
+        """Répartit un appel D-Bus reçu sur l'interface du prompter. Entrées : les arguments de Gio (nom du client,
+        méthode, paramètres, invocation). Sortie : la réponse ou l'erreur D-Bus rendue par l'invocation.
+        Erreurs : Failed pour un appel hors séquence, InvalidArgs pour un échange ou un genre invalide.
+        Dépendances : Gio, GLib."""
+        cle = (client, parametres[0])
+        if methode == "BeginPrompting":
+            if cle in self.inscrits:
+                return invocation.return_dbus_error("org.freedesktop.DBus.Error.Failed", "déjà inscrit")
+            self.inscrits[cle] = Gio.bus_watch_name_on_connection(
+                self.bus, client, Gio.BusNameWatcherFlags.NONE, None, lambda _b, nom: self.disparu(nom))
+            self.file.append(cle)
+            invocation.return_value(None)
+            return self.suivante()
+        if methode == "StopPrompting":
+            self.arreter(cle, True)
+            invocation.return_value(None)
+            return self.suivante()
+        _, genre, proprietes, echange = parametres
+        session = self.active
+        if session is None or session.cle != cle or session.attente:
+            return invocation.return_dbus_error("org.freedesktop.DBus.Error.Failed", "aucune demande possible")
+        try:
+            if genre not in ("password", "confirm"):
+                raise ValueError("genre inconnu")
+            if session.transport is None:
+                session.transport = deriver(int.from_bytes(base64.b64decode(lire_echange(echange)["public"]), "big"),
+                                            session.prive)
+        except (ValueError, KeyError):
+            return invocation.return_dbus_error("org.freedesktop.DBus.Error.InvalidArgs", "échange invalide")
+        session.proprietes.update(proprietes)
+        session.attente = genre
+        invocation.return_value(None)
+        emettre({"demande": genre, **traduire(session.proprietes)})
+
+    def suivante(self) -> None:
+        """Ouvre la session suivante de la file si aucune n'est active : PromptReady sans réponse, avec la clé
+        publique du pont. Entrée : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : pret."""
+        if self.active is None and self.file:
+            self.active = Session(self.file.pop(0))
+            self.pret(self.active, "", {}, f"[{SX}]\npublic={self.active.publique}\n")
+
+    def pret(self, session: Session, reponse: str, proprietes: dict, echange: str) -> None:
+        """Appelle PromptReady sur le rappel du client, sans attendre. Entrées : la session, la réponse ("", "yes"
+        ou "no"), les propriétés modifiées (nom → GLib.Variant de type v) et le message d'échange. Sortie : aucune ;
+        si l'appel échoue (client parti), la session est fermée sans PromptDone. Erreurs : aucune.
+        Dépendances : Gio, GLib."""
+        def fini(bus, resultat):
+            """Termine l'appel PromptReady. Entrées : la connexion et le résultat Gio. Sortie : aucune ; un échec
+            (client parti) ferme la session et passe à la suivante. Erreurs : GLib.Error rattrapée.
+            Dépendances : arreter, suivante."""
+            try:
+                bus.call_finish(resultat)
+            except GLib.Error:
+                self.arreter(session.cle, False)
+                self.suivante()
+        self.bus.call(session.cle[0], session.cle[1], RAPPEL, "PromptReady",
+                      GLib.Variant("(sa{sv}s)", (reponse, proprietes, echange)), GLib.VariantType("()"),
+                      Gio.DBusCallFlags.NO_AUTO_START, -1, None, fini)
+
+    def repondre(self, reponse: dict) -> None:
+        """Rend au client la réponse de la coque à la demande en attente. Entrée : le dict lu sur l'entrée
+        standard. Sortie : PromptReady "yes" avec le mot de passe chiffré (ou la confirmation), "no" sinon ; une
+        case « mémoriser » proposée vaut toujours vrai (fiche, D181) ; un mot de passe porte aussi password-strength
+        (1 s'il n'est pas vide), que gnome-keyring lit pour ne pas demander de coffre sans chiffrement. Une réponse
+        sans demande en attente est ignorée. Erreurs : un mot de passe impossible à coder en UTF-8 (demi-paire de
+        substitution isolée) vaut une annulation. Dépendances : chiffrer, pret."""
+        session = self.active
+        if session is None or session.attente is None:
+            return
+        genre, session.attente = session.attente, None
+        confirme = genre == "confirm" and reponse.get("confirme") is True
+        try:
+            secret = reponse.get("reponse").encode() if genre == "password" else None
+        except (AttributeError, UnicodeEncodeError):
+            secret = None
+        reponse.clear()
+        oui = secret is not None or confirme
+        echange, modifiees = f"[{SX}]\npublic={session.publique}\n", {}
+        if secret is not None:
+            vecteur, chiffre = chiffrer(session.transport, secret)
+            echange += f"secret={b64(chiffre)}\niv={b64(vecteur)}\n"
+            modifiees["password-strength"] = GLib.Variant("i", int(bool(secret)))
+        secret = None
+        if oui and session.proprietes.get("choice-label"):
+            modifiees["choice-chosen"] = GLib.Variant("b", True)
+        # gcr enveloppe chaque propriété deux fois (g_variant_new_variant dans le {sv}) ; le client la désenveloppe.
+        self.pret(session, "yes" if oui else "no", {k: GLib.Variant("v", v) for k, v in modifiees.items()}, echange)
+
+    def arreter(self, cle: tuple[str, str], fin_au_client: bool) -> None:
+        """Ferme une session : la retire de la file, cesse de surveiller son client, prévient la coque si elle était
+        active, et appelle PromptDone si demandé. Entrées : (nom, chemin) du client et l'envoi ou non de PromptDone.
+        Sortie : aucune ; une session inconnue est ignorée. Erreurs : aucune. Dépendances : Gio, emettre."""
+        surveillance = self.inscrits.pop(cle, None)
+        if surveillance is None:
+            return
+        Gio.bus_unwatch_name(surveillance)
+        if cle in self.file:
+            self.file.remove(cle)
+        if self.active and self.active.cle == cle:
+            self.active = None
+            emettre({"fin": True})
+        if fin_au_client:
+            self.bus.call(cle[0], cle[1], RAPPEL, "PromptDone", None, GLib.VariantType("()"),
+                          Gio.DBusCallFlags.NO_AUTO_START, -1, None, None)
+
+    def terminer(self) -> None:
+        """Libère tous les clients avant l'arrêt du pont : « no » à la demande ouverte, puis PromptDone à chaque
+        session inscrite, et vidage de la connexion pour que ces appels partent avant la sortie. Entrée : aucune.
+        Sortie : aucune. Erreurs : GLib.Error du vidage rattrapée (bus déjà fermé). Dépendances : repondre, arreter,
+        Gio."""
+        self.repondre({"annule": True})
+        for cle in list(self.inscrits):
+            self.arreter(cle, True)
+        try:
+            self.bus.flush_sync(None)
+        except GLib.Error:
+            pass
+
+    def disparu(self, nom: str) -> None:
+        """Ferme les sessions d'un client parti du bus. Entrée : son nom unique. Sortie : aucune. Erreurs : aucune.
+        Dépendances : arreter, suivante."""
+        for cle in [c for c in self.inscrits if c[0] == nom]:
+            self.arreter(cle, False)
+        self.suivante()
+
+
+def lire_entree(source, _condition, prompter: Prompter, boucle, tampon: bytearray) -> bool:
+    """Lit ce qui est disponible sur l'entrée de la coque et remet chaque ligne complète au prompter. Entrées : le
+    flux de l'entrée standard, la condition GLib, le prompter, la boucle principale et le tampon d'octets du pont,
+    qui garde la fin d'une ligne incomplète d'un réveil au suivant. Sortie : True pour rester à l'écoute, False à la
+    fin de l'entrée (les clients sont libérés, puis la boucle est arrêtée). Le descripteur est lu directement, sans
+    passer par le tampon de sys.stdin : une ligne déjà lue mais pas encore traitée ne resterait pas cachée, car GLib ne
+    se réveillerait plus pour elle. Erreurs : une ligne qui n'est pas un objet JSON est ignorée, sans jamais être
+    répétée. Dépendances : json, os, GLib."""
+    morceau = os.read(source.fileno(), 65536)
+    if not morceau:
+        try:
+            prompter.terminer()
+        finally:
+            boucle.quit()
+        return False
+    tampon += morceau
+    while (fin := tampon.find(b"\n")) >= 0:
+        ligne = bytes(tampon[:fin])
+        del tampon[:fin + 1]
+        try:
+            reponse = json.loads(ligne)
+        except ValueError:
+            reponse = None
+        ligne = None
+        if isinstance(reponse, dict):
+            prompter.repondre(reponse)
+    return True
+
+
+def main() -> int:
+    """Point d'entrée : connexion au bus, export de l'interface, possession du nom et boucle principale.
+    Entrée : les arguments de la ligne de commande. Sortie : le code de sortie (0 à la fin de l'entrée standard,
+    1 si le nom est perdu ou refusé, ou si le bus est injoignable). Erreurs : GLib.Error du bus (code 1).
+    Dépendances : argparse, Gio, GLib."""
+    parser = argparse.ArgumentParser(description="Pont entre gnome-keyring et l'îlot de la coque.")
+    parser.add_argument("--nom", default=NOM, help="nom de bus à posséder")
+    args = parser.parse_args()
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    except GLib.Error as erreur:
+        print(f"dunei-trousseau-prompter : bus de session injoignable ({erreur.message})", file=sys.stderr)
+        return 1
+    boucle, etat, prompter = GLib.MainLoop(), {"code": 0}, Prompter(bus)
+
+    def perdu(_bus, _nom):
+        """Signale la perte ou le refus du nom (nom déjà pris, ou connexion au bus fermée) et arrête le pont.
+        Entrées : la connexion et le nom, fournis par Gio. Sortie : la ligne {"perdu": true}, puis le code 1.
+        Erreurs : aucune. Dépendances : emettre, GLib."""
+        emettre({"perdu": True})
+        etat["code"] = 1
+        boucle.quit()
+
+    bus.register_object(CHEMIN, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], prompter.appel, None, None)
+    Gio.bus_own_name_on_connection(bus, args.nom, Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
+                                   lambda *_: emettre({"pret": True}), perdu)
+    GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, lire_entree, prompter, boucle, bytearray())
+    boucle.run()
+    return etat["code"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1135,7 +1135,7 @@ class SourceTest(unittest.TestCase):
         session réveille le singleton et produit les fichiers de hyprlock."""
         self.assertRegex(self.lire("Presquile/Presquile.qml"), r"cible:\s*Composants\.Overlays\.verrou\s*\|\|")
         self.assertRegex(self.lire("Notifications/Centre.qml"), r"retenue:\s*pleinEcran\s*\|\|\s*Overlays\.verrou")
-        self.assertRegex(self.lire("Autorisation/Autorisation.qml"), r"if \(C\.Overlays\.verrou && f\) \{ attendu = f")
+        self.assertRegex(self.lire("Autorisation/Autorisation.qml"), r"if \(C\.Overlays\.verrou\) \{ attendu = f; return \}")
         shell = self.lire("shell.qml")
         self.assertRegex(shell, r"Verrou\.demarrer\(\)")
         self.assertRegex(shell, r"function onTombe\(\) \{ Lanceur\.fermer\(\); Selecteur\.annuler\(\); "

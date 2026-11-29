@@ -24,7 +24,7 @@ FOREIGN = "<?xml version=\"1.0\"?>\n<fontconfig/>\n"
 # Faux sudo et faux systemctl : chaque appel est consigné dans $FAKE_LOG. sudo exécute la commande telle
 # quelle, sauf si $FAKE_SUDO_FAIL est posé ; systemctl répond à is-enabled par $FAKE_ENABLED et à
 # is-active par $FAKE_ACTIVE (« active » par défaut) ; les unités de $FAKE_ABSENTES sont inconnues de systemd. gh (non connecté), hyprlock, greetd, tuigreet, kitty, checkupdates,
-# paccache, pacdiff et informant sont de faux exécutables vides.
+# paccache, pacdiff, informant et uwsm sont de faux exécutables vides.
 FAKES = {
     "sudo": '#!/bin/sh\necho "sudo $*" >> "$FAKE_LOG"\n[ -z "$FAKE_SUDO_FAIL" ] || exit 1\nexec "$@"\n',
     "systemctl": ('#!/bin/sh\necho "systemctl $*" >> "$FAKE_LOG"\n'
@@ -38,6 +38,7 @@ FAKES = {
     "greetd": "#!/bin/sh\n",
     "tuigreet": "#!/bin/sh\n",
     "kitty": "#!/bin/sh\n",
+    "uwsm": "#!/bin/sh\n",
     "checkupdates": "#!/bin/sh\n",
     "fakeroot": "#!/bin/sh\n",
     "paccache": "#!/bin/sh\n",
@@ -77,11 +78,12 @@ def faux_atelier(t: Path, somme_archive: str | None = None) -> Path:
 
 def run(cfg: Path, *args: str) -> subprocess.CompletedProcess:
     """Lance deploy.py avec des dossiers temporaires : XDG_CONFIG_HOME, XDG_BIN_HOME, XDG_DATA_HOME, XDG_CACHE_HOME, HOME,
-    GIT_CONFIG_GLOBAL et GIT_CONFIG_SYSTEM (git ignore la configuration réelle), CROCHETS_POSES et un atelier.toml de test (DUNEI_ATELIER_TOML) — ni le réseau ni le vrai ~ ne sont touchés."""
+    GIT_CONFIG_GLOBAL (fichier jetable, où l'aide de git peut s'écrire) et GIT_CONFIG_SYSTEM (git ignore la configuration
+    réelle), CROCHETS_POSES et un atelier.toml de test (DUNEI_ATELIER_TOML) — ni le réseau ni le vrai ~ ne sont touchés."""
     t = cfg.parent
     env = {**os.environ, "XDG_CONFIG_HOME": str(cfg), "XDG_BIN_HOME": str(t / "local-bin"),
            "XDG_DATA_HOME": str(t / "data"), "XDG_CACHE_HOME": str(t / "cache"), "HOME": str(t / "home"), "DUNEI_ATELIER_TOML": str(t / "atelier.toml"),
-           "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", **CROCHETS_POSES}
+           "GIT_CONFIG_GLOBAL": str(t / "gitconfig"), "GIT_CONFIG_SYSTEM": "/dev/null", **CROCHETS_POSES}
     return subprocess.run([sys.executable, str(ROOT / "deploy.py"), *args],
                           capture_output=True, text=True, cwd=ROOT, env=env)
 
@@ -503,7 +505,8 @@ class DeployTest(unittest.TestCase):
         return repo
 
     def test_session_real_list(self):
-        self.assertEqual(lire_session(ROOT), (["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service"], []))
+        self.assertEqual(lire_session(ROOT), (["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service",
+                                               "gcr-ssh-agent.socket", "gnome-keyring-daemon.socket"], []))
 
     def test_session_refusals(self):
         for body, word in (('version = "0.1.0"\n[demarrage]\nservices = []\n', "non vide"),
@@ -923,6 +926,7 @@ class ReglesSystemeTest(unittest.TestCase):
     def test_pile_hyprlock(self):
         self.assertEqual(self.actives("hyprlock"), [
             "auth required pam_faillock.so preauth", *self.MOT_DE_PASSE,
+            "-auth optional pam_gnome_keyring.so",
             "account include system-auth", "password include system-auth", "session include system-auth"])
 
     def test_regles_pam_reprennent_system_auth(self):
@@ -1057,6 +1061,102 @@ class CrochetsTest(unittest.TestCase):
     def test_git_absent_message(self):
         with mock.patch("deploy.shutil.which", return_value=None):
             self.assertEqual(deploy.plan_crochets(self.repo, self.repo), ([], ["git introuvable : pacman -S git"]))
+
+
+class TrousseauTest(unittest.TestCase):
+    """Configuration autour du trousseau (L2-25) : pile du verrou, agent SSH, aide de git, drapeaux Electron, coffre absent."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        self.gitconfig, self.data = t / "gitconfig", t / "data"
+        self.env = mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(self.gitconfig), "GIT_CONFIG_SYSTEM": "/dev/null",
+                                                "XDG_DATA_HOME": str(self.data)})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def aides(self) -> list[str]:
+        """Valeurs de credential.helper lues dans la configuration jetable."""
+        return subprocess.run(["git", "config", "--get-all", "credential.helper"], capture_output=True, text=True, cwd="/").stdout.split()
+
+    def test_pile_auth_ignore_trousseau(self):
+        source = "auth required pam_faillock.so preauth\nauth required pam_faillock.so authsucc\n"
+        pile = source + "auth optional pam_gnome_keyring.so\n"
+        self.assertEqual(deploy._pile_auth(pile), deploy._pile_auth(source))
+
+    def test_aide_git_posee(self):
+        actions, err = deploy.plan_trousseau(ROOT, ROOT)
+        self.assertEqual(err, [])
+        self.assertIn(("aide-git", "credential.helper", "libsecret"), actions)
+        deploy.apply([a for a in actions if a[0] not in deploy.NOTES])
+        self.assertEqual(self.aides(), ["libsecret"])
+        self.assertNotIn("aide-git", [a[0] for a in deploy.plan_trousseau(ROOT, ROOT)[0]])
+
+    def test_aide_git_etrangere_gardee(self):
+        subprocess.run(["git", "config", "--global", "credential.helper", "store"], check=True)
+        actions, err = deploy.plan_trousseau(ROOT, ROOT)
+        self.assertEqual(err, [])
+        self.assertNotIn("aide-git", [a[0] for a in actions])
+        self.assertEqual(self.aides(), ["store"])
+
+    def test_aide_git_remise_a_zero_gardee(self):
+        subprocess.run(["git", "config", "--global", "credential.helper", ""], check=True)
+        actions, err = deploy.plan_trousseau(ROOT, ROOT)
+        self.assertEqual(err, [])
+        self.assertNotIn("aide-git", [a[0] for a in actions])
+
+    def test_aide_git_config_illisible(self):
+        self.gitconfig.write_text("[credential\n", encoding="utf-8")
+        actions, err = deploy.plan_trousseau(ROOT, ROOT)
+        self.assertEqual(err, [])
+        self.assertNotIn("aide-git", [a[0] for a in actions])
+        note = next(a for a in actions if a[0] == "aide-git-illisible")
+        self.assertIn("aide-git-illisible", deploy.NOTES)
+        self.assertIn("libsecret", deploy.describe(note))
+
+    def test_trousseau_absent_signale(self):
+        coffre = self.data / "keyrings" / "login.keyring"
+        actions, _ = deploy.plan_trousseau(ROOT, ROOT)
+        self.assertIn(("trousseau-absent", coffre), actions)
+        self.assertIn("trousseau-absent", deploy.NOTES)
+        self.assertIn("login", deploy.describe(("trousseau-absent", coffre)))
+        coffre.parent.mkdir(parents=True)
+        coffre.write_bytes(b"")
+        self.assertNotIn("trousseau-absent", [a[0] for a in deploy.plan_trousseau(ROOT, ROOT)[0]])
+
+    def test_electron_flags_lie(self):
+        cfg = Path(self.tmp.name) / "cfg"
+        self.assertEqual((ROOT / "config/electron-flags.conf").read_text(encoding="utf-8").split("\n")[-2],
+                         "--password-store=gnome-libsecret")
+        with mock.patch("deploy.shutil.which", return_value="/usr/bin/x"):
+            actions, err = deploy.plan_applis(ROOT, cfg)
+        self.assertEqual(err, [])
+        self.assertIn(("link", ROOT / "config/electron-flags.conf", cfg / "electron-flags.conf"), actions)
+        self.assertIn(("link", ROOT / "config/uwsm/env.d/dunei-ssh-agent", cfg / "uwsm/env.d/dunei-ssh-agent"), actions)
+
+    def test_socket_ssh_activee(self):
+        self.assertIn("gcr-ssh-agent.socket", lire_session(ROOT)[0])
+        with mock.patch("deploy._etat", return_value=("disabled", False)), mock.patch("deploy.shutil.which", return_value="/x"):
+            actions, err = deploy.plan_services(ROOT, Path(self.tmp.name) / "cfg")
+        self.assertEqual(err, [])
+        self.assertIn(("enable", "gcr-ssh-agent.socket"), actions)
+
+    def test_socket_trousseau_demarree(self):
+        """Le socket du démon, activé par le paquet mais arrêté jusqu'à la connexion suivante, est démarré."""
+        with mock.patch("deploy._etat", return_value=("enabled", False)), mock.patch("deploy.shutil.which", return_value="/x"):
+            actions, err = deploy.plan_services(ROOT, Path(self.tmp.name) / "cfg")
+        self.assertEqual(err, [])
+        self.assertIn(("start", "gnome-keyring-daemon.socket"), actions)
+
+    def test_ssh_auth_sock_resolu(self):
+        fragment = ROOT / "config/uwsm/env.d/dunei-ssh-agent"
+        res = subprocess.run(["sh", "-c", f'. {fragment}; echo "$SSH_AUTH_SOCK"'], capture_output=True, text=True,
+                             env={"XDG_RUNTIME_DIR": "/run/user/4242", "PATH": "/usr/bin"})
+        self.assertEqual(res.stdout.strip(), "/run/user/4242/gcr/ssh")
+        self.assertNotIn("/run/user/", fragment.read_text(encoding="utf-8"))
 
 
 class CoqueTest(unittest.TestCase):

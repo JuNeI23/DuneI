@@ -503,7 +503,7 @@ class CoherenceTest(unittest.TestCase):
     def test_deploy_exige_des_paquets_declares(self):
         m, _ = paquets.lire(ROOT)
         declares = set(m["provisoire"]) | {p for g in m["groupes"].values() for p in g}
-        exiges = set(deploy.PAQUETS.values()) | {paquet for _, paquet, _, _ in deploy.APPLIS}
+        exiges = set(deploy.PAQUETS.values()) | {paquet for _, paquet, _, _ in deploy.APPLIS if paquet}
         self.assertEqual(exiges - declares, set())
 
 
