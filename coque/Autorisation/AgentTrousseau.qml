@@ -71,8 +71,11 @@ QtObject {
     }
 
     // clore — fin de la session de demandes : le flux ouvert est accordé si sa dernière demande a reçu une réponse
-    // (redemander et poursuivre remettent repondu à faux), annulé sinon, puis retiré. Entrées : aucune. Sortie : flux
-    // null. Erreurs : aucune ; sans flux, rien. Dépendances : FluxTrousseau (reussir, abandonner).
+    // (redemander et poursuivre remettent repondu à faux), annulé sinon, puis retiré. Règle arbitrée : un « fin » qui
+    // suit une réponse, sans redemande, vaut réussite, faute de signal plus fin dans le protocole de gcr (le prompter
+    // ne sait pas si gnome-keyring a accepté le mot de passe ; il ne voit qu'une redemande, ou la fin de la session).
+    // Entrées : aucune. Sortie : flux null. Erreurs : aucune ; sans flux, rien. Dépendances : FluxTrousseau (reussir,
+    // abandonner).
     function clore() {
         const f = flux
         if (!f) return

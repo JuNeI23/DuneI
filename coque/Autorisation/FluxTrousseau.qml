@@ -6,7 +6,9 @@ import "saisie.js" as Saisie
 // pont, et rend compte de l'issue par les signaux et propriétés d'AuthFlow. Pour un nouveau mot de passe (nouveau), la
 // première saisie est gardée hors de toute propriété (saisie.js), le titre passe à « Confirmer » et la saisie se rouvre ; à la seconde,
 // deux saisies égales partent au pont, deux saisies différentes donnent un échec et le retour au titre « Créer le
-// trousseau », sans rien envoyer. Le mot de passe ne fait que passer de submit à canal.write : il n'est ni journalisé,
+// trousseau », sans rien envoyer. Une confirmation (demande « confirm », « Store passwords unencrypted? » après une
+// création) prend le titre « Confirmer », son message reçu et le bouton « Autoriser » du cadre, et se soumet sans
+// texte ; une demande de mot de passe garde le titre choisi par le pont et le bouton « Ouvrir ». Le mot de passe ne fait que passer de submit à canal.write : il n'est ni journalisé,
 // ni gardé dans une propriété lisible, ni rendu par l'IPC.
 // Entrées : canal, le Process du pont (write) ; recevoir(m), un message « demande » du pont ; submit(texte),
 //           cancelAuthenticationRequest() ; redemander(m), poursuivre(m), reussir(),
@@ -23,7 +25,7 @@ QtObject {
     property var canal: null
     property string demande: "password"
     property string titre: ""
-    readonly property string bouton: "Ouvrir"
+    readonly property string bouton: demande === "confirm" ? "Autoriser" : "Ouvrir"
     property string message: ""
     property string description: ""
     property string avertissement: ""
@@ -42,12 +44,13 @@ QtObject {
 
     // recevoir — pose les textes d'une demande du pont. Entrée : m, {demande, titre, message, description,
     // avertissement, nouveau}. Sortie : les propriétés du même nom ; un nouveau mot de passe prend le message
-    // « Mot de passe de session » (fiche) et oublie une première saisie gardée. Erreurs : aucune ; un champ absent
+    // « Mot de passe de session » (fiche), une confirmation le titre « Confirmer » ; une première saisie gardée est
+    // oubliée. Erreurs : aucune ; un champ absent
     // donne une chaîne vide, ou faux. Dépendances : aucune.
     function recevoir(m) {
         demande = m.demande === "confirm" ? "confirm" : "password"
         nouveau = m.nouveau === true
-        titre = m.titre ?? ""
+        titre = demande === "confirm" ? "Confirmer" : m.titre ?? ""
         message = nouveau ? "Mot de passe de session" : (m.message ?? "")
         description = m.description ?? ""
         avertissement = m.avertissement ?? ""

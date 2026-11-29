@@ -3,8 +3,9 @@
 Rôle : lance la coque d'essai coque/Autorisation/essai/trousseau, dont l'agent parle au faux pont
 tests/donnees/trousseau/faux-pont, qui rejoue des séquences relevées face au démon réel ; vérifie l'enregistrement, la
 réponse et la réussite, la redemande après un mot de passe refusé, l'annulation, la fin sans réponse, la mort du pont,
-la création en deux saisies et l'absence de la réponse dans l'IPC et les journaux. Aucun essai ne lance le vrai pont ni
-ne prend le nom du prompter système.
+la création en deux saisies et l'absence de la réponse dans l'IPC et les journaux ; puis l'îlot d'Autorisation servi par
+ce même agent (coque d'essai coque/Autorisation/essai/fenetre) : textes, confirmation, échec sans faillock, pont perdu
+reconstruit. Aucun essai ne lance le vrai pont ni ne prend le nom du prompter système.
 Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
 Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque), python3.
 """
@@ -15,6 +16,7 @@ import subprocess
 import time
 import unittest
 
+from tests import test_autorisation
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 
 FAUX_PONT = ROOT / "tests" / "donnees" / "trousseau" / "faux-pont"
@@ -283,6 +285,87 @@ class AgentTrousseauTest(EssaiCoque, unittest.TestCase):
         self.jusqua(lambda e: e["flux"] is None, "flux retiré attendu")
         for texte in (self.appel("etat"), self.journal(), self.pont()):
             self.assertNotIn(SECRET, texte)
+
+
+class IlotTrousseauTest(test_autorisation.ControleurTest):
+    """L'îlot d'Autorisation servi par le vrai AgentTrousseau, sur le faux pont, sans fenêtre ni clavier."""
+
+    environnement = {"DUNEI_FAUX_PONT": str(FAUX_PONT)}
+
+    def tearDown(self):
+        """Arrête la coque, puis tue le groupe de processus de chaque faux pont lancé. Entrées : aucune. Sortie : aucune.
+        Erreurs : aucune ; un groupe déjà éteint est ignoré. Dépendances : EssaiCoque.tearDown, pont."""
+        self.arreter()
+        for ligne in self.pont().splitlines():
+            if ligne.startswith("lancement "):
+                try:
+                    os.killpg(int(ligne.split()[1]), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        super().tearDown()
+
+    pont = AgentTrousseauTest.pont
+    reponses = AgentTrousseauTest.reponses
+
+    def ouvrir(self, scenario: str, titre: str) -> dict:
+        """Démarre l'agent sur un scénario du faux pont et attend la demande ouverte dans l'îlot. Entrées : scenario,
+        titre attendu. Sortie : l'état. Erreurs : échec du test au délai. Dépendances : appel, jusqua."""
+        self.appel("pont", scenario)
+        return self.jusqua(lambda: (e := self.etat())["ouvert"] and e["trousseau"] and e["titre"] == titre and e,
+                           f"« {titre} » attendu")
+
+    def test_ilot_bout_a_bout(self):
+        """Une ouverture du trousseau monte dans l'îlot avec « Ouvrir » ; la réponse part au pont, la fin l'accorde et
+        l'îlot dit « Autorisé » avant de se fermer ; la réponse ne paraît nulle part. Erreurs : assertion."""
+        e = self.ouvrir("ouvrir", "Ouvrir le trousseau")
+        self.assertEqual((e["bouton"], e["confirmation"]), ("Ouvrir", False))
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.jusqua(lambda: self.etat()["etat"] == "succes", "« Autorisé » attendu")
+        self.jusqua(lambda: not self.etat()["ouvert"], "fermeture")
+        self.assertEqual(self.reponses(), [f"reponse reçue {len(SECRET)}"])
+        for texte in (self.appel("etat", cible="autorisation"), self.journal(), self.pont()):
+            self.assertNotIn(SECRET, texte)
+
+    def test_ilot_creation_confirmation(self):
+        """Création puis confirmation : « Créer le trousseau », « Confirmer », puis la confirmation sans texte, bouton
+        « Autoriser », qui part au pont et accorde la demande. Erreurs : assertion."""
+        self.ouvrir("confirmer", "Créer le trousseau")
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.assertEqual(self.etat()["titre"], "Confirmer")
+        self.appel("soumettre", SECRET)
+        e = self.jusqua(lambda: (e := self.etat())["confirmation"] and e["etat"] == "saisie" and e, "confirmation attendue")
+        self.assertEqual((e["titre"], e["bouton"]), ("Confirmer", "Autoriser"))
+        self.appel("soumettre", "")
+        self.jusqua(lambda: '{"confirme": true}' in self.pont(), "confirmation reçue par le pont")
+        self.jusqua(lambda: self.etat()["etat"] == "succes", "« Autorisé » attendu")
+
+    def test_trousseau_sans_faillock(self):
+        """Ouverture, mot de passe refusé puis annulation : l'échec se montre et la saisie se rouvre, l'annulation part au
+        pont, et aucun relevé de faillock n'est lancé. Erreurs : assertion."""
+        self.ouvrir("echec", "Ouvrir le trousseau")
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.jusqua(lambda: (e := self.etat())["ligne"]["erreur"] and e["etat"] == "saisie", "échec montré")
+        self.appel("annuler")
+        self.jusqua(lambda: '{"annule": true}' in self.pont(), "annulation reçue par le pont")
+        self.assertFalse(self.etat()["ouvert"])
+        self.assertEqual(self.appel("releves"), "0")
+
+    def test_pont_perdu_reconstruit(self):
+        """Le pont qui perd son nom en demande : l'îlot se ferme sans « Autorisé », et les reprises d'Autorisation
+        reconstruisent l'agent, que le pont relancé enregistre. Erreurs : assertion."""
+        self.ouvrir("perdu", "Ouvrir le trousseau")
+        (self.dir / "perdu").touch()
+        self.jusqua(lambda: not self.etat()["ouvert"], "fermeture")
+        self.assertNotEqual(self.etat()["etat"], "succes")
+        self.jusqua(lambda: self.pont().count("lancement ") == 2 and self.etat()["trousseau"], "pont relancé")
+
+
+# L'îlot hérite des outils du contrôleur, pas de ses essais.
+for _nom in [n for n in vars(test_autorisation.ControleurTest) if n.startswith("test_")]:
+    setattr(IlotTrousseauTest, _nom, None)
 
 
 if __name__ == "__main__":

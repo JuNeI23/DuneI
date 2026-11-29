@@ -4,7 +4,9 @@ Rôle : éprouve la logique pure d'autorisation.js (réglages et relevé de fail
 dans un vrai Quickshell, par l'IPC de la coque d'essai coque/Autorisation/essai/logique ; puis le contrôleur
 Autorisation, sans fenêtre ni clavier, puis son cadre, sa fenêtre ouverte pour de bon
 dans la session sans prendre le clavier, par la coque d'essai coque/Autorisation/essai/fenetre, dont les flux et le
-lecteur de faillock sont factices. Aucun essai n'ouvre de conversation PAM ni polkit, et aucun ne lance faillock.
+lecteur de faillock sont factices ; les demandes du trousseau (L2-25) y sont de vrais FluxTrousseau sur un faux canal :
+titre et bouton du flux, file d'attente entre les deux sources, verrou, agent du trousseau et ses reprises. Aucun essai
+n'ouvre de conversation PAM ni polkit, aucun ne lance faillock ni le vrai pont du trousseau.
 Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
 Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque).
 """
@@ -452,6 +454,138 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         self.appel("fluxAgent", "-1")
         self.assertFalse(self.etat()["ouvert"])
 
+    def trousseau(self, **message) -> int:
+        """Nouvelle demande du trousseau, sur un faux canal. Entrées : champs du message « demande » du pont.
+        Sortie : son rang. Erreurs : CalledProcessError. Dépendances : appel."""
+        return int(self.appel("trousseau", json.dumps(message)))
+
+    def textes(self) -> tuple:
+        """Titre, bouton et nature de la demande. Sortie : (titre, bouton, confirmation). Dépendances : etat."""
+        e = self.etat()
+        return e["titre"], e["bouton"], e["confirmation"]
+
+    def test_polkit_inchange(self):
+        """Une demande polkit garde « Autorisation requise » et « Autoriser » et lit faillock, y compris après une
+        demande du trousseau. Erreurs : assertion."""
+        self.demander()
+        self.assertEqual(self.textes(), ("Autorisation requise", "Autoriser", False))
+        self.assertGreater(int(self.appel("releves")), 0)
+        self.appel("annuler")
+        self.trousseau(demande="confirm")
+        self.assertEqual(self.textes(), ("Confirmer", "Autoriser", True))
+        self.appel("annuler")
+        self.demander()
+        self.assertEqual(self.textes(), ("Autorisation requise", "Autoriser", False))
+        self.assertEqual(self.etat()["attente"], 0)
+
+    def test_titre_et_bouton_du_flux(self):
+        """Le titre et le bouton viennent du flux du trousseau et suivent la création en deux saisies puis la
+        confirmation sans texte ; accordée, la demande dit « Autorisé » avant de se fermer. Erreurs : assertion."""
+        i = self.trousseau(titre="Créer le trousseau", nouveau=True)
+        self.saisie()
+        self.assertEqual(self.textes(), ("Créer le trousseau", "Ouvrir", False))
+        self.appel("soumettre", SECRET)
+        self.assertEqual((self.textes(), self.etat()["etat"], self.appels(i)), (("Confirmer", "Ouvrir", False), "saisie", []))
+        self.appel("soumettre", SECRET)
+        self.assertEqual((self.appels(i), self.etat()["etat"]), ([{"reponse": SECRET}], "verification"))
+        self.appel("appliquer", str(i), "poursuivre", json.dumps({"demande": "confirm", "titre": "Ouvrir le trousseau",
+                                                                   "message": "Store passwords unencrypted?"}))
+        self.assertEqual((self.textes(), self.etat()["etat"]), (("Confirmer", "Autoriser", True), "saisie"))
+        self.appel("soumettre", "")
+        self.assertEqual(self.appels(i), [{"reponse": SECRET}, {"confirme": True}])
+        self.appel("emettre", str(i), "reussir")
+        self.assertEqual((self.etat()["ouvert"], self.etat()["etat"]), (True, "succes"))
+        self.jusqua(lambda: not self.etat()["ouvert"], "fermeture après « Autorisé »")
+        self.assertNotIn(SECRET, self.appel("etat", cible="autorisation"))
+        self.assertNotIn(SECRET, self.journal())
+
+    def test_file_entre_sources(self):
+        """Une demande d'une source arrivée pendant une demande de l'autre attend, sans la remplacer ni l'annuler, puis
+        s'ouvre à sa fin ; dans les deux ordres. Erreurs : assertion."""
+        p = self.demander()
+        self.saisie()
+        t = self.trousseau()
+        self.assertEqual((self.textes()[0], self.etat()["attente"], self.etat()["saisieOuverte"]),
+                         ("Autorisation requise", 1, True))
+        self.appel("soumettre", SECRET)
+        self.assertEqual((self.appels(p), self.appels(t)), ([["submit", SECRET]], []))
+        self.appel("poser", str(p), '{"isSuccessful": true, "isCompleted": true}')
+        self.assertEqual(self.etat()["etat"], "succes")
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
+        self.assertEqual((self.etat()["attente"], self.appels(p), self.appels(t)), (0, [["submit", SECRET]], []))
+        q = self.demander(message="Seconde")
+        self.assertEqual((self.textes()[0], self.etat()["attente"]), ("Ouvrir le trousseau", 1))
+        self.appel("annuler")
+        self.assertEqual(self.appels(t), [{"annule": True}])
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit reprise")
+        self.assertEqual((self.appels(q), self.etat()["attente"]), ([], 0))
+
+    def test_file_meme_source(self):
+        """Deux demandes polkit pendant une du trousseau : la seconde remplace la première dans la file, et une demande
+        retirée par sa source n'est jamais ouverte. Erreurs : assertion."""
+        t = self.trousseau()
+        self.demander(message="Première")
+        self.demander(message="Seconde")
+        self.assertEqual(self.etat()["attente"], 1)
+        self.appel("clore")
+        self.assertEqual((self.etat()["attente"], self.textes()[0]), (0, "Ouvrir le trousseau"))
+        self.demander(message="Troisième")
+        self.appel("cloreTrousseau")
+        self.assertEqual(self.appels(t), [])
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit reprise")
+
+    def test_trousseau_sous_verrou(self):
+        """Une demande du trousseau reçue sous le verrou est retenue, puis montrée à la remontée du bloc ; une demande
+        polkit arrivée entre-temps attend la fin de celle-ci. Erreurs : assertion."""
+        self.appel("verrou", "true")
+        t = self.trousseau()
+        p = self.demander()
+        time.sleep(0.3)
+        self.assertFalse(self.etat()["ouvert"])
+        self.appel("verrou", "false")
+        self.assertNotEqual(self.appel("couvert"), "")
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
+        self.assertEqual(self.etat()["attente"], 1)
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.assertEqual(self.appels(t), [{"reponse": SECRET}])
+        self.appel("emettre", str(t), "reussir")
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit reprise")
+        self.assertEqual(self.appels(p), [])
+
+    def test_trousseau_echec_sans_rafale(self):
+        """Une redemande du trousseau montre l'échec et rouvre la saisie sans relire faillock ; trois échecs rapides ne
+        l'annulent pas (la rafale ne vise que polkit). Erreurs : assertion."""
+        i = self.trousseau()
+        self.saisie()
+        avant = int(self.appel("releves"))
+        for _ in range(3):
+            self.appel("soumettre", SECRET)
+            self.appel("appliquer", str(i), "redemander", json.dumps({"demande": "password", "titre": "Ouvrir le trousseau",
+                                                                       "message": "Message"}))
+        e = self.etat()
+        self.assertEqual((e["ouvert"], e["etat"], e["ligne"]), (True, "saisie", {"texte": "Mot de passe incorrect.", "erreur": True}))
+        self.assertEqual(int(self.appel("releves")), avant)
+        self.assertNotIn({"annule": True}, self.appels(i))
+
+    def test_agent_trousseau(self):
+        """L'agent du trousseau se construit à la mise en marche ; un pont perdu (gcr-prompter a pris le nom) est
+        reconstruit par les reprises, sans avis. Erreurs : assertion."""
+        self.appel("agentTrousseau", "true")
+        time.sleep(0.5)
+        self.assertEqual(json.loads(self.appel("trousseauEtat"))["trousseaux"], 1)
+        self.assertTrue(self.etat()["trousseau"])
+        self.appel("perdreTrousseau")
+        self.jusqua(lambda: json.loads(self.appel("trousseauEtat"))["trousseaux"] == 2, "agent reconstruit")
+        time.sleep(0.5)
+        self.assertEqual((json.loads(self.appel("trousseauEtat")), self.etat()["trousseau"]), ({"trousseaux": 2, "avis": 0}, True))
+
+    def test_agent_trousseau_refuse(self):
+        """Pont jamais enregistré : trois reprises, puis un seul avis. Erreurs : assertion."""
+        self.appel("agentTrousseau", "false")
+        time.sleep(1.2)
+        self.assertEqual(json.loads(self.appel("trousseauEtat")), {"trousseaux": 4, "avis": 1})
+
     def test_identite(self):
         """L'utilisateur courant est retenu s'il figure dans la liste, sinon le choix de polkit reste. Erreurs : assertion."""
         moi = {"string": os.environ["USER"], "isGroup": False}
@@ -575,6 +709,33 @@ class CadreTest(ControleurTest):
         self.appel("taper", SECRET)
         self.demander(message="Seconde")
         self.montre(longueur=0, message="Seconde")
+
+    def test_texte_brut_trousseau(self):
+        """Un message du trousseau porteur de balisage est peint en texte brut, comme le titre et l'annonce, qui prend le
+        titre du flux. Erreurs : assertion."""
+        brut = "Accès <b>gras</b> & <i>x</i> &amp;"
+        self.trousseau(message=brut)
+        c = self.cadre()
+        self.assertEqual((c["annonce"], c["annonceBrut"]), ("Ouvrir le trousseau", True))
+        c = self.montre(titre="Ouvrir le trousseau", bouton="Ouvrir", annonceOpacite=0)
+        self.assertEqual((c["message"], c["brut"], c["titreBrut"]), (brut, True, True))
+
+    def test_titre_et_bouton_du_flux(self):
+        """Le cadre montre le titre et le bouton du flux ; « Confirmer » à la seconde saisie ; une confirmation n'a pas
+        de champ et part par Entrée, sans texte. Erreurs : assertion."""
+        i = self.trousseau(titre="Créer le trousseau", nouveau=True)
+        self.saisie()
+        self.montre(titre="Créer le trousseau", bouton="Ouvrir", saisieVisible=True, champ=True)
+        self.appel("taper", SECRET)
+        self.appel("entree")
+        self.montre(titre="Confirmer", longueur=0, champ=True)
+        self.appel("appliquer", str(i), "poursuivre", json.dumps({"demande": "confirm", "message": "Store passwords unencrypted?"}))
+        self.montre(titre="Confirmer", bouton="Autoriser", saisieVisible=False, autoriser=[True, True])
+        self.appel("touche", "entree")
+        self.assertEqual(self.appels(i), [{"confirme": True}])
+        self.appel("annuler")
+        self.demander()
+        self.montre(titre="Autorisation requise", bouton="Autoriser", saisieVisible=True)
 
     def test_mouvement_reduit(self):
         """Mouvement réduit : la carte ne se déplace ni ne grandit, elle est posée d'emblée."""

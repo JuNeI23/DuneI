@@ -10,29 +10,72 @@ import "Autorisation"
 // Coque d'essai de l'agent d'authentification (L2-24), sans jamais toucher polkit, PAM ni faillock, ni prendre le
 // clavier.
 // Rôle : charge le singleton Autorisation, lui donne de faux flux (objets QtObject aux propriétés, signaux et fonctions
-// d'AuthFlow) et un faux lecteur de faillock ; les flux retiennent en mémoire leurs appels à submit et à
-// cancelAuthenticationRequest, jamais le texte au journal. tests/test_autorisation.py (ControleurTest, CadreTest) la
+// d'AuthFlow) et un faux lecteur de faillock, qui compte ses relevés ; les flux retiennent en mémoire leurs appels à
+// submit et à cancelAuthenticationRequest, jamais le texte au journal. Les demandes du trousseau sont de vrais
+// FluxTrousseau, dont le pont est un faux canal qui retient en mémoire les lignes écrites ; ou bien un vrai
+// AgentTrousseau, sur le faux pont de tests/donnees/trousseau (DUNEI_FAUX_PONT), jamais le vrai pont : la mise en marche
+// du trousseau est coupée au démarrage. tests/test_autorisation.py (ControleurTest, CadreTest) la
 // pilote ; elle sert aussi aux captures. Elle sert la cible « notifications », dont l'état « ne pas déranger » vaut
 // toujours « true ».
-// Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; IPC « essai » : pret, fenetree, lire, demander, poser, emettre, appels,
-// soumettre, annuler, frapper, identite, agent, agentEtat, fluxAgent, terminerSansSucces, clore, cadre, taper, entree,
+// Entrées : DUNEI_TOKENS_DIR, DUNEI_ETAT_DIR et DUNEI_FAUX_PONT ; IPC « essai » : pret, fenetree, lire, releves,
+// demander, trousseau, appliquer, poser, emettre, appels, soumettre, annuler, frapper, identite, agent, agentEtat,
+// agentTrousseau, trousseauEtat, perdreTrousseau, pont, fluxAgent, terminerSansSucces, clore, cloreTrousseau, cadre, taper, entree,
 // touche, cliquer, voile, armer, couvert, verrou, attention.
 // Sorties : « essai : prêt » au démarrage. Erreurs : celles de Theme et d'Autorisation, dans le journal.
-// Dépendances : quickshell ≥ 0.3 (IpcHandler), Autorisation, Overlays, Theme ; liens essai/fenetre/ vers les modules de
+// Dépendances : quickshell ≥ 0.3 (IpcHandler), Autorisation, FluxTrousseau, AgentTrousseau, Overlays, Theme ; liens essai/fenetre/ vers les modules de
 // la coque, car Quickshell ne suit pas les imports hors du dossier de la coque.
 ShellRoot {
     id: essai
 
     property var flux: []
+    // Faux canaux des flux du trousseau, par rang.
+    property var canaux: ({})
     property int vides: 0
+    property int releves: 0
+    property string scenario: ""
 
-    // Component.onCompleted — retire le clavier et la fenêtre, pose un relevé vide, signale que la coque est prête.
-    // Entrées : aucune. Sortie : la ligne « essai : prêt ». Erreurs : aucune. Dépendances : Autorisation.
+    // Component.onCompleted — retire le clavier et la fenêtre, coupe la mise en marche du trousseau (jamais le vrai
+    // pont), pose un relevé vide, signale que la coque est prête. Entrées : aucune. Sortie : la ligne « essai : prêt ».
+    // Erreurs : aucune. Dépendances : Autorisation.
     Component.onCompleted: {
         Autorisation.clavierExclusif = false
         Autorisation.fenetree = false
-        Autorisation.lecteur = () => ({ faillock: "", conf: "" })
+        Autorisation.marcheTrousseau = false
+        Autorisation.lecteur = () => { essai.releves++; return { faillock: "", conf: "" } }
         console.log("essai : prêt")
+    }
+
+    // Faux pont d'un flux du trousseau : retient chaque ligne écrite, décodée.
+    Component {
+        id: fauxCanal
+        QtObject {
+            property var lignes: []
+            // write — retient une ligne. Entrée : texte, une ligne JSON. Sortie : lignes.
+            function write(texte) { lignes = lignes.concat([JSON.parse(texte)]) }
+        }
+    }
+    Component { id: fluxTrousseau; FluxTrousseau {} }
+
+    // Faux agent du trousseau : enregistré ou non selon bonTrousseau ; chaque construction est comptée.
+    property bool bonTrousseau: false
+    property int trousseaux: 0
+    property int avisTrousseau: 0
+    Component {
+        id: fauxTrousseau
+        QtObject {
+            property bool enregistre: essai.bonTrousseau
+            property var flux: null
+            Component.onCompleted: essai.trousseaux++
+        }
+    }
+
+    // Vrai agent du trousseau sur le faux pont, qui rejoue essai.scenario.
+    Component {
+        id: agentFauxPont
+        AgentTrousseau {
+            commande: ["python3", Quickshell.env("DUNEI_FAUX_PONT"), essai.scenario, Quickshell.env("DUNEI_ETAT_DIR")]
+            reprise: 300
+        }
     }
 
     // Faux AuthFlow : mêmes noms ; appels retient [fonction, texte éventuel].
@@ -111,8 +154,11 @@ ShellRoot {
         // lire — pose le faux lecteur. Entrée : json, {faillock, conf} ; « leve » fait lever le lecteur. Sortie : aucune.
         function lire(json: string): void {
             const r = json === "leve" ? null : JSON.parse(json)
-            Autorisation.lecteur = () => { if (!r) throw new Error("illisible"); return r }
+            Autorisation.lecteur = () => { essai.releves++; if (!r) throw new Error("illisible"); return r }
         }
+
+        // releves — nombre d'appels au faux lecteur de faillock. Entrées : aucune. Sortie : texte de l'entier.
+        function releves(): string { return String(essai.releves) }
 
         // demander — crée un faux flux, réponse attendue, et le remet au contrôleur. Entrée : json, propriétés.
         // Sortie : son rang.
@@ -122,6 +168,46 @@ ShellRoot {
             essai.flux = essai.flux.concat([f])
             Autorisation.surFlux(f)
             return String(essai.flux.length - 1)
+        }
+
+        // trousseau — crée un flux du trousseau sur un faux canal, reçoit la demande et le remet au contrôleur.
+        // Entrée : json, le message « demande » du pont, complété d'une ouverture par défaut. Sortie : son rang.
+        function trousseau(json: string): string {
+            const canal = fauxCanal.createObject(essai)
+            const f = fluxTrousseau.createObject(essai, { canal: canal })
+            f.recevoir(Object.assign({ demande: "password", titre: "Ouvrir le trousseau", message: "Message" }, JSON.parse(json)))
+            essai.flux = essai.flux.concat([f])
+            essai.canaux[essai.flux.length - 1] = canal
+            Autorisation.surFlux(f)
+            return String(essai.flux.length - 1)
+        }
+
+        // appliquer — appelle une fonction d'un flux avec un argument JSON (redemander, poursuivre du trousseau).
+        // Entrées : i, son rang ; nom, la fonction ; json, l'argument. Sortie : aucune.
+        function appliquer(i: int, nom: string, json: string): void { essai.flux[i][nom](JSON.parse(json)) }
+
+        // agentTrousseau — prépare le faux agent du trousseau et le démarre. Entrée : bon, l'agent s'enregistre ou non.
+        // Sortie : aucune.
+        function agentTrousseau(bon: bool): void {
+            essai.bonTrousseau = bon
+            Autorisation.fabriqueTrousseau = fauxTrousseau
+            Autorisation.reprises = [100, 150, 200]
+            Autorisation.avertirTrousseau = () => essai.avisTrousseau++
+            Autorisation.marcheTrousseau = true
+            Autorisation.demarrerTrousseau()
+        }
+
+        // perdreTrousseau — le pont du faux agent perd son nom, comme quand gcr-prompter le prend. Sortie : aucune.
+        function perdreTrousseau(): void { Autorisation.agentTrousseau.enregistre = false }
+
+        // pont — démarre le vrai agent du trousseau sur le faux pont. Entrée : scenario, rejoué par le faux pont.
+        // Sortie : aucune.
+        function pont(scenario: string): void {
+            essai.scenario = scenario
+            Autorisation.fabriqueTrousseau = agentFauxPont
+            Autorisation.reprises = [300, 300, 300]
+            Autorisation.marcheTrousseau = true
+            Autorisation.demarrerTrousseau()
         }
 
         // agent — prépare le faux agent et démarre l'enregistrement. Entrées : actif, la mise en marche ; regle, chemin
@@ -139,6 +225,9 @@ ShellRoot {
         // agentEtat — agents construits et avis émis. Entrées : aucune. Sortie : JSON {agents, avis, chevauchements, present}.
         function agentEtat(): string { return JSON.stringify({ agents: essai.agents, avis: essai.avis, chevauchements: essai.chevauchements, present: Autorisation.agent !== null }) }
 
+        // trousseauEtat — agents du trousseau construits et avis émis. Entrées : aucune. Sortie : JSON {trousseaux, avis}.
+        function trousseauEtat(): string { return JSON.stringify({ trousseaux: essai.trousseaux, avis: essai.avisTrousseau }) }
+
         // fluxAgent — flux porté par le faux agent, comme le ferait polkit, ou null. Entrée : i, rang, −1 pour null.
         // Sortie : aucune.
         function fluxAgent(i: int): void { Autorisation.agent.flux = i < 0 ? null : essai.flux[i] }
@@ -155,6 +244,9 @@ ShellRoot {
         // clore — fait passer le flux courant à null, comme l'agent. Entrées : aucune. Sortie : aucune.
         function clore(): void { Autorisation.surFlux(null) }
 
+        // cloreTrousseau — fait passer le flux du trousseau à null, comme son agent. Entrées : aucune. Sortie : aucune.
+        function cloreTrousseau(): void { Autorisation.surFlux(null, "trousseau") }
+
         // poser — écrit des propriétés d'un flux. Entrées : i, son rang ; json, propriétés. Sortie : aucune.
         function poser(i: int, json: string): void {
             const p = JSON.parse(json)
@@ -164,8 +256,11 @@ ShellRoot {
         // emettre — émet un signal d'un flux. Entrées : i, son rang ; nom, le signal. Sortie : aucune.
         function emettre(i: int, nom: string): void { essai.flux[i][nom]() }
 
-        // appels — appels reçus par un flux et vidages du champ. Entrée : i, son rang. Sortie : JSON {appels, vides}.
-        function appels(i: int): string { return JSON.stringify({ appels: essai.flux[i].appels, vides: essai.vides }) }
+        // appels — appels reçus par un flux (lignes écrites au faux canal pour le trousseau) et vidages du champ.
+        // Entrée : i, son rang. Sortie : JSON {appels, vides}.
+        function appels(i: int): string {
+            return JSON.stringify({ appels: essai.flux[i].genre ? essai.canaux[i].lignes : essai.flux[i].appels, vides: essai.vides })
+        }
 
         // identite — identité retenue par un flux. Entrée : i, son rang. Sortie : JSON.
         function identite(i: int): string { return JSON.stringify(essai.flux[i].selectedIdentity) }
@@ -176,8 +271,8 @@ ShellRoot {
         function annuler(): void { Autorisation.annuler() }
         function frapper(oui: bool): void { frappes.running = oui }
 
-        // cadre — ce que montre le cadre. Entrées : aucune. Sortie : JSON, ou « null » sans cadre : titre, message et son
-        // format, ligne peinte (identifiant, ou état), longueur du champ (jamais son texte), champ actif, autoriser
+        // cadre — ce que montre le cadre. Entrées : aucune. Sortie : JSON, ou « null » sans cadre : titre, message et leur
+        // format, format de l'annonce, texte du bouton, champ visible, ligne peinte (identifiant, ou état), longueur du champ (jamais son texte), champ actif, autoriser
         // (visible et actif), fermer (visible), activite (visible), annonce peinte et son opacité, hauteur de l'île
         // ouverte, forme courante (largeur, hauteur), écran, bas des boutons, y du cadre, largeur du champ, écran
         // couvert annoncé à la presqu'île.
@@ -185,6 +280,8 @@ ShellRoot {
             const c = Autorisation.fenetre?.cadre
             if (!c) return "null"
             return JSON.stringify({ titre: c.titre.text, message: c.message.text, brut: c.message.textFormat === Text.PlainText,
+                titreBrut: c.titre.textFormat === Text.PlainText, annonceBrut: c.annonce.textFormat === Text.PlainText,
+                bouton: c.autoriser.text, saisieVisible: c.champ.visible,
                 ligne: c.ligne.text, longueur: c.champ.length, annulable: c.champ.canUndo, champ: c.champ.enabled,
                 autoriser: [c.autoriser.visible, c.autoriser.enabled], fermer: c.fermer.visible,
                 activite: c.activite.visible, annonce: c.annonce.text, annonceOpacite: c.annonce.parent.opacity,
