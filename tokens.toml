@@ -514,6 +514,9 @@ rangee = 32                   # hauteur du champ et du bouton
 rayon = 18                    # angles bas de l'île ouverte
 secousse = 7                  # poussée du champ à l'échec, en px
 
+[trousseau]                   # pont des demandes de gnome-keyring vers l'îlot d'autorisation (L2-25)
+active = true                 # la coque lance le pont dunei-trousseau-prompter ; faux, gcr-prompter reprend la main
+
 [verrou]                      # verrou de la coque (L2-22) ; px logiques sauf mention ; ms pour apparition_*
 horloge = 700                 # corps de l'horloge ; heures et minutes sur une ligne
 horloge_haut = 34             # haut de la ligne de l'horloge, depuis le haut de l'écran

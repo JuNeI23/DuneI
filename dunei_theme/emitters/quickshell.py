@@ -304,6 +304,7 @@ def emit(model: dict) -> str:
         "vignette": _camel_keys(raw["vignette"]),
         "deconnexion": _camel_keys(raw["deconnexion"]),
         "autorisation": _camel_keys(raw["autorisation"]),
+        "trousseau": _camel_keys(raw["trousseau"]),
         "notifications": _camel_keys(raw["notifications"]),
         "cloche": _camel_keys(raw["cloche"]),
         "panneau": _camel_keys(raw["panneau"]),
