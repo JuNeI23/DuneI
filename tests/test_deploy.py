@@ -1102,6 +1102,21 @@ class TrousseauTest(unittest.TestCase):
         self.assertNotIn("aide-git", [a[0] for a in actions])
         self.assertEqual(self.aides(), ["store"])
 
+    def test_aide_git_remise_a_zero_gardee(self):
+        subprocess.run(["git", "config", "--global", "credential.helper", ""], check=True)
+        actions, err = deploy.plan_trousseau(ROOT, ROOT)
+        self.assertEqual(err, [])
+        self.assertNotIn("aide-git", [a[0] for a in actions])
+
+    def test_aide_git_config_illisible(self):
+        self.gitconfig.write_text("[credential\n", encoding="utf-8")
+        actions, err = deploy.plan_trousseau(ROOT, ROOT)
+        self.assertEqual(err, [])
+        self.assertNotIn("aide-git", [a[0] for a in actions])
+        note = next(a for a in actions if a[0] == "aide-git-illisible")
+        self.assertIn("aide-git-illisible", deploy.NOTES)
+        self.assertIn("libsecret", deploy.describe(note))
+
     def test_trousseau_absent_signale(self):
         coffre = self.data / "keyrings" / "login.keyring"
         actions, _ = deploy.plan_trousseau(ROOT, ROOT)

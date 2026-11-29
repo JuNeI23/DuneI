@@ -131,8 +131,6 @@ CONNEXION = ("greetd", "tuigreet")                           # Gestionnaire de c
 GESTIONNAIRE = "greetd.service"
 DM = "etc/systemd/system/display-manager.service"            # Alias du gestionnaire de connexion actif, sous la racine.
 VERROUILLEUR = "hyprlock"                                    # Verrouilleur exigé, lancé par dunei-verrou (L2-22).
-# Applications configurées par DuneI : exécutable exigé, paquet qui le fournit, fichier du dépôt, lien sous
-# le dossier de configuration.
 # Configuration liée sous le dossier de configuration : (exécutable exigé, paquet, source, cible). Sans exécutable
 # (None), le fichier est lié sans contrôle : electron-flags.conf vaut pour toute application Electron installée.
 APPLIS = (("kitty", "kitty", "config/kitty/kitty.conf", "kitty/kitty.conf"),   # Terminal provisoire jusqu'à L3-11 (L1-18).
@@ -573,9 +571,11 @@ def plan_trousseau(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
 
     Entrées : repo, home — inutilisés, pour l'interface commune de DESTINATIONS ; le dossier de données se lit
               dans l'environnement.
-    Sortie : (pose de AIDE_GIT si git ne connaît aucune valeur de credential.helper, configurations système et
+    Sortie : (pose de AIDE_GIT si git ne connaît pas la clé credential.helper, configurations système et
              globale lues hors de tout dépôt ; puis un signalement ("trousseau-absent") si le trousseau « login »
-             manque, qui n'empêche rien ; erreurs, toujours vides). Une aide déjà posée, même étrangère, est gardée.
+             manque, qui n'empêche rien ; erreurs, toujours vides). Une aide déjà posée, même étrangère, est gardée,
+             de même qu'une remise à zéro explicite (credential.helper vide), qui est un choix de l'utilisateur.
+             Une configuration git illisible ne planifie rien et devient un signalement ("aide-git-illisible").
     Erreurs : aucune exception ; sans git, l'aide n'est pas examinée (plan_crochets signale déjà son absence).
     Dépendances : git, shutil.which, subprocess, data_home, AIDE_GIT, COFFRE.
     """
@@ -583,8 +583,10 @@ def plan_trousseau(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     actions = [] if coffre.exists() else [("trousseau-absent", coffre)]
     if not shutil.which("git"):
         return actions, []
-    aides = subprocess.run(["git", "config", "--get-all", AIDE_GIT[0]], capture_output=True, text=True, cwd="/").stdout.split()
-    return ([] if aides else [("aide-git", *AIDE_GIT)]) + actions, []
+    lu = subprocess.run(["git", "config", "--get-all", AIDE_GIT[0]], capture_output=True, text=True, cwd="/")
+    if lu.returncode not in (0, 1):   # 0 : clé présente, même vide ; 1 : absente ; au-delà, configuration illisible.
+        return [("aide-git-illisible", lu.stderr.strip() or f"code {lu.returncode}")] + actions, []
+    return ([("aide-git", *AIDE_GIT)] if lu.returncode == 1 else []) + actions, []
 
 
 def plan_maj(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -967,7 +969,7 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     return actions, err
 
 
-NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
+NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
 DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "polices": plan_polices, "applis": plan_applis,
                 "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
                 "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier).
@@ -1023,6 +1025,7 @@ def describe(action: tuple) -> str:
         "desactiver": "désactiver et arrêter {0}, retirée du démarrage de session",
         "supprimer": "supprimer {0}",
         "crochets": "activer les crochets du dépôt ({0}/.githooks)",
+        "aide-git-illisible": "configuration git illisible ({0}) : l'aide d'identifiants libsecret n'est pas posée ; corriger la configuration, puis relancer make install",
         "aide-git": "poser l'aide d'identifiants de git ({0} = {1}, configuration globale)",
         "trousseau-absent": "{0} manque : verrouiller puis déverrouiller une fois au mot de passe, pam_gnome_keyring crée alors le trousseau « login » (L2-25)",
         "chemin": "{0} n'est pas encore dans le PATH de cette session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion",

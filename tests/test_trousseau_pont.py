@@ -119,7 +119,12 @@ print(json.dumps({"store": store.returncode, "lookup": lookup.stdout, "demandes"
 
 
 def charger_pont():
-    """Charge le script du pont comme module, pour atteindre sa fonction pure traduire."""
+    """Charge le script du pont comme module, pour atteindre sa fonction pure traduire.
+
+    sys.dont_write_bytecode empêche l'écriture d'un __pycache__ dans config/bin, que make install et shellcheck
+    liraient comme un exécutable de plus.
+    """
+    sys.dont_write_bytecode = True
     chargeur = importlib.machinery.SourceFileLoader("dunei_trousseau_prompter", str(SCRIPT))
     spec = importlib.util.spec_from_loader(chargeur.name, chargeur)
     module = importlib.util.module_from_spec(spec)
