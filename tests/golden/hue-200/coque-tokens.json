@@ -1788,6 +1788,9 @@
     "rayon": 18,
     "secousse": 7
   },
+  "trousseau": {
+    "active": true
+  },
   "notifications": {
     "largeur": 340,
     "marge": 8,
