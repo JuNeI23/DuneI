@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.74. Historique en fin de document.
+Version 1.75. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -761,6 +761,9 @@ paquets arriveront en `.pacnew`, à examiner. Le doigt ne déverrouille jamais l
 veille n'est pas câblée en propre (une touche ou le pointeur relancent l'écoute), et `hyprlock` comme la coque peuvent
 réclamer le lecteur au démarrage de session.
 
+L3-23 est en recette sur Caladan. Code - OSS ouvre le projet de recette, et Next.js a répondu en local
+avec les versions du Dockerfile. La navigation TypeScript à l’écran reste à confirmer (D250).
+
 Prochaine étape : L2-25, le trousseau de secrets. Il vient dans l'ordre du lot 2 une fois l'authentification et le
 verrouillage faits, et il est la prochaine ligne vitale du backlog encore ouverte (démon de thème, L2-26, et raccourcis
 globaux, L2-28, suivent).
@@ -769,6 +772,7 @@ globaux, L2-28, suivent).
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.75 | 2026-11-29 | L3-23 en recette sur Caladan (D250). |
 | 1.74 | 2026-11-29 | L2-37 fait (D241 à D249) et recetté à l'écran : le doigt déverrouille la coque, l'îlot, `sudo` et `hyprlock` ; prochaine étape : L2-25, le trousseau |
 | 1.73 | 2026-11-28 | L2-22 recetté et validé à l'écran : horloge en Fraunces (D239), échec en points rouges sans message ; prochaine étape : L2-37 |
 | 1.72 | 2026-11-28 | L2-22 en voie B (D236 à D238) : la coque verrouille, `hyprlock` en secours ; recette à l'écran en attente, puis L2-37 |
