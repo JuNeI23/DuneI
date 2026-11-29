@@ -2475,7 +2475,8 @@ ce pont jusqu'à l'îlot d'autorisation de la coque (D250 à D252) ; `make insta
   respectée. Si la configuration de `git` est illisible, la note `aide-git-illisible` le dit.
 - **Electron.** `config/electron-flags.conf` porte `--password-store=gnome-libsecret`.
 - **Limites connues.** Un mot de passe de session changé laisse « login » sur l'ancien (`gnome-keyring` ne suit que par
-  `pam_sm_chauthtok`, absent ici) : le changer dans le trousseau à la main. Si la coque ne tourne pas, `gcr-prompter` ouvre sa
+  `pam_sm_chauthtok`, absent ici) : le déverrouillage n'ouvre plus « login », et l'îlot demande l'ancien mot de passe à la
+  première lecture d'un secret. DuneI n'a pas encore d'outil pour réaligner les deux mots de passe. Si la coque ne tourne pas, `gcr-prompter` ouvre sa
   fenêtre GTK ; la même chose peut arriver si un client demande un secret avant que la coque ait lancé le pont (D257). Une fin
   d'invite reçue juste après une réponse compte comme réussite.
 - **Essais.** `tests/test_trousseau_pont.py` éprouve le pont de bout en bout contre le vrai démon ; l'endurance (1 200 échanges)
@@ -2489,7 +2490,7 @@ ce pont jusqu'à l'îlot d'autorisation de la coque (D250 à D252) ; `make insta
 - [x] Création : deux saisies, écart « Les deux saisies diffèrent. », bouton « Créer »
 - [x] Clé SSH : couverte par les tests, seul le titre diffère
 - [x] `login.keyring` créé par le verrou, `faillock` inchangé
-- [ ] `gh auth login` refait par Nicolas, si ce n'est déjà fait (`hosts.yml` sans `oauth_token`)
+- [x] `gh auth login` refait par Nicolas (`hosts.yml` sans `oauth_token`, jeton rangé dans le trousseau)
 
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
