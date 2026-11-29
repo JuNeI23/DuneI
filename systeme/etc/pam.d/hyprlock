@@ -1,0 +1,19 @@
+#%PAM-1.0
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+#
+# Pile du verrou de secours, hyprlock (L2-37). Elle remplace celle du paquet, qui incluait login, et reprend en toutes
+# lettres la pile auth de system-auth, comme polkit-1. Seul écart : authtok_err=die conv_err=die sur pam_unix. hyprlock
+# lit le doigt par fprintd hors de PAM et, quand le doigt ouvre, abandonne la demande de mot de passe restée ouverte ;
+# pam_unix rend alors authtok_err, la pile s'arrête avant authfail, et l'ouverture au doigt ne compte pas comme un
+# échec. Un mauvais mot de passe rend auth_err et compte toujours. make install signale un system-auth qui change.
+
+auth       required                    pam_faillock.so      preauth
+-auth      [success=2 default=ignore]  pam_systemd_home.so
+auth       [success=1 authtok_err=die conv_err=die default=bad]  pam_unix.so  try_first_pass nullok
+auth       [default=die]               pam_faillock.so      authfail
+auth       optional                    pam_permit.so
+auth       required                    pam_env.so
+auth       required                    pam_faillock.so      authsucc
+account    include                     system-auth
+password   include                     system-auth
+session    include                     system-auth
