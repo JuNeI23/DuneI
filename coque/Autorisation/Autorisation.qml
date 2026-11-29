@@ -13,11 +13,14 @@ import "autorisation.js" as Logique
 // « attention » du registre Overlays), tient la garde de frappe, transmet la réponse et annule. Toute fermeture d'une
 // demande en cours vaut annulation ; une demande close par sa source ferme sans annuler. flux repasse à null avant
 // l'appel d'annulation : celui-ci ne part donc qu'une fois, et jamais après une demande close. Une seconde demande de
-// la même source remplace la première, qui est laissée : l'annuler fermerait la seconde (essai réel 2a). Une demande
-// de l'autre source attend dans file la fin de celle qui est ouverte, sans la remplacer ni l'annuler, puis s'ouvre une
-// fois la fenêtre précédente partie. Le titre et le bouton viennent du flux s'il les porte (trousseau), « Autorisation
-// requise » et « Autoriser » sinon ; une demande de confirmation (demande « confirm ») se soumet sans texte. Le choix
-// de l'identité, le relevé de faillock et la rafale d'échecs ne jouent que pour polkit : rien de ce que fait une
+// la même source remplace la première, qui est laissée : l'annuler fermerait la seconde (essai réel 2a). Polkit a la
+// priorité : sa conversation PAM, lecteur d'empreinte compris, court dès la demande, et ne doit jamais attendre sans
+// être montrée. Une demande polkit prend donc l'île aussitôt ; la demande du trousseau ouverte n'est pas annulée,
+// elle repasse en tête de file (suspendre : champ vidé, rien d'elle n'est écouté) et revient une fois la fenêtre
+// partie, avec son annonce. Une demande du trousseau arrivée pendant une demande polkit attend dans file, sans la
+// remplacer ni l'annuler ; file ne tient donc que des demandes du trousseau. Le titre et le bouton viennent du flux
+// s'il les porte (trousseau), « Autorisation requise » et « Autoriser » sinon ; une demande de confirmation (demande
+// « confirm ») se soumet sans texte. Le choix de l'identité, le relevé de faillock et la rafale d'échecs ne jouent que pour polkit : rien de ce que fait une
 // demande du trousseau, annulation comprise, ne lit ni ne touche faillock. Le mot de passe ne fait que passer de
 // soumettre à flux.submit : il n'est ni journalisé, ni rendu par l'IPC, ni lié à aucun texte visible. Tapé pendant
 // l'attente du doigt (L2-37), il est seulement gardé dans prive.enAttente, hors de portée des autres composants,
@@ -30,13 +33,14 @@ import "autorisation.js" as Logique
 //           (trousseau.active), fabriqueTrousseau et avertirTrousseau, de même pour l'agent du trousseau.
 //           demarrer() charge les agents réels : la coque de session seule l'appelle. IPC « autorisation » : etat.
 // Sorties : flux (null au repos) ; file (demandes en attente de l'autre source) ; titre, bouton, confirmation (gardés
-//           pendant la sortie de la fenêtre) ; agentTrousseau ; ouvert ; etat (voir Logique.etat ; garde sa dernière valeur pendant la sortie de la
-//           fenêtre) ; message, action (textes reçus, à peindre en texte brut) ; ligne ({texte, erreur}) ; saisieOuverte
-//           (état saisie et garde écoulée) ; fenetre ; ecran ; prendClavier ; armer(), frappe(), soumettre(texte), annuler() ; signal vider(), émis quand
-//           le champ doit se vider.
+//           pendant la sortie de la fenêtre) ; agentTrousseau ; ouvert ; etat (voir Logique.etat ; garde sa dernière
+//           valeur pendant la sortie de la fenêtre) ; message, action (textes reçus, à peindre en texte brut) ; ligne
+//           ({texte, erreur}) ; saisieOuverte (état saisie et garde écoulée) ; fenetre ; ecran ; prendClavier ; armer(),
+//           frappe(), soumettre(texte), annuler() ; signal vider(), émis quand le champ doit se vider.
 // Erreurs : règle PAM absente ou agent non enregistré après trois reprises : journal, puis une notification ; pont du
 //           trousseau non enregistré, ou perdu, après trois reprises : une notification (les demandes partent alors
-//           dans la fenêtre GTK de gcr-prompter) ; faillock ou faillock.conf absents ou illisibles laissent le champ ouvert, sans essais restants : PAM décide.
+//           dans la fenêtre GTK de gcr-prompter) ; faillock ou faillock.conf absents ou illisibles laissent le champ
+//           ouvert, sans essais restants : PAM décide.
 // Dépendances : Quickshell (Singleton), Quickshell.Io (Process, StdioCollector, FileView, IpcHandler), C.Scene, CadreAutorisation, Theme
 //           (motion.delays : gardeFrappe, autorise ; autorisation, trousseau), C.Overlays (ecranCouvert, verrou),
 //           AgentPolkit, AgentTrousseau, autorisation.js.
@@ -56,6 +60,8 @@ Singleton {
     property var file: []
     property bool enVol: false
     property bool echec: false
+    // Dernier échec dû à deux saisies de création différentes (FluxTrousseau.ecart), et non à un mot de passe refusé.
+    property bool ecart: false
     property var echecs: []
     property var restants: null
     property var jusqua: null
@@ -90,9 +96,17 @@ Singleton {
     // reprise à l'arrivée de la fenêtre ou à la fermeture : l'écran est annoncé couvert dès la reprise.
     property var attendu: null
     property bool repriseVerrou: false
-    // onFenetreChanged — la fenêtre de la demande reprise est là : elle annonce désormais seule l'écran couvert.
-    // Entrées : aucune. Sortie : repriseVerrou. Erreurs : aucune.
-    onFenetreChanged: if (fenetre) repriseVerrou = false
+    // onFenetreChanged — la fenêtre de la demande reprise est là : elle annonce désormais seule l'écran couvert. Sa
+    // destruction effective, qui suit de peu son retrait du porteur, est suivie : la demande suivante de la file ne
+    // s'ouvre qu'ensuite, car une fenêtre encore vivante recevrait l'ouverture et lancerait sa montée sur des objets
+    // détruits. Entrées : aucune. Sortie : repriseVerrou, prive.fenetreVivante. Erreurs : aucune.
+    // Dépendances : prive, reprendre.
+    onFenetreChanged: {
+        if (!fenetre) return
+        repriseVerrou = false
+        prive.fenetreVivante = true
+        fenetre.Component.destruction.connect(() => { prive.fenetreVivante = false; Qt.callLater(autorisation.reprendre) })
+    }
     property alias ouvert: scene.ouvert
     readonly property var fenetre: scene.fenetre
     // Écran de la demande, figé à l'ouverture : il borne la hauteur du cadre.
@@ -102,7 +116,8 @@ Singleton {
     // supplementaryIsError ; jamais d'après son texte, traduit.
     readonly property bool doigt: flux !== null && supplement !== "" && !flux.isResponseRequired && !flux.supplementaryIsError
     readonly property bool doigtRefus: flux !== null && supplement !== "" && !flux.isResponseRequired && flux.supplementaryIsError
-    readonly property var ligne: Logique.ligne(etat, { echec: echec, restants: restants, jusqua: jusqua, supplement: supplement,
+    readonly property var ligne: Logique.ligne(etat, { echec: echec, ecart: ecart, restants: restants, jusqua: jusqua,
+                                                      supplement: supplement,
                                                       doigt: doigt, doigtRefus: doigtRefus })
     readonly property string utilisateur: Quickshell.env("USER") ?? ""
 
@@ -260,13 +275,22 @@ Singleton {
         ignoreUnknownSignals: true
         // onFluxChanged — la demande de l'agent du trousseau change. Entrées : aucune. Sortie : voir surFlux.
         function onFluxChanged() { autorisation.surFlux(autorisation.agentTrousseau.flux, "trousseau") }
-        // onEnregistreChanged — pont enregistré : la série de reprises repart de zéro ; pont perdu : la vérification est
-        // réarmée, l'agent ne relançant pas un pont qui a perdu le nom. Entrées : aucune. Sortie : tentativesTrousseau,
-        // verificationTrousseau. Erreurs : aucune. Dépendances : armerTrousseau.
+        // onEnregistreChanged — pont enregistré : la série de reprises repart de zéro. Pont perdu : la vérification est
+        // réarmée seulement si l'agent ne se relance pas lui-même (pont enregistré mort : il le relance une fois, après
+        // sa reprise) ; un pont qui a perdu le nom n'est pas relancé par l'agent. Une seule relance par mort, jamais
+        // deux. Entrées : aucune. Sortie : tentativesTrousseau, verificationTrousseau. Erreurs : aucune.
+        // Dépendances : armerTrousseau, AgentTrousseau (enregistre, seRelance).
         function onEnregistreChanged() {
-            if (!autorisation.agentTrousseau.enregistre) { autorisation.armerTrousseau(); return }
-            autorisation.tentativesTrousseau = 0
-            verificationTrousseau.stop()
+            const a = autorisation.agentTrousseau
+            if (a.enregistre) { autorisation.tentativesTrousseau = 0; verificationTrousseau.stop() }
+            else if (!a.seRelance) autorisation.armerTrousseau()
+        }
+        // onSeRelanceChanged — l'agent vient de relancer son pont : la vérification part de cette relance, pour
+        // reconstruire l'agent si ce pont-là ne s'enregistre pas. Entrées : aucune. Sortie : verificationTrousseau.
+        // Erreurs : aucune ; pont déjà enregistré, rien. Dépendances : armerTrousseau, AgentTrousseau (seRelance).
+        function onSeRelanceChanged() {
+            const a = autorisation.agentTrousseau
+            if (!a.seRelance && !a.enregistre) autorisation.armerTrousseau()
         }
     }
 
@@ -287,6 +311,10 @@ Singleton {
 
     Connections {
         target: C.Overlays
+        // onAttentionChanged — l'autre attention qui retenait la file s'est fermée : la demande suivante reprend.
+        // Entrées : aucune. Sortie : voir reprendre. Erreurs : aucune ; une attention ouverte, rien.
+        // Dépendances : reprendre.
+        function onAttentionChanged() { if (!C.Overlays.attention) Qt.callLater(autorisation.reprendre) }
         // onVerrouChanged — le bloc du verrou remonté, la demande retenue reprend, ou à défaut la première de la file
         // (la retenue a pu être retirée par sa source) ; les autres attendent la fin de celle-ci. Son écran est annoncé
         // couvert sans attendre la fenêtre (reprise), pour que la presqu'île, qui décide au tour de boucle suivant,
@@ -315,11 +343,13 @@ Singleton {
     // la source d'un null (« trousseau », ou polkit si absent), celle d'un flux étant lue sur lui.
     // Sortie : fenêtre ouverte, ou reprise en place, sur la nouvelle demande, champ vidé et garde relancée ; null ferme
     // la demande ouverte de sa source sans annuler, après « Autorisé » si elle est accordée, et oublie celle qui
-    // attendait. Une demande de l'autre source que celle ouverte (ou retenue) entre dans file, à la place de la
-    // précédente de sa source, et s'ouvre une fois celle-ci finie (reprendre). Tant que le bloc du verrou est là
-    // (Overlays.verrou, L2-22), une demande est retenue dans attendu, sans fenêtre, et reprise à la fin de sa remontée.
+    // attendait. La demande ouverte est celle de la fenêtre ou, sous le verrou, la retenue à défaut de celle-ci. Une
+    // demande du trousseau arrivée pendant une demande polkit entre dans file, à la place de la précédente du
+    // trousseau, et s'ouvre une fois celle-ci finie (reprendre) ; une demande polkit arrivée pendant une demande du
+    // trousseau la suspend (suspendre) et prend sa place. Tant que le bloc du verrou est là (Overlays.verrou, L2-22),
+    // une demande est retenue dans attendu, sans fenêtre, et reprise à la fin de sa remontée.
     // Erreurs : aucune ; le flux déjà courant ou un flux déjà clos ne change rien.
-    // Dépendances : source, choisirIdentite, textes, lire, evaluer, garde, finir, C.Overlays.verrou.
+    // Dépendances : source, suspendre, choisirIdentite, textes, lire, evaluer, garde, finir, C.Overlays.verrou.
     function surFlux(f, genre) {
         const s = f ? source(f) : genre ?? "polkit"
         file = file.filter(g => source(g) !== s && !g.isCompleted)
@@ -328,8 +358,10 @@ Singleton {
             if (source(flux) === s) finir(accordee())
             return
         }
-        const ouverte = C.Overlays.verrou ? attendu : flux
-        if (ouverte && ouverte !== f && !ouverte.isCompleted && source(ouverte) !== s) { file = file.concat([f]); return }
+        const ouverte = C.Overlays.verrou ? attendu ?? flux : flux
+        const autre = ouverte && ouverte !== f && !ouverte.isCompleted && source(ouverte) !== s
+        if (autre && s === "trousseau") { file = file.concat([f]); return }
+        if (autre) suspendre(ouverte)
         if (C.Overlays.verrou) { attendu = f; return }
         attendu = null
         if (f === flux || f.isCompleted) return
@@ -342,6 +374,7 @@ Singleton {
         prive.enAttente = ""
         enVol = false
         echec = false
+        ecart = false
         echecs = []
         jusqua = null
         armer()
@@ -351,7 +384,20 @@ Singleton {
         ouvert = true
     }
 
-    // source — source d'une demande. Entrée : f, un flux, ou null. Sortie : « trousseau » pour un flux qui porte ce genre,
+    // suspendre — écarte une demande du trousseau devant une demande polkit, sans l'annuler : elle repasse en tête de
+    // file et sa première saisie de création est oubliée (FluxTrousseau.suspendre) ; ouverte sous le verrou, sa fenêtre
+    // se ferme sans annulation, sinon la demande polkit reprend la fenêtre en place et vide le champ.
+    // Entrée : g, la demande ouverte ou retenue. Sortie : file, attendu. Erreurs : aucune. Dépendances : file, attendu,
+    // finir, FluxTrousseau.suspendre, C.Overlays.verrou.
+    function suspendre(g) {
+        if (g === attendu) attendu = null
+        file = [g].concat(file)
+        g.suspendre?.()
+        if (g === flux && C.Overlays.verrou) finir(false)
+    }
+
+    // source — source d'une demande. Entrée : f, un flux, ou null. Sortie : « trousseau » pour un flux qui porte ce
+    // genre,
     // « polkit » pour un autre flux, « » pour null. Erreurs : aucune. Dépendances : aucune.
     function source(f) { return f ? f.genre || "polkit" : "" }
 
@@ -375,11 +421,14 @@ Singleton {
         return f
     }
 
-    // reprendre — ouvre la demande suivante de file, une fois la précédente close et sa fenêtre partie, hors du verrou
-    // (qui la reprendra à sa remontée). Entrées : aucune. Sortie : voir surFlux. Erreurs : aucune ; file vide, demande
-    // ouverte ou fenêtre encore là, rien. Dépendances : prendre, surFlux, scene, C.Overlays.verrou.
+    // reprendre — ouvre la demande suivante de file, une fois la précédente close et sa fenêtre détruite (une fenêtre
+    // encore en démontage recevrait l'ouverture et lancerait sa montée sur des objets détruits), hors du verrou
+    // (qui la reprendra à sa remontée) et sans prendre l'écran à une autre attention ouverte (sa fermeture la relance).
+    // Entrées : aucune. Sortie : voir surFlux. Erreurs : aucune ; file vide, demande ouverte, fenêtre encore là ou autre
+    // attention ouverte, rien. Dépendances : prendre, surFlux, scene, C.Overlays (verrou, attention).
     function reprendre() {
-        if (flux || scene.present || C.Overlays.verrou || !file.length) return
+        if (flux || scene.present || prive.fenetreVivante || C.Overlays.verrou || !file.length) return
+        if (C.Overlays.attention && C.Overlays.attention !== scene) return
         const f = prendre()
         if (f) surFlux(f)
     }
@@ -471,6 +520,7 @@ Singleton {
         echecs = echecs.concat([maintenant])
         enVol = false
         echec = true
+        ecart = flux.ecart === true
         lire()
         evaluer()
     }
@@ -489,11 +539,11 @@ Singleton {
         } catch (e) { restants = null }
     }
 
-    // retenir — retient un relevé, s'il arrive pendant une demande polkit : un relevé tardif ne verrouille jamais une
-    // demande du trousseau. Entrées : faillock, conf, textes. Sortie : restants, jusqua, etat. Erreurs : aucune.
-    // Dépendances : source, Logique (lireConf, verrou), evaluer.
+    // retenir — retient un relevé, sauf pendant une demande du trousseau : un relevé tardif ne la verrouille jamais.
+    // Sans demande ouverte, il est retenu comme avant le trousseau. Entrées : faillock, conf, textes. Sortie : restants,
+    // jusqua, etat. Erreurs : aucune. Dépendances : source, Logique (lireConf, verrou), evaluer.
     function retenir(faillock: string, conf: string) {
-        if (source(flux) !== "polkit") return
+        if (source(flux) === "trousseau") return
         const v = Logique.verrou(faillock, Logique.lireConf(conf), Date.now() / 1000)
         restants = v.restants
         jusqua = v.jusqua
@@ -519,6 +569,8 @@ Singleton {
     QtObject {
         id: prive
         property string enAttente: ""
+        // Vrai de la construction de la fenêtre de la scène à sa destruction effective (voir onFenetreChanged).
+        property bool fenetreVivante: false
     }
 
     Connections {
@@ -546,9 +598,15 @@ Singleton {
             autorisation.supplement = autorisation.flux.supplementaryMessage
             autorisation.evaluer()
         }
-        // Textes du trousseau changés en cours de demande. Entrées : aucune. Sortie : voir textes.
+        // onTitreChanged — le titre du flux du trousseau a changé (« Confirmer », retour à la création). Entrées :
+        // aucune.
+        // Sortie : voir textes. Erreurs : aucune. Dépendances : textes.
         function onTitreChanged() { autorisation.textes() }
+        // onMessageChanged — le message du flux a changé (redemande, étape suivante). Entrées : aucune. Sortie : voir
+        // textes. Erreurs : aucune. Dépendances : textes.
         function onMessageChanged() { autorisation.textes() }
+        // onDemandeChanged — la demande passe d'un mot de passe à une confirmation, ou l'inverse. Entrées : aucune.
+        // Sortie : voir textes (bouton, confirmation). Erreurs : aucune. Dépendances : textes.
         function onDemandeChanged() { autorisation.textes() }
         function onAuthenticationFailed() { autorisation.echouer() }
         function onAuthenticationSucceeded() { autorisation.finir(true) }

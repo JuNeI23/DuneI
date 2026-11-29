@@ -14,16 +14,16 @@ import "Autorisation"
 // submit et à cancelAuthenticationRequest, jamais le texte au journal. Les demandes du trousseau sont de vrais
 // FluxTrousseau, dont le pont est un faux canal qui retient en mémoire les lignes écrites ; ou bien un vrai
 // AgentTrousseau, sur le faux pont de tests/donnees/trousseau (DUNEI_FAUX_PONT), jamais le vrai pont : la mise en marche
-// du trousseau est coupée au démarrage. tests/test_autorisation.py (ControleurTest, CadreTest) la
-// pilote ; elle sert aussi aux captures. Elle sert la cible « notifications », dont l'état « ne pas déranger » vaut
+// du trousseau est coupée au démarrage. tests/test_autorisation.py (ControleurTest, CadreTest) et tests/test_trousseau.py
+// (IlotTrousseauTest) la pilotent ; elle sert aussi aux captures. Elle sert la cible « notifications », dont l'état « ne pas déranger » vaut
 // toujours « true ».
 // Entrées : DUNEI_TOKENS_DIR, DUNEI_ETAT_DIR et DUNEI_FAUX_PONT ; IPC « essai » : pret, fenetree, lire, releves,
 // demander, trousseau, appliquer, poser, emettre, appels, soumettre, annuler, frapper, identite, agent, agentEtat,
-// agentTrousseau, trousseauEtat, perdreTrousseau, pont, fluxAgent, terminerSansSucces, clore, cloreTrousseau, cadre, taper, entree,
-// touche, cliquer, voile, armer, couvert, verrou, attention.
+// agentTrousseau, trousseauEtat, perdreTrousseau, pont, fluxAgent, terminerSansSucces, clore, cloreTrousseau, cadre,
+// taper, entree, touche, cliquer, voile, armer, couvert, verrou, attention, finAttention.
 // Sorties : « essai : prêt » au démarrage. Erreurs : celles de Theme et d'Autorisation, dans le journal.
-// Dépendances : quickshell ≥ 0.3 (IpcHandler), Autorisation, FluxTrousseau, AgentTrousseau, Overlays, Theme ; liens essai/fenetre/ vers les modules de
-// la coque, car Quickshell ne suit pas les imports hors du dossier de la coque.
+// Dépendances : quickshell ≥ 0.3 (IpcHandler), Autorisation, FluxTrousseau, AgentTrousseau, Overlays, Theme ; liens
+// essai/fenetre/ vers les modules de la coque, car Quickshell ne suit pas les imports hors du dossier de la coque.
 ShellRoot {
     id: essai
 
@@ -50,7 +50,8 @@ ShellRoot {
         id: fauxCanal
         QtObject {
             property var lignes: []
-            // write — retient une ligne. Entrée : texte, une ligne JSON. Sortie : lignes.
+            // write — retient une ligne, décodée. Entrée : texte, une ligne JSON. Sortie : lignes. Erreurs : une ligne
+            // illisible lève (JSON.parse), ce que FluxTrousseau n'écrit jamais. Dépendances : aucune.
             function write(texte) { lignes = lignes.concat([JSON.parse(texte)]) }
         }
     }
@@ -69,12 +70,14 @@ ShellRoot {
         }
     }
 
-    // Vrai agent du trousseau sur le faux pont, qui rejoue essai.scenario.
+    // Vrai agent du trousseau sur le faux pont, qui rejoue essai.scenario ; chaque construction est comptée.
     Component {
         id: agentFauxPont
         AgentTrousseau {
             commande: ["python3", Quickshell.env("DUNEI_FAUX_PONT"), essai.scenario, Quickshell.env("DUNEI_ETAT_DIR")]
-            reprise: 300
+            // Plus longue que les reprises d'Autorisation (300 ms) : une reconstruction concurrente se verrait.
+            reprise: 600
+            Component.onCompleted: essai.trousseaux++
         }
     }
 
@@ -175,7 +178,8 @@ ShellRoot {
         function trousseau(json: string): string {
             const canal = fauxCanal.createObject(essai)
             const f = fluxTrousseau.createObject(essai, { canal: canal })
-            f.recevoir(Object.assign({ demande: "password", titre: "Ouvrir le trousseau", message: "Message" }, JSON.parse(json)))
+            f.recevoir(Object.assign({ demande: "password", titre: "Ouvrir le trousseau", message: "Message" },
+                                     JSON.parse(json)))
             essai.flux = essai.flux.concat([f])
             essai.canaux[essai.flux.length - 1] = canal
             Autorisation.surFlux(f)
@@ -225,7 +229,8 @@ ShellRoot {
         // agentEtat — agents construits et avis émis. Entrées : aucune. Sortie : JSON {agents, avis, chevauchements, present}.
         function agentEtat(): string { return JSON.stringify({ agents: essai.agents, avis: essai.avis, chevauchements: essai.chevauchements, present: Autorisation.agent !== null }) }
 
-        // trousseauEtat — agents du trousseau construits et avis émis. Entrées : aucune. Sortie : JSON {trousseaux, avis}.
+        // trousseauEtat — agents du trousseau construits et avis émis. Entrées : aucune. Sortie : JSON {trousseaux,
+        // avis}.
         function trousseauEtat(): string { return JSON.stringify({ trousseaux: essai.trousseaux, avis: essai.avisTrousseau }) }
 
         // fluxAgent — flux porté par le faux agent, comme le ferait polkit, ou null. Entrée : i, rang, −1 pour null.
@@ -259,7 +264,8 @@ ShellRoot {
         // appels — appels reçus par un flux (lignes écrites au faux canal pour le trousseau) et vidages du champ.
         // Entrée : i, son rang. Sortie : JSON {appels, vides}.
         function appels(i: int): string {
-            return JSON.stringify({ appels: essai.flux[i].genre ? essai.canaux[i].lignes : essai.flux[i].appels, vides: essai.vides })
+            const f = essai.flux[i]
+            return JSON.stringify({ appels: f.genre ? essai.canaux[i].lignes : f.appels, vides: essai.vides })
         }
 
         // identite — identité retenue par un flux. Entrée : i, son rang. Sortie : JSON.
@@ -271,8 +277,10 @@ ShellRoot {
         function annuler(): void { Autorisation.annuler() }
         function frapper(oui: bool): void { frappes.running = oui }
 
-        // cadre — ce que montre le cadre. Entrées : aucune. Sortie : JSON, ou « null » sans cadre : titre, message et leur
-        // format, format de l'annonce, texte du bouton, champ visible, ligne peinte (identifiant, ou état), longueur du champ (jamais son texte), champ actif, autoriser
+        // cadre — ce que montre le cadre. Entrées : aucune. Sortie : JSON, ou « null » sans cadre : titre, message et
+        // leur
+        // format, format de l'annonce, texte du bouton, champ visible, ligne peinte (identifiant, ou état), longueur
+        // du champ (jamais son texte), champ actif, autoriser
         // (visible et actif), fermer (visible), activite (visible), annonce peinte et son opacité, hauteur de l'île
         // ouverte, forme courante (largeur, hauteur), écran, bas des boutons, y du cadre, largeur du champ, écran
         // couvert annoncé à la presqu'île.
@@ -313,6 +321,9 @@ ShellRoot {
 
         // attention — ouvre une autre attention, qui ferme celle de l'agent. Sortie : aucune.
         function attention(): void { autre.ouvert = true; Overlays.ouvrir(autre) }
+
+        // finAttention — ferme l'autre attention ouverte par attention. Entrées : aucune. Sortie : aucune.
+        function finAttention(): void { autre.ouvert = false; Overlays.fermer(autre) }
     }
 
     IpcHandler {

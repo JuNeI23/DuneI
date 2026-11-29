@@ -8,14 +8,15 @@ import "saisie.js" as Saisie
 // deux saisies égales partent au pont, deux saisies différentes donnent un échec et le retour au titre « Créer le
 // trousseau », sans rien envoyer. Une confirmation (demande « confirm », « Store passwords unencrypted? » après une
 // création) prend le titre « Confirmer », son message reçu et le bouton « Autoriser » du cadre, et se soumet sans
-// texte ; une demande de mot de passe garde le titre choisi par le pont et le bouton « Ouvrir ». Le mot de passe ne fait que passer de submit à canal.write : il n'est ni journalisé,
-// ni gardé dans une propriété lisible, ni rendu par l'IPC.
+// texte ; une demande de mot de passe garde le titre choisi par le pont et le bouton « Ouvrir ». Le mot de passe ne
+// fait que passer de submit à canal.write : il n'est ni journalisé, ni gardé dans une propriété lisible, ni rendu par
+// l'IPC.
 // Entrées : canal, le Process du pont (write) ; recevoir(m), un message « demande » du pont ; submit(texte),
-//           cancelAuthenticationRequest() ; redemander(m), poursuivre(m), reussir(),
+//           cancelAuthenticationRequest(), suspendre() (Autorisation) ; redemander(m), poursuivre(m), reussir(),
 //           abandonner(), appelées par AgentTrousseau.
 // Sorties : genre (« trousseau »), demande (« password » ou « confirm »), titre, bouton, message, description,
-//           avertissement, nouveau, repondu (une réponse est partie au pont), actionId, supplementaryMessage,
-//           supplementaryIsError, isResponseRequired, isCompleted, isSuccessful, isCancelled ; signaux
+//           avertissement, nouveau, repondu (une réponse est partie au pont), ecart (échec par deux saisies
+//           différentes), actionId, supplementaryMessage, supplementaryIsError, isResponseRequired, isCompleted, isSuccessful, isCancelled ; signaux
 //           authenticationFailed(), authenticationSucceeded().
 // Erreurs : aucune ; une soumission hors saisie ou après la fin est ignorée. Dépendances : QtQuick, saisie.js (première saisie, une copie par flux), AgentTrousseau.
 QtObject {
@@ -31,6 +32,8 @@ QtObject {
     property string avertissement: ""
     property bool nouveau: false
     property bool repondu: false
+    // Vrai quand le dernier échec vient de deux saisies de création différentes, faux pour un mot de passe refusé.
+    property bool ecart: false
     readonly property string actionId: ""
     readonly property string supplementaryMessage: ""
     readonly property bool supplementaryIsError: false
@@ -50,10 +53,12 @@ QtObject {
     function recevoir(m) {
         demande = m.demande === "confirm" ? "confirm" : "password"
         nouveau = m.nouveau === true
+        // gcr n'envoie pas de titre pour une confirmation : « Confirmer » le donne (arbitrage du contrôleur).
         titre = demande === "confirm" ? "Confirmer" : m.titre ?? ""
         message = nouveau ? "Mot de passe de session" : (m.message ?? "")
         description = m.description ?? ""
         avertissement = m.avertissement ?? ""
+        ecart = false
         Saisie.oublier()
     }
 
@@ -80,6 +85,7 @@ QtObject {
             Saisie.oublier()
             texte = ""
             titre = "Créer le trousseau"
+            ecart = true
             authenticationFailed()
             isResponseRequired = true
             return
@@ -88,6 +94,16 @@ QtObject {
         envoyer({ reponse: texte })
         texte = ""
         repondu = true
+    }
+
+    // suspendre — la demande est écartée de l'îlot par une demande polkit, sans être annulée : une première saisie de
+    // création gardée est oubliée et le titre revient à « Créer le trousseau », pour qu'aucun mot de passe ne reste en
+    // mémoire pendant l'attente ; la demande du pont reste en suspens. Entrées : aucune. Sortie : titre ; première
+    // saisie oubliée. Erreurs : aucune ; hors création, rien. Dépendances : saisie.js.
+    function suspendre() {
+        if (!nouveau || !Saisie.gardee()) return
+        Saisie.oublier()
+        titre = "Créer le trousseau"
     }
 
     // cancelAuthenticationRequest — refuse la demande : le pont répond « no » au client. Entrées : aucune. Sortie :

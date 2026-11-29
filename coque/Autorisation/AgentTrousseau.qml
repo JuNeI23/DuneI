@@ -13,8 +13,8 @@ import Quickshell.Io
 // ramasse-miettes JavaScript : un flux qu'Autorisation garde encore n'est jamais détruit sous elle.
 // Entrées : commande, la ligne de commande du pont (défaut ["dunei-trousseau-prompter"]), lue au lancement ;
 //           reprise, délai de relance en ms (défaut 2000).
-// Sorties : enregistre, vrai après {"pret": true} et jusqu'à {"perdu": true} ou la mort du pont ; flux, le
-//           FluxTrousseau courant, ou null.
+// Sorties : enregistre, vrai après {"pret": true} et jusqu'à {"perdu": true} ou la mort du pont ; seRelance, vrai
+//           pendant l'attente d'une relance ; flux, le FluxTrousseau courant, ou null.
 // Erreurs : une ligne illisible est ignorée ; un pont qui ne démarre pas laisse enregistre à faux (journalisé par
 // Quickshell). Dépendances : Quickshell.Io (Process, SplitParser), FluxTrousseau, dunei-trousseau-prompter.
 QtObject {
@@ -38,6 +38,8 @@ QtObject {
     }
 
     readonly property Timer relance: Timer { interval: agent.reprise; onTriggered: agent.pont.running = true }
+    // Vrai pendant l'attente de la relance du pont : Autorisation ne reconstruit pas l'agent en même temps.
+    readonly property bool seRelance: relance.running
 
     // Le pont part une fois la commande posée par qui construit l'agent : jamais le vrai pont à la place d'un faux.
     Component.onCompleted: pont.running = true
@@ -84,14 +86,14 @@ QtObject {
     }
 
     // perdre — le pont est mort : la demande ouverte est annulée et retirée ; relancé après reprise s'il était
-    // enregistré. Entrées : aucune. Sortie : enregistre faux, flux null, relance. Erreurs : aucune ; pendant la
-    // destruction de l'agent, rien. Dépendances : clore, relance.
+    // enregistré. La relance est armée avant qu'enregistre ne passe à faux : Autorisation lit alors seRelance et ne
+    // reconstruit pas l'agent en même temps. Entrées : aucune. Sortie : enregistre faux, flux null, relance.
+    // Erreurs : aucune ; pendant la destruction de l'agent, rien. Dépendances : clore, relance.
     function perdre() {
         if (enDestruction) return
-        const relancer = enregistre
+        if (enregistre) relance.restart()
         enregistre = false
         if (flux && !flux.isCompleted) flux.abandonner()
         clore()
-        if (relancer) relance.restart()
     }
 }

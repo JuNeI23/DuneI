@@ -104,6 +104,8 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
                 ("saisie", {"echec": True, "restants": None}, "Mot de passe incorrect.", True),
                 ("saisie", {"echec": False, "restants": 5}, "", False),
                 ("saisie", {"echec": False, "supplement": "Texte inconnu"}, "Texte inconnu", False),
+                ("saisie", {"echec": True, "ecart": True, "restants": 4}, "Les deux saisies diffèrent.", True),
+                ("saisie", {"echec": False, "ecart": True}, "", False),
                 ("verrouille", {"jusqua": instant("16:37:59")}, "Compte verrouillé. Réessayer à 16 h 38.", True),
                 ("verrouille", {"jusqua": instant("16:05:00")}, "Compte verrouillé. Réessayer à 16 h 05.", True),
                 ("verification", {"echec": True, "restants": 4}, "Vérification", False),
@@ -500,8 +502,10 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         self.assertNotIn(SECRET, self.journal())
 
     def test_file_entre_sources(self):
-        """Une demande d'une source arrivée pendant une demande de l'autre attend, sans la remplacer ni l'annuler, puis
-        s'ouvre à sa fin ; dans les deux ordres. Erreurs : assertion."""
+        """Polkit a la priorité. Une demande du trousseau arrivée pendant une demande polkit attend, sans la remplacer ni
+        l'annuler, puis s'ouvre à sa fin. Une demande polkit arrivée pendant une demande du trousseau prend l'île
+        aussitôt, champ vidé ; celle du trousseau n'est pas annulée, repasse en file et revient à la fin de la demande
+        polkit. Erreurs : assertion."""
         p = self.demander()
         self.saisie()
         t = self.trousseau()
@@ -513,45 +517,102 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.etat()["etat"], "succes")
         self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
         self.assertEqual((self.etat()["attente"], self.appels(p), self.appels(t)), (0, [["submit", SECRET]], []))
+        self.saisie()
+        avant = self.vides()
         q = self.demander(message="Seconde")
-        self.assertEqual((self.textes()[0], self.etat()["attente"]), ("Ouvrir le trousseau", 1))
+        self.assertEqual((self.textes(), self.etat()["attente"]), (("Autorisation requise", "Autoriser", False), 1))
+        self.assertGreater(self.vides(), avant)
+        self.assertEqual(self.appels(t), [])
         self.appel("annuler")
-        self.assertEqual(self.appels(t), [{"annule": True}])
-        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit reprise")
-        self.assertEqual((self.appels(q), self.etat()["attente"]), ([], 0))
+        self.assertEqual((self.appels(q), self.appels(t)), ([["annuler"]], []))
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.assertEqual((self.appels(t), self.etat()["attente"]), ([{"reponse": SECRET}], 0))
+
+    def test_polkit_jamais_en_file(self):
+        """Une demande polkit n'attend jamais derrière une demande du trousseau : ni ouverte (une première saisie de
+        création est alors oubliée), ni retenue sous le verrou. Erreurs : assertion."""
+        t = self.trousseau(titre="Créer le trousseau", nouveau=True)
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.assertEqual(self.textes()[0], "Confirmer")
+        self.demander()
+        self.assertEqual((self.textes()[0], self.etat()["attente"]), ("Autorisation requise", 1))
+        self.appel("annuler")
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Créer le trousseau", "création reprise")
+        self.assertEqual(self.appels(t), [])
+        self.appel("verrou", "true")
+        self.demander(message="Sous le verrou")
+        self.assertEqual(self.etat()["attente"], 1)
+        self.appel("verrou", "false")
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit d'abord")
 
     def test_file_meme_source(self):
-        """Deux demandes polkit pendant une du trousseau : la seconde remplace la première dans la file, et une demande
-        retirée par sa source n'est jamais ouverte. Erreurs : assertion."""
+        """Deux demandes polkit pendant une du trousseau : la seconde remplace la première, la demande du trousseau
+        attend ; une demande retirée par sa source pendant qu'elle attend n'est jamais ouverte. Erreurs : assertion."""
         t = self.trousseau()
         self.demander(message="Première")
         self.demander(message="Seconde")
-        self.assertEqual(self.etat()["attente"], 1)
+        self.assertEqual((self.etat()["attente"], self.textes()[0]), (1, "Autorisation requise"))
         self.appel("clore")
-        self.assertEqual((self.etat()["attente"], self.textes()[0]), (0, "Ouvrir le trousseau"))
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
         self.demander(message="Troisième")
         self.appel("cloreTrousseau")
-        self.assertEqual(self.appels(t), [])
-        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit reprise")
+        self.assertEqual((self.etat()["attente"], self.textes()[0], self.appels(t)), (0, "Autorisation requise", []))
+        self.appel("clore")
+        time.sleep(0.3)
+        self.assertFalse(self.etat()["ouvert"])
+
+    def test_file_apres_autre_attention(self):
+        """Une demande en file ne prend pas l'écran à une autre attention qui a fermé l'île ; elle s'ouvre à la fermeture
+        de celle-ci. Erreurs : assertion."""
+        p = self.demander()
+        self.trousseau()
+        self.appel("attention")
+        self.assertEqual(self.appels(p), [["annuler"]])
+        time.sleep(0.3)
+        self.assertFalse(self.etat()["ouvert"])
+        self.appel("finAttention")
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
 
     def test_trousseau_sous_verrou(self):
-        """Une demande du trousseau reçue sous le verrou est retenue, puis montrée à la remontée du bloc ; une demande
-        polkit arrivée entre-temps attend la fin de celle-ci. Erreurs : assertion."""
+        """Une demande du trousseau reçue sous le verrou est retenue, puis montrée à la remontée du bloc, après une
+        demande polkit arrivée entre-temps, qui passe devant elle. Erreurs : assertion."""
         self.appel("verrou", "true")
         t = self.trousseau()
-        p = self.demander()
         time.sleep(0.3)
         self.assertFalse(self.etat()["ouvert"])
         self.appel("verrou", "false")
         self.assertNotEqual(self.appel("couvert"), "")
         self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
-        self.assertEqual(self.etat()["attente"], 1)
+        self.appel("verrou", "true")
+        p = self.demander()
+        self.appel("verrou", "false")
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit d'abord")
+        self.assertEqual((self.etat()["attente"], self.appels(t)), (1, []))
+        self.appel("poser", str(p), '{"isCancelled": true, "isCompleted": true}')
+        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Ouvrir le trousseau", "trousseau repris")
         self.saisie()
         self.appel("soumettre", SECRET)
         self.assertEqual(self.appels(t), [{"reponse": SECRET}])
-        self.appel("emettre", str(t), "reussir")
-        self.jusqua(lambda: (e := self.etat())["ouvert"] and e["titre"] == "Autorisation requise", "polkit reprise")
-        self.assertEqual(self.appels(p), [])
+
+    def test_ecart_de_creation(self):
+        """Deux saisies de création différentes disent « Les deux saisies diffèrent. », et non un mot de passe refusé ;
+        une redemande du pont revient à « Mot de passe incorrect. ». Erreurs : assertion."""
+        i = self.trousseau(titre="Créer le trousseau", nouveau=True)
+        self.saisie()
+        self.appel("soumettre", SECRET)
+        self.appel("soumettre", SECRET + "x")
+        e = self.etat()
+        self.assertEqual((e["titre"], e["etat"], e["ligne"]),
+                         ("Créer le trousseau", "saisie", {"texte": "Les deux saisies diffèrent.", "erreur": True}))
+        self.assertEqual(self.appels(i), [])
+        self.appel("soumettre", SECRET)
+        self.appel("soumettre", SECRET)
+        self.appel("appliquer", str(i), "redemander", json.dumps({"demande": "password", "titre": "Ouvrir le trousseau",
+                                                                   "message": "Message"}))
+        self.assertEqual(self.etat()["ligne"], {"texte": "Mot de passe incorrect.", "erreur": True})
 
     def test_trousseau_echec_sans_rafale(self):
         """Une redemande du trousseau montre l'échec et rouvre la saisie sans relire faillock ; trois échecs rapides ne
@@ -572,9 +633,8 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         """L'agent du trousseau se construit à la mise en marche ; un pont perdu (gcr-prompter a pris le nom) est
         reconstruit par les reprises, sans avis. Erreurs : assertion."""
         self.appel("agentTrousseau", "true")
-        time.sleep(0.5)
+        self.jusqua(lambda: self.etat()["trousseau"], "agent enregistré")
         self.assertEqual(json.loads(self.appel("trousseauEtat"))["trousseaux"], 1)
-        self.assertTrue(self.etat()["trousseau"])
         self.appel("perdreTrousseau")
         self.jusqua(lambda: json.loads(self.appel("trousseauEtat"))["trousseaux"] == 2, "agent reconstruit")
         time.sleep(0.5)
@@ -583,7 +643,8 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
     def test_agent_trousseau_refuse(self):
         """Pont jamais enregistré : trois reprises, puis un seul avis. Erreurs : assertion."""
         self.appel("agentTrousseau", "false")
-        time.sleep(1.2)
+        self.jusqua(lambda: json.loads(self.appel("trousseauEtat"))["avis"], "avis")
+        time.sleep(0.3)     # Aucune reconstruction après l'avis.
         self.assertEqual(json.loads(self.appel("trousseauEtat")), {"trousseaux": 4, "avis": 1})
 
     def test_identite(self):
@@ -729,13 +790,29 @@ class CadreTest(ControleurTest):
         self.appel("taper", SECRET)
         self.appel("entree")
         self.montre(titre="Confirmer", longueur=0, champ=True)
+        avant = self.cadre()["saisieLargeur"]
         self.appel("appliquer", str(i), "poursuivre", json.dumps({"demande": "confirm", "message": "Store passwords unencrypted?"}))
-        self.montre(titre="Confirmer", bouton="Autoriser", saisieVisible=False, autoriser=[True, True])
+        largeurs = {self.cadre()["saisieLargeur"] for _ in range(15)}     # Le bouton s'élargit au ressort, sans saut.
+        c = self.montre(titre="Confirmer", bouton="Autoriser", saisieVisible=False, autoriser=[True, True])
+        self.assertLess(c["saisieLargeur"], avant)
+        self.assertGreater(len(largeurs - {avant, c["saisieLargeur"]}), 0, largeurs)
         self.appel("touche", "entree")
         self.assertEqual(self.appels(i), [{"confirme": True}])
         self.appel("annuler")
         self.demander()
         self.montre(titre="Autorisation requise", bouton="Autoriser", saisieVisible=True)
+
+    def test_polkit_prend_l_ile(self):
+        """Une demande polkit arrivée pendant une demande du trousseau prend l'île, champ vidé, titre et bouton changés
+        en fondu ; la demande du trousseau revient ensuite avec son annonce. Erreurs : assertion."""
+        self.trousseau()
+        self.saisie()
+        self.montre(champ=True, bouton="Ouvrir")
+        self.appel("taper", SECRET)
+        self.demander()
+        self.montre(longueur=0, titre="Autorisation requise", bouton="Autoriser")
+        self.appel("annuler")
+        self.montre(annonce="Ouvrir le trousseau", annonceOpacite=1)
 
     def test_mouvement_reduit(self):
         """Mouvement réduit : la carte ne se déplace ni ne grandit, elle est posée d'emblée."""

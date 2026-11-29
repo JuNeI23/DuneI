@@ -21,8 +21,8 @@ import "../Presquile" as P
 // Sorties : encoche, titre, message, ligne, champ, autoriser, fermer, activite, annonce, hauteurOuverte (lus par les
 //           essais) ; touche(nom), qu'appellent la racine et la coque d'essai.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
-// Dépendances : Autorisation (titre, bouton, confirmation, saisieOuverte, soumettre, annuler, frappe), P.Encoche, C.VignetteVerre, C.Texte, C.ChampSecret, C.Bouton, C.Activite, C.Icone,
-//           C.Coche, Ressort, ColorSpring, Theme (autorisation, tokens.presquile, tokens.bureauxVirtuels, space, radius,
+// Dépendances : Autorisation (titre, bouton, confirmation, saisieOuverte, soumettre, annuler, frappe), P.Encoche,
+//           C.VignetteVerre, C.Texte, C.ChampSecret, C.Bouton, C.Activite, C.Icone, C.Coche, Ressort, ColorSpring, Theme (autorisation, tokens.presquile, tokens.bureauxVirtuels, space, radius,
 //           icons, color, typo, motion.delays.gardeFrappe).
 // Cotes : jetons [autorisation] (largeur 460, vignette 56, rangée 32, rayon 18) ; marge space.scale[3] (16), écart
 //         space.scale[2] (12) ; un message trop long défile, l'île restant à space.scale[6] (48) du bas de l'écran.
@@ -113,9 +113,10 @@ FocusScope {
         // qui n'a pas de champ et reçoit Entrée. Entrées : aucune. Sortie : focus. Erreurs : aucune. Dépendances :
         // champ, prendreClavier.
         function onSaisieOuverteChanged() { if (Autorisation.saisieOuverte) cadre.prendreClavier() }
-        // onConfirmationChanged — une confirmation qui suit une saisie (création du trousseau) rend le clavier à la
-        // racine, le champ devenant inactif. Entrées : aucune. Sortie : focus. Erreurs : aucune.
-        // Dépendances : prendreClavier.
+        // onConfirmationChanged — la demande passe d'une saisie à une confirmation (création du trousseau suivie de
+        // « Store passwords unencrypted? »), ou l'inverse : le clavier va à la racine, qui reçoit Entrée, ou revient au
+        // champ, réactivé. Entrées : aucune. Sortie : focus. Erreurs : aucune ; saisie fermée (garde), rien.
+        // Dépendances : Autorisation (saisieOuverte), prendreClavier.
         function onConfirmationChanged() { if (Autorisation.saisieOuverte) cadre.prendreClavier() }
         // onEchecsChanged — un mot de passe refusé pousse le champ une fois ; le ressort le ramène. La vitesse est celle
         // qui porte le ressort « window » à la poussée voulue. Entrées : aucune. Sortie : secousse. Erreurs : aucune.
@@ -210,7 +211,7 @@ FocusScope {
                 property string titreAncien: ""
                 readonly property string titreRecu: Autorisation.titre
                 // onTitreRecuChanged — lance le fondu croisé du titre. Entrées : aucune. Sortie : titreAncien,
-                // titreMontre, croiseTitre. Erreurs : aucune.
+                // titreMontre, croiseTitre. Erreurs : aucune. Dépendances : Autorisation.titre, croiseTitre.
                 onTitreRecuChanged: { titreAncien = titreMontre; titreMontre = titreRecu; croiseTitre.reprendre(0, 0) }
                 Component.onCompleted: titreMontre = titreRecu
                 Ressort { id: croiseTitre; transition: "state"; nature: "fondu"; cible: 1 }
@@ -244,12 +245,33 @@ FocusScope {
                     clip: true
                     interactive: contentHeight > height
                     boundsBehavior: Flickable.StopAtBounds
+
+                    // Message en fondu croisé quand il change en cours de demande (confirmation qui suit une création).
+                    property string ancien: ""
+                    property string montre: ""
+                    readonly property string recu: Autorisation.message
+                    // onRecuChanged — lance le fondu croisé du message. Entrées : aucune. Sortie : ancien, montre,
+                    // croiseMessage. Erreurs : aucune. Dépendances : Autorisation.message, croiseMessage.
+                    onRecuChanged: { ancien = montre; montre = recu; croiseMessage.reprendre(0, 0) }
+                    Component.onCompleted: montre = recu
+                    Ressort { id: croiseMessage; transition: "state"; nature: "fondu"; cible: 1 }
+
                     C.Texte {
                         id: message
                         width: defile.width
-                        text: Autorisation.message
+                        text: defile.montre
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
+                        opacity: croiseMessage.value
+                        color: Theme.color?.textSecondary ?? "transparent"
+                    }
+                    C.Texte {
+                        width: defile.width
+                        text: defile.ancien
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        opacity: 1 - croiseMessage.value
+                        visible: opacity > 0
                         color: Theme.color?.textSecondary ?? "transparent"
                     }
                 }
@@ -321,18 +343,37 @@ FocusScope {
                 onAccepted: Autorisation.soumettre(text)
             }
 
+            // Boutons : leur largeur suit le libellé au Ressort « window », et un libellé qui change en cours de demande
+            // (« Ouvrir » puis « Autoriser ») passe en fondu croisé, l'ancien bouton, inactif, s'effaçant dessous.
             Item {
                 id: actions
                 x: parent.width - cadre.marge - width
                 y: champ.y
-                width: Math.max(autoriser.implicitWidth, fermer.implicitWidth)
+                width: largeurActions.value
                 height: champ.height
 
+                property string ancien: ""
+                property string montre: ""
+                readonly property string recu: Autorisation.bouton
+                // onRecuChanged — lance le fondu croisé du libellé. Entrées : aucune. Sortie : ancien, montre,
+                // croiseBouton. Erreurs : aucune. Dépendances : Autorisation.bouton, croiseBouton.
+                onRecuChanged: { ancien = montre; montre = recu; croiseBouton.reprendre(0, 0) }
+                Component.onCompleted: montre = recu
+                Ressort { id: croiseBouton; transition: "state"; nature: "fondu"; cible: 1 }
+                Ressort { id: largeurActions; transition: "window"; cible: Math.max(autoriser.implicitWidth, fermer.implicitWidth) }
+
+                C.Bouton {
+                    anchors.fill: parent
+                    text: actions.ancien
+                    enabled: false
+                    opacity: (1 - croiseBouton.value) * (1 - verrou.value)
+                    visible: opacity > 0
+                }
                 C.Bouton {
                     id: autoriser
                     anchors.fill: parent
-                    text: Autorisation.bouton
-                    opacity: 1 - verrou.value
+                    text: actions.montre
+                    opacity: croiseBouton.value * (1 - verrou.value)
                     visible: opacity > 0
                     enabled: Autorisation.saisieOuverte && (champ.length > 0 || Autorisation.confirmation)
                     onClicked: Autorisation.soumettre(champ.text)

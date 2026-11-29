@@ -362,6 +362,18 @@ class IlotTrousseauTest(test_autorisation.ControleurTest):
         self.assertNotEqual(self.etat()["etat"], "succes")
         self.jusqua(lambda: self.pont().count("lancement ") == 2 and self.etat()["trousseau"], "pont relancé")
 
+    def test_pont_mort_relance_unique(self):
+        """Le pont enregistré qui meurt en demande : l'îlot se ferme sans « Autorisé », et le pont est relancé une seule
+        fois, par l'agent, sans reconstruction concurrente d'Autorisation. Erreurs : assertion."""
+        self.ouvrir("mort", "Ouvrir le trousseau")
+        (self.dir / "mort").touch()
+        self.jusqua(lambda: not self.etat()["ouvert"], "fermeture")
+        self.assertNotEqual(self.etat()["etat"], "succes")
+        self.jusqua(lambda: self.pont().count("lancement ") == 2 and self.etat()["trousseau"], "pont relancé")
+        time.sleep(1.2)     # Deux fois la reprise de l'agent (600 ms), plus de trois fois la vérification (300 ms).
+        self.assertEqual(self.pont().count("lancement "), 2, self.pont())
+        self.assertEqual(json.loads(self.appel("trousseauEtat"))["trousseaux"], 1)     # Agent jamais reconstruit.
+
 
 # L'îlot hérite des outils du contrôleur, pas de ses essais.
 for _nom in [n for n in vars(test_autorisation.ControleurTest) if n.startswith("test_")]:
