@@ -51,6 +51,7 @@ session = [
     "libqalculate",                 # calcul et conversions du lanceur (L2-16)
     "python-gobject",               # pont du trousseau, liaisons GLib et Gio (L2-25)
     "python-cryptography",          # échange chiffré du pont du trousseau (L2-25)
+    "gnome-keyring",                # trousseau de secrets, Secret Service (L2-25)
     "hypridle",                     # échelle d'inactivité (D41)
     "hyprlock",                     # verrouillage (D41, D42)
     "greetd",                       # gestionnaire de connexion

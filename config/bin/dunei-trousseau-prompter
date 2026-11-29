@@ -23,6 +23,7 @@
 # Dépendances : Python 3, PyGObject (python-gobject), python-cryptography, bus de session D-Bus.
 import argparse
 import base64
+import gettext
 import json
 import os
 import secrets
@@ -54,23 +55,38 @@ XML = f"""<node><interface name="{INTERFACE}">
 
 def emettre(message: dict) -> None:
     """Écrit un message vers la coque. Entrée : le dict à envoyer. Sortie : une ligne JSON sur la sortie standard,
-    vidée aussitôt. Erreurs : aucune ; une sortie fermée (coque morte) fait taire le pont : la sortie est
-    remplacée par /dev/null, pour que ni l'arrêt en cours ni la sortie de Python n'échouent sur le tube rompu.
-    Dépendances : json, os, sys."""
+    vidée aussitôt. Erreurs : aucune ; une sortie fermée (coque morte) fait taire le pont : /dev/null prend la
+    place du descripteur de la sortie, pour que ni l'arrêt en cours ni la sortie de Python n'échouent sur le tube
+    rompu ; le descripteur ouvert pour cela est refermé aussitôt. Dépendances : json, os, sys."""
     try:
         print(json.dumps(message, ensure_ascii=False), flush=True)
     except OSError:
-        sys.stdout = open(os.devnull, "w")
+        nul = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(nul, sys.stdout.fileno())
+        os.close(nul)
+
+
+def titre(proprietes: dict) -> str:
+    """Choisit le titre de l'îlot pour une demande. Entrée : les propriétés gcr cumulées de la demande. Sortie :
+    « Créer le trousseau » si password-new est vrai ; « Ouvrir la clé » pour une demande de gcr-ssh-agent, reconnue
+    à son titre « Unlock private key » (relevé tests/donnees/trousseau/cle-ssh.json), en anglais ou traduit dans le
+    domaine gettext gcr-4 de la langue courante ; sinon « Ouvrir le trousseau ». Erreurs : aucune.
+    Dépendances : gettext."""
+    if proprietes.get("password-new") is True:
+        return "Créer le trousseau"
+    cle = "Unlock private key"
+    ssh = proprietes.get("title") in (cle, gettext.dgettext("gcr-4", cle))
+    return "Ouvrir la clé" if ssh else "Ouvrir le trousseau"
 
 
 def traduire(proprietes: dict) -> dict:
     """Traduit les propriétés gcr d'une demande en message pour la coque. Entrée : un dict aux clés gcr (title,
-    message, description, warning, password-new), chacune facultative. Sortie : le dict {"titre", "message",
-    "description", "avertissement", "nouveau"}, sans le champ « demande » ; une propriété absente ou nulle donne une
-    chaîne vide, ou False pour « nouveau » ; une valeur d'un autre type que celui attendu (chaîne, booléen) est
-    traitée comme absente. Erreurs : aucune. Dépendances : aucune."""
+    message, description, warning, password-new), chacune facultative. Sortie : le dict {"titre" (rendu par
+    titre), "message", "description", "avertissement", "nouveau"}, sans le champ « demande » ; une propriété
+    absente ou nulle donne une chaîne vide, ou False pour « nouveau » ; une valeur d'un autre type que celui
+    attendu (chaîne, booléen) est traitée comme absente. Erreurs : aucune. Dépendances : titre."""
     texte = lambda cle: proprietes.get(cle) if isinstance(proprietes.get(cle), str) else ""  # noqa: E731
-    return {"titre": texte("title"), "message": texte("message"), "description": texte("description"),
+    return {"titre": titre(proprietes), "message": texte("message"), "description": texte("description"),
             "avertissement": texte("warning"), "nouveau": proprietes.get("password-new") is True}
 
 
@@ -181,7 +197,8 @@ class Prompter:
     def pret(self, session: Session, reponse: str, proprietes: dict, echange: str) -> None:
         """Appelle PromptReady sur le rappel du client, sans attendre. Entrées : la session, la réponse ("", "yes"
         ou "no"), les propriétés modifiées (nom → GLib.Variant de type v) et le message d'échange. Sortie : aucune ;
-        si l'appel échoue (client parti), la session est fermée sans PromptDone. Erreurs : aucune. Dépendances : Gio, GLib."""
+        si l'appel échoue (client parti), la session est fermée sans PromptDone. Erreurs : aucune.
+        Dépendances : Gio, GLib."""
         def fini(bus, resultat):
             """Termine l'appel PromptReady. Entrées : la connexion et le résultat Gio. Sortie : aucune ; un échec
             (client parti) ferme la session et passe à la suivante. Erreurs : GLib.Error rattrapée.

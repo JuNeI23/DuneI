@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "config" / "bin" / "dunei-trousseau-prompter"
 NOM = "org.dunei.EssaiPrompter"
+DONNEES = ROOT / "tests" / "donnees" / "trousseau"  # propriétés relevées sur le démon et l'agent réels
 TYPELIB = Path("/usr/lib/girepository-1.0/Gcr-4.typelib")
 DISPONIBLE = shutil.which("dbus-run-session") is not None and TYPELIB.exists()
 DEMON_DISPONIBLE = DISPONIBLE and all(shutil.which(o) for o in ("gnome-keyring-daemon", "secret-tool"))
@@ -186,14 +187,23 @@ class TrousseauPontTest(unittest.TestCase):
         traduire = charger_pont().traduire
         self.assertEqual(traduire({"title": "T", "message": "M", "description": "D", "warning": "",
                                    "password-new": True}),
-                         {"titre": "T", "message": "M", "description": "D", "avertissement": "", "nouveau": True})
-        self.assertEqual(traduire({}), {"titre": "", "message": "", "description": "", "avertissement": "",
-                                        "nouveau": False})
+                         {"titre": "Créer le trousseau", "message": "M", "description": "D", "avertissement": "",
+                          "nouveau": True})
+        self.assertEqual(traduire({}), {"titre": "Ouvrir le trousseau", "message": "", "description": "",
+                                        "avertissement": "", "nouveau": False})
+
+    def test_titres_releves(self):
+        titre = charger_pont().titre
+        attendus = {"creer": "Créer le trousseau", "ouvrir": "Ouvrir le trousseau", "cle-ssh": "Ouvrir la clé"}
+        for nom, attendu in attendus.items():
+            with self.subTest(nom):
+                proprietes = json.loads((DONNEES / f"{nom}.json").read_text(encoding="utf-8"))
+                self.assertEqual(titre(proprietes), attendu)
 
     def test_mot_de_passe_remis(self):
         client = self.client("password")
         demande = self.lire()
-        self.assertEqual((demande["demande"], demande["message"], demande["titre"]), ("password", "M", "T"))
+        self.assertEqual((demande["demande"], demande["message"], demande["titre"]), ("password", "M", "Ouvrir le trousseau"))
         self.ecrire({"reponse": "s3cret"})
         self.assertEqual(self.resultat(client), {"password": "s3cret"})
 
@@ -249,6 +259,8 @@ class TrousseauPontTest(unittest.TestCase):
         pont.stdin = pont.stdout = None
         self.assertEqual(self.resultat(client), {"password": None})
         self.assertEqual(pont.wait(timeout=10), 0)
+        erreur = pont.stderr.read()
+        self.assertNotIn("Traceback", erreur)  # arrêt sur tube rompu sans exception
         relance = subprocess.Popen([str(SCRIPT), "--nom", NOM], env=self.env, stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
         self.groupes.append(relance)

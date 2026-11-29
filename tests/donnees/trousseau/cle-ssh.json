@@ -1,0 +1,10 @@
+{
+  "caller-window": "",
+  "cancel-label": "Cancel",
+  "choice-label": "Automatically unlock this key whenever I’m logged in",
+  "continue-label": "Unlock",
+  "description": "An application wants access to the private key “ Enter passphrase for /home/essai/.ssh/id_ed25519: ”, but it is locked",
+  "message": "Enter password to unlock the private key",
+  "title": "Unlock private key",
+  "warning": ""
+}
