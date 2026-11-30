@@ -75,11 +75,12 @@ class QuickshellEmitterTest(unittest.TestCase):
                                   "edgeLight": True, "shadow": True})
 
     def test_presquile(self):
-        """Vérifie les sept dimensions de la presqu'île, en pixels logiques, le seuil d'entrée du changement de
+        """Vérifie les neuf dimensions de la presqu'île, en pixels logiques (dont le bouton à glyphe et son glyphe, L2-26), le seuil d'entrée du changement de
         module (part de l'écart restant, L2-48), son seuil de sortie (opacité de l'ancien contenu, L2-60) et
         l'attente de son apparition (ms, L2-48)."""
         self.assertEqual(self.out["presquile"], {"hauteur": 28, "evasement": 13, "rayon": 10, "point": 7,
-                                                 "pilule": 22, "ecart": 8, "marge": 14, "entree": 0.10,
+                                                 "pilule": 22, "ecart": 8, "marge": 14, "bouton": 16,
+                                                 "glyphe": 10, "entree": 0.10,
                                                  "sortie": 0.50, "apparition": 250})
 
     def test_galerie(self):

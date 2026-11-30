@@ -1797,6 +1797,8 @@
     "pilule": 22,
     "ecart": 8,
     "marge": 14,
+    "bouton": 16,
+    "glyphe": 10,
     "entree": 0.1,
     "sortie": 0.5,
     "apparition": 250
