@@ -216,9 +216,9 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.attendre("Theme : chargé, teinte 200")
         self.remplacer(265)
         self.attendre("Theme : chargé, teinte 265")
-        # Changement de thème : le ressort de couleur se pose d'un coup, comme les couleurs liées directement.
+        # Changement de thème : le ressort de couleur glisse puis se pose (D83 révisée).
         self.attendre("essai : ressort", 3)
-        self.assertEqual(self.journal().count("essai : ressort posé"), 3, self.journal())
+        self.attendre_posture("posé")
 
     def test_relecture_identique(self):
         self.installer(55)
@@ -240,11 +240,10 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.ipc("lent")
         self.ipc("etat", "hover")
         self.attendre("essai : état hover, ressort en vol")
-        # Nouvel objet de tokens, cible inchangée : le ressort en vol se pose sur sa cible, sans finir de
-        # mélanger depuis une origine de l'ancien thème.
         self.remplacer(55)
         self.attendre("essai : ressort", 2)
-        self.assertEqual(self.journal().count("essai : ressort posé"), 2, self.journal())
+        # Cible inchangée : le ressort en vol continue sa course, il n'est ni posé d'un coup ni relancé.
+        self.assertEqual(self.journal().count("essai : ressort posé"), 1, self.journal())
 
     def test_retour_par_defaut(self):
         # Le retour au repos emploie le ressort params (ici le ressort lent), comme tout changement d'état.
@@ -259,6 +258,58 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         # Lecture exacte de la dernière ligne : une recherche de sous-chaîne accepterait aussi « raideur 1100 ».
         ligne = [l for l in self.journal().splitlines() if "essai : raideur " in l][-1]
         self.assertEqual(float(ligne.split("essai : raideur ", 1)[1]), 1, self.journal())
+
+    def attendre_posture(self, posture: str) -> None:
+        """Interroge le ressort de couleur jusqu'à ce qu'il ait la posture voulue.
+
+        Entrée : posture — « posé » ou « en vol ». Sortie : aucune.
+        Erreurs : échec du test si la posture n'est pas atteinte dans le délai. Dépendances : ipc, journal.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            n = self.journal().count("essai : posture ")
+            self.ipc("etatCouleur")
+            self.attendre("essai : posture ", n + 1)
+            if [l for l in self.journal().splitlines() if "essai : posture " in l][-1].endswith(posture):
+                return
+            time.sleep(0.05)
+        self.fail(f"posture « {posture} » non atteinte :\n{self.journal()}")
+
+    def test_bascule_glisse(self):
+        """Une bascule de thème fait glisser la couleur : en vol juste après, puis posée sur la nouvelle cible
+        (D83 révisée, L2-26). Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion."""
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : ressort posé")
+        self.ipc("lent")
+        self.choisir("dominante", "jour")
+        self.attendre("essai : ressort en vol")
+        self.attendre_posture("en vol")
+
+    def test_schema_refuse(self):
+        """Un coque-tokens.json d'un autre schéma est refusé : valeurs précédentes gardées, avertissement."""
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("Theme : chargé, teinte 55")
+        doc = json.loads(self.tokens(200).read_text(encoding="utf-8"))
+        doc["_schema"] = 2
+        (self.dir / "coque-tokens.json").write_text(json.dumps(doc), encoding="utf-8")
+        self.attendre("schéma 2 au lieu de 1")
+        time.sleep(0.3)
+        self.assertEqual(self.journal().count("chargé, teinte"), 1, self.journal())
+
+    def test_groupe_manquant_refuse(self):
+        """Un document sans l'un des groupes obligatoires est refusé, valeurs précédentes gardées."""
+        for cle in ("defaut", "familles", "moments", "themes", "teintes"):
+            with self.subTest(cle=cle):
+                self.installer(55)
+                self.lancer(self.dir)
+                self.attendre("Theme : chargé, teinte 55")
+                doc = json.loads(self.tokens(200).read_text(encoding="utf-8"))
+                del doc[cle]
+                (self.dir / "coque-tokens.json").write_text(json.dumps(doc), encoding="utf-8")
+                self.attendre("clés absentes : " + cle)
+                self.assertEqual(self.journal().count("chargé, teinte"), 1, self.journal())
 
     def lire_course(self) -> dict:
         """Interroge le Ressort numérique de la coque d'essai et lit sa réponse dans le journal.
@@ -508,7 +559,7 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
     def test_bascule_jour(self):
         # Point de vigilance 2 : theme.json, absent au lancement, paraît puis change par renommage, comme
         # l'écrit dunei-theme ; FileView doit voir les deux renommages. Chaque bascule pose le ressort d'un
-        # coup (D81) : un nouvel objet de tokens, sans animation.
+        # coup : un nouvel objet de tokens, dont les couleurs glissent avec le ressort des états.
         self.installer(55)
         self.lancer(self.dir)
         nuit = self.vue(55)["color"]["surfacePanel"].lower()
@@ -520,7 +571,7 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.choisir("thematisee", "nuit")
         self.attendre(f"essai : thème thematisee/nuit {nuit} teinte 55", 2)
         self.attendre("essai : ressort", 3)
-        self.assertEqual(self.journal().count("essai : ressort posé"), 3, self.journal())
+        self.attendre_posture("posé")
 
     def test_choix_absent(self):
         # Point de vigilance 1 : sans theme.json, le défaut des tokens s'applique en silence.

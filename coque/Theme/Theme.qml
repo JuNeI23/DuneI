@@ -9,7 +9,7 @@ import Quickshell.Io
 // remplace d'un bloc l'objet exposé à chaque lecture valide : toutes les liaisons se réévaluent dans la même
 // image. coque-tokens.json porte les thèmes composables (themes[famille][moment]) ; tokens est la vue du thème
 // actif, un objet neuf à chaque lecture, fait des clés partagées du fichier et de la branche choisie, ce qui
-// fait basculer ColorSpring d'un coup, sans animation (D81). Aucune valeur de design n'est écrite ici.
+// fait glisser les ColorSpring vers les nouvelles couleurs avec le ressort des états (D83 révisée, L2-26). Aucune valeur de design n'est écrite ici.
 // Le texte posé directement sur le bureau (la barre) se règle d'après bureau.json, que deploy.py écrit et que
 // dunei-fond réécrit (L2-27) : texteBureau est le texte clair ou foncé des jetons du bureau, selon la
 // luminance relative du fond effectif comparée au seuil des jetons.
@@ -34,6 +34,8 @@ Singleton {
 
     readonly property string dir: Quickshell.env("DUNEI_TOKENS_DIR")
         || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/dunei"
+    // Schéma de coque-tokens.json que cette coque sait lire ; un autre numéro est refusé (L2-26).
+    readonly property int schema: 1
     property var tokens: null
     property var motion: null
     // Mouvement réduit, lu dans mouvement.json ({"reduit": bool}) : faux si le fichier est absent ou invalide.
@@ -216,16 +218,20 @@ Singleton {
         tokens = vue
     }
 
-    // parse — analyse un fichier lu et vérifie ses clés obligatoires.
+    // parse — analyse un fichier lu et vérifie son schéma et ses clés obligatoires.
     // Entrées : text contenu du fichier ; name nom du fichier, pour le journal ; keys clés de premier niveau
-    //           exigées ; suite, ce qui s'applique à la place, pour le journal.
-    // Sortie : l'objet analysé, ou null s'il est illisible ou incomplet.
-    // Erreurs : console.warn « Theme : <fichier> ignoré, <raison> ; <suite> ».
+    //           exigées ; suite, ce qui s'applique à la place, pour le journal ; version numéro de schéma
+    //           attendu dans _schema, ou null pour un fichier sans schéma.
+    // Sortie : l'objet analysé, ou null s'il est illisible, d'un autre schéma ou incomplet.
+    // Erreurs : console.warn « Theme : <fichier> ignoré, <raison> ; <suite> » (JSON illisible, schéma <n> au lieu
+    //           de <version>, ou clés absentes).
     // Dépendances : aucune.
-    function parse(text, name, keys, suite) {
+    function parse(text, name, keys, suite, version) {
         let data = null, reason = ""
         try { data = JSON.parse(text) } catch (e) { reason = "JSON illisible (" + e.message + ")" }
         const missing = data instanceof Object ? keys.filter(k => !(k in data)) : keys
+        if (!reason && version !== null && data._schema !== version)
+            reason = "schéma " + data._schema + " au lieu de " + version
         if (!reason && missing.length) reason = "clés absentes : " + missing.join(", ")
         if (!reason) return data
         console.warn("Theme : " + name + " ignoré, " + reason + " ; " + suite)
@@ -233,7 +239,8 @@ Singleton {
     }
 
     // Source — un fichier surveillé sur disque et relu à chaque changement, renommage compris.
-    // Entrées : name nom du fichier dans dir ; keys clés exigées ; optional, vrai pour un fichier dont l'absence
+    // Entrées : name nom du fichier dans dir ; keys clés exigées ; version schéma exigé dans _schema (null :
+    // aucun) ; optional, vrai pour un fichier dont l'absence
     // est normale ; suite, ce qui s'applique quand le contenu est invalide, pour le journal.
     // Sortie : signal parsed(data) à chaque lecture valide ; signal rejected() à chaque lecture invalide, ou
     // impossible pour un fichier facultatif.
@@ -244,6 +251,7 @@ Singleton {
         id: source
         required property string name
         required property var keys
+        property var version: null
         property bool optional: false
         property string suite: "valeurs précédentes gardées"
         signal parsed(var data)
@@ -254,7 +262,7 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            const data = root.parse(text(), name, keys, suite)
+            const data = root.parse(text(), name, keys, suite, version)
             data ? parsed(data) : rejected()
         }
         onLoadFailed: error => {
@@ -268,7 +276,8 @@ Singleton {
 
     Source {
         name: "coque-tokens.json"
-        keys: ["_generated", "defaut", "familles", "moments", "themes"]
+        keys: ["_generated", "_schema", "defaut", "familles", "moments", "teintes", "themes"]
+        version: root.schema
         onParsed: data => {
             root.brut = data
             root.composer()
