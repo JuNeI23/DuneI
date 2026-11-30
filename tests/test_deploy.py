@@ -1263,10 +1263,10 @@ class CoqueTest(unittest.TestCase):
         (self.cfg / "dunei").mkdir()
         self.assertEqual(self.actions()[0], self.ecrire)
 
-    def test_bureau_suit_le_theme(self):
-        """Un bureau.json d'origine « theme » au fond périmé est réécrit."""
+    def test_bureau_theme_preserve(self):
+        """Un bureau.json d'origine « theme » est préservé, même à un autre fond : le démon tient la teinte courante."""
         self.poser_bureau('{"origine": "theme", "fond": "#000000"}')
-        self.assertEqual(self.actions()[0], self.ecrire)
+        self.assertEqual(self.actions(), self.lien)
 
     def test_bureau_inchange(self):
         """Un bureau.json identique ne donne aucune action d'écriture."""

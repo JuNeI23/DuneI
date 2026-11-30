@@ -346,8 +346,9 @@ def _plan_bureau(repo: Path, dossier: Path) -> tuple[list[tuple], list[str]]:
     """Inspection de bureau.json, l'état du fond du bureau que lit la coque (L2-08).
 
     Entrées : repo — racine du dépôt ; dossier — dossier dunei/ sous la configuration (déjà validé).
-    Sortie : (une action ("ecrire", chemin, texte) si le fichier manque ou suit le thème avec un autre
-             fond, sinon aucune ; erreurs). Un fichier d'origine « fond » est préservé tel quel.
+    Sortie : (une action ("ecrire", chemin, texte) si le fichier manque, sinon aucune ; erreurs). Un fichier
+             existant d'origine « fond » ou « theme » est préservé tel quel : le démon de thème tient le fond
+             courant, que generated/ (teinte par défaut) ne connaît pas.
     Erreurs : aucune exception ; tokens absents ou sans bureau.fond (l'absence seule est déjà signalée
               par COQUE), fichier présent illisible, non-objet ou d'origine inconnue deviennent des messages.
     Dépendances : json, BUREAU, BUREAU_ORIGINES.
@@ -370,7 +371,7 @@ def _plan_bureau(repo: Path, dossier: Path) -> tuple[list[tuple], list[str]]:
         actuel = None
     if not isinstance(actuel, dict) or actuel.get("origine") not in BUREAU_ORIGINES:
         return [], [f"{dest} existe mais n'a pas été posé par DuneI (JSON illisible ou origine inconnue)"]
-    return ([] if actuel.get("origine") == "fond" or actuel == json.loads(texte) else [("ecrire", dest, texte)]), []
+    return [], []
 
 
 def plan_coque(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:

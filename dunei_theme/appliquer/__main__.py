@@ -66,6 +66,17 @@ def choisir_theme(data: dict, famille, moment) -> tuple[str, str]:
     return next(((f, m) for f, m in permis if m == moment), model.defaut(data))
 
 
+def _avec_accent(data: dict, famille: str, moment: str, proposition: dict) -> str:
+    """Texte JSON d'une proposition portant l'accent du thème actif à sa teinte (la pastille de la coque).
+
+    Entrées : data — tokens.toml ; famille, moment — thème actif ; proposition — proposition (clé « teinte »).
+    Sortie : son texte JSON, « accent » en #rrggbb. Erreurs : KeyError si la teinte manque ; ValueError si elle
+    est interdite. Dépendances : model.resolve, model.theme_data, color.to_hex, _json.
+    """
+    accent = model.resolve(model.theme_data(data, famille, moment), proposition["teinte"])["accent"]
+    return _json({**proposition, "accent": to_hex(accent)})
+
+
 def _lire(p: Path) -> str | None:
     """Texte d'un fichier, None s'il est absent ou illisible.
 
@@ -100,7 +111,8 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     Entrées : ch — chemins ; data — tokens.toml ; emp — empreinte des entrées lue par regrouper ; env — variables
     (DUNEI_THEME_SANS_KITTY=1, réservée aux tests, vide la liste des kitty à signaler).
     Sortie : aucune. Effets : teintes.json, proposition.json (avec l'accent du thème actif à la teinte proposée,
-    « accent » en #rrggbb, pour la pastille de la coque), theme.json (seulement pour la teinte connue d'un
+    « accent » en #rrggbb, pour la pastille de la coque ; une proposition en attente pour le fond courant est
+    réécrite quand le thème change, son accent suivant le thème actif, sans effet si le contenu est identique), theme.json (seulement pour la teinte connue d'un
     fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
     Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
     (teinte interdite : rien n'est écrit). Dépendances : decider, calculer, recharger, hue, teintes, model, color.to_hex.
@@ -143,10 +155,12 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     if d.memoire != memoire:
         ecrire_atomique(ch.teintes, _json(d.memoire))
     if d.proposition:  # la pastille de la coque : l'accent du thème actif à la teinte proposée, jamais calculé en QML
-        accent = model.resolve(model.theme_data(data, famille, moment), d.proposition["teinte"])["accent"]
-        ecrire_atomique(ch.proposition, _json({**d.proposition, "accent": to_hex(accent)}))
-    if d.effacer_proposition:
+        ecrire_atomique(ch.proposition, _avec_accent(data, famille, moment, d.proposition))
+    elif d.effacer_proposition:
         supprimer(ch.proposition)
+    elif cle is not None and isinstance(proposition, dict) and proposition.get("empreinte") == cle \
+            and proposition.get("teinte") in valides(data):  # proposition en attente : l'accent suit le thème actif
+        ecrire_atomique(ch.proposition, _avec_accent(data, famille, moment, proposition))
     if d.teinte_a_ecrire is not None:
         ecrire_atomique(ch.theme, _json({"famille": theme.get("famille", famille),
                                          "moment": theme.get("moment", moment), "teinte": d.teinte_a_ecrire}))
@@ -214,6 +228,7 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
         h.setFormatter(logging.Formatter("dunei-theme : %(levelname)s %(message)s"))
         journal.addHandler(h)
         journal.setLevel(logging.INFO)
+    args = list(args)
     if args not in ([], ["--reproposer"]):
         journal.error("argument inconnu : %s (seul --reproposer est connu)", " ".join(args))
         return 2

@@ -211,6 +211,30 @@ class ServiceTest(unittest.TestCase):
         self.assertIn("rien à proposer", err)
         self.assertEqual({f.name: f.read_text() for f in self.etat.iterdir()}, avant)
 
+    def test_proposition_en_attente_suit_le_theme(self):
+        """Une proposition en attente reprend l'accent du thème actif quand le moment bascule ; teinte et empreinte
+        restent. Les accents des trois thèmes actuels sont identiques à une même teinte : l'accent de l'ancien thème
+        est donc simulé en le réécrivant dans proposition.json avant la bascule."""
+        _, cle = self.fond_image()
+        self.ecrire("theme.json", {"famille": "thematisee", "moment": "nuit", "teinte": 200})
+        self.assertEqual(self.servir()[0], 0)
+        chemin = self.etat / "proposition.json"
+        avant = json.loads(chemin.read_text())
+        chemin.write_text(json.dumps({**avant, "accent": "#123456"}))
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "jour", "teinte": 200})
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        apres = json.loads((self.etat / "proposition.json").read_text())
+        self.assertEqual(apres, avant)
+        self.assertEqual((apres["teinte"], apres["empreinte"]), (avant["teinte"], cle))
+
+    def test_main_sans_argument_ne_sort_pas_en_2(self):
+        """main(env), sans args, ne confond pas le défaut () avec un argument inconnu."""
+        sys.path.insert(0, str(ROOT))
+        from dunei_theme.appliquer.__main__ import main
+        env = {**self.env, "PATH": os.environ["PATH"]}
+        self.assertNotEqual(main(env), 2)
+
     def test_argument_inconnu_sort_en_2(self):
         code, err = self.servir("--zut")
         self.assertEqual(code, 2)

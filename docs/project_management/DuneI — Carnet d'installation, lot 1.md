@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.70. Historique en fin de document.
+Version 1.71. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2531,6 +2531,13 @@ lequel est posé le thème GTK3 de DuneI (D266). Rien d'autre à installer : `ma
   gardée, D269) et `theme.verrou`. Les effacer est sans danger : le service les recrée, au prix d'un premier tour de 0,8 s de plus.
 - **Limites connues.** Le portail ne sert pas `accent-color`, que `xdg-desktop-portal-gtk` ne fournit pas (D265) ; LibreOffice ne suit le thème GTK3 qu'à la réouverture ; les 16 couleurs ANSI de kitty restent au lot 4 ;
   GTK4 et libadwaita n'ont aucune application installée pour l'éprouver.
+- **Pannes connues.** Si une révision de `tokens.toml` rend interdite une teinte déjà retenue dans `theme.json`, le
+  démon n'applique plus rien (il le note au journal) jusqu'à ce que `dunei-theme teinte <h>` en choisisse une permise.
+  À la première installation après la fusion, si le démon échoue, l'ancien `coque-tokens.json` sans `_schema` reste en
+  place et la coque n'a plus de jetons jusqu'à un nouveau `make install` (la note `theme-echec` le signale).
+- **Délais.** Chaque commande de rechargement est limitée à 10 s (l'étape figée est notée au journal, puis passée) et
+  l'unité `dunei-theme-appliquer.service` est tuée au bout de `TimeoutStartSec=30s`, pour qu'un tour figé ne garde pas
+  le verrou.
 - **Essais.** `python3 -m unittest tests.test_teintes tests.test_emetteurs_l226 tests.test_appliquer_sorties tests.test_appliquer_fond
   tests.test_appliquer_service` (le service s'éprouve avec de faux binaires, groupe de processus tué en fin de test), puis
   `tests.test_deploy` et `tests.test_coque_theme`.
@@ -2835,6 +2842,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.71 | 2026-11-30 | Le démon de thème (L2-26), correctifs de la relecture finale : pannes connues, délais des rechargements, `bureau.json` d'origine « theme » conservé par `make install` |
 | 1.70 | 2026-11-30 | Le démon de thème (L2-26, D261 à D270) : paquets, unités, fichiers jamais écrasés, commandes, états, limites, recette ; reliquat de L2-01 (schéma des jetons) clos |
 | 1.69 | 2026-11-29 | Le trousseau (L2-25, D251 à D260) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |
 | 1.68 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
