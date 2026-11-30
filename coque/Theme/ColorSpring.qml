@@ -10,8 +10,8 @@ import "physics.js" as Physics
 //           changements d'état (transitions.state.in de motion.json), employé aussi pour le retour au repos
 //           (conception, § 7.8).
 // Sorties : value couleur affichée ; moving vrai tant que le ressort avance.
-// Erreurs : aucune ; avant que Theme soit prêt (premier chargement) ou sans ressort, value prend target sans
-//           animation. Un changement de thème est une cible comme une autre : toutes les couleurs glissent
+// Erreurs : aucune ; avant que Theme soit prêt (premier chargement), pendant la création du composant ou sans
+//           ressort, value prend target sans animation. Un changement de thème est une cible comme une autre : toutes les couleurs glissent
 //           ensemble avec le ressort des états (D83 révisée, L2-26). Une relecture qui ne change pas la cible
 //           laisse un ressort en vol continuer sa course.
 // Dépendances : Theme (singleton du module : ready, motion), physics.js (integrate, atRest).
@@ -26,10 +26,13 @@ Item {
     readonly property bool moving: anim.running
     property color origin
     property var st: ({ x: 1, v: 0, acc: 0 })
-    Component.onCompleted: value = target
+    // Vrai une fois le composant achevé : une cible qui change pendant la création (liaisons encore en cours
+    // d'évaluation) se pose d'un coup, sans partir d'une couleur vide.
+    property bool complet: false
+    Component.onCompleted: { anim.stop(); value = target; complet = true }
 
     onTargetChanged: {
-        if (!Theme.ready || !params) {
+        if (!complet || !Theme.ready || !params) {
             anim.stop()
             value = target
             return
