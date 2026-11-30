@@ -104,6 +104,22 @@ class DuneiThemeTest(unittest.TestCase):
         self.assertIn("jq est introuvable", res.stderr)
         self.assertFalse(self.choix.exists())
 
+    def test_reproposer_lance_le_service(self):
+        """La forme reproposer exécute dunei-theme-appliquer --reproposer, sans jq ni tokens, et rend son code."""
+        faux = self.dir / "faux"
+        faux.mkdir()
+        (faux / "dunei-theme-appliquer").write_text(f'#!/bin/sh\necho "$*" > "{self.dir}/appel"\nexit 3\n')
+        (faux / "dunei-theme-appliquer").chmod(0o755)
+        env = {**os.environ, "PATH": f"{faux}:{os.environ['PATH']}", "DUNEI_TOKENS_DIR": str(self.dir / "absent")}
+        res = subprocess.run([str(SCRIPT), "reproposer"], capture_output=True, text=True, env=env)
+        self.assertEqual(res.returncode, 3, res.stderr)
+        self.assertEqual((self.dir / "appel").read_text(), "--reproposer\n")
+        res = subprocess.run([str(SCRIPT), "reproposer", "x"], capture_output=True, text=True, env=env)
+        self.assertEqual(res.returncode, 2)
+
+    def test_usage_cite_reproposer(self):
+        self.assertIn("reproposer", self.lance("zut").stderr)
+
     def test_json_valide(self):
         self.lance("jour")
         self.assertEqual(set(json.loads(self.choix.read_text())), {"famille", "moment"})

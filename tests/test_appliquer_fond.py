@@ -36,6 +36,12 @@ class TestFond(unittest.TestCase):
         self.assertEqual(d.teinte_a_ecrire, 55)
         self.assertIsNone(decide(cle="theme", applique={"fond": "z"}, teinte=55).teinte_a_ecrire)
 
+    def test_fond_oublie_repropose_sans_toucher_la_teinte(self):
+        """Entrée oubliée et fond mémorisé vidé (--reproposer) : proposition, même si la teinte extraite égale celle
+        en vigueur ; ni teinte écrite ni proposition effacée."""
+        d = decide(applique={"fond": None}, teinte=120)
+        self.assertEqual((d.proposition["teinte"], d.teinte_a_ecrire, d.effacer_proposition), (120, None, False))
+
     def test_fond_inconnu_propose(self):
         d = decide(applique={"fond": "z"})
         self.assertIsNone(d.teinte_a_ecrire)

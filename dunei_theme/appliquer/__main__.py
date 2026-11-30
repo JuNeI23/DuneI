@@ -1,6 +1,7 @@
 """Service dunei-theme-appliquer : regroupement, tour d'application et rebouclage (L2-26).
 
-Usage : python3 -m dunei_theme.appliquer (ou config/bin/dunei-theme-appliquer, lancé par dunei-theme.path).
+Usage : python3 -m dunei_theme.appliquer [--reproposer] (ou config/bin/dunei-theme-appliquer, lancé par
+dunei-theme.path ; --reproposer est la forme de « dunei-theme reproposer »).
 """
 
 from __future__ import annotations
@@ -173,12 +174,37 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
                                         "theme": theme, "emplacement_gtk3": emplacement}))
 
 
-def main(env: Mapping[str, str] = os.environ) -> int:
+def oublier_fond(ch: Chemins) -> bool:
+    """Rend le fond courant inconnu du service, pour que le prochain tour le propose de nouveau.
+
+    Entrée : ch — chemins. Sortie : False, sans rien modifier, si le fond n'a pas de clé propre (origine « theme »,
+    image absente ou illisible) ; True sinon. Effets : retire de teintes.json l'entrée du fond (aucune entrée : rien
+    à retirer) et vide le fond mémorisé dans applique.json, de sorte que decider traite le fond comme changé et
+    inconnu : il écrit la proposition sans toucher à la teinte en vigueur ni au thème. Si l'extraction donne la
+    teinte déjà en vigueur, la proposition est écrite quand même : decider ne compare pas une teinte extraite.
+    Erreurs : OSError si une écriture échoue. Dépendances : cle_fond, lire_json, ecrire_atomique.
+    """
+    cle = cle_fond(_dict(lire_json(ch.bureau, {})))
+    if cle in (None, "theme"):
+        return False
+    memoire = _dict(lire_json(ch.teintes, {}))
+    if memoire.pop(cle, None) is not None:
+        ecrire_atomique(ch.teintes, _json(memoire))
+    applique = _dict(lire_json(ch.applique, {}))
+    if applique:
+        ecrire_atomique(ch.applique, _json({**applique, "fond": None}))
+    return True
+
+
+def main(env: Mapping[str, str] = os.environ, args: list[str] | None = None) -> int:
     """Point d'entrée du service : verrou, regroupement, puis tours jusqu'à stabilité des entrées.
 
-    Entrée : env — variables (HOME, XDG_*, DUNEI_THEME_LIB : dossier de tokens.toml, défaut
-    $XDG_DATA_HOME/dunei/theme).
-    Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait).
+    Entrées : env — variables (HOME, XDG_*, DUNEI_THEME_LIB : dossier de tokens.toml, défaut
+    $XDG_DATA_HOME/dunei/theme) ; args — arguments (défaut sys.argv[1:]) : « --reproposer » oublie d'abord le fond
+    actuel (oublier_fond, sous le verrou) pour que le tour en refasse la proposition.
+    Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait),
+    ou si --reproposer n'a pas de fond (message sur la sortie d'erreur, rien n'est modifié) ; 2 pour un argument
+    inconnu.
     Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix tours sans que les
     entrées se stabilisent, le service s'arrête et le note. Les teintes permises sont gardées dans
     teintes-permises.json (état) d'un lancement à l'autre. Dépendances : fcntl.flock, teintes.valides, regrouper, tour.
@@ -188,6 +214,10 @@ def main(env: Mapping[str, str] = os.environ) -> int:
         h.setFormatter(logging.Formatter("dunei-theme : %(levelname)s %(message)s"))
         journal.addHandler(h)
         journal.setLevel(logging.INFO)
+    args = sys.argv[1:] if args is None else args
+    if args not in ([], ["--reproposer"]):
+        journal.error("argument inconnu : %s (seul --reproposer est connu)", " ".join(args))
+        return 2
     ch = Chemins.depuis_env(env)
     data_dir = env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"
     toml = Path(env.get("DUNEI_THEME_LIB") or f"{data_dir}/dunei/theme") / "tokens.toml"
@@ -205,6 +235,9 @@ def main(env: Mapping[str, str] = os.environ) -> int:
         return 1
     with verrou:
         fcntl.flock(verrou, fcntl.LOCK_EX)
+        if args and not oublier_fond(ch):
+            journal.error("le fond actuel n'a pas d'image propre : rien à proposer")
+            return 1
         for _ in range(TOURS_MAX):
             emp = regrouper(ch)
             tour(ch, data, emp, env)

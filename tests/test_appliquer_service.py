@@ -69,9 +69,9 @@ class ServiceTest(unittest.TestCase):
         (p.parent / f".{nom}.tmp").write_text(contenu if isinstance(contenu, str) else json.dumps(contenu))
         os.replace(p.parent / f".{nom}.tmp", p)
 
-    def lancer(self) -> subprocess.Popen:
-        """Démarre le service dans son propre groupe de processus."""
-        p = subprocess.Popen([str(SCRIPT)], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    def lancer(self, *args: str) -> subprocess.Popen:
+        """Démarre le service (avec ses arguments) dans son propre groupe de processus."""
+        p = subprocess.Popen([str(SCRIPT), *args], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              text=True, start_new_session=True)
         self.procs.append(p)
         return p
@@ -81,9 +81,9 @@ class ServiceTest(unittest.TestCase):
         _, err = p.communicate(timeout=60)
         return p.returncode, err
 
-    def servir(self) -> tuple[int, str]:
-        """Lance le service et attend sa fin."""
-        return self.finir(self.lancer())
+    def servir(self, *args: str) -> tuple[int, str]:
+        """Lance le service (avec ses arguments) et attend sa fin."""
+        return self.finir(self.lancer(*args))
 
     def appels(self) -> list[str]:
         """Appels consignés par les faux outils, dans l'ordre."""
@@ -176,6 +176,45 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.applique()["fond"], cle)
         self.assertFalse((self.conf / "dunei/theme.json").exists())
         self.assertTrue((self.conf / CIBLES[0]).exists())
+
+    def fond_image(self) -> tuple[Path, str]:
+        """Pose une image bleue comme fond ; rend (chemin, clé du fond)."""
+        from PIL import Image
+        image = self.home / "fond.png"
+        Image.new("RGB", (64, 64), (40, 90, 200)).save(image)
+        self.ecrire("bureau.json", {"origine": "fond", "fond": "#285ac8", "image": str(image)})
+        return image, hashlib.sha256(image.read_bytes()).hexdigest()
+
+    def test_reproposer_refait_la_proposition_sans_changer_la_teinte(self):
+        """Fond refusé (teinte rangée, proposition effacée) : --reproposer oublie l'entrée et réécrit la proposition."""
+        _, cle = self.fond_image()
+        self.ecrire("theme.json", {"famille": "thematisee", "moment": "nuit", "teinte": 200})
+        self.assertEqual(self.servir()[0], 0)
+        (self.etat / "proposition.json").unlink()
+        (self.etat / "teintes.json").write_text(json.dumps({cle: {"teinte": 200, "chemin": None},
+                                                            "autre": {"teinte": 10, "chemin": None}}))
+        theme = (self.conf / "dunei/theme.json").read_text()
+        code, err = self.servir("--reproposer")
+        self.assertEqual(code, 0, err)
+        prop = json.loads((self.etat / "proposition.json").read_text())
+        self.assertEqual(prop["empreinte"], cle)
+        self.assertEqual((self.conf / "dunei/theme.json").read_text(), theme)
+        self.assertEqual(self.applique()["fond"], cle)
+        self.assertEqual(list(json.loads((self.etat / "teintes.json").read_text())), ["autre"])
+
+    def test_reproposer_sans_fond_sort_en_1(self):
+        """Fond « theme » : message français, sortie 1, aucun fichier d'état modifié."""
+        self.assertEqual(self.servir()[0], 0)
+        avant = {f.name: f.read_text() for f in self.etat.iterdir()}
+        code, err = self.servir("--reproposer")
+        self.assertEqual(code, 1)
+        self.assertIn("rien à proposer", err)
+        self.assertEqual({f.name: f.read_text() for f in self.etat.iterdir()}, avant)
+
+    def test_argument_inconnu_sort_en_2(self):
+        code, err = self.servir("--zut")
+        self.assertEqual(code, 2)
+        self.assertIn("argument inconnu", err)
 
     def test_theme_json_invalide_defaut(self):
         for contenu in ("{pas du json", "", "[1, 2]", '{"famille": "inconnue", "moment": "nuit"}'):

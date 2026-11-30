@@ -2,7 +2,7 @@
 # dunei-theme — choix du thème de la coque (famille et moment).
 # Rôle : afficher ou changer le thème actif en écrivant {"famille":…, "moment":…} dans theme.json, que la
 #   coque surveille et applique à chaud. Les noms valides viennent de coque-tokens.json, jamais d'une liste ici.
-# Entrées : [jour|nuit|bascule|famille <nom>|teinte <degrés>|<famille> <moment>] (la dernière forme choisit les deux d'un seul coup
+# Entrées : [jour|nuit|bascule|famille <nom>|teinte <degrés>|reproposer|<famille> <moment>] (la dernière forme choisit les deux d'un seul coup
 #   et d'une seule écriture, noms validés avant d'écrire) ; sans argument, affiche seulement l'état. Un couple
 #   connu mais retiré (absent de .themes, D102) garde son moment et prend la première famille qui l'offre : une
 #   demande « thematisee jour » donne « dominante jour », et bascule depuis la nuit thématisée y mène aussi. Le dossier est
@@ -10,11 +10,21 @@
 #   La forme « teinte <degrés> » (entier ou décimal, pris modulo 360) arrondit au multiple de 5 le plus proche
 #   (égalité vers le bas) et n'accepte qu'une teinte de .teintes ; la clé « teinte » n'apparaît dans theme.json
 #   qu'une fois posée, et toutes les autres formes la recopient.
+#   La forme « reproposer » fait réapparaître la proposition de teinte du fond actuel (après un refus) : elle lance
+#   dunei-theme-appliquer --reproposer (trouvé dans le PATH, sinon à côté de ce script) et rend son code ; le service
+#   reste le seul écrivain de teintes.json et de proposition.json. Elle ne lit ni coque-tokens.json ni jq.
 # Sortie : « <famille> <moment> » sur la sortie standard après chaque appel réussi.
 # Erreurs : code 1 si coque-tokens.json est introuvable ou illisible (rien n'est écrit) ; code 2 pour un
 #   argument ou un nom inconnu (usage sur la sortie d'erreur, theme.json inchangé) ; code 1 aussi si jq manque.
 # Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, mv.
 set -euo pipefail
+
+if [ "${1:-}" = reproposer ]; then
+  if [ $# -ne 1 ]; then echo "dunei-theme : reproposer ne prend pas d'argument." >&2; exit 2; fi
+  service=$(command -v dunei-theme-appliquer || true)
+  [ -n "$service" ] || service=$(dirname "$(readlink -f "$0")")/dunei-theme-appliquer
+  exec "$service" --reproposer
+fi
 
 if ! command -v jq > /dev/null; then
   echo "dunei-theme : jq est introuvable ; installe-le (pacman -S jq) ou lance make paquets." >&2
@@ -29,7 +39,7 @@ choix=$dir/theme.json
 # Entrées : le motif, en clair. Sortie : aucune (le script se termine avec le code 2).
 # Erreurs : motif et usage sur la sortie d'erreur. Dépendances : aucune.
 usage() { echo "dunei-theme : $1
-Usage : dunei-theme [jour|nuit|bascule|famille <nom>|teinte <degrés>|<famille> <moment>]" >&2; exit 2; }
+Usage : dunei-theme [jour|nuit|bascule|famille <nom>|teinte <degrés>|reproposer|<famille> <moment>]" >&2; exit 2; }
 
 # existe — teste l'appartenance d'un nom à une liste des tokens.
 # Entrées : la clé de la liste (familles ou moments), le nom. Sortie : aucune ; code 0 si le nom y figure.

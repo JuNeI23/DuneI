@@ -1,6 +1,6 @@
 # L2-26 · Démon de thème et rechargement à chaud — conception
 
-Version 0.5. Historique en fin de document.
+Version 0.6. Historique en fin de document.
 
 ## Intention
 
@@ -162,6 +162,13 @@ proposée est toujours une teinte valide. « Adopter » appelle `dunei-theme tei
 proposition, de sorte que le fond ne redemande plus (« Garder » mémorise la teinte présente, même choisie à la
 main). Ignorer la proposition la laisse en place jusqu'au prochain changement de fond, qui la remplace.
 
+*Revenir sur un refus.* `dunei-theme reproposer` lance `dunei-theme-appliquer --reproposer` ; le service, seul
+écrivain de `teintes.json` et de `proposition.json`, prend son verrou, oublie l'entrée du fond actuel et vide le fond
+mémorisé de `applique.json`, puis fait un tour normal : le fond redevient inconnu et `decider` écrit la proposition
+sans toucher à la teinte en vigueur ni au thème. Si la teinte extraite égale déjà la teinte en vigueur, la
+proposition est écrite quand même (`decider` ne compare pas une teinte extraite) : « Garder » la referme. Sans image
+propre (fond du thème, image illisible), le service sort en 1 avec un message et ne modifie rien.
+
 Forme validée par Nicolas sur maquette (`.superpowers/preview/proposition-teinte.html`, variante B, 2026-11-30) :
 la proposition se pose à droite des bureaux, qui restent lisibles ; pastille de l'accent proposé, libellé « Teinte du
 fond », puis deux boutons ronds à glyphe Phosphor bold, sans texte : une coche pour « Adopter », une croix pour
@@ -250,6 +257,7 @@ numéro, ou dont un groupe attendu manque, et garde alors les valeurs précéden
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.6 | 2026-11-30 | `dunei-theme reproposer` : fait réapparaître la proposition du fond actuel après un refus (service `--reproposer`) |
 | 0.5 | 2026-11-30 | `proposition.json` porte l'accent proposé (`accent`), calculé par le service pour la pastille de la coque |
 | 0.4 | 2026-11-30 | Proposition de teinte : maquette validée, variante B, deux boutons à glyphe, priorité 1, comportement sous « ne pas déranger » |
 | 0.3 | 2026-11-30 | GTK3 posé sur adw-gtk3 (paquet `adw-gtk-theme`) : Adwaita de GTK3 ignore les couleurs nommées de libadwaita |
