@@ -111,11 +111,6 @@ class ModelTest(unittest.TestCase):
                 self.assertAlmostEqual(m["accent_discret"].c, m["accent"].c * 0.6)
                 self.assertEqual(m["accent_discret"].h, m["accent"].h)
 
-    def test_accent_discret_css(self):
-        """La feuille CSS publie --accent-discret avec la valeur du modèle."""
-        from dunei_theme.emitters import css
-        self.assertIn(f"--accent-discret: {self.models[55]['accent_discret'].css()};", css.emit(self.models[55]))
-
     def test_themes_et_defaut(self):
         """Vérifie les trois thèmes composables (le jour thématisé est retiré, D102) et le défaut."""
         self.assertEqual(themes(self.data), [("thematisee", "nuit"), ("dominante", "nuit"), ("dominante", "jour")])

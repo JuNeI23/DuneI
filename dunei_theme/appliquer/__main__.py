@@ -1,0 +1,265 @@
+"""Service dunei-theme-appliquer : regroupement, tour d'application et rebouclage (L2-26).
+
+Usage : python3 -m dunei_theme.appliquer [--reproposer] (ou config/bin/dunei-theme-appliquer, lancé par
+dunei-theme.path ; --reproposer est la forme de « dunei-theme reproposer »).
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import logging
+import os
+import sys
+import time
+import tomllib
+from pathlib import Path
+from typing import Mapping, Sequence
+
+from .. import hue, model
+from ..color import to_hex
+from ..teintes import recaler, valides
+from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
+                   supprimer)
+from .fond import Decision, decider
+from .recharges import pids_kitty, recharger
+from .sorties import calculer
+
+TOURS_MAX = 10  # garde contre une boucle d'écriture
+
+
+def _json(valeur) -> str:
+    """Texte JSON des fichiers d'état : indenté, UTF-8 lisible, fin de ligne finale.
+
+    Entrée : valeur — objet sérialisable. Sortie : son texte. Erreurs : TypeError si non sérialisable.
+    Dépendances : json.
+    """
+    return json.dumps(valeur, indent=2, ensure_ascii=False) + "\n"
+
+
+def _dict(valeur) -> dict:
+    """Le dictionnaire lu, ou {} pour tout autre contenu JSON (liste, nombre, chaîne).
+
+    Entrée : valeur — contenu décodé. Sortie : dict. Erreurs : aucune. Dépendances : aucune.
+    """
+    return valeur if isinstance(valeur, dict) else {}
+
+
+class _ExtractionImpossible(Exception):
+    """Extraction de la teinte d'une image en échec (image illisible, Pillow ou numpy absents)."""
+
+
+def choisir_theme(data: dict, famille, moment) -> tuple[str, str]:
+    """Thème affiché pour une famille et un moment lus, comme le fait dunei-theme (fonction replier).
+
+    Entrées : data — tokens.toml ; famille, moment — valeurs lues dans theme.json (de tout type).
+    Sortie : le couple s'il est permis ; un couple retiré (D102) garde son moment et prend la première famille qui
+    l'offre ; une famille ou un moment inconnus, ou un moment qu'aucune famille n'offre, donnent model.defaut.
+    Erreurs : KeyError si le TOML est incomplet. Dépendances : model.themes, model.defaut.
+    """
+    permis = model.themes(data)
+    if not (isinstance(famille, str) and famille in data["familles"]
+            and isinstance(moment, str) and moment in data["moments"]):
+        return model.defaut(data)
+    if (famille, moment) in permis:
+        return famille, moment
+    return next(((f, m) for f, m in permis if m == moment), model.defaut(data))
+
+
+def _avec_accent(data: dict, famille: str, moment: str, proposition: dict) -> str:
+    """Texte JSON d'une proposition portant l'accent du thème actif à sa teinte (la pastille de la coque).
+
+    Entrées : data — tokens.toml ; famille, moment — thème actif ; proposition — proposition (clé « teinte »).
+    Sortie : son texte JSON, « accent » en #rrggbb. Erreurs : KeyError si la teinte manque ; ValueError si elle
+    est interdite. Dépendances : model.resolve, model.theme_data, color.to_hex, _json.
+    """
+    accent = model.resolve(model.theme_data(data, famille, moment), proposition["teinte"])["accent"]
+    return _json({**proposition, "accent": to_hex(accent)})
+
+
+def _lire(p: Path) -> str | None:
+    """Texte d'un fichier, None s'il est absent ou illisible.
+
+    Entrée : p — fichier. Sortie : son texte ou None. Erreurs : aucune. Dépendances : pathlib.
+    """
+    try:
+        return p.read_text()
+    except OSError:
+        return None
+
+
+def regrouper(ch: Chemins, calme: float = 0.1, plafond: float = 0.5, pas: float = 0.02) -> str:
+    """Attend la fin d'une rafale d'écritures des entrées.
+
+    Entrées : ch — chemins ; calme — durée sans changement exigée (100 ms) ; plafond — attente maximale (500 ms) ;
+    pas — intervalle de sonde (20 ms).
+    Sortie : l'empreinte des entrées au moment de la sortie. Erreurs : aucune.
+    Dépendances : empreinte_entrees, time.
+    """
+    debut = stable = time.monotonic()
+    emp = empreinte_entrees(ch)
+    while (t := time.monotonic()) - stable < calme and t - debut < plafond:
+        time.sleep(pas)
+        if (e := empreinte_entrees(ch)) != emp:
+            emp, stable = e, time.monotonic()
+    return emp
+
+
+def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
+    """Un tour d'application : lecture, décision du fond, sorties, rechargements, mémoire de l'état appliqué.
+
+    Entrées : ch — chemins ; data — tokens.toml ; emp — empreinte des entrées lue par regrouper ; env — variables
+    (DUNEI_THEME_SANS_KITTY=1, réservée aux tests, vide la liste des kitty à signaler).
+    Sortie : aucune. Effets : teintes.json, proposition.json (avec l'accent du thème actif à la teinte proposée,
+    « accent » en #rrggbb, pour la pastille de la coque ; une proposition en attente pour le fond courant est
+    réécrite quand le thème change, son accent suivant le thème actif, sans effet si le contenu est identique), theme.json (seulement pour la teinte connue d'un
+    fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
+    Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
+    (teinte interdite : rien n'est écrit). Dépendances : decider, calculer, recharger, hue, teintes, model, color.to_hex.
+    """
+    applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
+    theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
+    famille, moment = choisir_theme(data, theme.get("famille"), theme.get("moment"))
+    if theme and (famille, moment) == model.defaut(data) != (theme.get("famille"), theme.get("moment")):
+        journal.warning("thème %s/%s inconnu : thème par défaut", theme.get("famille"), theme.get("moment"))
+    teinte = theme.get("teinte")
+    if not isinstance(teinte, int) or isinstance(teinte, bool):
+        teinte = data["theme"]["hue"]
+    if teinte not in valides(data):
+        journal.error("teinte %s interdite dans %s : rien n'est appliqué", teinte, ch.theme)
+        return
+
+    def extraire(image: str) -> tuple[int, bool]:
+        """Teinte d'une image, recalée sur les teintes permises.
+
+        Entrée : image — chemin. Sortie : (teinte, achromatique).
+        Erreurs : _ExtractionImpossible si l'image est illisible ou si Pillow ou numpy manquent.
+        Dépendances : hue.from_image, hue.decide, recaler.
+        """
+        try:
+            r = hue.decide(hue.from_image(Path(image), data["extraction"]), data)
+        except (OSError, ImportError, ValueError) as e:
+            raise _ExtractionImpossible(e) from e
+        return recaler(r.hue, valides(data)), r.achromatic
+
+    memoire, proposition = _dict(lire_json(ch.teintes, {})), lire_json(ch.proposition, None)
+    cle = cle_fond(bureau)
+    arguments = (bureau.get("image"), teinte, data["theme"]["hue"], emp_theme != applique.get("empreinte_theme"),
+                 applique.get("theme"), theme, memoire, proposition if isinstance(proposition, dict) else None,
+                 applique, extraire)
+    try:
+        d = decider(cle, *arguments)
+    except _ExtractionImpossible as e:
+        journal.error("extraction de la teinte du fond impossible (%s) : fond traité comme inconnu", e)
+        cle, d = None, Decision(memoire=memoire)
+    if d.memoire != memoire:
+        ecrire_atomique(ch.teintes, _json(d.memoire))
+    if d.proposition:  # la pastille de la coque : l'accent du thème actif à la teinte proposée, jamais calculé en QML
+        ecrire_atomique(ch.proposition, _avec_accent(data, famille, moment, d.proposition))
+    elif d.effacer_proposition:
+        supprimer(ch.proposition)
+    elif cle is not None and isinstance(proposition, dict) and proposition.get("empreinte") == cle \
+            and proposition.get("teinte") in valides(data):  # proposition en attente : l'accent suit le thème actif
+        ecrire_atomique(ch.proposition, _avec_accent(data, famille, moment, proposition))
+    if d.teinte_a_ecrire is not None:
+        ecrire_atomique(ch.theme, _json({"famille": theme.get("famille", famille),
+                                         "moment": theme.get("moment", moment), "teinte": d.teinte_a_ecrire}))
+        return
+
+    emplacement = applique.get("emplacement_gtk3", "A")
+    sorties = calculer(data, famille, moment, teinte, ch, emplacement)
+    css = next(s for s in sorties if s.cible == "gtk3" and s.chemin.name == "gtk.css")
+    alterne = _lire(css.chemin) != css.texte
+    if alterne:  # le CSS change : il va dans l'autre emplacement, que gtk-theme désignera
+        emplacement = "B" if emplacement == "A" else "A"
+        sorties = calculer(data, famille, moment, teinte, ch, emplacement)
+    changees = {"gtk3"} if alterne else set()
+    for s in sorties:
+        try:
+            if ecrire_atomique(s.chemin, s.texte):
+                changees.add(s.cible)
+        except OSError as e:
+            journal.error("écriture de %s impossible : %s", s.chemin, e)
+    actives = recharger(changees, moment, emplacement, journal=journal.warning,
+                        lister_kitty=(lambda: []) if env.get("DUNEI_THEME_SANS_KITTY") == "1" else pids_kitty)
+    if changees:
+        journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
+    ecrire_atomique(ch.applique, _json({"empreinte": emp, "empreinte_theme": emp_theme, "fond": cle,
+                                        "theme": theme, "emplacement_gtk3": emplacement}))
+
+
+def oublier_fond(ch: Chemins) -> bool:
+    """Rend le fond courant inconnu du service, pour que le prochain tour le propose de nouveau.
+
+    Entrée : ch — chemins. Sortie : False, sans rien modifier, si le fond n'a pas de clé propre (origine « theme »,
+    image absente ou illisible) ; True sinon. Effets : retire de teintes.json l'entrée du fond (aucune entrée : rien
+    à retirer) et vide le fond mémorisé dans applique.json, de sorte que decider traite le fond comme changé et
+    inconnu : il écrit la proposition sans toucher à la teinte en vigueur ni au thème. Si l'extraction donne la
+    teinte déjà en vigueur, la proposition est écrite quand même : decider ne compare pas une teinte extraite.
+    Erreurs : OSError si une écriture échoue. Dépendances : cle_fond, lire_json, ecrire_atomique.
+    """
+    cle = cle_fond(_dict(lire_json(ch.bureau, {})))
+    if cle in (None, "theme"):
+        return False
+    memoire = _dict(lire_json(ch.teintes, {}))
+    if memoire.pop(cle, None) is not None:
+        ecrire_atomique(ch.teintes, _json(memoire))
+    applique = _dict(lire_json(ch.applique, {}))
+    if applique:
+        ecrire_atomique(ch.applique, _json({**applique, "fond": None}))
+    return True
+
+
+def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
+    """Point d'entrée du service : verrou, regroupement, puis tours jusqu'à stabilité des entrées.
+
+    Entrées : env — variables (HOME, XDG_*, DUNEI_THEME_LIB : dossier de tokens.toml, défaut
+    $XDG_DATA_HOME/dunei/theme) ; args — arguments (aucun par défaut, le lanceur passe sys.argv[1:]) : « --reproposer » oublie d'abord le fond
+    actuel (oublier_fond, sous le verrou) pour que le tour en refasse la proposition.
+    Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait),
+    ou si --reproposer n'a pas de fond (message sur la sortie d'erreur, rien n'est modifié) ; 2 pour un argument
+    inconnu.
+    Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix tours sans que les
+    entrées se stabilisent, le service s'arrête et le note. Les teintes permises sont gardées dans
+    teintes-permises.json (état) d'un lancement à l'autre. Dépendances : fcntl.flock, teintes.valides, regrouper, tour.
+    """
+    if not journal.handlers:
+        h = logging.StreamHandler(sys.stderr)
+        h.setFormatter(logging.Formatter("dunei-theme : %(levelname)s %(message)s"))
+        journal.addHandler(h)
+        journal.setLevel(logging.INFO)
+    args = list(args)
+    if args not in ([], ["--reproposer"]):
+        journal.error("argument inconnu : %s (seul --reproposer est connu)", " ".join(args))
+        return 2
+    ch = Chemins.depuis_env(env)
+    data_dir = env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"
+    toml = Path(env.get("DUNEI_THEME_LIB") or f"{data_dir}/dunei/theme") / "tokens.toml"
+    try:
+        data = model.load(toml)
+        valides(data, ch.permises)
+    except (OSError, tomllib.TOMLDecodeError, KeyError) as e:
+        journal.error("%s illisible : %s", toml, e)
+        return 1
+    try:
+        ch.verrou.parent.mkdir(parents=True, exist_ok=True)
+        verrou = open(ch.verrou, "a")
+    except OSError as e:
+        journal.error("ouverture du verrou %s impossible : %s", ch.verrou, e)
+        return 1
+    with verrou:
+        fcntl.flock(verrou, fcntl.LOCK_EX)
+        if args and not oublier_fond(ch):
+            journal.error("le fond actuel n'a pas d'image propre : rien à proposer")
+            return 1
+        for _ in range(TOURS_MAX):
+            emp = regrouper(ch)
+            tour(ch, data, emp, env)
+            if empreinte_entrees(ch) == emp:
+                return 0
+        journal.error("entrées encore changeantes après %d tours : arrêt", TOURS_MAX)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(os.environ, sys.argv[1:]))

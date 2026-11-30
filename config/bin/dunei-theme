@@ -2,16 +2,29 @@
 # dunei-theme — choix du thème de la coque (famille et moment).
 # Rôle : afficher ou changer le thème actif en écrivant {"famille":…, "moment":…} dans theme.json, que la
 #   coque surveille et applique à chaud. Les noms valides viennent de coque-tokens.json, jamais d'une liste ici.
-# Entrées : [jour|nuit|bascule|famille <nom>|<famille> <moment>] (la dernière forme choisit les deux d'un seul coup
+# Entrées : [jour|nuit|bascule|famille <nom>|teinte <degrés>|reproposer|<famille> <moment>] (la dernière forme choisit les deux d'un seul coup
 #   et d'une seule écriture, noms validés avant d'écrire) ; sans argument, affiche seulement l'état. Un couple
 #   connu mais retiré (absent de .themes, D102) garde son moment et prend la première famille qui l'offre : une
 #   demande « thematisee jour » donne « dominante jour », et bascule depuis la nuit thématisée y mène aussi. Le dossier est
 #   $DUNEI_TOKENS_DIR, sinon ${XDG_CONFIG_HOME:-$HOME/.config}/dunei. Sans theme.json, l'état est le défaut des tokens.
+#   La forme « teinte <degrés> » (entier ou décimal, pris modulo 360) arrondit au multiple de 5 le plus proche
+#   (égalité vers le bas) et n'accepte qu'une teinte de .teintes ; la clé « teinte » n'apparaît dans theme.json
+#   qu'une fois posée, et toutes les autres formes la recopient.
+#   La forme « reproposer » fait réapparaître la proposition de teinte du fond actuel (après un refus) : elle lance
+#   dunei-theme-appliquer --reproposer (trouvé dans le PATH, sinon à côté de ce script) et rend son code ; le service
+#   reste le seul écrivain de teintes.json et de proposition.json. Elle ne lit ni coque-tokens.json ni jq.
 # Sortie : « <famille> <moment> » sur la sortie standard après chaque appel réussi.
 # Erreurs : code 1 si coque-tokens.json est introuvable ou illisible (rien n'est écrit) ; code 2 pour un
 #   argument ou un nom inconnu (usage sur la sortie d'erreur, theme.json inchangé) ; code 1 aussi si jq manque.
 # Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, mv.
 set -euo pipefail
+
+if [ "${1:-}" = reproposer ]; then
+  if [ $# -ne 1 ]; then echo "dunei-theme : reproposer ne prend pas d'argument." >&2; exit 2; fi
+  service=$(command -v dunei-theme-appliquer || true)
+  [ -n "$service" ] || service=$(dirname "$(readlink -f "$0")")/dunei-theme-appliquer
+  exec "$service" --reproposer
+fi
 
 if ! command -v jq > /dev/null; then
   echo "dunei-theme : jq est introuvable ; installe-le (pacman -S jq) ou lance make paquets." >&2
@@ -26,7 +39,7 @@ choix=$dir/theme.json
 # Entrées : le motif, en clair. Sortie : aucune (le script se termine avec le code 2).
 # Erreurs : motif et usage sur la sortie d'erreur. Dépendances : aucune.
 usage() { echo "dunei-theme : $1
-Usage : dunei-theme [jour|nuit|bascule|famille <nom>|<famille> <moment>]" >&2; exit 2; }
+Usage : dunei-theme [jour|nuit|bascule|famille <nom>|teinte <degrés>|reproposer|<famille> <moment>]" >&2; exit 2; }
 
 # existe — teste l'appartenance d'un nom à une liste des tokens.
 # Entrées : la clé de la liste (familles ou moments), le nom. Sortie : aucune ; code 0 si le nom y figure.
@@ -41,6 +54,11 @@ replier() {
     '. as $t | if $t.themes[$f][$m] then $f else ($t.familles | map(select($t.themes[.][$m])) | first // $f) end' "$tokens")
 }
 
+# quantifier — ramène des degrés au multiple de 5 le plus proche dans [0, 360[ (égalité vers le bas).
+# Entrées : un nombre entier ou décimal, éventuellement négatif. Sortie : l'entier sur la sortie standard.
+# Erreurs : aucune (la validité est contrôlée par l'appelant). Dépendances : jq.
+quantifier() { jq -n --argjson v "$1" '(($v - 360 * ($v / 360 | floor)) / 5 - 0.5 | ceil) * 5 % 360'; }
+
 if ! { [ -r "$tokens" ] && jq -e '.familles and .moments and .defaut' "$tokens" > /dev/null 2>&1; }; then
   echo "dunei-theme : coque-tokens.json est introuvable ou illisible dans $dir ; lance make install." >&2
   exit 1
@@ -49,14 +67,19 @@ fi
 # Un theme.json absent ou invalide retombe sur le défaut des tokens, comme la coque.
 famille=$(jq -r '.defaut.famille' "$tokens")
 moment=$(jq -r '.defaut.moment' "$tokens")
+teinte=
 if [ -r "$choix" ] && lu=$(jq -r '[.famille, .moment] | @tsv' "$choix" 2> /dev/null); then
   f=${lu%%$'\t'*} m=${lu##*$'\t'}
   if existe familles "$f" && existe moments "$m"; then famille=$f moment=$m; replier; fi
+  teinte=$(jq -r 'if (.teinte | type) == "number" then .teinte else empty end' "$choix" 2> /dev/null || true)
 fi
 
 case "${1:-}" in
   "") echo "$famille $moment"; exit 0 ;;
   famille) if ! { [ $# -eq 2 ] && existe familles "$2"; }; then usage "famille inconnue ou absente."; fi; famille=$2 ;;
+  teinte) { [ $# -eq 2 ] && [[ $2 =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; } || usage "teinte attend un nombre de degrés."
+    teinte=$(quantifier "$2")
+    jq -e --argjson t "$teinte" '.teintes | index($t)' "$tokens" > /dev/null || usage "teinte interdite : $2 (arrondie à $teinte)." ;;
   bascule) [ $# -eq 1 ] || usage "bascule ne prend pas d'argument."
     moment=$(jq -r --arg m "$moment" '.moments | map(select(. != $m)) | first' "$tokens") ;;
   *) if [ $# -eq 2 ]; then
@@ -71,6 +94,7 @@ replier
 mkdir -p "$dir"
 tmp=$(mktemp "$dir/.theme.json.XXXXXX")
 trap 'rm -f "$tmp"' EXIT  # sans effet après le mv (le temporaire n'existe plus), utile si jq ou mv échoue
-jq -n --arg f "$famille" --arg m "$moment" '{famille: $f, moment: $m}' > "$tmp"
+jq -n --arg f "$famille" --arg m "$moment" --arg t "$teinte" \
+  '{famille: $f, moment: $m} + (if $t == "" then {} else {teinte: ($t | tonumber)} end)' > "$tmp"
 mv "$tmp" "$choix"
 echo "$famille $moment"

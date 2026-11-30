@@ -17,7 +17,9 @@ import "Audio"
 // Les commandes arbitreDemander, arbitreLiberer et arbitreEtat éprouvent l'Arbitre ; annonceurRafale,
 // annonceurPleinEcran et annonceurEtat, l'Annonceur, piloté par une source et une presqu'île factices ; alerteAnnoncer,
 // alerteEffacer, alertePleinEcran, alerteEcran, alerteDemander, alerteLiberer, alertePhase et alerteEtat, l'AnnonceurAlerte, piloté
-// par une source et deux presqu'îles factices ; alerteModule, le rendu du module Alerte réel ;
+// par une source et deux presqu'îles factices ; alerteModule, le rendu du module Alerte réel ; teinteEtat,
+// teinteDemander, teinteLiberer, teinteCliquer et teinteModule, l'AnnonceurTeinte et son module PropositionTeinte réels,
+// sur deux presqu'îles factices (L2-26) ;
 // volumeAnnoncer, volumeMicro, volumeSourdine, volumeNiveau et volumeEtat, le module Volume réel dans une scène sans fenêtre (débord
 // du remplissage hors de l'encoche, jointures, disposition du son coupé) ; audioTenir et audioPopover, le compte des
 // popovers audio ouverts d'EtatAudio ; pleinPorte, pleinCourant, pleinLiaison, pleinNoter, pleinSur et
@@ -175,6 +177,15 @@ ShellRoot {
         pleinEcran: false
         galerie: moduleGalerie
         Component.onCompleted: { inscrire(ileA); inscrire(ileB) }
+    }
+    // Proposition de teinte (L2-26) : l'annonceur réel lit proposition.json dans le dossier d'état de l'essai
+    // (DUNEI_ETAT_DIR, que le test pose) et pose ses demandes sur deux presqu'îles factices « A » et « B », à arbitre réel.
+    IleAlerte { id: ileTA; modelData: "A" }
+    IleAlerte { id: ileTB; modelData: "B" }
+    AnnonceurTeinte {
+        id: essaiTeinte
+        chemin: Quickshell.env("DUNEI_ETAT_DIR") + "/proposition.json"
+        Component.onCompleted: { inscrire(ileTA); inscrire(ileTB) }
     }
     // Scène d'essai du module Volume réel (EtatAudio lu en lecture seule ; l'essai n'écrit que annonceCourante, dans
     // ce processus) : depassement retient, image par image, le plus grand débord du remplissage hors du corps.
@@ -481,11 +492,11 @@ ShellRoot {
         // Sortie : aucune. Erreurs : aucune. Dépendances : essaiAlerte.
         function alerteEcran(nom: string): void { essaiAlerte.ecranActif = nom }
 
-        // alerteDemander — demande un module factice à une presqu'île de l'alerte, à sa priorité de la coque (galerie 3,
-        // volume 1). Entrées : ile (« A » ou « B ») ; cle (« galerie » ou « volume »). Sortie : aucune.
+        // alerteDemander — demande un module factice à une presqu'île de l'alerte, à sa priorité de la coque (galerie 4,
+        // volume 2). Entrées : ile (« A » ou « B ») ; cle (« galerie » ou « volume »). Sortie : aucune.
         // Erreurs : aucune. Dépendances : ileA, ileB, moduleGalerie, moduleVolume.
         function alerteDemander(ile: string, cle: string): void {
-            (ile === "A" ? ileA : ileB).demander(cle, cle === "galerie" ? moduleGalerie : moduleVolume, cle === "galerie" ? 3 : 1)
+            (ile === "A" ? ileA : ileB).demander(cle, cle === "galerie" ? moduleGalerie : moduleVolume, cle === "galerie" ? 4 : 2)
         }
 
         // alertePhase — pose la phase de la séquence de changement d'une presqu'île de l'alerte. Entrées : ile (« A »
@@ -520,6 +531,53 @@ ShellRoot {
                         gabarit: Theme.tokens.presquile.hauteur, largeur: a.implicitWidth,
                         contenu: a.symbole.width + 6 + a.message.implicitWidth }
             a.destroy()
+            return JSON.stringify(r)
+        }
+
+        // teinteEtat — état de l'annonceur de la proposition de teinte. Entrées : aucune. Sortie : JSON {A, B (module
+        // arbitré de chaque presqu'île : « teinte », « volume » ou « bureaux »), proposition ({teinte, accent} ou null)}.
+        // Erreurs : aucune. Dépendances : essaiTeinte, ileTA, ileTB.
+        function teinteEtat(): string {
+            const nom = m => m === essaiTeinte.module ? "teinte" : m === moduleVolume ? "volume" : "bureaux"
+            return JSON.stringify({ A: nom(ileTA.module), B: nom(ileTB.module), proposition: essaiTeinte.proposition })
+        }
+
+        // teinteDemander — demande le volume factice à une presqu'île de la proposition, à sa priorité de la coque (2).
+        // Entrées : ile (« A » ou « B ») ; cle (« volume »). Sortie : aucune. Erreurs : aucune.
+        // Dépendances : ileTA, ileTB, moduleVolume.
+        function teinteDemander(ile: string, cle: string): void { (ile === "A" ? ileTA : ileTB).demander(cle, moduleVolume, 2) }
+
+        // teinteLiberer — libère la demande d'une clé sur une presqu'île de la proposition. Entrées : ile, cle.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : ileTA, ileTB.
+        function teinteLiberer(ile: string, cle: string): void { (ile === "A" ? ileTA : ileTB).liberer(cle) }
+
+        // teinteCliquer — crée le module réel de l'annonceur hors fenêtre, clique l'un de ses boutons et le détruit.
+        // Entrée : bouton (« adopter » ou « garder »). Sortie : aucune ; la commande part par l'annonceur.
+        // Erreurs : aucune. Dépendances : essaiTeinte.
+        function teinteCliquer(bouton: string): void {
+            const m = essaiTeinte.module.createObject(null, { ecran: null })
+            ;(bouton === "adopter" ? m.boutonAdopter : m.boutonGarder).click()
+            m.destroy()
+        }
+
+        // teinteModule — crée le module réel de l'annonceur hors fenêtre, en relève le rendu et le détruit.
+        // Entrées : aucune. Sortie : JSON {hauteur, largeur, pastille, pleine, couleurPastille, libelle, couleurLibelle,
+        // adopter, garder (glyphes), nomAdopter, nomGarder (noms accessibles), xPastille, xLibelle, finLibelle,
+        // xAdopter, xGarder (abscisses dans le module), cote (largeur d'un bouton), hauteurBouton}. Erreurs : aucune.
+        // Dépendances : essaiTeinte.
+        function teinteModule(): string {
+            const m = essaiTeinte.module.createObject(null, { ecran: null })
+            const x = el => Math.round(el.mapToItem(m, 0, 0).x)
+            const r = { hauteur: m.implicitHeight, largeur: m.implicitWidth, pastille: m.pastille.nom,
+                        pleine: m.pastille.pleine, couleurPastille: String(m.pastille.couleur),
+                        libelle: m.libelle.text, couleurLibelle: String(m.libelle.color),
+                        adopter: m.boutonAdopter.icone, garder: m.boutonGarder.icone,
+                        nomAdopter: m.boutonAdopter.Accessible.name, nomGarder: m.boutonGarder.Accessible.name,
+                        xPastille: x(m.pastille), xLibelle: x(m.libelle),
+                        finLibelle: x(m.libelle) + Math.round(m.libelle.implicitWidth), xAdopter: x(m.boutonAdopter),
+                        xGarder: x(m.boutonGarder), cote: m.boutonAdopter.width,
+                        hauteurBouton: m.boutonAdopter.height }
+            m.destroy()
             return JSON.stringify(r)
         }
 

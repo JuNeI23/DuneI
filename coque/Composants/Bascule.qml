@@ -18,7 +18,9 @@ import "etats.js" as Etats
 // Entrées : icone, nom freedesktop du glyphe ; text, libellé facultatif ; checked, toggled et le reste de l'API de
 // T.Button ; fondu, vrai pour qu'un changement de glyphe passe par un fondu croisé au ressort « state » (glyphe qui
 // dit un état : la cloche des notifications, le Bluetooth), faux par défaut : le glyphe change alors d'un coup, comme
-// celui du Wi-Fi, qui suit la force du signal (D182).
+// celui du Wi-Fi, qui suit la force du signal (D182) ; cote et tailleGlyphe, diamètre du disque et côté du glyphe,
+// density.toggleSize et icons.sizes.default par défaut, réduits là où le disque doit tenir dans une hauteur plus
+// courte (les boutons de la proposition de teinte, dans la presqu'île, L2-26).
 // Sorties : avecLibelle, vrai si text n'est pas vide ; etat, l'Etat de la bascule ; disque, glyphe et libelle,
 // lus par les essais ; sortant, le glyphe sortant d'un fondu, et ancienne, le nom qu'il peint.
 // Erreurs : aucune ; un glyphe absent du thème laisse le disque vide ; avant le chargement des tokens, les cotes sont
@@ -40,6 +42,8 @@ T.Button {
     readonly property alias libelle: libelle
     readonly property alias sortant: sortant
     property bool fondu: false
+    property real cote: Theme.density?.toggleSize ?? 0
+    property int tailleGlyphe: Theme.icons?.sizes.default ?? 0
     // Nom du glyphe montré avant le dernier changement, peint par le glyphe sortant pendant un fondu.
     property string ancienne: ""
     // Glyphe montré, tenu à la main et non par liaison : une liaison pourrait se mettre à jour avant
@@ -75,7 +79,7 @@ T.Button {
         Rectangle {
             id: disque
             x: (parent.width - width) / 2
-            width: Theme.density?.toggleSize ?? 0
+            width: bascule.cote
             height: width
             radius: width / 2
             color: etat.fond
@@ -90,7 +94,7 @@ T.Button {
                 anchors.centerIn: parent
                 opacity: croise.value
                 nom: bascule.icone
-                taille: Theme.icons?.sizes.default ?? 0
+                taille: bascule.tailleGlyphe
                 couleur: etat.texte
             }
             Icone {
@@ -99,7 +103,7 @@ T.Button {
                 visible: opacity > 0
                 opacity: 1 - croise.value
                 nom: bascule.ancienne
-                taille: Theme.icons?.sizes.default ?? 0
+                taille: bascule.tailleGlyphe
                 couleur: etat.texte
             }
         }

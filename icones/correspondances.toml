@@ -113,6 +113,13 @@ graisse = "bold"
 [verrou]
 "dunei-empreinte" = "fingerprint"
 
+# Proposition de teinte de la presqu'île (L2-26) : la pastille de l'accent proposé (variante pleine) et les deux boutons
+# à glyphe, « Adopter » et « Garder », validés sur la maquette proposition-teinte.
+[teinte]
+"media-record" = "circle"
+"object-select" = "check"
+"window-close" = "x"
+
 # Glyphes hors Phosphor (recette 1 de L2-23) : nom freedesktop = SVG versionné sous icones/, à une seule forme, servi
 # pour la variante de la graisse comme pour la variante pleine, rendu monochrome et recolorable par la génération.
 [externes]

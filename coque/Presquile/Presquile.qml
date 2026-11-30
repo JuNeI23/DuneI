@@ -20,9 +20,9 @@ import "../Theme"
 // l'encoche, et rien quand elle est repliée : partout ailleurs, les clics traversent. Elle ne réserve aucune place et ne
 // prend jamais le focus clavier.
 // Entrées : modelData, l'écran que lui donne le Variants de la coque (obligatoire) ; demander(cle, composant,
-//           priorite) et liberer(cle), par lesquels les modules (galerie 3, alerte 2, volume 1) réclament la
-//           presqu'île, que tranche un Arbitre : le composant de contenu est un Item déclarant implicitWidth et
-//           implicitHeight, et recevant ecran. C'est l'unique manière de changer de contenu. reserve, hauteur
+//           priorite) et liberer(cle), par lesquels les modules (galerie 4, alerte 3, volume 2, proposition de
+//           teinte 1) réclament la presqu'île, que tranche un Arbitre : le composant de contenu est un Item
+//           déclarant implicitWidth et implicitHeight, et recevant ecran. C'est l'unique manière de changer de contenu. reserve, hauteur
 //           minimale réservée à l'encoche (0 par défaut) : la coque y passe celle du plus grand module connu, pour
 //           que la surface garde toujours la même taille (voir Scene.hauteurSurface).
 // Sorties : une fenêtre de calque au namespace « dunei-presquile » (floutée par les règles de calque générées) ;

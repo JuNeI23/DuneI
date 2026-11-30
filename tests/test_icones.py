@@ -32,6 +32,7 @@ ATTENDUS = (
     + ["battery-caution"]
     + ["system-lock-screen", "system-suspend", "system-reboot", "system-shutdown"]
     + ["dunei-empreinte"]
+    + ["media-record", "object-select", "window-close"]
 )
 
 

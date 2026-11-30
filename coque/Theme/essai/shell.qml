@@ -13,7 +13,8 @@ import "Theme"
 // rejoint sa cible ou non. Commande IPC « essai etat <interaction> »
 // (rest, hover, pressed, disabled) : change l'état du ressort et journalise « essai : état <interaction>,
 // ressort posé|en vol » au tour de boucle suivant ; « essai lent » donne au ressort une raideur minime, pour
-// qu'il reste en vol plusieurs secondes ; « essai raideur » journalise « essai : raideur <stiffness> », la
+// qu'il reste en vol plusieurs secondes ; « essai etatCouleur » journalise « essai : posture posé|en vol » ;
+// « essai raideur » journalise « essai : raideur <stiffness> », la
 // raideur du ressort employé. « essai : texte bureau <texteBureau> survol <texteBureauSurvol> » à chaque
 // changement de l'un ou de l'autre (couleurs au format #rrggbb). Un Ressort numérique, de cible initiale 7 et
 // de transition navigate : « essai cible <n> » le recible ; « essai course » journalise « essai : course
@@ -155,6 +156,12 @@ ShellRoot {
         // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : spring.
         function lent(): void {
             spring.params = { mass: 1, stiffness: 1, dampening: 2 }
+        }
+
+        // etatCouleur — journalise si la couleur affichée du ColorSpring a rejoint sa cible.
+        // Entrées : aucune. Sortie : « essai : posture posé|en vol ». Erreurs : aucune. Dépendances : posture.
+        function etatCouleur(): void {
+            console.info("essai : posture " + essai.posture())
         }
 
         // raideur — journalise la raideur du ressort que le ColorSpring emploie à cet instant.

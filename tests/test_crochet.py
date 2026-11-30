@@ -47,9 +47,9 @@ class CrochetTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
 
     def test_generated_retouche_refuse(self):
-        with (self.repo / "generated/tokens.css").open("a", encoding="utf-8") as f:
-            f.write("/* retouche */\n")
-        self.git("add", "generated/tokens.css", check=True)
+        with (self.repo / "generated/tokens.json").open("a", encoding="utf-8") as f:
+            f.write("retouche\n")
+        self.git("add", "generated/tokens.json", check=True)
         res = self.git("commit", "-q", "-m", "essai")
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("generated/", res.stderr)
@@ -65,10 +65,10 @@ class CrochetTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
 
     def test_fichier_genere_hors_index_refuse(self):
-        self.git("rm", "-q", "--cached", "generated/tokens.css", check=True)
+        self.git("rm", "-q", "--cached", "generated/tokens.json", check=True)
         res = self.git("commit", "-q", "-m", "essai")
         self.assertNotEqual(res.returncode, 0)
-        self.assertIn("generated/tokens.css", res.stderr)
+        self.assertIn("generated/tokens.json", res.stderr)
 
     def changer_teinte(self):
         """Change la teinte de tokens.toml dans l'arbre de travail, sans l'indexer."""
@@ -92,11 +92,11 @@ class CrochetTest(unittest.TestCase):
         self.assertNotEqual(self.git("commit", "-q", "-m", "essai").returncode, 0)
 
     def test_arbre_de_travail_intact(self):
-        with (self.repo / "generated/tokens.css").open("a", encoding="utf-8") as f:
-            f.write("/* retouche */\n")
-        self.git("add", "generated/tokens.css", check=True)
+        with (self.repo / "generated/tokens.json").open("a", encoding="utf-8") as f:
+            f.write("retouche\n")
+        self.git("add", "generated/tokens.json", check=True)
         self.git("commit", "-q", "-m", "essai")
-        self.assertIn("/* retouche */", (self.repo / "generated/tokens.css").read_text(encoding="utf-8"))
+        self.assertIn("retouche", (self.repo / "generated/tokens.json").read_text(encoding="utf-8"))
 
     def test_commit_propre_silencieux(self):
         res = self.commit_autre()

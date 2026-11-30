@@ -1765,12 +1765,13 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.demarrer()
         accent = self.tokens55()[0]["states"]["surfaceWindow"]["active"]["rest"]["fill"].lower()
         self.assertEqual(self.valeur("valeurCurseur").split()[0::2], ["false", "0"])
+        # Le curseur s'établit après l'appel (focus, puis arbitre du curseur) : la valeur est relue jusqu'à l'attendu.
         self.ipc("focaliser", "valeur")
-        self.assertEqual(self.valeur("valeurCurseur").lower(), f"true {accent} 0")
+        self.attendre_valeur("valeurCurseur", f"true {accent} 0")
         self.ipc("focaliser", "bulle")
         self.assertEqual(self.valeur("valeurCurseur").split()[0], "false")
         self.ipc("survol", "V")
-        self.assertEqual(self.valeur("valeurCurseur").lower(), f"true {accent} 0")
+        self.attendre_valeur("valeurCurseur", f"true {accent} 0")
 
     def test_curseur_oublie_a_la_fermeture(self):
         # Le porteur rendu invisible (une vue qui se ferme) lâche le curseur, sans erreur au journal.

@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+# dunei-theme-appliquer — service du démon de thème (L2-26), lancé par dunei-theme.path.
+# Rôle : appliquer theme.json et bureau.json à toutes les cibles (coque, Hyprland, kitty, GTK, KDE) et les recharger.
+#   Le paquet dunei_theme et tokens.toml sont lus dans $DUNEI_THEME_LIB, sinon ${XDG_DATA_HOME:-~/.local/share}/dunei/theme.
+# Entrées : l'environnement ; l'option --reproposer (voir dunei-theme reproposer) refait la proposition du fond actuel. Sortie : code de dunei_theme.appliquer.__main__.main.
+# Erreurs : code 1 si tokens.toml est illisible ; tout le reste est noté au journal. Dépendances : python3.
+import os
+import sys
+
+sys.path.insert(0, os.environ.get("DUNEI_THEME_LIB") or os.path.join(
+    os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "dunei", "theme"))
+from dunei_theme.appliquer.__main__ import main  # noqa: E402
+
+sys.exit(main(os.environ, sys.argv[1:]))

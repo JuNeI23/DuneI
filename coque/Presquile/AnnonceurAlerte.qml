@@ -7,11 +7,11 @@ import "../Energie"
 
 // AnnonceurAlerte — contrôleur unique de l'alerte d'énergie dans la presqu'île (L2-13).
 // Rôle : à chaque annonce d'EtatEnergie (signal annoncer, palier 1 faible ou 2 critique), retient le palier puis le
-// montre dès que la presqu'île de l'écran actif est libre : demande le module Alerte, en priorité 2 (au-dessus du
-// volume, 1, en dessous de la galerie, 3). Le délai d'affichage (Theme.motion.delays.alerte, 4 s) ne court qu'à partir
-// de la montée effective du module, quand la presqu'île cible porte l'alerte en phase « entree » (ou « repos », pour
-// une presqu'île déjà posée), le motif par lequel l'Ouvreuse relance le sien ; il s'arrête si le module cesse d'être
-// visible (une galerie ouverte par-dessus) et repart entier à son retour ; à son terme, la demande est libérée et la
+// montre dès que la presqu'île de l'écran actif est libre : demande le module Alerte, en priorité 3 (au-dessus du
+// volume, 2, et de la proposition de teinte, 1, en dessous de la galerie, 4). Le délai d'affichage
+// (Theme.motion.delays.alerte, 4 s) ne court qu'à partir de la montée effective du module, quand la presqu'île cible
+// porte l'alerte en phase « entree » (ou « repos », pour une presqu'île déjà posée), le motif par lequel l'Ouvreuse
+// relance le sien ; il s'arrête si le module cesse d'être visible (une galerie ouverte par-dessus) et repart entier à son retour ; à son terme, la demande est libérée et la
 // presqu'île se replie seule. La presqu'île n'est pas libre tant que Theme n'est pas prêt (le délai serait sans
 // valeur), quand l'écran actif montre un vrai plein écran (la presqu'île, sur la couche
 // Top, y est cachée), ni quand la galerie est montée sur cet écran : l'alerte attend alors (enAttente), et s'affiche,
@@ -81,7 +81,7 @@ Scope {
         cible = _ile
         affiche = enAttente
         enAttente = 0
-        cible.demander("alerte", alerte, 2)
+        cible.demander("alerte", alerte, 3)
         if (_montee) delai.restart()
     }
 

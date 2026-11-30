@@ -10,6 +10,7 @@ import re
 import subprocess
 import time
 import unittest
+from pathlib import Path
 
 from tests.test_coque_composants import ERREURS
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
@@ -143,7 +144,7 @@ class PresquileStructureTest(unittest.TestCase):
 
     def test_alerte_dans_la_coque(self):
         # L'annonceur de l'alerte est unique, hors du Variants, connaît la galerie de l'ouvreuse, et chaque presqu'île
-        # s'y inscrit et s'en retire ; la galerie passe au-dessus de l'alerte (3 contre 2, volume 1).
+        # s'y inscrit et s'en retire ; la galerie passe au-dessus de l'alerte (4 contre 3, volume 2, proposition 1).
         shell = re.sub(r"//[^\n]*", "", (ROOT / "coque" / "shell.qml").read_text(encoding="utf-8"))
         self.assertRegex(shell, r"\n    AnnonceurAlerte \{ id: alerte; galerie: ouvreuse\.galerie \}")
         self.assertIn("alerte.inscrire(presquile)", shell)
@@ -152,11 +153,32 @@ class PresquileStructureTest(unittest.TestCase):
         for ligne in ("AnnonceurAlerte 1.0 AnnonceurAlerte.qml", "Alerte 1.0 Alerte.qml"):
             self.assertIn(ligne, qmldir)
         ouvreuse = (ROOT / "coque" / "Galerie" / "Ouvreuse.qml").read_text(encoding="utf-8")
-        self.assertIn('p.demander("galerie", galerie, 3)', ouvreuse)
+        self.assertIn('p.demander("galerie", galerie, 4)', ouvreuse)
         annonceur = re.sub(r"//[^\n]*", "", (ROOT / "coque" / "Presquile" / "AnnonceurAlerte.qml").read_text("utf-8"))
-        self.assertIn('demander("alerte", alerte, 2)', annonceur)
+        self.assertIn('demander("alerte", alerte, 3)', annonceur)
         self.assertIn("Theme.motion?.delays?.alerte", annonceur)
         self.assertIn("property var etat: EtatEnergie", annonceur)
+
+    def test_proposition_dans_la_coque(self):
+        # L2-26 : l'annonceur de la proposition de teinte est unique, hors du Variants, et chaque presqu'île s'y inscrit
+        # et s'en retire ; il demande le module en priorité 1, sous le volume (2), et lit proposition.json sous
+        # XDG_STATE_HOME. Les glyphes de la pastille et des deux boutons sont déclarés dans la table des icônes.
+        shell = re.sub(r"//[^\n]*", "", (ROOT / "coque" / "shell.qml").read_text(encoding="utf-8"))
+        self.assertRegex(shell, r"\n    AnnonceurTeinte \{ id: teinte \}")
+        self.assertIn("teinte.inscrire(presquile)", shell)
+        self.assertIn("teinte.retirer(presquile)", shell)
+        qmldir = (ROOT / "coque" / "Presquile" / "qmldir").read_text("utf-8")
+        for ligne in ("AnnonceurTeinte 1.0 AnnonceurTeinte.qml", "PropositionTeinte 1.0 PropositionTeinte.qml"):
+            self.assertIn(ligne, qmldir)
+        annonceur = re.sub(r"//.*", "", (ROOT / "coque" / "Presquile" / "AnnonceurTeinte.qml").read_text("utf-8"))
+        self.assertIn('demander("teinte", module, 1)', annonceur)
+        self.assertIn('Quickshell.env("XDG_STATE_HOME")', annonceur)
+        self.assertIn("watchChanges: true", annonceur)
+        volume = re.sub(r"//.*", "", (ROOT / "coque" / "Presquile" / "Annonceur.qml").read_text("utf-8"))
+        self.assertIn('p.demander("volume", volume, 2)', volume)
+        table = (ROOT / "icones" / "correspondances.toml").read_text(encoding="utf-8")
+        for ligne in ('"media-record" = "circle"', '"object-select" = "check"', '"window-close" = "x"'):
+            self.assertIn(ligne, table)
 
     def test_alerte_gabarit_et_icone(self):
         # Hauteur de la presqu'île, comme Volume (la surface ne change jamais, D132) ; symbole Phosphor warning en bold
@@ -376,8 +398,8 @@ class MontageTest(PresquileIpc, unittest.TestCase):
         surface = (ROOT / "coque" / "Presquile" / "Presquile.qml").read_text(encoding="utf-8")
 
 
-# Priorités des modules de la presqu'île (galerie 3, alerte 2, volume 1).
-PRIORITE = {"volume": 1, "alerte": 2, "galerie": 3}
+# Priorités des modules de la presqu'île (galerie 4, alerte 3, volume 2, proposition de teinte 1 : L2-26).
+PRIORITE = {"teinte": 1, "volume": 2, "alerte": 3, "galerie": 4}
 
 
 class ArbitreTest(PresquileIpc, unittest.TestCase):
@@ -1148,3 +1170,137 @@ class EncocheTest(PresquileIpc, unittest.TestCase):
         while not chemin.exists() and time.monotonic() < fin:
             time.sleep(0.05)
         self.assertEqual(chemin.read_bytes()[:8], b"\x89PNG\r\n\x1a\n", self.journal())
+
+
+class PropositionTest(PresquileIpc, unittest.TestCase):
+    """Proposition de la teinte du fond (L2-26, tâche 9), pilotée par proposition.json dans le dossier d'état de l'essai
+    et deux presqu'îles factices « A » et « B » : le module paraît quand le fichier paraît, part quand il part, passe
+    sous le volume, et ses deux boutons lancent « dunei-theme teinte <h> », ici un faux dunei-theme posé en tête du
+    PATH, qui consigne ses arguments dans un fichier."""
+
+    PROPOSITION = {"image": "/tmp/fond.png", "empreinte": "abc", "teinte": 235, "achromatique": False,
+                   "accent": "#0075a3"}
+
+    def preparer(self) -> None:
+        """Pose le faux dunei-theme et son PATH ; pour test_presente_au_lancement, la proposition avant le lancement.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : OSError si l'écriture échoue. Dépendances : installer.
+        """
+        faux = Path(self.tmp.name) / "bin"
+        faux.mkdir()
+        self.consigne = Path(self.tmp.name) / "dunei-theme.log"
+        (faux / "dunei-theme").write_text(f'#!/bin/sh\necho "$*" >> "{self.consigne}"\n')
+        (faux / "dunei-theme").chmod(0o755)
+        self.environnement = {**self.environnement, "PATH": f"{faux}:{os.environ['PATH']}"}
+        if self._testMethodName == "test_presente_au_lancement":
+            self.poser(self.PROPOSITION)
+
+    def poser(self, contenu) -> None:
+        """Écrit proposition.json par renommage, comme le service. Entrée : contenu, objet ou texte brut.
+        Sortie : aucune. Erreurs : OSError. Dépendances : os.replace."""
+        temp = self.dir / ".proposition.json.tmp"
+        temp.write_text(contenu if isinstance(contenu, str) else json.dumps(contenu))
+        os.replace(temp, self.dir / "proposition.json")
+
+    def etat(self) -> dict:
+        """État de l'annonceur d'essai. Sortie : {A, B, proposition}. Erreurs : celles de json."""
+        return self.json("teinteEtat")
+
+    def attendre_modules(self, attendu: str) -> None:
+        """Attend que les deux presqu'îles portent le module attendu.
+
+        Entrée : attendu, « teinte », « volume » ou « bureaux ». Sortie : aucune.
+        Erreurs : échec du test si le délai expire. Dépendances : etat.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            e = self.etat()
+            if (e["A"], e["B"]) == (attendu, attendu):
+                return
+            time.sleep(0.05)
+        self.fail(f"modules {self.etat()} au lieu de {attendu} :\n{self.journal()}")
+
+    def attendre_commande(self, attendu: str) -> None:
+        """Attend la ligne consignée par le faux dunei-theme. Entrée : attendu, ses arguments. Sortie : aucune.
+        Erreurs : échec du test si le délai expire. Dépendances : consigne."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if self.consigne.exists() and self.consigne.read_text().splitlines() == [attendu]:
+                return
+            time.sleep(0.05)
+        self.fail(f"commande {self.consigne.read_text() if self.consigne.exists() else None!r} au lieu de {attendu}")
+
+    def test_parait_puis_part(self):
+        self.assertEqual(self.etat(), {"A": "bureaux", "B": "bureaux", "proposition": None})
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.assertEqual(self.etat()["proposition"], {"teinte": 235, "accent": "#0075a3"})
+        (self.dir / "proposition.json").unlink()
+        self.attendre_modules("bureaux")
+        self.assertIsNone(self.etat()["proposition"])
+
+    def test_presente_au_lancement(self):
+        self.attendre_modules("teinte")
+
+    def test_remplacee(self):
+        # Un nouveau fond remplace la proposition : le module reste, l'accent suit.
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.poser({**self.PROPOSITION, "teinte": 140, "accent": "#3d7a00"})
+        fin = time.monotonic() + DELAI
+        while self.etat()["proposition"] != {"teinte": 140, "accent": "#3d7a00"} and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(self.etat(), {"A": "teinte", "B": "teinte", "proposition": {"teinte": 140, "accent": "#3d7a00"}})
+
+    def test_invalide_ignoree(self):
+        for contenu in ("{pas du json", "[1, 2]", json.dumps({**self.PROPOSITION, "teinte": "235"}),
+                        json.dumps({**self.PROPOSITION, "accent": "bleu"})):
+            with self.subTest(contenu=contenu):
+                self.poser(self.PROPOSITION)
+                self.attendre_modules("teinte")
+                self.poser(contenu)
+                self.attendre_modules("bureaux")
+
+    def test_sous_le_volume(self):
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.appeler("teinteDemander", "A", "volume")
+        self.assertEqual((self.etat()["A"], self.etat()["B"]), ("volume", "teinte"))
+        self.appeler("teinteLiberer", "A", "volume")
+        self.assertEqual(self.etat()["A"], "teinte")
+
+    def test_adopter(self):
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.appeler("teinteCliquer", "adopter")
+        self.attendre_commande("teinte 235")
+
+    def test_garder(self):
+        # « Garder » réécrit la teinte en vigueur, celle des jetons chargés (55 ici).
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.appeler("teinteCliquer", "garder")
+        self.attendre_commande("teinte 55")
+
+    def test_module(self):
+        # Forme de la recette du 2026-11-30 : sans les bureaux, depuis la marge la pastille à l'accent proposé, à 6 px
+        # le libellé en textSecondary, à space.scale[3] la coche, à l'écart des points la croix, puis la marge ; chaque
+        # bouton est un disque de presquile.bouton.
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        time.sleep(0.5)
+        m = self.json("teinteModule")
+        vue = self.vue(55)
+        g, s = vue["presquile"], vue["space"]["scale"]
+        self.assertEqual(m["hauteur"], g["hauteur"])
+        self.assertEqual((m["pastille"], m["pleine"], m["couleurPastille"]), ("media-record", True, "#0075a3"))
+        self.assertEqual((m["libelle"], m["couleurLibelle"]), ("Teinte du fond", vue["color"]["textSecondary"]))
+        self.assertEqual((m["adopter"], m["garder"]), ("object-select", "window-close"))
+        self.assertEqual((m["nomAdopter"], m["nomGarder"]), ("Adopter la teinte", "Garder la teinte actuelle"))
+        self.assertEqual(m["xPastille"], g["marge"])
+        self.assertEqual(m["xLibelle"], m["xPastille"] + vue["icons"]["sizes"]["dense"] + 6)
+        self.assertEqual(m["xAdopter"], m["finLibelle"] + s[3])
+        self.assertEqual(m["xGarder"], m["xAdopter"] + m["cote"] + g["ecart"])
+        # La largeur du libellé est fractionnaire : les abscisses relevées sont arrondies, la largeur ne l'est pas.
+        self.assertAlmostEqual(m["largeur"], m["xGarder"] + m["cote"] + g["marge"], delta=1)
+        self.assertEqual((m["cote"], m["hauteurBouton"]), (g["bouton"], g["bouton"]))

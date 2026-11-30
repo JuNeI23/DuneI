@@ -2,7 +2,7 @@ import QtQuick
 import "physics.js" as Physics
 
 // ColorSpring — couleur affichée qui rejoint une couleur générée par le ressort d'état.
-// Rôle : à chaque nouvelle cible d'un même thème, part de la couleur affichée (une interruption en vol ne
+// Rôle : à chaque nouvelle cible, y compris celle d'un changement de thème, part de la couleur affichée (une interruption en vol ne
 // saute pas) et avance une progression 0 → 1 selon le ressort employé ; la couleur affichée est
 // l'interpolation sRGB, composante par composante, entre l'origine et la cible. Aucune couleur n'est calculée
 // ici : origine et cible viennent toujours de Theme.
@@ -10,11 +10,11 @@ import "physics.js" as Physics
 //           changements d'état (transitions.state.in de motion.json), employé aussi pour le retour au repos
 //           (conception, § 7.8).
 // Sorties : value couleur affichée ; moving vrai tant que le ressort avance.
-// Erreurs : aucune ; avant que Theme soit prêt, au premier chargement et à chaque changement de thème,
-//           value prend target sans animation : tout le thème bascule dans la même image. Un nouvel objet de
-//           tokens qui ne change pas la cible (relecture d'un contenu identique, ou cible de même valeur dans
-//           les deux thèmes) pose aussi un ressort en vol sur sa cible, au tour de boucle suivant.
-// Dépendances : Theme (singleton du module), physics.js (integrate, atRest).
+// Erreurs : aucune ; avant que Theme soit prêt (premier chargement), pendant la création du composant ou sans
+//           ressort, value prend target sans animation. Un changement de thème est une cible comme une autre : toutes les couleurs glissent
+//           ensemble avec le ressort des états (D83 révisée, L2-26). Une relecture qui ne change pas la cible
+//           laisse un ressort en vol continuer sa course.
+// Dépendances : Theme (singleton du module : ready, motion), physics.js (integrate, atRest).
 // Le ressort n'est pas figé au changement de cible : chaque image de l'animation lit params.
 Item {
     id: spring
@@ -26,17 +26,12 @@ Item {
     readonly property bool moving: anim.running
     property color origin
     property var st: ({ x: 1, v: 0, acc: 0 })
-    // Objet de tokens sur lequel repose la couleur affichée : une cible qui change avec un nouvel objet
-    // (premier chargement ou changement de thème) se pose d'un coup, comme les couleurs liées directement.
-    // Il est rangé dans un objet JavaScript : affecté directement à une propriété var, il serait converti et
-    // ne serait plus identique à Theme.tokens.
-    property var seen: ({ tokens: null })
-
-    Component.onCompleted: { value = target; seen.tokens = Theme.tokens }
+    // À l'achèvement du composant, un ressort lancé pendant la création (liaisons encore en cours d'évaluation) est
+    // arrêté et la couleur posée sur sa cible : elle ne part pas d'une couleur vide.
+    Component.onCompleted: { anim.stop(); value = target }
 
     onTargetChanged: {
-        if (!Theme.ready || !params || Theme.tokens !== seen.tokens) {
-            seen.tokens = Theme.tokens
+        if (!Theme.ready || !params) {
             anim.stop()
             value = target
             return
@@ -44,25 +39,6 @@ Item {
         origin = value
         st = { x: 0, v: 0, acc: 0 }
         anim.restart()
-    }
-
-    // settle — prend acte d'un nouvel objet de tokens que onTargetChanged n'a pas vu passer.
-    // Rôle : appelé un tour de boucle après Theme.tokensChanged, quand toutes les liaisons sont réévaluées ;
-    //        si la cible n'a pas changé (contenu identique ou même couleur dans les deux thèmes), mémorise le
-    //        nouvel objet, faute de quoi le prochain changement d'état se poserait d'un coup au lieu d'animer,
-    //        et pose sur sa cible un ressort en vol, dont l'origine appartient à l'ancien thème.
-    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : Theme.tokens, anim.
-    function settle() {
-        if (seen.tokens === Theme.tokens) return
-        seen.tokens = Theme.tokens
-        anim.stop()
-        value = target
-    }
-
-    // Le délai laisse onTargetChanged, déclenché par la même notification, poser le ressort dans la même image.
-    Connections {
-        target: Theme
-        function onTokensChanged() { Qt.callLater(spring.settle) }
     }
 
     // mix — interpolation linéaire composante par composante entre deux couleurs.

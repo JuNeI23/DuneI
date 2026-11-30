@@ -62,7 +62,9 @@ generes: tokens motion energie icones shaders
 	git diff --exit-code generated/
 	@! git ls-files --others --exclude-standard generated/ | grep . || { echo "fichiers de generated/ hors de git : git add generated/" >&2; false; }
 
-check: generes test
+check: generes
+	$(PY) -m dunei_theme.teintes tokens.toml
+	$(MAKE) test
 
 golden:
 	$(foreach h,$(GOLDEN_HUES),$(PY) generate_tokens.py --out tests/golden/hue-$(h) --hue $(h) >/dev/null;)

@@ -1,7 +1,7 @@
 # session.toml — liste blanche du démarrage de la session graphique de DuneI (L1-10).
 #
 # Seuls les services nommés ici démarrent avec la session : l'autostart XDG (/etc/xdg/autostart) est
-# masqué par make install. Un service est une unité systemd utilisateur (.service ou .socket), fournie par un paquet ou écrite
+# masqué par make install. Un service est une unité systemd utilisateur (.service, .socket ou .path), fournie par un paquet ou écrite
 # dans config/systemd/user/ ; make install l'active. Pour lancer un programme avec la session, on
 # l'ajoute ici, jamais par une case « lancer au démarrage » d'une application, qui reste sans effet.
 version = "0.1.0"
@@ -12,8 +12,10 @@ version = "0.1.0"
 # gnome-keyring-daemon.socket (gnome-keyring) : démarré dès l'installation, sans attendre une nouvelle connexion, pour
 # que pam_gnome_keyring trouve le démon au déverrouillage ; sinon il garde le mot de passe pour une ouverture de session
 # qui n'arrive jamais au verrou, et le trousseau « login » n'est ni créé ni ouvert (L2-25).
+# dunei-theme.path : déclencheur du démon de thème, qui lance dunei-theme-appliquer.service quand theme.json ou
+# bureau.json change (L2-26).
 services = ["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service", "gcr-ssh-agent.socket",
-            "gnome-keyring-daemon.socket"]
+            "gnome-keyring-daemon.socket", "dunei-theme.path"]
 # Unités retirées : make install les désactive, les arrête et supprime le fichier que DuneI avait copié (sans effet
 # si elles sont déjà absentes). nm-applet cède la place à la coque (L2-11) ; nm-connection-editor reste le recours.
 retires = ["nm-applet.service"]
