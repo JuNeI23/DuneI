@@ -31,7 +31,7 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(list(self.out), [
             "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
             "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
-            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "panneau", "son", "verrou"])
+            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "panneau", "raccourcis", "son", "verrou"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
 
@@ -140,6 +140,17 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(self.out["cloche"], {"hauteur": 13, "corps": 9.5, "interieur": 3, "boule": 8,
                                               "pastilleX": 9, "pastilleY": -5, "bouleX": 10, "bouleY": -2})
         self.assertEqual(self.out["panneau"], {"largeur": 364, "hauteurMin": 320, "lignes": 2, "cascade": 60})
+
+    def test_raccourcis(self):
+        """Vérifie les jetons de l'aide-mémoire des raccourcis (L2-28), émis en camelCase sous raccourcis."""
+        self.assertEqual(self.out["raccourcis"], {
+            "margeVerticale": 18, "margeHorizontale": 22, "ecartColonnes": 32, "ligne": 26, "colonnes": 4,
+            "capuchonHauteur": 20, "capuchonLargeurMin": 22, "capuchonMarge": 6, "glyphe": 11})
+
+    def test_calque_raccourcis(self):
+        """Vérifie que le calque dunei-raccourcis reçoit sa règle de verre dans hyprland-layers.lua (L2-28)."""
+        texte = (ROOT / "generated" / "hyprland-layers.lua").read_text(encoding="utf-8")
+        self.assertIn("dunei-raccourcis", texte)
 
     def test_accent_discret(self):
         """Vérifie que l'accent discret émis de chaque thème est celui du modèle, au format `#rrggbb`."""
