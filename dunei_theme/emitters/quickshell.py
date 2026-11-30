@@ -267,11 +267,12 @@ def _bureau(model: dict) -> dict:
             "seuil": b["seuil"], "logo": b["logo"], "bande": b["bande"], "dossier": b["dossier"]}
 
 
-def emit(model: dict) -> str:
+def emit(model: dict, teintes: list[int] | None = None) -> str:
     """Fichier `coque-tokens.json` : les thèmes composables (model.themes), les pastilles et les cotes partagées.
 
-    Entrée : model — sortie de model.resolve ; `raw` et `hue` servent à résoudre chaque thème ici, `roles` à la clé
-             `bureau` (via _bureau).
+    Entrées : model — sortie de model.resolve ; `raw` et `hue` servent à résoudre chaque thème ici, `roles` à la clé
+              `bureau` (via _bureau) ; teintes — teintes permises déjà connues de l'appelant (le démon), sinon
+              calculées par teintes.valides sur `raw`, copie que le cache de valides ne reconnaît pas.
     Sortie : contenu du fichier JSON. Erreurs : KeyError si une section du TOML manque ou si le moment « nuit » n'existe pas
              (les pastilles en dérivent) ; ValueError si bureaux_virtuels.nombre est absent, non entier ou hors de 1 à 10.
     Dépendances : json, teintes.valides (clé `teintes`), _camel_keys, model.bureaux, _theme, _pastilles, _bureau, model.themes, model.defaut, model.theme_data, model.resolve.
@@ -283,7 +284,7 @@ def emit(model: dict) -> str:
         "_generated": "GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN",
         "_schema": 1,
         "hue": hue,
-        "teintes": valides(raw),
+        "teintes": valides(raw) if teintes is None else teintes,
         "space": _camel_keys(raw["spacing"]),
         "density": _camel_keys(raw["density"]),
         "radius": _camel_keys(raw["radii"]),

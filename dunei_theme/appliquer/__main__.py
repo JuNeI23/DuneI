@@ -180,7 +180,8 @@ def main(env: Mapping[str, str] = os.environ) -> int:
     $XDG_DATA_HOME/dunei/theme).
     Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait).
     Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix tours sans que les
-    entrées se stabilisent, le service s'arrête et le note. Dépendances : fcntl.flock, regrouper, tour.
+    entrées se stabilisent, le service s'arrête et le note. Les teintes permises sont gardées dans
+    teintes-permises.json (état) d'un lancement à l'autre. Dépendances : fcntl.flock, teintes.valides, regrouper, tour.
     """
     if not journal.handlers:
         h = logging.StreamHandler(sys.stderr)
@@ -192,7 +193,7 @@ def main(env: Mapping[str, str] = os.environ) -> int:
     toml = Path(env.get("DUNEI_THEME_LIB") or f"{data_dir}/dunei/theme") / "tokens.toml"
     try:
         data = model.load(toml)
-        valides(data)
+        valides(data, ch.permises)
     except (OSError, tomllib.TOMLDecodeError, KeyError) as e:
         journal.error("%s illisible : %s", toml, e)
         return 1

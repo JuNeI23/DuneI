@@ -6,7 +6,11 @@ Usage : python3 -m dunei_theme.teintes [tokens.toml]
 
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 from . import model
@@ -32,17 +36,60 @@ def echecs(data: dict, teinte: int) -> list[str]:
     return out
 
 
-def valides(data: dict) -> list[int]:
+def valides(data: dict, memoire: Path | None = None) -> list[int]:
     """Teintes permises, de 0 à 355 par pas de extraction.hue_step.
 
-    Entrée : data — TOML brut (résultat mis en cache tant que le même objet est repassé).
+    Entrées : data — TOML brut (résultat mis en cache tant que le même objet est repassé) ; memoire — fichier JSON
+              où le résultat est gardé d'un lancement à l'autre (facultatif ; voir _memorisees).
     Sortie : teintes triées dont echecs est vide.
-    Erreurs : KeyError si le TOML est incomplet. Dépendances : echecs.
+    Erreurs : KeyError si le TOML est incomplet. Dépendances : echecs, _memorisees.
     """
     global _cache
     if _cache is None or _cache[0] is not data:
-        _cache = (data, [t for t in range(0, 360, data["extraction"]["hue_step"]) if not echecs(data, t)])
+        _cache = (data, _memorisees(data, memoire) if memoire else _calculees(data))
     return _cache[1]
+
+
+def _calculees(data: dict) -> list[int]:
+    """Calcul complet des teintes permises : chaque teinte du pas, sur tous les thèmes (près d'une seconde).
+
+    Entrée : data — TOML brut. Sortie : teintes triées dont echecs est vide.
+    Erreurs : KeyError si le TOML est incomplet. Dépendances : echecs.
+    """
+    return [t for t in range(0, 360, data["extraction"]["hue_step"]) if not echecs(data, t)]
+
+
+def _memorisees(data: dict, memoire: Path) -> list[int]:
+    """Teintes permises lues dans memoire si elles y ont été calculées pour les mêmes données et le même code,
+    sinon calculées puis écrites dans memoire (temporaire et renommage).
+
+    Entrées : data — TOML brut ; memoire — fichier {"cle", "teintes"}. La clé est le SHA-256 de data (JSON trié)
+              et des sources du paquet dunei_theme (règles de contraste comprises) : toute modification de
+              tokens.toml ou du calcul l'invalide.
+    Sortie : teintes triées permises.
+    Erreurs : KeyError si le TOML est incomplet ; un fichier illisible ou invalide est recalculé, une écriture
+              impossible est ignorée (le calcul refait au lancement suivant). Dépendances : _calculees, hashlib,
+              json, tempfile, os.
+    """
+    sources = b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")))
+    cle = hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode() + sources).hexdigest()
+    try:
+        lu = json.loads(memoire.read_text())
+        if lu["cle"] == cle and all(type(t) is int for t in lu["teintes"]):
+            return lu["teintes"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    teintes, tmp = _calculees(data), None
+    try:
+        memoire.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=memoire.parent, prefix=f".{memoire.name}.")
+        with os.fdopen(fd, "w") as f:
+            json.dump({"cle": cle, "teintes": teintes}, f)
+        os.replace(tmp, memoire)
+    except OSError:
+        if tmp:
+            Path(tmp).unlink(missing_ok=True)
+    return teintes
 
 
 def recaler(teinte: float, permises: list[int]) -> int:

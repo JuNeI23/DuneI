@@ -2,11 +2,13 @@
 
 import subprocess
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from dunei_theme import model
+from dunei_theme import model, teintes
 from dunei_theme.teintes import echecs, recaler, valides
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -60,3 +62,46 @@ class TestTeintes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMemoire(unittest.TestCase):
+    """Mémoire des teintes permises sur disque (démon, L2-26) : relue tant que tokens.toml ne change pas."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.memoire = Path(self.tmp.name) / "etat" / "teintes-permises.json"
+        self.attendu = valides(model.load(TOKENS))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def appel(self, data):
+        """valides(data, memoire) ; rend (résultat, nombre de calculs complets faits)."""
+        with mock.patch.object(teintes, "_calculees", wraps=teintes._calculees) as calcul:
+            return valides(data, self.memoire), calcul.call_count
+
+    def test_ecrite_puis_relue(self):
+        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
+        self.assertEqual(json.loads(self.memoire.read_text())["teintes"], self.attendu)
+        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 0))
+
+    def test_invalidee_quand_tokens_change(self):
+        self.appel(model.load(TOKENS))
+        data = model.load(TOKENS)
+        data["extraction"]["hue_step"] = 10
+        permises, calculs = self.appel(data)
+        self.assertEqual(calculs, 1)
+        self.assertTrue(all(t % 10 == 0 for t in permises))
+        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
+
+    def test_fichier_invalide_recalcule(self):
+        self.memoire.parent.mkdir()
+        self.memoire.write_text("{")
+        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
+        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 0))
+
+    def test_ecriture_impossible_sans_erreur(self):
+        self.memoire = Path(self.tmp.name) / "fichier"
+        self.memoire.write_text("")
+        self.memoire = self.memoire / "teintes-permises.json"
+        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))

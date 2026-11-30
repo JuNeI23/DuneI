@@ -122,7 +122,7 @@ def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, e
     coque = modele.resolve(modele.theme_data(data, *modele.defaut(data)), teinte)
     gtk3 = xdg.data_dir / "themes" / f"DuneI-{emplacement_gtk3}"
     sorties = [
-        Sortie("coque", xdg.coque_dir / "coque-tokens.json", quickshell.emit(coque)),
+        Sortie("coque", xdg.coque_dir / "coque-tokens.json", quickshell.emit(coque, valides(data))),
         Sortie("hyprland", conf / "hypr/generated/hyprland-tokens.lua", hyprland.emit(actif)),
         Sortie("kitty", conf / "kitty/dunei-couleurs.conf", kitty.emit(actif)),
         Sortie("gtk3", gtk3 / "gtk-3.0/gtk.css", gtk.emit_gtk3_theme(actif)),

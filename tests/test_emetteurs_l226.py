@@ -35,6 +35,10 @@ class TestEmetteursL226(unittest.TestCase):
         self.assertIn(55, coque["teintes"])
         self.assertEqual(coque["teintes"], valides(self.data))
 
+    def test_teintes_fournies_reprises(self):
+        coque = json.loads(quickshell.emit(self.model, [55, 60]))
+        self.assertEqual(coque["teintes"], [55, 60])
+
     def test_kitty_marque_ligne_deux(self):
         for theme, m in self.modeles().items():
             with self.subTest(theme=theme):
