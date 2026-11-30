@@ -26,13 +26,12 @@ Item {
     readonly property bool moving: anim.running
     property color origin
     property var st: ({ x: 1, v: 0, acc: 0 })
-    // Vrai une fois le composant achevé : une cible qui change pendant la création (liaisons encore en cours
-    // d'évaluation) se pose d'un coup, sans partir d'une couleur vide.
-    property bool complet: false
-    Component.onCompleted: { anim.stop(); value = target; complet = true }
+    // À l'achèvement du composant, un ressort lancé pendant la création (liaisons encore en cours d'évaluation) est
+    // arrêté et la couleur posée sur sa cible : elle ne part pas d'une couleur vide.
+    Component.onCompleted: { anim.stop(); value = target }
 
     onTargetChanged: {
-        if (!complet || !Theme.ready || !params) {
+        if (!Theme.ready || !params) {
             anim.stop()
             value = target
             return
