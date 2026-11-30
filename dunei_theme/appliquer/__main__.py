@@ -14,7 +14,7 @@ import sys
 import time
 import tomllib
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Sequence
 
 from .. import hue, model
 from ..color import to_hex
@@ -196,11 +196,11 @@ def oublier_fond(ch: Chemins) -> bool:
     return True
 
 
-def main(env: Mapping[str, str] = os.environ, args: list[str] | None = None) -> int:
+def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
     """Point d'entrée du service : verrou, regroupement, puis tours jusqu'à stabilité des entrées.
 
     Entrées : env — variables (HOME, XDG_*, DUNEI_THEME_LIB : dossier de tokens.toml, défaut
-    $XDG_DATA_HOME/dunei/theme) ; args — arguments (défaut sys.argv[1:]) : « --reproposer » oublie d'abord le fond
+    $XDG_DATA_HOME/dunei/theme) ; args — arguments (aucun par défaut, le lanceur passe sys.argv[1:]) : « --reproposer » oublie d'abord le fond
     actuel (oublier_fond, sous le verrou) pour que le tour en refasse la proposition.
     Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait),
     ou si --reproposer n'a pas de fond (message sur la sortie d'erreur, rien n'est modifié) ; 2 pour un argument
@@ -214,7 +214,6 @@ def main(env: Mapping[str, str] = os.environ, args: list[str] | None = None) -> 
         h.setFormatter(logging.Formatter("dunei-theme : %(levelname)s %(message)s"))
         journal.addHandler(h)
         journal.setLevel(logging.INFO)
-    args = sys.argv[1:] if args is None else args
     if args not in ([], ["--reproposer"]):
         journal.error("argument inconnu : %s (seul --reproposer est connu)", " ".join(args))
         return 2
@@ -248,4 +247,4 @@ def main(env: Mapping[str, str] = os.environ, args: list[str] | None = None) -> 
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(os.environ, sys.argv[1:]))
