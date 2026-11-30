@@ -112,7 +112,7 @@ def emit_gtk3(model: dict) -> str:
 
 
 def emit_gtk3_theme(model: dict) -> str:
-    """~/.config/gtk-3.0/dunei-theme.css — adw-gtk3 importé, puis les couleurs nommées de DuneI.
+    """~/.local/share/themes/DuneI-<A|B>/gtk-3.0/gtk.css — adw-gtk3 importé, puis les couleurs nommées de DuneI.
 
     Entrée : model — sortie de model.resolve ; `raw.meta.mode` donne le moment (« dark » choisit adw-gtk3-dark).
     Sortie : contenu CSS. Erreurs : KeyError si meta.mode ou le TOML est incomplet.

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from dunei_theme import model
 from dunei_theme.emitters import TARGETS, gtk, kitty, quickshell
+from dunei_theme.teintes import valides
 
 TOKENS = Path(__file__).resolve().parent.parent / "tokens.toml"
 
@@ -30,7 +31,14 @@ class TestEmetteursL226(unittest.TestCase):
         self.assertEqual(list(coque)[:2], ["_generated", "_schema"])
 
     def test_teintes_dans_coque(self):
-        self.assertIn(55, json.loads(quickshell.emit(self.model))["teintes"])
+        coque = json.loads(quickshell.emit(self.model))
+        self.assertIn(55, coque["teintes"])
+        self.assertEqual(coque["teintes"], valides(self.data))
+
+    def test_kitty_marque_ligne_deux(self):
+        for theme, m in self.modeles().items():
+            with self.subTest(theme=theme):
+                self.assertIn("GÉNÉRÉ depuis tokens.toml", kitty.emit(m).splitlines()[1])
 
     def test_kitty_six_cles(self):
         for theme, m in self.modeles().items():
