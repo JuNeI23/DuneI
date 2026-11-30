@@ -6,6 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.test_hyprland_clavier import FAKE
+
+# Le faux hl du module clavier ne connaît pas les appels propres au matériel : ils sont ici muets.
+MATERIEL = "hl.monitor = function() end\nhl.env = function() end\n"
+
 ROOT = Path(__file__).resolve().parent.parent
 LUA = shutil.which("lua") or shutil.which("luajit")
 
@@ -79,6 +84,47 @@ class MachineTest(unittest.TestCase):
         res = self.lua("M.load(HOST)", hostname="caladan\n", machines={"caladan": "error('panne du fragment')"})
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("panne du fragment", res.stderr)
+
+
+@unittest.skipUnless(LUA, "aucun interpréteur Lua")
+class FragmentReelTest(unittest.TestCase):
+    """Fragments réels de config/hypr/machines, appliqués après le module clavier avec le faux hl."""
+
+    def liaisons(self, machine: str) -> dict[str, str]:
+        """Liaisons en vigueur après le module clavier puis le fragment de la machine.
+
+        Entrée : machine — nom du fragment dans config/hypr/machines.
+        Sortie : combinaison → description, après avoir rejoué dans l'ordre les bind et unbind imprimés.
+        Erreurs : AssertionError si Lua échoue. Dépendances : FAKE, generated/hyprland-binds.lua.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            hypr = Path(tmp)
+            (hypr / "generated").mkdir()
+            shutil.copy(ROOT / "generated" / "hyprland-binds.lua", hypr / "generated")
+            for d in ("modules", "donnees", "machines"):
+                (hypr / d).symlink_to(ROOT / "config" / "hypr" / d)
+            script = (f'package.path = "{hypr}/?.lua"\n' + FAKE + MATERIEL +
+                      f'require("modules.clavier").apply()\ndofile("{hypr}/machines/{machine}.lua")\n')
+            res = subprocess.run([LUA, "-e", script], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        actives = {}
+        for ligne in res.stdout.splitlines():
+            champs = ligne.split("\t")
+            if champs[0] == "bind":
+                actives[champs[1]] = champs[-1]
+            elif champs[0] == "unbind":
+                actives.pop(champs[1], None)
+        return actives
+
+    def test_arrakis_core_aide_memoire(self):
+        # Hyprland 0.57 lit le symbole d'une touche sans ses modificateurs : sous AZERTY, Shift + « : »
+        # donne colon, jamais slash. La liaison vise donc la touche physique (D159).
+        liens = self.liaisons("arrakis-core")
+        self.assertEqual(liens.get("SUPER + SHIFT + code:60"), "Session : Ces raccourcis")
+        self.assertNotIn("SUPER + slash", liens)
+
+    def test_caladan_aide_memoire(self):
+        self.assertEqual(self.liaisons("caladan").get("SUPER + slash"), "Session : Ces raccourcis")
 
 
 if __name__ == "__main__":
