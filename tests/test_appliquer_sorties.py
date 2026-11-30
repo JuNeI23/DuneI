@@ -46,7 +46,7 @@ class TestSorties(unittest.TestCase):
     def rendre(self, f, m, tmp, teinte=None):
         home = Path(tmp)
         xdg = Chemins.depuis_env({"HOME": str(home)})
-        return calculer(self.data, f, m, teinte or valides(self.data)[0], home, xdg, "A"), home
+        return calculer(self.data, f, m, teinte or valides(self.data)[0], xdg, "A"), home
 
     def test_sorties_trois_themes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -59,6 +59,15 @@ class TestSorties(unittest.TestCase):
         self.assertEqual(chemins["kitty"], home / ".config/kitty/dunei-couleurs.conf")
         self.assertEqual(chemins["gtk4"], home / ".config/gtk-4.0/dunei.css")
         self.assertEqual(chemins["coque"], home / ".config/dunei/coque-tokens.json")
+
+    def test_xdg_data_et_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            xdg = Chemins.depuis_env({"HOME": tmp, "XDG_DATA_HOME": tmp + "/d", "XDG_CONFIG_HOME": tmp + "/c"})
+            ch = {(s.cible, s.chemin.name): s.chemin for s in
+                  calculer(self.data, "dominante", "jour", valides(self.data)[0], xdg, "B")}
+            self.assertEqual(ch["gtk3", "gtk.css"], Path(tmp) / "d/themes/DuneI-B/gtk-3.0/gtk.css")
+            self.assertEqual(ch["kde", "kdeglobals"], Path(tmp) / "c/kdeglobals")
+            self.assertEqual(Chemins.depuis_env({"HOME": "/h", "XDG_DATA_HOME": ""}).data_dir, Path("/h/.local/share"))
 
     def test_teinte_interdite_valueerror(self):
         interdites = [t for t in range(360) if t not in valides(self.data)]
@@ -75,6 +84,23 @@ class TestSorties(unittest.TestCase):
         self.assertEqual(fusionner_ini(out, ajout), out)
 
 
+class TestFusionOctets(unittest.TestCase):
+    def test_crlf_et_lignes_etrangeres_intacts(self):
+        existant = "# note\r\n[Autre]\r\nx = 1\r\n\r\n[General]\r\nColorScheme=Vieux\r\nperso=2"
+        out = fusionner_ini(existant, "[General]\nColorScheme=DuneI\nName=T\n")
+        self.assertEqual(out, "# note\r\n[Autre]\r\nx = 1\r\n\r\n[General]\r\nColorScheme=DuneI\r\n"
+                              "perso=2\r\nName=T\r\n")
+
+    def test_calculer_garde_kdeglobals_utilisateur(self):
+        data = model.load(TOKENS)
+        with tempfile.TemporaryDirectory() as tmp:
+            xdg = Chemins.depuis_env({"HOME": tmp})
+            (Path(tmp) / ".config").mkdir()
+            (Path(tmp) / ".config/kdeglobals").write_bytes(b"# mien\r\n[Etranger]\r\nk=v\r\n")
+            kde = next(s for s in calculer(data, "dominante", "nuit", valides(data)[0], xdg, "A") if s.cible == "kde")
+            self.assertTrue(kde.texte.startswith("# mien\r\n[Etranger]\r\nk=v\r\n"))
+
+
 class TestRecharges(unittest.TestCase):
     def test_ordre_recharges(self):
         ex = Enregistreur({"gsettings get " + recharges.SCHEMA: "'prefer-light'", "gsettings get org.gnome.desktop.a11y": "false"})
@@ -83,6 +109,17 @@ class TestRecharges(unittest.TestCase):
         self.assertEqual(signaux[0][0], 42)
         self.assertEqual(ex.appels[0], ["hyprctl", "reload", "config-only"])
         self.assertIn(["gsettings", "set", recharges.SCHEMA, "gtk-theme", "DuneI-A"], ex.appels)
+
+    def test_pulsation_restauree_si_echec(self):
+        ex = Enregistreur({"gsettings get org.gnome.desktop.a11y": "false"})
+        base = ex.__call__
+
+        def echoue(cmd, **kw):
+            if cmd[:2] == ["gsettings", "set"] and cmd[-1] == "true":
+                raise OSError("boom")
+            return base(cmd, **kw)
+        lancer({"gtk4"}, echoue)
+        self.assertEqual(ex.appels[-1][-1], "false")
 
     def test_rien_si_rien_change(self):
         ex = Enregistreur()

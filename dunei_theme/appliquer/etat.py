@@ -19,7 +19,7 @@ class Chemins:
     """Emplacements des fichiers lus et écrits par le démon.
 
     Champs : theme, bureau, coque_dir (réglages, sous XDG_CONFIG_HOME/dunei) ; teintes, proposition, applique,
-             verrou (état, sous XDG_STATE_HOME/dunei).
+             verrou (état, sous XDG_STATE_HOME/dunei) ; data_dir (XDG_DATA_HOME, thèmes GTK3 dessous).
     """
 
     theme: Path
@@ -29,19 +29,22 @@ class Chemins:
     proposition: Path
     applique: Path
     verrou: Path
+    data_dir: Path
 
     @classmethod
     def depuis_env(cls, env: Mapping[str, str]) -> "Chemins":
         """Chemins d'un environnement.
 
-        Entrée : env — variables ; HOME requis, XDG_CONFIG_HOME et XDG_STATE_HOME facultatives.
+        Entrée : env — variables ; HOME requis, XDG_CONFIG_HOME, XDG_STATE_HOME et XDG_DATA_HOME facultatives
+        (absentes ou vides : ~/.local/share etc.).
         Sortie : Chemins. Erreurs : KeyError si HOME manque et qu'une variable XDG manque aussi.
         Dépendances : aucune.
         """
         conf = Path(env.get("XDG_CONFIG_HOME") or f"{env['HOME']}/.config") / "dunei"
         etat = Path(env.get("XDG_STATE_HOME") or f"{env['HOME']}/.local/state") / "dunei"
         return cls(conf / "theme.json", conf / "bureau.json", conf, etat / "teintes.json",
-                   etat / "proposition.json", etat / "applique.json", etat / "verrou")
+                   etat / "proposition.json", etat / "applique.json", etat / "verrou",
+                   Path(env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"))
 
 
 def empreinte_entrees(ch: Chemins) -> str:

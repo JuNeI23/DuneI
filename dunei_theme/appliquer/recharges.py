@@ -55,25 +55,42 @@ def recharger(changees: set[str], moment: str, emplacement_gtk3: str, executer=s
     Dépendances : shutil.which, time.sleep, gsettings, hyprctl, gdbus.
     """
     def lancer(*cmd) -> str:
-        """Exécute une commande et rend sa sortie standard."""
+        """Exécute une commande.
+
+        Entrée : cmd — mots de la commande. Sortie : sa sortie standard, sans blancs de bord.
+        Erreurs : CalledProcessError ou OSError si la commande échoue. Dépendances : executer.
+        """
         return executer(list(cmd), capture_output=True, text=True, check=True).stdout.strip()
 
     def schema() -> None:
-        """Pose color-scheme selon le moment, si la valeur lue diffère."""
+        """Pose color-scheme selon le moment, si la valeur lue diffère.
+
+        Entrées : aucune (moment, via la fermeture). Sortie : aucune ; « color-scheme » est ajouté à actives
+        si la valeur a été posée. Erreurs : celles de lancer. Dépendances : lancer, gsettings.
+        """
         voulu = "prefer-light" if moment == "jour" else "prefer-dark"
         if voulu not in lancer("gsettings", "get", SCHEMA, "color-scheme"):
             lancer("gsettings", "set", SCHEMA, "color-scheme", voulu)
             actives.append("color-scheme")
 
     def pulsation() -> None:
-        """Bascule reduced-motion, attend 100 ms, rend la valeur lue."""
+        """Bascule reduced-motion, attend 100 ms, rend la valeur lue (même si la bascule échoue).
+
+        Entrées : aucune. Sortie : aucune. Erreurs : celles de lancer, après la restauration.
+        Dépendances : lancer, time.sleep, gsettings.
+        """
         avant = lancer("gsettings", "get", *MOUVEMENT)
-        lancer("gsettings", "set", *MOUVEMENT, "false" if avant == "true" else "true")
-        time.sleep(0.1)
-        lancer("gsettings", "set", *MOUVEMENT, avant)
+        try:
+            lancer("gsettings", "set", *MOUVEMENT, "false" if avant == "true" else "true")
+            time.sleep(0.1)
+        finally:
+            lancer("gsettings", "set", *MOUVEMENT, avant)
 
     def signal_kitty() -> None:
-        """Envoie SIGUSR1 à chaque kitty de l'utilisateur."""
+        """Envoie SIGUSR1 à chaque kitty de l'utilisateur.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : OSError de signaler. Dépendances : lister_kitty, signaler.
+        """
         for pid in lister_kitty():
             signaler(pid, signal.SIGUSR1)
 

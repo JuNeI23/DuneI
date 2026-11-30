@@ -47,47 +47,69 @@ def fusionner_ini(existant: str, ajout: str) -> str:
     Sortie : le texte existant, où chaque clé de l'ajout remplace sa ligne dans son groupe ou, à défaut, est
              ajoutée en fin de groupe ; un groupe absent est ajouté en fin de fichier. Toute autre ligne
              (commentaires, ordre, autres groupes) reste identique au caractère près.
-    Erreurs : aucune. Dépendances : re (pas de configparser, qui réécrit le fichier).
+    Erreurs : aucune. Dépendances : re (pas de configparser, qui réécrit le fichier). Les fins de ligne
+             (CRLF compris) des lignes conservées sont gardées telles quelles.
     """
-    lignes = existant.splitlines()
+    lignes = existant.splitlines(keepends=True)
+
+    def eol(i: int) -> str:
+        """Fin de ligne à employer près de la ligne i : la sienne, sinon la première du fichier, sinon « \\n »."""
+        for l in (lignes[i:i + 1] if i >= 0 else []) + lignes:
+            if l.endswith("\r\n"):
+                return "\r\n"
+            if l.endswith(("\n", "\r")):
+                return l[-1]
+        return "\n"
+
+    def entete_de(l: str) -> bool:
+        """Vrai si la ligne est un en-tête de groupe."""
+        return re.match(r"\s*\[.*\]\s*$", l) is not None
+
+    def inserer(i: int, ligne: str) -> None:
+        """Insère une ligne à la position i, avec la fin de ligne du voisin (la précédente est complétée)."""
+        fin = eol(i - 1)
+        if i and not lignes[i - 1].endswith(("\n", "\r")):
+            lignes[i - 1] += fin
+        lignes.insert(i, ligne + fin)
+
     for entete, cles in _groupes(ajout):
         debut = next((i for i, l in enumerate(lignes) if l.strip() == entete), None)
         if debut is None:
             if lignes and lignes[-1].strip():
-                lignes.append("")
-            lignes += [entete] + cles
+                inserer(len(lignes), "")
+            for l in [entete] + cles:
+                inserer(len(lignes), l)
             continue
-        fin = next((i for i in range(debut + 1, len(lignes)) if re.match(r"\s*\[.*\]\s*$", lignes[i])), len(lignes))
+        fin = next((i for i in range(debut + 1, len(lignes)) if entete_de(lignes[i])), len(lignes))
         for ligne in cles:
             nom = ligne.split("=", 1)[0].strip()
             pos = next((i for i in range(debut + 1, fin) if re.match(rf"\s*{re.escape(nom)}\s*=", lignes[i])), None)
             if pos is not None:
-                lignes[pos] = ligne
+                lignes[pos] = ligne + (lignes[pos][len(lignes[pos].rstrip("\r\n")):] or "")
                 continue
             dernier = max([i for i in range(debut + 1, fin) if lignes[i].strip()], default=debut)
-            lignes.insert(dernier + 1, ligne)
+            inserer(dernier + 1, ligne)
             fin += 1
-    return "\n".join(lignes) + ("" if existant and not existant.endswith("\n") and lignes == existant.splitlines() else "\n")
+    return "".join(lignes)
 
 
 def _lire(p: Path) -> str:
     """Contenu d'un fichier texte, vide s'il est absent ou illisible.
 
-    Entrée : p — fichier. Sortie : son texte ou "". Erreurs : aucune. Dépendances : pathlib.
+    Entrée : p — fichier. Sortie : son texte, fins de ligne intactes, ou "". Erreurs : aucune. Dépendances : pathlib.
     """
     try:
-        return p.read_text()
+        with p.open(newline="") as f:
+            return f.read()
     except OSError:
         return ""
 
 
-def calculer(data: dict, famille: str, moment: str, teinte: int, home: Path, xdg: Chemins,
-             emplacement_gtk3: str) -> list[Sortie]:
+def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, emplacement_gtk3: str) -> list[Sortie]:
     """Calcule en mémoire toutes les sorties pour l'état lu.
 
-    Entrées : data — TOML brut ; famille, moment — thème actif ; teinte — teinte voulue ; home — dossier
-              personnel (thèmes GTK3 sous .local/share/themes) ; xdg — chemins (le dossier de configuration est
-              le parent de coque_dir) ; emplacement_gtk3 — « A » ou « B ».
+    Entrées : data — TOML brut ; famille, moment — thème actif ; teinte — teinte voulue ; xdg — chemins (le dossier
+              de configuration est le parent de coque_dir ; les thèmes GTK3 sont sous data_dir/themes) ; emplacement_gtk3 — « A » ou « B ».
     Sortie : six sorties (cibles coque, hyprland, kitty, gtk3, gtk4, kde), plus index.theme du thème GTK3
              tant qu'il manque. La coque est résolue au thème par défaut ; le reste, au thème actif.
     Erreurs : ValueError si la teinte n'est pas permise (rien n'est rendu) ; KeyError si le TOML est incomplet.
@@ -98,7 +120,7 @@ def calculer(data: dict, famille: str, moment: str, teinte: int, home: Path, xdg
     conf = xdg.coque_dir.parent
     actif = modele.resolve(modele.theme_data(data, famille, moment), teinte)
     coque = modele.resolve(modele.theme_data(data, *modele.defaut(data)), teinte)
-    gtk3 = home / ".local/share/themes" / f"DuneI-{emplacement_gtk3}"
+    gtk3 = xdg.data_dir / "themes" / f"DuneI-{emplacement_gtk3}"
     sorties = [
         Sortie("coque", xdg.coque_dir / "coque-tokens.json", quickshell.emit(coque)),
         Sortie("hyprland", conf / "hypr/generated/hyprland-tokens.lua", hyprland.emit(actif)),
