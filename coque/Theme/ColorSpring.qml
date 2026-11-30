@@ -2,7 +2,7 @@ import QtQuick
 import "physics.js" as Physics
 
 // ColorSpring — couleur affichée qui rejoint une couleur générée par le ressort d'état.
-// Rôle : à chaque nouvelle cible d'un même thème, part de la couleur affichée (une interruption en vol ne
+// Rôle : à chaque nouvelle cible, y compris celle d'un changement de thème, part de la couleur affichée (une interruption en vol ne
 // saute pas) et avance une progression 0 → 1 selon le ressort employé ; la couleur affichée est
 // l'interpolation sRGB, composante par composante, entre l'origine et la cible. Aucune couleur n'est calculée
 // ici : origine et cible viennent toujours de Theme.

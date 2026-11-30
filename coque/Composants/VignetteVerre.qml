@@ -12,8 +12,8 @@ import "../Theme"
 // d'une commande éteinte (color.controlOff, qui vaut thumb.ground la nuit et un gris plus sombre le jour), un liseré
 // au blanc des reflets la nuit et à color.borderDefault le jour, le glyphe en color.textSecondary. Tout passage d'un
 // état à l'autre s'anime : les couleurs par ColorSpring, chacun visant un jeton, et l'extinction de la teinte et du
-// halo par un Ressort de fondu ; à la création et au changement de thème, tout se pose sans animation, si bien qu'une
-// vignette dont l'état ne change pas (pages de réglages) est peinte comme avant.
+// halo par un Ressort de fondu ; à la création, tout se pose sans animation ; au changement de thème, les couleurs glissent
+// avec le ressort des états (D83 révisée), et une vignette dont l'état ne change pas est peinte comme avant.
 // Entrées : glyphe, nom freedesktop de l'icône ; teinte, indice dans Theme.color.categorical ; couleurTeinte, couleur
 // de teinte explicite, un jeton (Theme.color.accent, Theme.color.error…), qui l'emporte sur teinte, null par défaut ;
 // neutre, vrai pour le verre gris, faux par défaut ; pleine, variante pleine du glyphe (vrai par défaut) ou

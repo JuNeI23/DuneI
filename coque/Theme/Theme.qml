@@ -9,7 +9,8 @@ import Quickshell.Io
 // remplace d'un bloc l'objet exposé à chaque lecture valide : toutes les liaisons se réévaluent dans la même
 // image. coque-tokens.json porte les thèmes composables (themes[famille][moment]) ; tokens est la vue du thème
 // actif, un objet neuf à chaque lecture, fait des clés partagées du fichier et de la branche choisie, ce qui
-// fait glisser les ColorSpring vers les nouvelles couleurs avec le ressort des états (D83 révisée, L2-26). Aucune valeur de design n'est écrite ici.
+// fait glisser les ColorSpring vers les nouvelles couleurs avec le ressort des états (D83 révisée, L2-26).
+// Aucune valeur de design n'est écrite ici.
 // Le texte posé directement sur le bureau (la barre) se règle d'après bureau.json, que deploy.py écrit et que
 // dunei-fond réécrit (L2-27) : texteBureau est le texte clair ou foncé des jetons du bureau, selon la
 // luminance relative du fond effectif comparée au seuil des jetons.
@@ -230,9 +231,9 @@ Singleton {
         let data = null, reason = ""
         try { data = JSON.parse(text) } catch (e) { reason = "JSON illisible (" + e.message + ")" }
         const missing = data instanceof Object ? keys.filter(k => !(k in data)) : keys
+        if (!reason && missing.length) reason = "clés absentes : " + missing.join(", ")
         if (!reason && version !== null && data._schema !== version)
             reason = "schéma " + data._schema + " au lieu de " + version
-        if (!reason && missing.length) reason = "clés absentes : " + missing.join(", ")
         if (!reason) return data
         console.warn("Theme : " + name + " ignoré, " + reason + " ; " + suite)
         return null

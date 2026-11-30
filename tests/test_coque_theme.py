@@ -298,6 +298,18 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         time.sleep(0.3)
         self.assertEqual(self.journal().count("chargé, teinte"), 1, self.journal())
 
+    def test_json_non_objet_refuse(self):
+        """Un coque-tokens.json valant null ou [] est refusé proprement : avertissement, valeurs gardées."""
+        for contenu in ("null", "[]"):
+            with self.subTest(contenu=contenu):
+                self.installer(55)
+                self.lancer(self.dir)
+                self.attendre("Theme : chargé, teinte 55")
+                (self.dir / "coque-tokens.json").write_text(contenu, encoding="utf-8")
+                self.attendre("clés absentes")
+                self.assertEqual(self.journal().count("chargé, teinte"), 1, self.journal())
+                self.assertNotIn("TypeError", self.journal())
+
     def test_groupe_manquant_refuse(self):
         """Un document sans l'un des groupes obligatoires est refusé, valeurs précédentes gardées."""
         for cle in ("defaut", "familles", "moments", "themes", "teintes"):
@@ -558,8 +570,8 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
 
     def test_bascule_jour(self):
         # Point de vigilance 2 : theme.json, absent au lancement, paraît puis change par renommage, comme
-        # l'écrit dunei-theme ; FileView doit voir les deux renommages. Chaque bascule pose le ressort d'un
-        # coup : un nouvel objet de tokens, dont les couleurs glissent avec le ressort des états.
+        # l'écrit dunei-theme ; FileView doit voir les deux renommages. Chaque bascule est un nouvel
+        # objet de tokens dont les couleurs glissent avec le ressort des états.
         self.installer(55)
         self.lancer(self.dir)
         nuit = self.vue(55)["color"]["surfacePanel"].lower()
