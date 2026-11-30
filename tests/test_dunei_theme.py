@@ -108,6 +108,52 @@ class DuneiThemeTest(unittest.TestCase):
         self.lance("jour")
         self.assertEqual(set(json.loads(self.choix.read_text())), {"famille", "moment"})
 
+    def test_teinte_quantifiee(self):
+        """Une teinte décimale ou hors tour est ramenée au multiple de 5 le plus proche (égalité vers le bas)."""
+        for arg, attendu in (("57", 55), ("57.5", 55), ("57.6", 60), ("415", 55), ("-5", 355), ("250", 250)):
+            with self.subTest(arg=arg):
+                res = self.lance("teinte", arg)
+                self.assertEqual(res.returncode, 0, res.stderr)
+                self.assertEqual(json.loads(self.choix.read_text())["teinte"], attendu)
+        self.assertEqual(list(json.loads(self.choix.read_text())), ["famille", "moment", "teinte"])
+
+    def test_teinte_interdite_refusee(self):
+        """Une teinte interdite ou non numérique donne le code 2 et laisse theme.json intact."""
+        self.lance("teinte", "55")
+        avant = self.choix.read_text()
+        for arg in ("10", "75", "abc", "", "1e2"):
+            with self.subTest(arg=arg):
+                res = self.lance("teinte", arg)
+                self.assertEqual(res.returncode, 2)
+                self.assertTrue(res.stderr)
+                self.assertEqual(self.choix.read_text(), avant)
+        self.assertEqual(self.lance("teinte").returncode, 2)
+
+    def test_bascule_garde_teinte(self):
+        """Les autres formes recopient la teinte présente ; sans teinte posée, la clé reste absente."""
+        self.lance("jour")
+        self.assertNotIn("teinte", json.loads(self.choix.read_text()))
+        self.lance("teinte", "250")
+        for args in (("bascule",), ("jour",), ("famille", "dominante")):
+            self.lance(*args)
+            self.assertEqual(json.loads(self.choix.read_text())["teinte"], 250)
+
+    def test_teinte_sans_theme_json(self):
+        """Sans theme.json, famille et moment viennent du défaut des tokens."""
+        defaut = json.loads((self.dir / "coque-tokens.json").read_text())["defaut"]
+        res = self.lance("teinte", "55")
+        self.assertEqual(res.stdout.strip(), f"{defaut['famille']} {defaut['moment']}")
+        self.assertEqual(json.loads(self.choix.read_text()),
+                         {"famille": defaut["famille"], "moment": defaut["moment"], "teinte": 55})
+
+    def test_teinte_reecrit_meme_valeur(self):
+        """Redemander la même teinte réécrit le fichier : contenu identique, inode changé."""
+        self.lance("teinte", "55")
+        contenu, inode = self.choix.read_text(), self.choix.stat().st_ino
+        self.lance("teinte", "55")
+        self.assertEqual(self.choix.read_text(), contenu)
+        self.assertNotEqual(self.choix.stat().st_ino, inode)
+
 
 if __name__ == "__main__":
     unittest.main()
