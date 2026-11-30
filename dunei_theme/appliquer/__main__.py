@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Mapping
 
 from .. import hue, model
+from ..color import to_hex
 from ..teintes import recaler, valides
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
@@ -97,10 +98,11 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
 
     Entrées : ch — chemins ; data — tokens.toml ; emp — empreinte des entrées lue par regrouper ; env — variables
     (DUNEI_THEME_SANS_KITTY=1, réservée aux tests, vide la liste des kitty à signaler).
-    Sortie : aucune. Effets : teintes.json, proposition.json, theme.json (seulement pour la teinte connue d'un
+    Sortie : aucune. Effets : teintes.json, proposition.json (avec l'accent du thème actif à la teinte proposée,
+    « accent » en #rrggbb, pour la pastille de la coque), theme.json (seulement pour la teinte connue d'un
     fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
     Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
-    (teinte interdite : rien n'est écrit). Dépendances : decider, calculer, recharger, hue, teintes.
+    (teinte interdite : rien n'est écrit). Dépendances : decider, calculer, recharger, hue, teintes, model, color.to_hex.
     """
     applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
     theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
@@ -139,8 +141,9 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
         cle, d = None, Decision(memoire=memoire)
     if d.memoire != memoire:
         ecrire_atomique(ch.teintes, _json(d.memoire))
-    if d.proposition:
-        ecrire_atomique(ch.proposition, _json(d.proposition))
+    if d.proposition:  # la pastille de la coque : l'accent du thème actif à la teinte proposée, jamais calculé en QML
+        accent = model.resolve(model.theme_data(data, famille, moment), d.proposition["teinte"])["accent"]
+        ecrire_atomique(ch.proposition, _json({**d.proposition, "accent": to_hex(accent)}))
     if d.effacer_proposition:
         supprimer(ch.proposition)
     if d.teinte_a_ecrire is not None:

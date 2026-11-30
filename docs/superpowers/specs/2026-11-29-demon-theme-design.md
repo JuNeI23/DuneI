@@ -1,6 +1,6 @@
 # L2-26 · Démon de thème et rechargement à chaud — conception
 
-Version 0.4. Historique en fin de document.
+Version 0.5. Historique en fin de document.
 
 ## Intention
 
@@ -105,7 +105,9 @@ dont le fichier `.portal` se limite à sway et niri.
   courant, qu'elle vienne d'une proposition adoptée, d'une proposition gardée ou d'un choix à la main
   (`dunei-theme teinte`, plus tard le panneau). Revenir sur un fond rend donc la dernière teinte qu'il a eue.
 - `$XDG_STATE_HOME/dunei/proposition.json` : la proposition en cours, `{ "image": …, "empreinte": …, "teinte": h,
-  "achromatique": bool }`, écrite par le service et supprimée à la réponse. La coque la surveille.
+  "achromatique": bool, "accent": "#rrggbb" }`, écrite par le service et supprimée à la réponse. La coque la surveille.
+  `accent` est l'accent du thème actif à la teinte proposée, calculé par le service pour la pastille de la
+  presqu'île : la coque ne calcule jamais de couleur.
 
 ### Le démon
 
@@ -248,6 +250,7 @@ numéro, ou dont un groupe attendu manque, et garde alors les valeurs précéden
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.5 | 2026-11-30 | `proposition.json` porte l'accent proposé (`accent`), calculé par le service pour la pastille de la coque |
 | 0.4 | 2026-11-30 | Proposition de teinte : maquette validée, variante B, deux boutons à glyphe, priorité 1, comportement sous « ne pas déranger » |
 | 0.3 | 2026-11-30 | GTK3 posé sur adw-gtk3 (paquet `adw-gtk-theme`) : Adwaita de GTK3 ignore les couleurs nommées de libadwaita |
 | 0.2 | 2026-11-29 | Relecture du constructeur : teintes interdites et recalage, teinte appartenant au fond, kitty réduit à quatre rôles, propriété des jetons par le démon, détails de Code, du portail et du schéma |

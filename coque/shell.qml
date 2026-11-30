@@ -22,16 +22,18 @@ import "Verrou"
 // Paramètres, construites seulement à leur demande, les notifications de connexion, le serveur de notifications
 // (Centre), précédé de la mémoire de son attente (MemoireAttente), la fenêtre de sa pile, sur l'écran actif, le
 // panneau des notifications (FenetrePanneau, ouvert par la cloche de chaque barre, à qui il est passé), l'ouvreuse
-// de la galerie de fonds et l'annonceur de la jauge du son, à qui chaque presqu'île s'inscrit à sa création et se
-// retire à sa destruction (écran débranché). Chaque presqu'île réserve la hauteur du module de la galerie, mesurée
-// par l'ouvreuse : sa surface ne change jamais de taille (recette de L2-60).
+// de la galerie de fonds, l'annonceur de la jauge du son, celui de l'alerte et celui de la proposition de teinte, à
+// qui chaque presqu'île s'inscrit à sa création et se retire à sa destruction (écran débranché). Chaque presqu'île
+// réserve la hauteur du module de la galerie, mesurée par l'ouvreuse : sa surface ne change jamais de taille
+// (recette de L2-60).
 // Entrées : aucune ; l'écran de chaque barre vient de Quickshell.screens. Sortie : trois fenêtres de calque par
 // écran ; la fenêtre de la pile de notifications (une seule, sur l'écran actif) et les cartes de chaque notification
 // reçue ; l'application Paramètres quand elle est ouverte (IPC « parametres ouvrir <page> », icône des réglages de
 // la barre ou « Réglages réseau… » du popover) ; la galerie dans la presqu'île de l'écran actif à la demande (IPC
 // « galerie basculer », SUPER + W) ; la jauge du son à chaque annonce d'EtatAudio (Annonceur) ; l'alerte de batterie
 // à chaque palier franchi d'EtatEnergie (AnnonceurAlerte), qui attend la fermeture de la galerie de l'ouvreuse sur
-// son écran ; le lanceur (IPC « lanceur basculer », SUPER + R), singleton du module Lanceur réveillé au démarrage ;
+// son écran ; la proposition de la teinte d'un fond nouveau tant que proposition.json l'annonce (AnnonceurTeinte,
+// L2-26) ; le lanceur (IPC « lanceur basculer », SUPER + R), singleton du module Lanceur réveillé au démarrage ;
 // le sélecteur de fenêtres (SUPER + Tab, raccourci global dunei:selecteur déclaré ici), singleton du module
 // Selecteur réveillé de même ; le menu de déconnexion (IPC « deconnexion basculer », SUPER + Échap, logo de la
 // barre), singleton du module Deconnexion réveillé de même ; le bloc du verrou (IPC « verrou », commandé par
@@ -43,8 +45,8 @@ import "Verrou"
 // Quickshell.
 // Dépendances : quickshell ≥ 0.3 (GlobalShortcut de Quickshell.Hyprland), modules Barre (Barre), Fond (Fond),
 // Galerie (Ouvreuse), Lanceur (Lanceur), Notifications (Centre, FenetreNotifications, FenetrePanneau,
-// MemoireAttente), Parametres (FenetreParametres), Presquile (Presquile, Annonceur, AnnonceurAlerte), Reseau
-// (NotificationsReseau), Selecteur (Selecteur), Deconnexion (Deconnexion), Autorisation (Autorisation) et Verrou
+// MemoireAttente), Parametres (FenetreParametres), Presquile (Presquile, Annonceur, AnnonceurAlerte,
+// AnnonceurTeinte), Reseau (NotificationsReseau), Selecteur (Selecteur), Deconnexion (Deconnexion), Autorisation (Autorisation) et Verrou
 // (Verrou). Le Centre possède
 // org.freedesktop.Notifications : aucun autre démon (dunst) ne doit le tenir.
 // Rendu du texte : la directive Env force l'anticrénelage en niveaux de gris, comme dans le banc du verre.
@@ -62,8 +64,14 @@ ShellRoot {
                 id: presquile
                 modelData: ecran.modelData
                 reserve: ouvreuse.hauteurModule
-                Component.onCompleted: { ouvreuse.inscrire(presquile); annonceur.inscrire(presquile); alerte.inscrire(presquile) }
-                Component.onDestruction: { ouvreuse.retirer(presquile); annonceur.retirer(presquile); alerte.retirer(presquile) }
+                Component.onCompleted: {
+                    ouvreuse.inscrire(presquile); annonceur.inscrire(presquile); alerte.inscrire(presquile)
+                    teinte.inscrire(presquile)
+                }
+                Component.onDestruction: {
+                    ouvreuse.retirer(presquile); annonceur.retirer(presquile); alerte.retirer(presquile)
+                    teinte.retirer(presquile)
+                }
             }
         }
     }
@@ -71,6 +79,7 @@ ShellRoot {
     Ouvreuse { id: ouvreuse }
     Annonceur { id: annonceur }
     AnnonceurAlerte { id: alerte; galerie: ouvreuse.galerie }
+    AnnonceurTeinte { id: teinte }
     FenetreParametres {}
     // L'agent d'authentification s'enregistre ici, et seulement ici : les coques d'essai ne le font jamais (L2-24).
     // Les singletons Lanceur, Selecteur et Deconnexion ne naissent qu'au premier accès : ces références publient leurs

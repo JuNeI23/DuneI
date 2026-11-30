@@ -9,3 +9,5 @@ Scene 1.0 Scene.qml
 Volume 1.0 Volume.qml
 AnnonceurAlerte 1.0 AnnonceurAlerte.qml
 Alerte 1.0 Alerte.qml
+AnnonceurTeinte 1.0 AnnonceurTeinte.qml
+PropositionTeinte 1.0 PropositionTeinte.qml

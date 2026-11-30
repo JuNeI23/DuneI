@@ -164,6 +164,15 @@ class ServiceTest(unittest.TestCase):
         prop = json.loads((self.etat / "proposition.json").read_text())
         self.assertEqual((prop["image"], prop["empreinte"], prop["achromatique"]), (str(image), cle, False))
         self.assertNotIn(prop["teinte"], (55, 255))
+        # La pastille de la coque : l'accent du thème actif (le défaut ici) à la teinte proposée, calculé par le
+        # service et jamais dans la coque (tâche 9).
+        sys.path.insert(0, str(ROOT))
+        from dunei_theme import model
+        from dunei_theme.color import to_hex
+        data = model.load(ROOT / "tokens.toml")
+        attendu = to_hex(model.resolve(model.theme_data(data, *model.defaut(data)), prop["teinte"])["accent"])
+        self.assertEqual(prop["accent"], attendu)
+        self.assertRegex(prop["accent"], r"^#[0-9a-f]{6}$")
         self.assertEqual(self.applique()["fond"], cle)
         self.assertFalse((self.conf / "dunei/theme.json").exists())
         self.assertTrue((self.conf / CIBLES[0]).exists())
