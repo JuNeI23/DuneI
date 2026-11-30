@@ -1,6 +1,6 @@
 # L2-26 · Démon de thème et rechargement à chaud — conception
 
-Version 0.2. Historique en fin de document.
+Version 0.3. Historique en fin de document.
 
 ## Intention
 
@@ -189,7 +189,7 @@ ressort aujourd'hui (disque et poignée désactivés, reliquat de L2-44) reste e
 | Coque | `~/.config/dunei/coque-tokens.json` (les trois thèmes) | surveillance existante | à chaud, animé |
 | Hyprland | `hyprland-tokens.lua`, copie existante sous `hypr/` | `hyprctl reload config-only`, une fois | à chaud |
 | kitty | `~/.config/kitty/dunei-couleurs.conf`, inclus par `kitty.conf` : fond, texte, sélection et curseur seuls, tirés des rôles existants (décision de Nicolas ; les 16 couleurs ANSI restent au lot 4) | `SIGUSR1` | à chaud |
-| GTK3 | `~/.local/share/themes/DuneI-{A,B}/gtk-3.0/gtk.css`, sur Adwaita claire ou sombre selon le moment | bascule de `gtk-theme` | à chaud ; LibreOffice à la réouverture |
+| GTK3 | `~/.local/share/themes/DuneI-{A,B}/gtk-3.0/gtk.css`, posé sur `adw-gtk3` ou `adw-gtk3-dark` selon le moment (paquet `adw-gtk-theme`) | bascule de `gtk-theme` | à chaud ; LibreOffice à la réouverture |
 | GTK4, libadwaita | `~/.config/gtk-4.0/dunei.css`, importé par une ligne `@import` ajoutée à `gtk.css` | `color-scheme` puis pulsation `reduced-motion` | à chaud (non installés aujourd'hui : prêt) |
 | Portail | `color-scheme` par `gsettings`, servi par `xdg-desktop-portal-gtk` | signal du portail | Code, Electron, kitty, libadwaita à chaud |
 | Qt/KDE | groupes `[Colors:*]` et `[General]` fusionnés dans `~/.config/kdeglobals` | `notifyChange` | apps KDE à chaud, autres à la réouverture |
@@ -208,7 +208,7 @@ fichiers comme sorties du démon.
 
 ### Paquets et réglages système
 
-- `xdg-desktop-portal-gtk` entre dans `paquets.toml`. `~/.config/xdg-desktop-portal/hyprland-portals.conf`, qui
+- `xdg-desktop-portal-gtk` et `adw-gtk-theme` entrent dans `paquets.toml` ; le second fournit le thème GTK3 sur lequel DuneI pose ses couleurs, car Adwaita de GTK3 ignore les couleurs nommées de libadwaita qu'émet `emit_gtk3`. `~/.config/xdg-desktop-portal/hyprland-portals.conf`, qui
   remplace en entier le fichier du paquet, en reprend le contenu (`default=hyprland;gtk`) et ajoute
   `org.freedesktop.impl.portal.Settings=gtk` ; `make install` redémarre
   `xdg-desktop-portal` quand ce fichier change (il n'est lu qu'au démarrage).
@@ -244,5 +244,6 @@ numéro, ou dont un groupe attendu manque, et garde alors les valeurs précéden
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.3 | 2026-11-30 | GTK3 posé sur adw-gtk3 (paquet `adw-gtk-theme`) : Adwaita de GTK3 ignore les couleurs nommées de libadwaita |
 | 0.2 | 2026-11-29 | Relecture du constructeur : teintes interdites et recalage, teinte appartenant au fond, kitty réduit à quatre rôles, propriété des jetons par le démon, détails de Code, du portail et du schéma |
 | 0.1 | 2026-11-29 | Première rédaction, après repérage (documentation et rices) et quatre arbitrages de Nicolas |
