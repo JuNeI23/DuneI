@@ -15,10 +15,13 @@ import "encoche.js" as Forme
 // Le tracé est une liaison : changer largeurCorps ou hauteur le redessine sans autre intervention (étirement par
 // ressorts, conception § 5). Rien ne s'anime de soi-même : la texture et le flou ne se recalculent qu'au changement.
 // Côté : « haut » (défaut), la forme descend du bord haut et ses évasements sont à gauche et à droite du corps ;
+//           « bas » (aide-mémoire des raccourcis, L2-28), miroir vertical du haut : elle monte du bord bas, ses
+//           évasements sont à gauche et à droite du corps, ses angles arrondis en haut, et l'ombre déborde vers le
+//           haut ;
 //           « droite » (panneau des notifications, L2-67), elle sort du bord droit, ses évasements sont au-dessus et
 //           au-dessous du corps, et ses angles arrondis à gauche : largeurCorps et hauteur restent la largeur et la
 //           hauteur du corps.
-// Entrées : cote, « haut » ou « droite » ; largeurCorps, largeur du corps sans les évasements, 0 par défaut ; hauteur, evasement, rayon, lus dans
+// Entrées : cote, « haut », « bas » ou « droite » ; largeurCorps, largeur du corps sans les évasements, 0 par défaut ; hauteur, evasement, rayon, lus dans
 //           Theme.tokens.presquile par défaut (28, 13 et 10 px logiques) ; verre, vrai pour la forme d'une fenêtre de
 //           coque, que le compositeur floute, vrai par défaut comme les autres surfaces de coque.
 // Sorties : implicitWidth, largeurCorps + 2 × evasement ; implicitHeight, hauteur (côté droit : largeurCorps, et
@@ -50,8 +53,10 @@ Item {
     readonly property bool ombree: !!Theme.elevation?.e3?.shadow
     readonly property real marge: ombree
         ? (Theme.material?.shadowBlur ?? 0) + Math.abs(Theme.material?.shadowOffsetY ?? 0) : 0
+    readonly property bool basse: cote === "bas"
     readonly property string trace: laterale ? Forme.tracerLateral(largeurCorps, hauteur, evasement, rayon)
-                                             : tracer(largeurCorps, hauteur, evasement, rayon)
+                                             : basse ? Forme.tracerBas(largeurCorps, hauteur, evasement, rayon)
+                                                     : tracer(largeurCorps, hauteur, evasement, rayon)
 
     implicitWidth: largeurCorps + (laterale ? 0 : 2 * evasement)
     implicitHeight: hauteur + (laterale ? 2 * evasement : 0)
@@ -106,7 +111,7 @@ Item {
         blur: 1
         blurMax: 2 * (Theme.material?.shadowBlur ?? 0)
         autoPaddingEnabled: true
-        transform: Translate { y: Theme.material?.shadowOffsetY ?? 0 }
+        transform: Translate { y: (encoche.basse ? -1 : 1) * (Theme.material?.shadowOffsetY ?? 0) }
     }
 
     // La forme visible : le tracé rempli de la texture de la matière, à l'opacité du verre.

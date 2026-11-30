@@ -46,6 +46,8 @@ ShellRoot {
     // Encoche sans fenêtre, de corps 96 : sa géométrie seule est éprouvée.
     Encoche { id: essaiEncoche; largeurCorps: 96 }
     // Encoche latérale, collée au bord droit (panneau des notifications, L2-67).
+    // Encoche du bord bas, miroir de celle du haut (aide-mémoire des raccourcis, L2-28).
+    Encoche { id: essaiBas; cote: "bas"; largeurCorps: 364; hauteur: 320 }
     Encoche { id: essaiLaterale; cote: "droite"; largeurCorps: 364; hauteur: 320 }
 
     // Module des bureaux sans fenêtre et sans Hyprland : idActif et special, écrits par l'IPC, remplacent leurs
@@ -392,6 +394,19 @@ ShellRoot {
         // tracerLateral — tracé de la forme latérale aux dimensions explicites. Entrées : l, h, e, r (voir encoche.js).
         // Sortie : le tracé SVG. Erreurs : aucune. Dépendances : encoche.js.
         function tracerLateral(l: real, h: real, e: real, r: real): string { return Forme.tracerLateral(l, h, e, r) }
+
+        // tracerBas — tracé de la forme du bord bas aux dimensions explicites. Entrées : l, h, e, r (voir encoche.js).
+        // Sortie : le tracé SVG. Erreurs : aucune. Dépendances : encoche.js.
+        function tracerBas(l: real, h: real, e: real, r: real): string { return Forme.tracerBas(l, h, e, r) }
+
+        // bas — géométrie de l'Encoche du bord bas sans fenêtre. Sortie : JSON {largeur, hauteur, corpsX, corpsY,
+        // corpsLargeur, corpsHauteur, trace}. Erreurs : aucune. Dépendances : Encoche.
+        function bas(): string {
+            const e = essaiBas
+            return JSON.stringify({ largeur: e.implicitWidth, hauteur: e.implicitHeight, corpsX: e.corps.x,
+                                    corpsY: e.corps.y, corpsLargeur: e.corps.width, corpsHauteur: e.corps.height,
+                                    trace: e.trace })
+        }
 
         // laterale — géométrie de l'Encoche latérale sans fenêtre. Sortie : JSON {largeur, hauteur, corpsX, corpsY,
         // corpsLargeur, corpsHauteur, trace}. Erreurs : aucune. Dépendances : Encoche.
