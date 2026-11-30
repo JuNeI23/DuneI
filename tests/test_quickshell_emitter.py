@@ -29,7 +29,7 @@ class QuickshellEmitterTest(unittest.TestCase):
 
     def test_cles_premier_niveau(self):
         self.assertEqual(list(self.out), [
-            "_generated", "hue", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
+            "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
             "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
             "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "panneau", "son", "verrou"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",

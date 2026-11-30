@@ -111,6 +111,17 @@ def emit_gtk3(model: dict) -> str:
     return "\n".join(_header(model) + _define_colors(model)) + "\n"
 
 
+def emit_gtk3_theme(model: dict) -> str:
+    """~/.config/gtk-3.0/dunei-theme.css — adw-gtk3 importé, puis les couleurs nommées de DuneI.
+
+    Entrée : model — sortie de model.resolve ; `raw.meta.mode` donne le moment (« dark » choisit adw-gtk3-dark).
+    Sortie : contenu CSS. Erreurs : KeyError si meta.mode ou le TOML est incomplet.
+    Dépendances : emit_gtk3.
+    """
+    suffixe = "-dark" if model["raw"]["meta"]["mode"] == "dark" else ""
+    return f'@import url("file:///usr/share/themes/adw-gtk3{suffixe}/gtk-3.0/gtk.css");\n' + emit_gtk3(model)
+
+
 def emit_gtk4(model: dict) -> str:
     """~/.config/gtk-4.0/gtk.css — consommé par libadwaita.
 

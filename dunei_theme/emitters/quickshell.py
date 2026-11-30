@@ -11,6 +11,7 @@ import json
 import re
 
 from ..color import Oklch, oklch, to_hex
+from ..teintes import valides
 from ..model import accent_muet, bureaux, defaut, resolve, role_text, theme_data, themes
 
 _BLANC = Oklch(1, 0, 0)
@@ -273,14 +274,16 @@ def emit(model: dict) -> str:
              `bureau` (via _bureau).
     Sortie : contenu du fichier JSON. Erreurs : KeyError si une section du TOML manque ou si le moment « nuit » n'existe pas
              (les pastilles en dérivent) ; ValueError si bureaux_virtuels.nombre est absent, non entier ou hors de 1 à 10.
-    Dépendances : json, _camel_keys, model.bureaux, _theme, _pastilles, _bureau, model.themes, model.defaut, model.theme_data, model.resolve.
+    Dépendances : json, teintes.valides (clé `teintes`), _camel_keys, model.bureaux, _theme, _pastilles, _bureau, model.themes, model.defaut, model.theme_data, model.resolve.
     """
     raw, hue = model["raw"], model["hue"]
     resolus = {(f, m): resolve(theme_data(raw, f, m), hue) for f, m in themes(raw)}
     fam, mom = defaut(raw)
     out = {
         "_generated": "GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN",
+        "_schema": 1,
         "hue": hue,
+        "teintes": valides(raw),
         "space": _camel_keys(raw["spacing"]),
         "density": _camel_keys(raw["density"]),
         "radius": _camel_keys(raw["radii"]),
