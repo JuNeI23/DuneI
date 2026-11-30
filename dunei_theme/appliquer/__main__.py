@@ -43,6 +43,38 @@ def _dict(valeur) -> dict:
     return valeur if isinstance(valeur, dict) else {}
 
 
+class _ExtractionImpossible(Exception):
+    """Extraction de la teinte d'une image en échec (image illisible, Pillow ou numpy absents)."""
+
+
+def choisir_theme(data: dict, famille, moment) -> tuple[str, str]:
+    """Thème affiché pour une famille et un moment lus, comme le fait dunei-theme (fonction replier).
+
+    Entrées : data — tokens.toml ; famille, moment — valeurs lues dans theme.json (de tout type).
+    Sortie : le couple s'il est permis ; un couple retiré (D102) garde son moment et prend la première famille qui
+    l'offre ; une famille ou un moment inconnus, ou un moment qu'aucune famille n'offre, donnent model.defaut.
+    Erreurs : KeyError si le TOML est incomplet. Dépendances : model.themes, model.defaut.
+    """
+    permis = model.themes(data)
+    if not (isinstance(famille, str) and famille in data["familles"]
+            and isinstance(moment, str) and moment in data["moments"]):
+        return model.defaut(data)
+    if (famille, moment) in permis:
+        return famille, moment
+    return next(((f, m) for f, m in permis if m == moment), model.defaut(data))
+
+
+def _lire(p: Path) -> str | None:
+    """Texte d'un fichier, None s'il est absent ou illisible.
+
+    Entrée : p — fichier. Sortie : son texte ou None. Erreurs : aucune. Dépendances : pathlib.
+    """
+    try:
+        return p.read_text()
+    except OSError:
+        return None
+
+
 def regrouper(ch: Chemins, calme: float = 0.1, plafond: float = 0.5, pas: float = 0.02) -> str:
     """Attend la fin d'une rafale d'écritures des entrées.
 
@@ -70,13 +102,11 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
     (teinte interdite : rien n'est écrit). Dépendances : decider, calculer, recharger, hue, teintes.
     """
-    applique = _dict(lire_json(ch.applique, {}))
+    applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
     theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
-    famille, moment = theme.get("famille"), theme.get("moment")
-    if (famille, moment) not in model.themes(data):
-        if theme:
-            journal.warning("thème %s/%s inconnu ou retiré : thème par défaut", famille, moment)
-        famille, moment = model.defaut(data)
+    famille, moment = choisir_theme(data, theme.get("famille"), theme.get("moment"))
+    if theme and (famille, moment) == model.defaut(data) != (theme.get("famille"), theme.get("moment")):
+        journal.warning("thème %s/%s inconnu : thème par défaut", theme.get("famille"), theme.get("moment"))
     teinte = theme.get("teinte")
     if not isinstance(teinte, int) or isinstance(teinte, bool):
         teinte = data["theme"]["hue"]
@@ -87,20 +117,24 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     def extraire(image: str) -> tuple[int, bool]:
         """Teinte d'une image, recalée sur les teintes permises.
 
-        Entrée : image — chemin. Sortie : (teinte, achromatique). Erreurs : OSError, ImportError (Pillow, numpy).
+        Entrée : image — chemin. Sortie : (teinte, achromatique).
+        Erreurs : _ExtractionImpossible si l'image est illisible ou si Pillow ou numpy manquent.
         Dépendances : hue.from_image, hue.decide, recaler.
         """
-        r = hue.decide(hue.from_image(Path(image), data["extraction"]), data)
+        try:
+            r = hue.decide(hue.from_image(Path(image), data["extraction"]), data)
+        except (OSError, ImportError, ValueError) as e:
+            raise _ExtractionImpossible(e) from e
         return recaler(r.hue, valides(data)), r.achromatic
 
     memoire, proposition = _dict(lire_json(ch.teintes, {})), lire_json(ch.proposition, None)
-    cle, emp_theme = cle_fond(bureau), empreinte_fichier(ch.theme)
+    cle = cle_fond(bureau)
     arguments = (bureau.get("image"), teinte, data["theme"]["hue"], emp_theme != applique.get("empreinte_theme"),
                  applique.get("theme"), theme, memoire, proposition if isinstance(proposition, dict) else None,
                  applique, extraire)
     try:
         d = decider(cle, *arguments)
-    except (OSError, ImportError, ValueError) as e:
+    except _ExtractionImpossible as e:
         journal.error("extraction de la teinte du fond impossible (%s) : fond traité comme inconnu", e)
         cle, d = None, Decision(memoire=memoire)
     if d.memoire != memoire:
@@ -117,7 +151,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     emplacement = applique.get("emplacement_gtk3", "A")
     sorties = calculer(data, famille, moment, teinte, ch, emplacement)
     css = next(s for s in sorties if s.cible == "gtk3" and s.chemin.name == "gtk.css")
-    alterne = not css.chemin.exists() or css.chemin.read_text() != css.texte
+    alterne = _lire(css.chemin) != css.texte
     if alterne:  # le CSS change : il va dans l'autre emplacement, que gtk-theme désignera
         emplacement = "B" if emplacement == "A" else "A"
         sorties = calculer(data, famille, moment, teinte, ch, emplacement)

@@ -181,6 +181,40 @@ class ServiceTest(unittest.TestCase):
         self.assertNotIn("prefer-light", " ".join(self.appels()))
         self.assertIn("inconnue", err)
 
+    def attendu(self, famille: str, moment: str, teinte: int) -> dict:
+        """Textes attendus de chaque sortie, par cible, calculés directement par sorties.calculer."""
+        from dunei_theme import model
+        from dunei_theme.appliquer.etat import Chemins
+        from dunei_theme.appliquer.sorties import calculer
+        ch = Chemins.depuis_env({"HOME": str(self.home)})
+        return {s.cible: s.texte for s in calculer(model.load(ROOT / "tokens.toml"), famille, moment, teinte, ch, "A")
+                if s.chemin.name != "index.theme"}
+
+    def test_couple_retire_replie_comme_dunei_theme(self):
+        self.ecrire("theme.json", {"famille": "thematisee", "moment": "jour"})  # retiré (D102)
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertEqual((self.conf / CIBLES[1]).read_text(), self.attendu("dominante", "jour", 55)["hyprland"])
+        self.assertIn("gsettings set org.gnome.desktop.interface color-scheme prefer-light", self.appels())
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text())["famille"], "thematisee")
+
+    def test_teinte_connue_du_fond_ecrite_puis_appliquee(self):
+        from PIL import Image
+        image = self.home / "fond.png"
+        Image.new("RGB", (64, 64), (40, 90, 200)).save(image)
+        cle = hashlib.sha256(image.read_bytes()).hexdigest()
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes.json").write_text(json.dumps({cle: {"teinte": 120, "chemin": str(image)}}))
+        self.ecrire("bureau.json", {"origine": "fond", "fond": "#285ac8", "image": str(image)})
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()),
+                         {"famille": "thematisee", "moment": "nuit", "teinte": 120})
+        self.assertEqual(self.appels().count("hyprctl reload config-only"), 1, self.appels())
+        self.assertEqual((self.conf / CIBLES[0]).read_text(), self.attendu("thematisee", "nuit", 120)["coque"])
+        self.assertFalse((self.etat / "proposition.json").exists())
+        self.assertEqual(self.applique()["fond"], cle)
+
     def test_gtk3_alterne(self):
         self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
         self.servir()
