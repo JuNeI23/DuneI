@@ -1,6 +1,6 @@
 # L2-26 · Démon de thème et rechargement à chaud — conception
 
-Version 0.3. Historique en fin de document.
+Version 0.4. Historique en fin de document.
 
 ## Intention
 
@@ -160,9 +160,13 @@ proposée est toujours une teinte valide. « Adopter » appelle `dunei-theme tei
 proposition, de sorte que le fond ne redemande plus (« Garder » mémorise la teinte présente, même choisie à la
 main). Ignorer la proposition la laisse en place jusqu'au prochain changement de fond, qui la remplace.
 
-La forme exacte (composants de la bible, place dans la presqu'île, animation d'entrée et de sortie, sous « ne pas
-déranger » comprise) est une **maquette à valider par Nicolas avant le code**, selon les règles « Popover sobre »
-et « Libellé d'état ».
+Forme validée par Nicolas sur maquette (`.superpowers/preview/proposition-teinte.html`, variante B, 2026-11-30) :
+la proposition se pose à droite des bureaux, qui restent lisibles ; pastille de l'accent proposé, libellé « Teinte du
+fond », puis deux boutons ronds à glyphe Phosphor bold, sans texte : une coche pour « Adopter », une croix pour
+« Garder » (choix de Nicolas, à la place des actions en texte). Priorité dans l'arbitre : 1, sous le volume (2),
+l'alerte (3) et la galerie (4), qui reculent d'un cran, car la proposition persiste et ne doit pas masquer un
+module passager. Sous « ne pas déranger », elle reste affichée (elle répond à un geste), sans son ni retour d'elle-même
+(D181) ; en plein écran, elle se cache et revient à la sortie.
 
 ### Teintes valides
 
@@ -244,6 +248,7 @@ numéro, ou dont un groupe attendu manque, et garde alors les valeurs précéden
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.4 | 2026-11-30 | Proposition de teinte : maquette validée, variante B, deux boutons à glyphe, priorité 1, comportement sous « ne pas déranger » |
 | 0.3 | 2026-11-30 | GTK3 posé sur adw-gtk3 (paquet `adw-gtk-theme`) : Adwaita de GTK3 ignore les couleurs nommées de libadwaita |
 | 0.2 | 2026-11-29 | Relecture du constructeur : teintes interdites et recalage, teinte appartenant au fond, kitty réduit à quatre rôles, propriété des jetons par le démon, détails de Code, du portail et du schéma |
 | 0.1 | 2026-11-29 | Première rédaction, après repérage (documentation et rices) et quatre arbitrages de Nicolas |
