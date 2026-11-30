@@ -43,6 +43,8 @@ session = [
     "mesa",                         # pile graphique (L1-06)
     "uwsm",                         # gestion de session
     "xdg-desktop-portal-hyprland",  # portails de bureau
+    "xdg-desktop-portal-gtk",       # portail Settings : color-scheme servi depuis gsettings (L2-26)
+    "adw-gtk-theme",                # thème GTK3 qui lit les couleurs nommées de DuneI (L2-26)
     "qt6-wayland",                  # applications Qt sous Wayland (D31)
     "quickshell",                   # coque (D80)
     "qt6-imageformats",             # fonds d'écran WebP et TIFF dans la coque (D123)

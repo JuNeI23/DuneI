@@ -12,13 +12,19 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   Un script de config/hypr/scripts/ non exécutable est refusé.
 - fontconfig : generated/fonts.conf est copié vers fontconfig/conf.d/50-dunei.conf. Les applications
   lancées ensuite le lisent ; aucun fc-cache n'est nécessaire.
-- coque : generated/coque-tokens.json, generated/motion.json, generated/energie.json et generated/materiau.frag.qsb
-  sont copiés vers dunei/ sous le dossier de configuration ; le singleton Theme de la coque Quickshell lit et
-  surveille les deux premiers, EtatEnergie lit les seuils d'alerte de la batterie (L2-13), le matériau charge le
+- coque : generated/motion.json, generated/energie.json et generated/materiau.frag.qsb sont copiés vers dunei/
+  sous le dossier de configuration ; le singleton Theme de la coque Quickshell lit et surveille le premier, avec
+  coque-tokens.json qu'écrit le démon de thème, EtatEnergie lit les seuils d'alerte de la batterie (L2-13), le matériau charge le
   shader compilé (L2-34, L2-04). dunei/bureau.json, JSON pur
   {"origine", "fond"}, dit le fond du bureau : posé avec origine « theme » (réécrit si le thème change),
   préservé avec origine « fond », refusé sous toute autre forme. Le lien quickshell/dunei pointe vers
   coque/ du dépôt : la coque de session se lance par qs -c dunei (L2-08).
+- theme : le paquet dunei_theme et tokens.toml sont copiés sous $XDG_DATA_HOME/dunei/theme/ (dossier remplacé d'un
+  bloc s'il diffère), où le démon de thème les lit ; gtk-4.0/gtk.css reçoit en tête la ligne qui importe dunei.css ;
+  « Code - OSS »/User/settings.json reçoit la clé window.autoDetectColorScheme si elle manque (jamais réécrit
+  autrement) ; xdg-desktop-portal/hyprland-portals.conf est copié et, s'il change, xdg-desktop-portal redémarré ;
+  enfin dunei-theme-appliquer.service est lancé, qui écrit coque-tokens.json, hyprland-tokens.lua et les autres
+  cibles à la teinte choisie. theme.json n'est jamais créé (D83). Ces étapes suivent l'installation des unités (L2-26).
 - icones : generated/icons/<thème> (nom lu dans tokens.toml, [icons].xdg_theme) est lié sous
   $XDG_DATA_HOME/icons (~/.local/share/icons par défaut) ; gtk-3.0/settings.ini et gtk-4.0/settings.ini, sous
   le dossier de configuration, nomment ce thème (marqués DuneI ; un fichier étranger est refusé, jamais
@@ -97,8 +103,8 @@ LINKS = ("config/hypr/modules", "config/hypr/machines", "config/hypr/donnees",
 # Fichiers de generated/ lus par Hyprland. energie.lua et hyprland-layers.lua d'abord : des modules liés, donc
 # déjà à jour, en dépendent (regles.lua pour le second), et une recharge déclenchée par une autre copie les trouve
 # ainsi déjà en place.
-COPIES = ("energie.lua", "hyprland-layers.lua", "hyprland-tokens.lua", "hyprland-rules.lua", "hyprland-binds.lua",
-          "motion.lua")
+# hyprland-tokens.lua appartient au démon de thème, qui l'écrit à la teinte choisie (L2-26).
+COPIES = ("energie.lua", "hyprland-layers.lua", "hyprland-rules.lua", "hyprland-binds.lua", "motion.lua")
 GENERIC = "generique.lua"                     # Nom donné à la configuration générique de la machine.
 TEMP = ".{}.dunei"                            # Nom temporaire, sans extension .lua, invisible pour require.
 POLICES = ("fonts", "dunei")                  # Dossier des polices livrées, sous le dossier de données.
@@ -106,8 +112,9 @@ FONTCONFIG = ("fonts.conf", "conf.d/50-dunei.conf")  # Fichier de generated/ →
 MARK = "GÉNÉRÉ depuis tokens.toml"                    # Avertissement de deuxième ligne : le fichier est à DuneI.
 IDLE = ("hypridle.conf", "GÉNÉRÉ depuis energie.toml")       # Fichier de generated/ copié sous hypr/, et sa marque.
 # Fichiers de generated/ copiés sous dunei/ : nom, marque de deuxième ligne et cible make qui le produit. Le shader
-# compilé est binaire et n'a pas de marque (None) : dans dunei/, dossier propre à DuneI, son nom suffit.
-COQUE = (("coque-tokens.json", "GÉNÉRÉ depuis tokens.toml", "tokens"), ("motion.json", "GÉNÉRÉ depuis motion.toml", "motion"),
+# compilé est binaire et n'a pas de marque (None) : dans dunei/, dossier propre à DuneI, son nom suffit. coque-tokens.json
+# appartient au démon de thème (L2-26).
+COQUE = (("motion.json", "GÉNÉRÉ depuis motion.toml", "motion"),
          ("energie.json", "GÉNÉRÉ depuis energie.toml", "energie"),
          ("materiau.frag.qsb", None, "shaders"))
 BUREAU = "bureau.json"                                       # État du fond du bureau lu par la coque, sous dunei/ (L2-08).
@@ -145,13 +152,23 @@ BIN = "config/bin"                                           # Exécutables de l
 SOCLE = "services.toml"                                      # Liste blanche des unités système activées (L1-25).
 SOCLE_VERSION = "0.1.0"
 SUFFIXES = (".service", ".socket", ".timer")                 # Types d'unité admis dans services.toml.
-SUFFIXES_SESSION = (".service", ".socket")                   # Types d'unité admis dans session.toml (gcr-ssh-agent.socket, L2-25).
+SUFFIXES_SESSION = (".service", ".socket", ".path")          # Types d'unité admis dans session.toml (gcr-ssh-agent.socket L2-25, dunei-theme.path L2-26).
 UFW_CONF = "etc/ufw/ufw.conf"                                # Configuration d'ufw sous la racine : ENABLED=yes si le pare-feu est allumé.
 MINUTEUR = "dunei-precharge.timer"                           # Minuteur du préchargement des mises à jour, posé par systeme/.
 GTK_SETTINGS = ("gtk-3.0/settings.ini", "gtk-4.0/settings.ini")  # Réglages GTK, sous le dossier de configuration, qui nomment le thème d'icônes.
 GSETTINGS = ("org.gnome.desktop.interface", "icon-theme")    # Schéma et clé GSettings du thème d'icônes (lus par GTK sous portail).
 GROUPE_ADMIN = "wheel"                                       # Groupe exigé : polkit lui laisse écrire les profils réseau système (L2-11).
 CROCHETS = ".githooks"                                       # Crochets git du dépôt (L1-21), valeur relative de core.hooksPath.
+THEME_LIB = ("dunei", "theme")                               # Dossier du générateur, sous le dossier de données, lu par le démon (L2-26).
+THEME_SOURCES = ("dunei_theme", "tokens.toml")               # Ce que le démon y lit : le paquet et les jetons.
+DEMON = "dunei-theme-appliquer.service"                      # Service du démon, lancé une fois par make install.
+# Sorties du démon déjà posées hors d'un dossier propre à DuneI : chacune doit porter la marque MARK en deuxième ligne,
+# sans quoi le démon écraserait un fichier étranger. hyprland-tokens.lua vit sous hypr/generated/, à DuneI, comme COPIES.
+SORTIES_DEMON = ("dunei/coque-tokens.json",)
+GTK4_CSS = ("gtk-4.0/gtk.css", '@import url("dunei.css");')  # Feuille GTK4 de l'utilisateur et l'import ajouté en tête.
+CODE = ("Code - OSS/User/settings.json", '"window.autoDetectColorScheme"')  # Réglages de Code et la clé qui suit le portail.
+PORTAIL = ("config/xdg-desktop-portal/hyprland-portals.conf", "xdg-desktop-portal/hyprland-portals.conf")  # Source → cible.
+PORTAIL_SERVICE = "xdg-desktop-portal.service"              # Lit hyprland-portals.conf à son seul démarrage.
 
 
 def config_home(env: Mapping[str, str]) -> Path:
@@ -382,6 +399,110 @@ def plan_coque(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     else:
         actions += ([] if qs.exists() else [("mkdir", qs)]) + [("link", src, link)]
     return actions, err
+
+
+def _arbre(racine: Path) -> dict[Path, bytes]:
+    """Contenu des fichiers de THEME_SOURCES sous une racine, caches Python exclus.
+
+    Entrée : racine — dossier qui contient (ou contiendra) dunei_theme/ et tokens.toml.
+    Sortie : chemin relatif à racine → octets, pour chaque fichier hors __pycache__ ; vide si rien n'existe.
+    Erreurs : OSError si un fichier existant est illisible. Dépendances : THEME_SOURCES.
+    """
+    fichiers = [p for n in THEME_SOURCES for p in ([racine / n] if (racine / n).is_file() else (racine / n).rglob("*"))]
+    return {p.relative_to(racine): p.read_bytes() for p in fichiers if p.is_file() and "__pycache__" not in p.parts}
+
+
+def _plan_texte(chemin: Path, nouveau) -> tuple[list[tuple], list[str]]:
+    """Écriture planifiée d'un fichier texte de l'utilisateur, créé ou complété sans jamais être écrasé.
+
+    Entrées : chemin — fichier visé ; nouveau — fonction (texte actuel ou None si absent) → texte à écrire, None si
+              rien n'est à faire ; elle lève ValueError si le fichier ne peut être complété sans être réécrit.
+    Sortie : (création du dossier parent s'il manque, puis ("ecrire", chemin, texte) si nouveau en donne un ; erreurs).
+    Erreurs : aucune exception ; parent ou fichier qui n'est pas réel, fichier illisible ou refusé par nouveau
+              deviennent des messages. Dépendances : aucune.
+    """
+    if chemin.parent.is_symlink() and not chemin.parent.is_dir() or chemin.parent.exists() and not chemin.parent.is_dir():
+        return [], [f"{chemin.parent} existe mais n'est pas un dossier"]
+    if chemin.is_symlink() or chemin.is_dir():
+        return [], [f"{chemin} existe mais n'est pas un fichier réel : DuneI ne le complète pas"]
+    try:
+        texte = nouveau(chemin.read_text(encoding="utf-8") if chemin.exists() else None)
+    except (OSError, UnicodeDecodeError, ValueError) as e:
+        return [], [f"{chemin} : {e}"]
+    if texte is None:
+        return [], []
+    return ([] if chemin.parent.exists() else [("mkdir", chemin.parent)]) + [("ecrire", chemin, texte)], []
+
+
+def _import_gtk4(texte: str | None) -> str | None:
+    """Ligne d'import de dunei.css ajoutée en tête de gtk.css, si elle manque.
+
+    Entrée : texte — contenu actuel de gtk.css, None s'il est absent.
+    Sortie : texte complet à écrire, ou None si une ligne porte déjà l'import. Erreurs : aucune.
+    Dépendances : GTK4_CSS.
+    """
+    if texte is not None and GTK4_CSS[1] in (l.strip() for l in texte.splitlines()):
+        return None
+    return f"{GTK4_CSS[1]}\n{texte or ''}"
+
+
+def _cle_code(texte: str | None) -> str | None:
+    """Clé window.autoDetectColorScheme ajoutée aux réglages de Code - OSS, sans réécrire le reste (JSONC).
+
+    Entrée : texte — contenu actuel de settings.json, None s'il est absent.
+    Sortie : objet d'une seule clé si le fichier manque ; None si la clé y figure déjà ; sinon le texte avec la clé
+             insérée juste après la première accolade, suivie d'une virgule si l'objet n'est pas vide. Le reste,
+             commentaires et fins de ligne compris, reste au caractère près.
+    Erreurs : ValueError si le fichier n'a aucune accolade ouvrante (vide ou corrompu). Dépendances : CODE.
+    """
+    if texte is None:
+        return f"{{{CODE[1]}: true}}\n"
+    if CODE[1] in texte:
+        return None
+    i = texte.find("{")
+    if i < 0:
+        raise ValueError("aucune accolade ouvrante : fichier vide ou corrompu, à corriger à la main")
+    fin = "\r\n" if "\r\n" in texte else "\n"
+    vide = texte[i + 1:].lstrip().startswith("}")
+    return f"{texte[:i + 1]}{fin}  {CODE[1]}: true{'' if vide else ','}{fin if vide else ''}{texte[i + 1:]}"
+
+
+def plan_theme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
+    """Inspection de la destination du démon de thème, sans aucune modification (L2-26).
+
+    Entrées : repo — racine du dépôt ; home — dossier de configuration racine.
+    Sortie : (actions, erreurs). Dans l'ordre : création de $XDG_DATA_HOME/dunei/ s'il manque et remplacement du
+             dossier theme/ (dunei_theme et tokens.toml) s'il diffère du dépôt ; import de dunei.css en tête de
+             gtk-4.0/gtk.css ; clé window.autoDetectColorScheme dans les réglages de Code - OSS ; copie de
+             hyprland-portals.conf suivie du redémarrage de xdg-desktop-portal s'il change ; enfin le lancement de
+             DEMON, qui écrit coque-tokens.json et hyprland-tokens.lua. theme.json n'est jamais visé (D83).
+    Erreurs : aucune exception ; source absente, dossier qui n'en est pas un, sortie du démon ou portail sans la
+              marque de DuneI, gtk.css ou settings.json non réel ou illisible, settings.json sans accolade
+              deviennent des messages.
+    Dépendances : data_home, _arbre, _plan_texte, _import_gtk4, _cle_code, _ours, MARK, SYSTEM_MARK, THEME_LIB,
+                  THEME_SOURCES, SORTIES_DEMON, GTK4_CSS, CODE, PORTAIL, PORTAIL_SERVICE, DEMON.
+    """
+    lib, actions = data_home(os.environ).joinpath(*THEME_LIB), []
+    err = [f"source manquante : {repo / n}" for n in THEME_SOURCES if not (repo / n).exists()]
+    err += [f"{home / r} existe mais n'a pas été posé par DuneI : le démon de thème l'écraserait" for r in SORTIES_DEMON
+            if (home / r).is_symlink() or ((home / r).exists() and not _ours(home / r))]
+    if any(d.is_symlink() or (d.exists() and not d.is_dir()) for d in (lib.parent, lib)):
+        err.append(f"{lib} ou son parent existe mais n'est pas un dossier réel")
+    elif not err and _arbre(lib) != _arbre(repo):
+        actions += ([] if lib.parent.exists() else [("mkdir", lib.parent)]) + [("bibliotheque", repo, lib)]
+    for rel, nouveau in ((GTK4_CSS[0], _import_gtk4), (CODE[0], _cle_code)):
+        a, e = _plan_texte(home / rel, nouveau)
+        actions, err = actions + a, err + e
+    src, dest = repo / PORTAIL[0], home / PORTAIL[1]
+    if not src.exists():
+        err.append(f"source manquante : {src}")
+    elif dest.parent.is_symlink() or (dest.parent.exists() and not dest.parent.is_dir()):
+        err.append(f"{dest.parent} existe mais n'est pas un dossier réel")
+    elif dest.is_symlink() or (dest.exists() and not _ours(dest, SYSTEM_MARK)):
+        err.append(f"{dest} existe mais n'a pas été posé par DuneI")
+    elif not dest.exists() or dest.read_bytes() != src.read_bytes():
+        actions += ([] if dest.parent.exists() else [("mkdir", dest.parent)]) + [("copy", src, dest), ("restart", PORTAIL_SERVICE)]
+    return actions + [("start", DEMON)], err
 
 
 def plan_icones(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -971,8 +1092,9 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
 
 NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
 DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "polices": plan_polices, "applis": plan_applis,
-                "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
-                "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier).
+                "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "theme": plan_theme, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
+                "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier). theme suit
+# services, qui a posé les liens de bin et installé l'unité du démon, et précède les fichiers système.
 
 
 def plan(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -1008,6 +1130,7 @@ def describe(action: tuple) -> str:
         "copy": "copier {0} vers {1}",
         "link": "lier {1} à {0}",
         "fc-cache": "rafraîchir le cache de polices de {0}",
+        "bibliotheque": "remplacer {1} par dunei_theme et tokens.toml de {0}",
         "ecrire": "écrire {0}",
         "gsettings": "régler {0} {1} à {2}",
         "gsettings-absent": "gsettings introuvable ou muet : le thème d'icônes {0} n'est pas déclaré à GSettings (les settings.ini GTK le déclarent déjà)",
@@ -1058,7 +1181,7 @@ def apply(actions: list[tuple]) -> None:
     Entrée : actions — liste produite par plan, sans erreur.
     Sortie : aucune. Erreurs : OSError si le système de fichiers refuse une opération ou si une commande
              est absente ; subprocess.CalledProcessError si une commande échoue.
-    Dépendances : os, subprocess (systemctl, gsettings, fc-cache, git…), tempfile, TEMP.
+    Dépendances : os, shutil, subprocess (systemctl, gsettings, fc-cache, git…), tempfile, TEMP, THEME_SOURCES.
     """
     for kind, *args in actions:
         if kind == "mkdir":
@@ -1073,6 +1196,19 @@ def apply(actions: list[tuple]) -> None:
             tmp = dst.with_name(TEMP.format(dst.name))
             tmp.write_text(args[1], encoding="utf-8")
             os.replace(tmp, dst)
+        elif kind == "bibliotheque":
+            # Dossier complet construit à côté, puis échangé par deux renommages : le démon ne lit jamais un mélange
+            # d'ancien et de nouveau ; lancé dans l'intervalle de quelques microsecondes, il échoue et est relancé ensuite.
+            src, dst = args
+            tmp, vieux = dst.with_name(TEMP.format(dst.name)), dst.with_name(f".{dst.name}.ancien")
+            for d in (tmp, vieux):
+                shutil.rmtree(d, ignore_errors=True)
+            shutil.copytree(src / THEME_SOURCES[0], tmp / THEME_SOURCES[0], ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copyfile(src / THEME_SOURCES[1], tmp / THEME_SOURCES[1])
+            if dst.exists():
+                os.rename(dst, vieux)
+            os.rename(tmp, dst)
+            shutil.rmtree(vieux, ignore_errors=True)
         elif kind == "gsettings":
             subprocess.run(["gsettings", "set", *args], check=True)
         elif kind == "fc-cache":

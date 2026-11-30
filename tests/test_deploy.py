@@ -165,8 +165,9 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(os.readlink(self.kitty), str(ROOT / "config" / "kitty" / "kitty.conf"))
 
     def test_copies_hyprland_files(self):
-        """Hyprland lit ces cinq fichiers générés : un oubli dans COPIES casserait tout le point d'entrée."""
-        self.assertEqual(set(COPIES), {"hyprland-tokens.lua", "hyprland-rules.lua", "hyprland-layers.lua", "hyprland-binds.lua", "motion.lua", "energie.lua"})
+        """Hyprland lit ces fichiers générés : un oubli dans COPIES casserait tout le point d'entrée. hyprland-tokens.lua
+        appartient au démon de thème, qui l'écrit à la teinte choisie (L2-26)."""
+        self.assertEqual(set(COPIES), {"hyprland-rules.lua", "hyprland-layers.lua", "hyprland-binds.lua", "motion.lua", "energie.lua"})
         # Les fichiers que requiert un module lié (energie.lua, hyprland-layers.lua par regles.lua) passent avant
         # ceux dont la copie déclenche une recharge de Hyprland.
         self.assertEqual(COPIES[:2], ("energie.lua", "hyprland-layers.lua"))
@@ -181,6 +182,13 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assert_deployed()
         self.assertFalse((self.hypr / "generique.lua").exists())
+
+    def test_theme_json_jamais_cree(self):
+        """Une installation complète lance le démon par systemd et ne crée jamais theme.json (D83)."""
+        res = run(self.cfg)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertFalse((self.cfg / "dunei" / "theme.json").exists())
+        self.assertIn("systemctl --user start dunei-theme-appliquer.service", self.journal())
 
     def test_switch(self):
         self.generic_machine()
@@ -492,10 +500,15 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(calls, ["systemctl --user disable --now nm-applet.service", "systemctl --user daemon-reload",
                                  "systemctl --user restart hypridle.service",
                                  "systemctl --user restart dunei-coque.service",
-                             "systemctl --user restart dunei-bouton-marche.service"])
+                                 "systemctl --user restart dunei-bouton-marche.service",
+                                 "systemctl --user restart dunei-theme.path",
+                                 # Destination theme, après services : portail neuf, puis le démon (L2-26).
+                                 "systemctl --user restart xdg-desktop-portal.service",
+                                 "systemctl --user start dunei-theme-appliquer.service"])
         self.log.unlink()
         self.assertEqual(run(self.cfg).returncode, 0)
-        self.assertEqual([l for l in self.journal() if "is-" not in l], [])
+        # Au second passage, rien ne change ; seul le démon de thème est relancé, sans effet s'il n'a rien à écrire.
+        self.assertEqual([l for l in self.journal() if "is-" not in l], ["systemctl --user start dunei-theme-appliquer.service"])
 
     def write_session(self, body: str) -> Path:
         """Dépôt factice : copie du dépôt réel limitée à session.toml, pour lire_session."""
@@ -506,7 +519,7 @@ class DeployTest(unittest.TestCase):
 
     def test_session_real_list(self):
         self.assertEqual(lire_session(ROOT), (["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service",
-                                               "gcr-ssh-agent.socket", "gnome-keyring-daemon.socket"], []))
+                                               "gcr-ssh-agent.socket", "gnome-keyring-daemon.socket", "dunei-theme.path"], []))
 
     def test_session_refusals(self):
         for body, word in (('version = "0.1.0"\n[demarrage]\nservices = []\n', "non vide"),
@@ -632,7 +645,8 @@ class DeployTest(unittest.TestCase):
         self.log.unlink()
         run(self.cfg)
         self.assertEqual([l for l in self.journal() if "is-" not in l],
-                         ["systemctl --user daemon-reload", "systemctl --user restart hypridle.service"])
+                         ["systemctl --user daemon-reload", "systemctl --user restart hypridle.service",
+                          "systemctl --user start dunei-theme-appliquer.service"])  # Le démon est lancé à chaque passage (L2-26).
 
     def test_refuses_foreign_dropin(self):
         d = self.cfg / "systemd/user/hypridle.service.d"
@@ -1171,6 +1185,8 @@ class CoqueTest(unittest.TestCase):
         self.cfg.mkdir()
         for nom, marque, _ in deploy.COQUE:
             (self.repo / "generated" / nom).write_text(f'{{\n  "_generated": "{marque}",\n  "bureau": {{"fond": "#0f0703"}}\n}}\n', encoding="utf-8")
+        # Référence à la teinte par défaut, d'où bureau.json tire son fond ; elle n'est plus copiée (L2-26).
+        (self.repo / "generated" / "coque-tokens.json").write_text('{\n  "_generated": "GÉNÉRÉ depuis tokens.toml",\n  "bureau": {"fond": "#0f0703"}\n}\n', encoding="utf-8")
         (self.repo / "coque").mkdir()
         self.copies = [("copy", self.repo / "generated" / nom, self.cfg / "dunei" / nom) for nom, _, _ in deploy.COQUE]
         self.bureau = self.cfg / "dunei" / "bureau.json"
@@ -1309,6 +1325,161 @@ class CoqueTest(unittest.TestCase):
         self.assertEqual(self.bureau.read_text(encoding="utf-8"), self.ecrire[2])
         self.assertEqual(list((self.cfg / "dunei").iterdir()), [self.bureau])
         self.assertIn("bureau.json", deploy.describe(self.ecrire))
+
+
+class ThemeTest(unittest.TestCase):
+    """Destination du démon de thème : générateur sous XDG_DATA_HOME, imports GTK4 et Code, portail, lancement (L2-26)."""
+
+    def setUp(self):
+        """Prépare un dépôt minimal (dunei_theme, tokens.toml, portail) et des dossiers jetables. Entrées : aucune.
+        Sortie : aucune. Erreurs : aucune. Dépendances : tempfile, mock."""
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        self.repo, self.cfg, self.data = t / "repo", t / "cfg", t / "data"
+        (self.repo / "dunei_theme" / "__pycache__").mkdir(parents=True)
+        (self.repo / "dunei_theme" / "__init__.py").write_text("", encoding="utf-8")
+        (self.repo / "dunei_theme" / "__pycache__" / "x.pyc").write_bytes(b"\0")
+        (self.repo / "tokens.toml").write_text("version = 1\n", encoding="utf-8")
+        (self.repo / deploy.PORTAIL[0]).parent.mkdir(parents=True)
+        (self.repo / deploy.PORTAIL[0]).write_text("# Portails\n# Posé par DuneI\n[preferred]\n", encoding="utf-8")
+        self.cfg.mkdir()
+        env = mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(self.data)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.gtk = self.cfg / "gtk-4.0" / "gtk.css"
+        self.code = self.cfg / "Code - OSS" / "User" / "settings.json"
+        self.lib = self.data / "dunei" / "theme"
+
+    def plan(self):
+        """Plan de la destination theme. Entrée : aucune. Sortie : (actions, erreurs). Dépendances : plan_theme."""
+        return deploy.plan_theme(self.repo, self.cfg)
+
+    def ecrit(self, chemin):
+        """Texte que le plan écrit à chemin, ou None. Entrée : chemin visé. Sortie : texte ou None. Dépendances : plan."""
+        return next((a[2] for a in self.plan()[0] if a[0] == "ecrire" and a[1] == chemin), None)
+
+    def test_import_gtk4_cree(self):
+        """Sans gtk.css, le fichier est créé avec la seule ligne d'import."""
+        self.assertEqual(self.ecrit(self.gtk), '@import url("dunei.css");\n')
+
+    def test_import_gtk4_ajoute_sans_ecraser(self):
+        """La ligne d'import est ajoutée en tête ; le reste du fichier reste au caractère près."""
+        self.gtk.parent.mkdir()
+        self.gtk.write_text("/* à moi */\nwindow { color: red; }", encoding="utf-8")
+        self.assertEqual(self.ecrit(self.gtk), '@import url("dunei.css");\n/* à moi */\nwindow { color: red; }')
+
+    def test_import_gtk4_deja_present(self):
+        """Un import déjà présent, même plus bas, ne donne aucune écriture."""
+        self.gtk.parent.mkdir()
+        self.gtk.write_text('/* à moi */\n@import url("dunei.css");\n', encoding="utf-8")
+        self.assertIsNone(self.ecrit(self.gtk))
+
+    def test_code_settings_cree(self):
+        """Sans settings.json, le fichier est créé avec la seule clé, dossiers compris."""
+        actions = self.plan()[0]
+        self.assertIn(("mkdir", self.code.parent), actions)
+        self.assertEqual(self.ecrit(self.code), '{"window.autoDetectColorScheme": true}\n')
+
+    def test_code_settings_cle_inseree_commentaires_gardes(self):
+        """La clé est insérée après la première accolade ; commentaires et virgules finales restent en place."""
+        self.code.parent.mkdir(parents=True)
+        texte = '// réglages\n{\n  // police\n  "editor.fontSize": 14,\n}\n'
+        self.code.write_text(texte, encoding="utf-8")
+        self.assertEqual(self.ecrit(self.code),
+                         '// réglages\n{\n  "window.autoDetectColorScheme": true,\n  // police\n  "editor.fontSize": 14,\n}\n')
+
+    def test_code_settings_objet_vide(self):
+        """Dans un objet vide, la clé est insérée sans virgule."""
+        self.code.parent.mkdir(parents=True)
+        self.code.write_text("{}", encoding="utf-8")
+        self.assertEqual(self.ecrit(self.code), '{\n  "window.autoDetectColorScheme": true\n}')
+
+    def test_code_settings_cle_presente(self):
+        """Une clé déjà présente, quelle que soit sa valeur, n'est jamais réécrite."""
+        self.code.parent.mkdir(parents=True)
+        self.code.write_text('{"window.autoDetectColorScheme": false}', encoding="utf-8")
+        self.assertIsNone(self.ecrit(self.code))
+
+    def test_code_settings_sans_accolade(self):
+        """Un settings.json vide ou corrompu est une erreur, jamais écrasé."""
+        self.code.parent.mkdir(parents=True)
+        self.code.write_text("", encoding="utf-8")
+        actions, err = self.plan()
+        self.assertEqual(len(err), 1)
+        self.assertIn("settings.json", err[0])
+        self.assertIsNone(self.ecrit(self.code))
+
+    def test_bibliotheque_copiee_puis_lancee(self):
+        """Le générateur est remplacé, le démon lancé en dernier ; une copie à jour ne donne que le lancement."""
+        actions, err = self.plan()
+        self.assertEqual(err, [])
+        self.assertIn(("bibliotheque", self.repo, self.lib), actions)
+        self.assertEqual(actions[-1], ("start", deploy.DEMON))
+        deploy.apply([a for a in actions if a[0] in ("mkdir", "bibliotheque")])
+        self.assertEqual(sorted(str(p.relative_to(self.lib)) for p in self.lib.rglob("*")),
+                         ["dunei_theme", "dunei_theme/__init__.py", "tokens.toml"])
+        (self.lib / "dunei_theme" / "__pycache__").mkdir()  # Écrit par Python au lancement du démon : ignoré.
+        self.assertNotIn("bibliotheque", [a[0] for a in self.plan()[0]])
+        (self.repo / "tokens.toml").write_text("version = 2\n", encoding="utf-8")
+        self.assertIn(("bibliotheque", self.repo, self.lib), self.plan()[0])
+        deploy.apply([("bibliotheque", self.repo, self.lib)])
+        self.assertEqual((self.lib / "tokens.toml").read_text(encoding="utf-8"), "version = 2\n")
+        self.assertEqual(sorted(p.name for p in self.lib.parent.iterdir()), ["theme"])
+
+    def test_portail_copie_et_redemarre(self):
+        """Un portail absent ou différent est copié puis xdg-desktop-portal redémarré ; à jour, rien."""
+        dest = self.cfg / deploy.PORTAIL[1]
+        actions = self.plan()[0]
+        self.assertLess(actions.index(("copy", self.repo / deploy.PORTAIL[0], dest)),
+                        actions.index(("restart", "xdg-desktop-portal.service")))
+        dest.parent.mkdir()
+        dest.write_bytes((self.repo / deploy.PORTAIL[0]).read_bytes())
+        self.assertNotIn(("restart", "xdg-desktop-portal.service"), self.plan()[0])
+
+    def test_portail_etranger_refuse(self):
+        """Un hyprland-portals.conf sans la marque de DuneI est refusé."""
+        dest = self.cfg / deploy.PORTAIL[1]
+        dest.parent.mkdir()
+        dest.write_text("[preferred]\ndefault=gtk\n", encoding="utf-8")
+        err = self.plan()[1]
+        self.assertEqual(len(err), 1)
+        self.assertIn("hyprland-portals.conf", err[0])
+
+    def test_sorties_du_demon_marquees(self):
+        """Un coque-tokens.json marqué passe ; sans la marque, il est refusé : le démon l'écraserait."""
+        coque = self.cfg / "dunei" / "coque-tokens.json"
+        coque.parent.mkdir()
+        coque.write_text('{\n  "_generated": "GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN"\n}\n', encoding="utf-8")
+        self.assertEqual(self.plan()[1], [])
+        coque.write_text('{"à moi": 1}\n', encoding="utf-8")
+        err = self.plan()[1]
+        self.assertEqual(len(err), 1)
+        self.assertIn("coque-tokens.json", err[0])
+
+    def test_theme_json_jamais_cree(self):
+        """Aucune action de la destination ne vise theme.json (D83)."""
+        self.assertFalse([a for a in self.plan()[0] if any(str(x).endswith("theme.json") for x in a[1:])])
+
+    def test_unite_path_admise(self):
+        """session.toml admet une unité .path et nomme dunei-theme.path, dont l'unité est dans le dépôt."""
+        self.assertIn(".path", deploy.SUFFIXES_SESSION)
+        services, err = lire_session(ROOT)
+        self.assertEqual(err, [])
+        self.assertIn("dunei-theme.path", services)
+        self.assertTrue((ROOT / deploy.UNITES / "dunei-theme.path").exists())
+        self.assertTrue((ROOT / deploy.UNITES / deploy.DEMON).exists())
+
+    def test_coque_tokens_plus_copie(self):
+        """coque-tokens.json et hyprland-tokens.lua appartiennent au démon : make install ne les copie plus."""
+        self.assertNotIn("coque-tokens.json", [nom for nom, _, _ in deploy.COQUE])
+        self.assertNotIn("hyprland-tokens.lua", deploy.COPIES)
+
+    def test_destination_apres_services(self):
+        """Le démon se lance après les liens de bin et l'installation de son unité, avant les fichiers système."""
+        noms = list(deploy.DESTINATIONS)
+        self.assertLess(noms.index("bin"), noms.index("theme"))
+        self.assertEqual(noms.index("theme"), noms.index("services") + 1)
 
 
 class IconesTest(unittest.TestCase):

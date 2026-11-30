@@ -1,0 +1,18 @@
+# Déclencheur du démon de thème de DuneI (L2-26) : surveille les deux fichiers d'état écrits par la coque.
+# Posé par DuneI depuis config/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+# PathChanged= réagit à la fermeture d'un fichier écrit et au renommage d'un fichier temporaire à sa place, jamais à
+# chaque écriture partielle : la coque écrit par fichier temporaire, un clic donne un seul déclenchement. Un dossier
+# encore absent est surveillé par son parent existant le plus proche. Une écriture faite pendant que le service tourne
+# n'est pas vue : dunei-theme-appliquer relit ses entrées en fin de tour et reboucle.
+[Unit]
+Description=Surveillance du thème de DuneI (theme.json, bureau.json)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+PathChanged=%h/.config/dunei/theme.json
+PathChanged=%h/.config/dunei/bureau.json
+Unit=dunei-theme-appliquer.service
+
+[Install]
+WantedBy=graphical-session.target
