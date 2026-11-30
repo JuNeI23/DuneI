@@ -158,3 +158,49 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         """
         groupes = [{"nom": str(i), "lignes": [{}] * n} for i, n in enumerate([7, 5, 5, 4, 3, 6])]
         self.assertEqual(self.appeler("colonnes", groupes, 4), [[0], [1], [2, 3], [4, 5]])
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class CapuchonTest(EssaiCoque, unittest.TestCase):
+    """Le capuchon de touche et le glyphe Super, dans une coque d'essai sans fenêtre."""
+
+    essai = ROOT / "coque" / "Raccourcis" / "essai" / "capuchon"
+    teintes = (55,)
+
+    def setUp(self):
+        """Lance la coque d'essai et attend qu'elle soit prête.
+
+        Entrées : aucune. Sortie : aucune ; self.proc tient la coque. Erreurs : échec si « essai : prêt » manque.
+        Dépendances : EssaiCoque.setUp, installer, lancer, attendre.
+        """
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def decrire(self, nom: str) -> dict:
+        """Décrit un capuchon de la coque d'essai.
+
+        Entrées : nom, « C » ou « Super ». Sortie : le dictionnaire de la description. Erreurs : CalledProcessError
+        si l'IPC échoue. Dépendances : qs.
+        """
+        sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "capuchon", nom],
+                                check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+        return json.loads(sortie)
+
+    def test_largeur_minimale(self):
+        """Une touche d'une lettre prend la largeur minimale du jeton et sa hauteur.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : decrire.
+        """
+        d = self.decrire("C")
+        self.assertEqual((d["largeur"], d["hauteur"]), (22, 20))
+        self.assertEqual(d["texteVisible"], 1)
+
+    def test_super_glyphe(self):
+        """Le capuchon « Super » montre quatre carrés de 5 px et aucun texte.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : decrire.
+        """
+        d = self.decrire("Super")
+        self.assertEqual((d["carres"], d["texteVisible"], d["cote"]), (4, 0, 5))
