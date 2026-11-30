@@ -1,8 +1,8 @@
 """Tests de teintes — liste des teintes permises et recalage."""
 
+import json
 import subprocess
 import sys
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -60,10 +60,6 @@ class TestTeintes(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestMemoire(unittest.TestCase):
     """Mémoire des teintes permises sur disque (démon, L2-26) : relue tant que tokens.toml ne change pas."""
 
@@ -105,3 +101,7 @@ class TestMemoire(unittest.TestCase):
         self.memoire.write_text("")
         self.memoire = self.memoire / "teintes-permises.json"
         self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()
