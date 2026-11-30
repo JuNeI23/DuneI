@@ -773,8 +773,8 @@ pour qu'une action invisible ne soit jamais accordée en silence par un doigt. L
 Electron et `gh` (par `gh auth login`) s'y branchent. Limites connues : un mot de passe de session changé n'est pas suivi par
 « login », et la fenêtre GTK de `gcr-prompter` paraît si la coque ne tourne pas.
 
-Le démon de thème est en place (L2-26, D261 à D270) ; la forme de la proposition de teinte est validée à l'écran par Nicolas
-le 30 novembre 2026, le reste de la recette (carnet, section L2-26) étant à passer. Une unité `.path` surveille `theme.json` et
+Le démon de thème est en place (L2-26, D261 à D270) ; la forme de la proposition de teinte et toute la recette
+(carnet, section L2-26) sont validées à l'écran par Nicolas le 30 novembre 2026. Une unité `.path` surveille `theme.json` et
 `bureau.json` et lance un service `oneshot` qui régénère les sorties et recharge Hyprland, GTK3, le portail, GTK4, KDE et kitty
 dans un ordre fixe, puis s'éteint : rien ne vit au repos. Un tour dure environ 0,5 s, contre 3,5 s avant que la liste des teintes
 permises soit gardée sur disque. Chaque fond d'écran garde sa teinte ; un fond inconnu fait proposer la sienne dans la
@@ -789,7 +789,7 @@ Prochaine étape : L2-28, les raccourcis clavier globaux et leur affichage (touc
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.78 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition validée à l'écran, recette à compléter ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 |
+| 1.78 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition et recette validées à l'écran ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 |
 | 1.77 | 2026-11-29 | L2-25 fait (D251 à D260) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
 | 1.76 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.75 | 2026-11-29 | L3-23 en recette sur Caladan (D250). |

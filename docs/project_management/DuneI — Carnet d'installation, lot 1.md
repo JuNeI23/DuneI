@@ -2541,12 +2541,12 @@ lequel est posé le thème GTK3 de DuneI (D266). Rien d'autre à installer : `ma
 - [x] Portail : `ReadOne` de `org.freedesktop.appearance color-scheme` répond 1 (il répondait « No such interface »)
 - [x] Proposition de teinte écrite pour le fond de la machine (240, `#0073aa`) et présentée dans la presqu'île
 - [x] Forme de la proposition validée à l'écran le 30 novembre : seule dans la presqu'île, boutons points à coche et croix
-- [ ] Bascule jour/nuit avec kitty, Code et une application GTK3 ouverts : aucune n'est « en retard d'un cran »
-- [ ] Changement de teinte à la main (`dunei-theme teinte 200`) : la coque glisse sans saut, une teinte interdite est refusée
-- [ ] Changement de fond inconnu, puis retour à un fond connu : proposition la première fois, teinte rappelée sans question ensuite
-- [ ] `dunei-theme reproposer` fait réapparaître la proposition après « Garder »
-- [ ] Latence relevée au journal (`Starting` à `Finished`) : environ 0,5 s par tour (0,8 s de plus au premier)
-- [ ] Coût au repos : aucun processus de DuneI de plus après un tour
+- [x] Bascule jour/nuit avec kitty, Code et une application GTK3 ouverts : aucune n'est « en retard d'un cran » (Nicolas, 30 novembre)
+- [x] Changement de teinte à la main (`dunei-theme teinte 200`) : la coque glisse sans saut, une teinte interdite est refusée (`teinte 150` : sortie 2, rien n'est écrit)
+- [x] Changement de fond inconnu, puis retour à un fond connu : proposition la première fois, teinte rappelée sans question ensuite (Nicolas, 30 novembre)
+- [x] `dunei-theme reproposer` fait réapparaître la proposition après « Garder » (Nicolas, 30 novembre)
+- [x] Latence relevée au journal (`Starting` à `Finished`) : médiane 0,75 s sur les douze derniers tours, de 0,36 à 0,76 s, avec les vrais `hyprctl` et `gsettings` (le premier tour après installation, qui remplit la mémoire des teintes, a pris 1,24 s)
+- [x] Coût au repos : aucun processus de DuneI de plus après un tour (service « inactive ») ; la coque reste à 0,07 à 0,13 % de processeur sur 15 s, curseur immobile, sans ressort de couleur qui tourne en continu
 
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
