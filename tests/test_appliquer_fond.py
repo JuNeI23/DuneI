@@ -80,7 +80,7 @@ class TestEtat(unittest.TestCase):
 
     def test_chemins_defauts_et_xdg(self):
         self.assertEqual(self.ch.theme, Path(self.t.name, ".config/dunei/theme.json"))
-        self.assertEqual(self.ch.verrou, Path(self.t.name, ".local/state/dunei/verrou"))
+        self.assertEqual(self.ch.verrou, Path(self.t.name, ".local/state/dunei/theme.verrou"))
         ch = Chemins.depuis_env({"HOME": "/h", "XDG_CONFIG_HOME": "/c", "XDG_STATE_HOME": "/s"})
         self.assertEqual((ch.bureau, ch.coque_dir, ch.teintes), (Path("/c/dunei/bureau.json"), Path("/c/dunei"),
                                                                  Path("/s/dunei/teintes.json")))

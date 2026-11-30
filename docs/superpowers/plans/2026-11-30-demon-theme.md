@@ -200,7 +200,7 @@ recopient la `teinte` présente si elle existe.
 **Interfaces :** consomme les tâches 1, 4 et 5. `config/bin/dunei-theme-appliquer` (Python, quelques lignes) ajoute
 `$DUNEI_THEME_LIB` (défaut `$XDG_DATA_HOME/dunei/theme`) en tête de `sys.path` et appelle
 `dunei_theme.appliquer.__main__.main()`. `main(env=os.environ) -> int` :
-`fcntl.flock` sur `verrou` (bloquant) ; regroupement (sonde de `empreinte_entrees` toutes les 20 ms, sortie après
+`fcntl.flock` sur `verrou` (fichier `theme.verrou` : `dunei/verrou/` est le dossier de l'écran de verrouillage ; bloquant) ; regroupement (sonde de `empreinte_entrees` toutes les 20 ms, sortie après
 100 ms stables ou 500 ms) ; tour = lecture (point de relecture 4) → `decider` (avec `hue.from_image` + `hue.decide`
 + `recaler`) → si `teinte_a_ecrire`, écrire `theme.json` et reboucler → `calculer` → `ecrire_atomique` de chaque
 sortie → `recharger(cibles changées)` → `applique.json = {empreinte, fond, theme, emplacement_gtk3}` ; puis

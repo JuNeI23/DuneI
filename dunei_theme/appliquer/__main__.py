@@ -178,7 +178,7 @@ def main(env: Mapping[str, str] = os.environ) -> int:
 
     Entrée : env — variables (HOME, XDG_*, DUNEI_THEME_LIB : dossier de tokens.toml, défaut
     $XDG_DATA_HOME/dunei/theme).
-    Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet (rien n'est fait).
+    Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait).
     Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix tours sans que les
     entrées se stabilisent, le service s'arrête et le note. Dépendances : fcntl.flock, regrouper, tour.
     """
@@ -196,8 +196,13 @@ def main(env: Mapping[str, str] = os.environ) -> int:
     except (OSError, tomllib.TOMLDecodeError, KeyError) as e:
         journal.error("%s illisible : %s", toml, e)
         return 1
-    ch.verrou.parent.mkdir(parents=True, exist_ok=True)
-    with open(ch.verrou, "a") as verrou:
+    try:
+        ch.verrou.parent.mkdir(parents=True, exist_ok=True)
+        verrou = open(ch.verrou, "a")
+    except OSError as e:
+        journal.error("ouverture du verrou %s impossible : %s", ch.verrou, e)
+        return 1
+    with verrou:
         fcntl.flock(verrou, fcntl.LOCK_EX)
         for _ in range(TOURS_MAX):
             emp = regrouper(ch)

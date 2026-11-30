@@ -125,7 +125,7 @@ class ServiceTest(unittest.TestCase):
         self.log.unlink()
         # Le test tient le verrou pendant le démarrage du service, qui l'attend : relâché juste après la première
         # écriture, il laisse le service partir au début de la rafale, comme sous l'unité .path.
-        with open(self.etat / "verrou") as v:
+        with open(self.etat / "theme.verrou") as v:
             fcntl.flock(v, fcntl.LOCK_EX)
             p = self.lancer()
             time.sleep(2)
@@ -250,6 +250,22 @@ class ServiceTest(unittest.TestCase):
         self.assertFalse((self.etat / "applique.json").exists())
         self.assertFalse((self.etat / "teintes.json").exists())
         self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text())["teinte"], 10)
+
+    def test_dossier_verrou_de_l_ecran_ignore(self):
+        (self.etat / "verrou").mkdir(parents=True)  # dossier d'état de l'écran de verrouillage
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertTrue((self.etat / "verrou").is_dir())
+        self.assertTrue((self.etat / "theme.verrou").is_file())
+        self.assertTrue((self.conf / CIBLES[0]).exists())
+
+    def test_verrou_impossible_code_1(self):
+        (self.etat / "theme.verrou").mkdir(parents=True)
+        code, err = self.servir()
+        self.assertEqual(code, 1)
+        self.assertIn("ouverture du verrou", err)
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(self.appels(), [])
 
     def test_tokens_illisible_code_1(self):
         (Path(self.env["DUNEI_THEME_LIB"]) / "tokens.toml").unlink()

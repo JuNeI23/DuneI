@@ -19,7 +19,8 @@ class Chemins:
     """Emplacements des fichiers lus et écrits par le démon.
 
     Champs : theme, bureau, coque_dir (réglages, sous XDG_CONFIG_HOME/dunei) ; teintes, proposition, applique,
-             verrou (état, sous XDG_STATE_HOME/dunei) ; data_dir (XDG_DATA_HOME, thèmes GTK3 dessous).
+             verrou (état, sous XDG_STATE_HOME/dunei ; le verrou est theme.verrou, car dunei/verrou/ est
+             le dossier d'état de l'écran de verrouillage) ; data_dir (XDG_DATA_HOME, thèmes GTK3 dessous).
     """
 
     theme: Path
@@ -43,7 +44,7 @@ class Chemins:
         conf = Path(env.get("XDG_CONFIG_HOME") or f"{env['HOME']}/.config") / "dunei"
         etat = Path(env.get("XDG_STATE_HOME") or f"{env['HOME']}/.local/state") / "dunei"
         return cls(conf / "theme.json", conf / "bureau.json", conf, etat / "teintes.json",
-                   etat / "proposition.json", etat / "applique.json", etat / "verrou",
+                   etat / "proposition.json", etat / "applique.json", etat / "theme.verrou",
                    Path(env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"))
 
 
