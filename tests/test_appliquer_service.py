@@ -1,0 +1,220 @@
+"""Service dunei-theme-appliquer : regroupement, tour complet et rebouclage (L2-26, tâche 6).
+
+Le service tourne en sous-processus, dans son propre groupe (tué en fin de test), avec un PATH réduit à de faux
+hyprctl, gsettings et gdbus qui consignent leurs appels dans $FAKE_LOG, et HOME dans un dossier temporaire.
+DUNEI_THEME_SANS_KITTY=1 vide la liste des kitty : aucun vrai terminal n'est signalé.
+"""
+
+import fcntl
+import hashlib
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "config" / "bin" / "dunei-theme-appliquer"
+# hyprctl attend $FAKE_HYPR_SLEEP secondes après avoir consigné son appel ; gsettings répond $FAKE_GET à « get ».
+FAKES = {
+    "hyprctl": 'echo "hyprctl $*" >> "$FAKE_LOG"\nsleep "${FAKE_HYPR_SLEEP:-0}"\n',
+    "gsettings": 'echo "gsettings $*" >> "$FAKE_LOG"\n[ "$1" = get ] && echo "${FAKE_GET:-false}"\nexit 0\n',
+    "gdbus": 'echo "gdbus $*" >> "$FAKE_LOG"\n',
+}
+CIBLES = ("dunei/coque-tokens.json", "hypr/generated/hyprland-tokens.lua", "kitty/dunei-couleurs.conf",
+          "gtk-4.0/dunei.css", "kdeglobals")
+
+
+class ServiceTest(unittest.TestCase):
+    """Le service lancé comme par l'unité systemd, sur un HOME jetable."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        for d in ("bin", "sys", "lib", "home"):
+            (t / d).mkdir()
+        for name, body in FAKES.items():
+            (t / "bin" / name).write_text("#!/bin/sh\n" + body)
+            (t / "bin" / name).chmod(0o755)
+        for name, cible in (("python3", sys.executable), ("sleep", "/usr/bin/sleep")):
+            (t / "sys" / name).symlink_to(cible)
+        (t / "lib" / "dunei_theme").symlink_to(ROOT / "dunei_theme")
+        (t / "lib" / "tokens.toml").symlink_to(ROOT / "tokens.toml")
+        self.home = t / "home"
+        self.conf = self.home / ".config"
+        self.etat = self.home / ".local/state/dunei"
+        self.log = t / "log"
+        self.env = {"PATH": f"{t / 'bin'}:{t / 'sys'}", "HOME": str(self.home), "FAKE_LOG": str(self.log),
+                    "DUNEI_THEME_LIB": str(t / "lib"), "DUNEI_THEME_SANS_KITTY": "1"}
+        self.procs: list[subprocess.Popen] = []
+        self.ecrire("bureau.json", {"origine": "theme", "fond": "#000000"})
+
+    def tearDown(self):
+        for p in self.procs:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.wait()
+        self.tmp.cleanup()
+
+    def ecrire(self, nom: str, contenu) -> None:
+        """Écrit un fichier de réglages par temporaire et renommage, comme dunei-theme et dunei-fond."""
+        p = self.conf / "dunei" / nom
+        p.parent.mkdir(parents=True, exist_ok=True)
+        (p.parent / f".{nom}.tmp").write_text(contenu if isinstance(contenu, str) else json.dumps(contenu))
+        os.replace(p.parent / f".{nom}.tmp", p)
+
+    def lancer(self) -> subprocess.Popen:
+        """Démarre le service dans son propre groupe de processus."""
+        p = subprocess.Popen([str(SCRIPT)], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             text=True, start_new_session=True)
+        self.procs.append(p)
+        return p
+
+    def finir(self, p: subprocess.Popen) -> tuple[int, str]:
+        """Attend la fin du service ; rend (code, sortie d'erreur)."""
+        _, err = p.communicate(timeout=60)
+        return p.returncode, err
+
+    def servir(self) -> tuple[int, str]:
+        """Lance le service et attend sa fin."""
+        return self.finir(self.lancer())
+
+    def appels(self) -> list[str]:
+        """Appels consignés par les faux outils, dans l'ordre."""
+        return self.log.read_text().splitlines() if self.log.exists() else []
+
+    def applique(self) -> dict:
+        """Contenu de applique.json."""
+        return json.loads((self.etat / "applique.json").read_text())
+
+    def test_premier_tour_ecrit_tout(self):
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        for c in CIBLES:
+            self.assertTrue((self.conf / c).exists(), c)
+        self.assertTrue((self.home / ".local/share/themes/DuneI-B/gtk-3.0/gtk.css").exists())
+        self.assertTrue((self.home / ".local/share/themes/DuneI-B/index.theme").exists())
+        appels = self.appels()
+        self.assertEqual(appels[0], "hyprctl reload config-only")
+        self.assertIn("gsettings set org.gnome.desktop.interface gtk-theme DuneI-B", appels)
+        self.assertIn("gsettings set org.gnome.desktop.interface color-scheme prefer-dark", appels)
+        self.assertTrue(any(a.startswith("gdbus emit") for a in appels))
+        a = self.applique()
+        self.assertEqual((a["fond"], a["emplacement_gtk3"]), ("theme", "B"))
+        self.assertEqual(set(a), {"empreinte", "empreinte_theme", "fond", "theme", "emplacement_gtk3"})
+        self.assertFalse((self.conf / "dunei/theme.json").exists())  # point de relecture 4
+
+    def test_second_tour_identique_rien(self):
+        self.servir()
+        self.log.unlink()
+        dates = {c: (self.conf / c).stat().st_mtime_ns for c in CIBLES}
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.appels(), [])
+        self.assertEqual(dates, {c: (self.conf / c).stat().st_mtime_ns for c in CIBLES})
+
+    def test_rafale_un_seul_reload_hyprland(self):
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
+        self.servir()
+        self.log.unlink()
+        # Le test tient le verrou pendant le démarrage du service, qui l'attend : relâché juste après la première
+        # écriture, il laisse le service partir au début de la rafale, comme sous l'unité .path.
+        with open(self.etat / "verrou") as v:
+            fcntl.flock(v, fcntl.LOCK_EX)
+            p = self.lancer()
+            time.sleep(2)
+            self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 60})
+        for teinte in (65, 70):  # trois écritures en 60 ms, trois sorties Hyprland différentes
+            time.sleep(0.03)
+            self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": teinte})
+        code, err = self.finir(p)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.appels().count("hyprctl reload config-only"), 1, self.appels())
+        self.assertEqual(self.applique()["theme"]["teinte"], 70)
+
+    def test_changement_pendant_traitement_repris(self):
+        self.env["FAKE_HYPR_SLEEP"] = "1"
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
+        p = self.lancer()
+        fin = time.monotonic() + 30
+        while "hyprctl reload config-only" not in self.appels() and time.monotonic() < fin:
+            time.sleep(0.01)
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "jour"})  # pendant le rechargement
+        code, err = self.finir(p)
+        self.assertEqual(code, 0, err)
+        schemas = [a for a in self.appels() if "color-scheme prefer" in a]
+        self.assertEqual(schemas[-1], "gsettings set org.gnome.desktop.interface color-scheme prefer-light")
+        self.assertEqual(self.appels().count("hyprctl reload config-only"), 2)
+        self.assertEqual(self.applique()["theme"]["moment"], "jour")
+
+    def test_fond_inconnu_ecrit_proposition(self):
+        from PIL import Image
+        image = self.home / "fond.png"
+        Image.new("RGB", (64, 64), (40, 90, 200)).save(image)
+        self.ecrire("bureau.json", {"origine": "fond", "fond": "#285ac8", "image": str(image)})
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        cle = hashlib.sha256(image.read_bytes()).hexdigest()
+        prop = json.loads((self.etat / "proposition.json").read_text())
+        self.assertEqual((prop["image"], prop["empreinte"], prop["achromatique"]), (str(image), cle, False))
+        self.assertNotIn(prop["teinte"], (55, 255))
+        self.assertEqual(self.applique()["fond"], cle)
+        self.assertFalse((self.conf / "dunei/theme.json").exists())
+        self.assertTrue((self.conf / CIBLES[0]).exists())
+
+    def test_theme_json_invalide_defaut(self):
+        for contenu in ("{pas du json", "", "[1, 2]", '{"famille": "inconnue", "moment": "nuit"}'):
+            with self.subTest(contenu=contenu):
+                self.ecrire("theme.json", contenu)
+                code, err = self.servir()
+                self.assertEqual(code, 0, err)
+                self.assertEqual((self.conf / "dunei/theme.json").read_text(), contenu)
+                self.assertTrue((self.conf / CIBLES[1]).exists())
+                self.assertEqual(self.applique()["emplacement_gtk3"], "B")
+        self.assertIn("color-scheme prefer-dark", " ".join(self.appels()))
+        self.assertNotIn("prefer-light", " ".join(self.appels()))
+        self.assertIn("inconnue", err)
+
+    def test_gtk3_alterne(self):
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
+        self.servir()
+        self.assertEqual(self.applique()["emplacement_gtk3"], "B")
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "jour"})
+        self.servir()
+        self.assertEqual(self.applique()["emplacement_gtk3"], "A")
+        self.assertEqual(self.appels().count("gsettings set org.gnome.desktop.interface gtk-theme DuneI-A"), 1)
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "jour"})  # même contenu : CSS identique
+        self.servir()
+        self.assertEqual(self.applique()["emplacement_gtk3"], "A")
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})  # B garde l'ancien CSS, identique
+        self.servir()
+        self.assertEqual(self.applique()["emplacement_gtk3"], "B")
+        self.assertEqual(self.appels().count("gsettings set org.gnome.desktop.interface gtk-theme DuneI-B"), 2)
+
+    def test_teinte_interdite_main_rien_ecrit(self):
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 10})
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertIn("10", err)
+        self.assertEqual(self.appels(), [])
+        self.assertFalse((self.conf / CIBLES[0]).exists())
+        self.assertFalse((self.etat / "applique.json").exists())
+        self.assertFalse((self.etat / "teintes.json").exists())
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text())["teinte"], 10)
+
+    def test_tokens_illisible_code_1(self):
+        (Path(self.env["DUNEI_THEME_LIB"]) / "tokens.toml").unlink()
+        code, err = self.servir()
+        self.assertEqual(code, 1)
+        self.assertIn("tokens.toml", err)
+        self.assertEqual(self.appels(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

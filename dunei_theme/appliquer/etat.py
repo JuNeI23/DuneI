@@ -47,22 +47,27 @@ class Chemins:
                    Path(env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"))
 
 
+def empreinte_fichier(p: Path) -> str:
+    """Empreinte d'un fichier d'entrée.
+
+    Entrée : p — fichier. Sortie : SHA-256 hexadécimal de son contenu, de st_ino et de st_mtime_ns ; un fichier
+    absent ou illisible a une valeur propre. Une réécriture à l'identique change donc l'empreinte (inode et date).
+    Erreurs : aucune (OSError traité comme absence). Dépendances : hashlib.
+    """
+    try:
+        st = p.stat()
+        return hashlib.sha256(p.read_bytes() + f"|{st.st_ino}|{st.st_mtime_ns}".encode()).hexdigest()
+    except OSError:
+        return "absent"
+
+
 def empreinte_entrees(ch: Chemins) -> str:
     """Empreinte des entrées du démon.
 
-    Entrée : ch — chemins. Sortie : SHA-256 hexadécimal du contenu, de st_ino et de st_mtime_ns de theme.json
-    et bureau.json ; un fichier absent compte comme une valeur propre. Une réécriture à l'identique change
-    donc l'empreinte (inode et date). Erreurs : aucune (OSError traité comme absence). Dépendances : hashlib.
+    Entrée : ch — chemins. Sortie : SHA-256 hexadécimal des empreintes de theme.json et de bureau.json
+    (voir empreinte_fichier). Erreurs : aucune. Dépendances : hashlib, empreinte_fichier.
     """
-    h = hashlib.sha256()
-    for p in (ch.theme, ch.bureau):
-        try:
-            st = p.stat()
-            h.update(p.read_bytes() + f"|{st.st_ino}|{st.st_mtime_ns}".encode())
-        except OSError:
-            h.update(b"absent")
-        h.update(b"\0")
-    return h.hexdigest()
+    return hashlib.sha256(f"{empreinte_fichier(ch.theme)}|{empreinte_fichier(ch.bureau)}".encode()).hexdigest()
 
 
 def lire_json(p: Path, defaut):
