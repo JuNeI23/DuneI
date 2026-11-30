@@ -1,0 +1,124 @@
+"""État du démon de thème : chemins, lecture et écriture atomiques, empreintes (L2-26)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Mapping
+
+journal = logging.getLogger("dunei-theme")
+
+
+@dataclass(frozen=True)
+class Chemins:
+    """Emplacements des fichiers lus et écrits par le démon.
+
+    Champs : theme, bureau, coque_dir (réglages, sous XDG_CONFIG_HOME/dunei) ; teintes, proposition, applique,
+             verrou (état, sous XDG_STATE_HOME/dunei).
+    """
+
+    theme: Path
+    bureau: Path
+    coque_dir: Path
+    teintes: Path
+    proposition: Path
+    applique: Path
+    verrou: Path
+
+    @classmethod
+    def depuis_env(cls, env: Mapping[str, str]) -> "Chemins":
+        """Chemins d'un environnement.
+
+        Entrée : env — variables ; HOME requis, XDG_CONFIG_HOME et XDG_STATE_HOME facultatives.
+        Sortie : Chemins. Erreurs : KeyError si HOME manque et qu'une variable XDG manque aussi.
+        Dépendances : aucune.
+        """
+        conf = Path(env.get("XDG_CONFIG_HOME") or f"{env['HOME']}/.config") / "dunei"
+        etat = Path(env.get("XDG_STATE_HOME") or f"{env['HOME']}/.local/state") / "dunei"
+        return cls(conf / "theme.json", conf / "bureau.json", conf, etat / "teintes.json",
+                   etat / "proposition.json", etat / "applique.json", etat / "verrou")
+
+
+def empreinte_entrees(ch: Chemins) -> str:
+    """Empreinte des entrées du démon.
+
+    Entrée : ch — chemins. Sortie : SHA-256 hexadécimal du contenu, de st_ino et de st_mtime_ns de theme.json
+    et bureau.json ; un fichier absent compte comme une valeur propre. Une réécriture à l'identique change
+    donc l'empreinte (inode et date). Erreurs : aucune (OSError traité comme absence). Dépendances : hashlib.
+    """
+    h = hashlib.sha256()
+    for p in (ch.theme, ch.bureau):
+        try:
+            st = p.stat()
+            h.update(p.read_bytes() + f"|{st.st_ino}|{st.st_mtime_ns}".encode())
+        except OSError:
+            h.update(b"absent")
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def lire_json(p: Path, defaut):
+    """Lit un fichier JSON.
+
+    Entrées : p — fichier ; defaut — valeur rendue si le fichier manque ou est invalide.
+    Sortie : le contenu décodé ou defaut. Erreurs : aucune ; un fichier invalide est noté au journal.
+    Dépendances : json.
+    """
+    try:
+        return json.loads(p.read_text())
+    except FileNotFoundError:
+        return defaut
+    except (OSError, ValueError) as e:
+        journal.error("lecture de %s impossible : %s", p, e)
+        return defaut
+
+
+def ecrire_atomique(p: Path, texte: str) -> bool:
+    """Écrit un fichier par fichier temporaire du même dossier puis renommage.
+
+    Entrées : p — destination (dossiers parents créés) ; texte — contenu.
+    Sortie : False, sans rien écrire, si le contenu est déjà identique ; True sinon.
+    Erreurs : OSError si l'écriture échoue (le temporaire est alors retiré). Dépendances : tempfile, os.
+    """
+    if p.exists() and p.read_text() == texte:
+        return False
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=f".{p.name}.")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(texte)
+        os.replace(tmp, p)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return True
+
+
+def supprimer(p: Path) -> None:
+    """Supprime un fichier, sans erreur s'il est absent.
+
+    Entrée : p — fichier. Sortie : aucune. Erreurs : OSError autre qu'absence. Dépendances : pathlib.
+    """
+    p.unlink(missing_ok=True)
+
+
+def cle_fond(bureau: dict) -> str | None:
+    """Clé du fond courant dans la mémoire des teintes.
+
+    Entrée : bureau — contenu de bureau.json.
+    Sortie : "theme" pour origine « theme » ; sinon SHA-256 du contenu de l'image ; None si l'image est
+    absente, illisible ou non nommée (erreur notée au journal : le fond est alors inconnu).
+    Erreurs : aucune. Dépendances : hashlib.
+    """
+    if bureau.get("origine") == "theme":
+        return "theme"
+    try:
+        return hashlib.sha256(Path(bureau["image"]).read_bytes()).hexdigest()
+    except (KeyError, TypeError, OSError) as e:
+        journal.error("image du fond illisible (%s) : fond traité comme inconnu", e)
+        return None

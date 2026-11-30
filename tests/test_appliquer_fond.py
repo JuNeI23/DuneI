@@ -1,0 +1,116 @@
+"""État du démon de thème et décision de la teinte du fond (L2-26, tâche 4)."""
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from dunei_theme.appliquer.etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, lire_json,
+                                        supprimer)
+from dunei_theme.appliquer.fond import decider
+
+THEME = {"famille": "dune", "moment": "nuit"}
+
+
+def extraire(image):
+    """Extracteur factice : teinte 120, chromatique."""
+    return 120, False
+
+
+def decide(cle="k", image="/x.png", teinte=55, theme_change=False, avant=THEME, maintenant=THEME,
+           memoire=None, proposition=None, applique=None, teinte_theme=55):
+    """Appelle decider avec des valeurs par défaut : même fond, rien en attente."""
+    return decider(cle, image, teinte, teinte_theme, theme_change, avant, maintenant,
+                   {} if memoire is None else memoire, proposition,
+                   {"fond": "k"} if applique is None else applique, extraire)
+
+
+class TestFond(unittest.TestCase):
+    def test_fond_connu_ecrit_teinte(self):
+        d = decide(applique={"fond": "z"}, memoire={"k": {"teinte": 200, "chemin": None}}, proposition={"x": 1})
+        self.assertEqual((d.teinte_a_ecrire, d.proposition, d.effacer_proposition), (200, None, True))
+
+    def test_fond_theme_defaut_55(self):
+        d = decide(cle="theme", applique={"fond": "z"}, teinte=120)
+        self.assertEqual(d.teinte_a_ecrire, 55)
+        self.assertIsNone(decide(cle="theme", applique={"fond": "z"}, teinte=55).teinte_a_ecrire)
+
+    def test_fond_inconnu_propose(self):
+        d = decide(applique={"fond": "z"})
+        self.assertIsNone(d.teinte_a_ecrire)
+        self.assertEqual(d.proposition, {"image": "/x.png", "empreinte": "k", "teinte": 120, "achromatique": False})
+
+    def test_garder_meme_valeur_repond(self):
+        p = {"empreinte": "k"}
+        d = decide(theme_change=True, proposition=p, teinte=55, memoire={})
+        self.assertTrue(d.effacer_proposition)
+        self.assertEqual(d.memoire["k"], {"teinte": 55, "chemin": "/x.png"})
+
+    def test_adopter_repond(self):
+        d = decide(theme_change=True, proposition={"empreinte": "k"}, teinte=120,
+                   maintenant={**THEME, "teinte": 120})
+        self.assertTrue(d.effacer_proposition)
+        self.assertEqual(d.memoire["k"]["teinte"], 120)
+
+    def test_bascule_moment_ne_repond_pas(self):
+        d = decide(theme_change=True, proposition={"empreinte": "k"},
+                   maintenant={"famille": "dune", "moment": "jour"})
+        self.assertFalse(d.effacer_proposition)
+        self.assertEqual(d.memoire, {})
+
+    def test_teinte_main_memorisee(self):
+        d = decide(teinte=90, memoire={"k": {"teinte": 55, "chemin": "/x.png"}})
+        self.assertEqual(d.memoire["k"], {"teinte": 90, "chemin": "/x.png"})
+
+    def test_image_absente_rien(self):
+        d = decide(cle=None, applique={"fond": "z"})
+        self.assertEqual((d.teinte_a_ecrire, d.proposition, d.effacer_proposition, d.memoire),
+                         (None, None, False, {}))
+        with tempfile.TemporaryDirectory() as t:
+            self.assertIsNone(cle_fond({"origine": "fond", "image": f"{t}/absente.png"}))
+        self.assertEqual(cle_fond({"origine": "theme"}), "theme")
+
+
+class TestEtat(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        self.ch = Chemins.depuis_env({"HOME": self.t.name})
+
+    def test_chemins_defauts_et_xdg(self):
+        self.assertEqual(self.ch.theme, Path(self.t.name, ".config/dunei/theme.json"))
+        self.assertEqual(self.ch.verrou, Path(self.t.name, ".local/state/dunei/verrou"))
+        ch = Chemins.depuis_env({"HOME": "/h", "XDG_CONFIG_HOME": "/c", "XDG_STATE_HOME": "/s"})
+        self.assertEqual((ch.bureau, ch.coque_dir, ch.teintes), (Path("/c/dunei/bureau.json"), Path("/c/dunei"),
+                                                                 Path("/s/dunei/teintes.json")))
+
+    def test_ecrire_atomique_identique_false(self):
+        p = self.ch.teintes
+        self.assertTrue(ecrire_atomique(p, "a"))
+        self.assertFalse(ecrire_atomique(p, "a"))
+        self.assertTrue(ecrire_atomique(p, "b"))
+        self.assertEqual(p.read_text(), "b")
+        supprimer(p)
+        supprimer(p)
+        self.assertEqual(lire_json(p, {"d": 1}), {"d": 1})
+
+    def test_lire_json_invalide(self):
+        ecrire_atomique(self.ch.theme, "{pas du json")
+        self.assertEqual(lire_json(self.ch.theme, None), None)
+
+    def test_empreinte_change_si_inode_change(self):
+        ecrire_atomique(self.ch.theme, json.dumps(THEME))
+        avant = empreinte_entrees(self.ch)
+        self.assertEqual(avant, empreinte_entrees(self.ch))
+        p = self.ch.theme
+        ino = p.stat().st_ino
+        tmp = p.with_name("tmp")
+        tmp.write_text(p.read_text())
+        os.replace(tmp, p)
+        self.assertNotEqual(ino, p.stat().st_ino)
+        self.assertNotEqual(avant, empreinte_entrees(self.ch))
+
+
+if __name__ == "__main__":
+    unittest.main()
