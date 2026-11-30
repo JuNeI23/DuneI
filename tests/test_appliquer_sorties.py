@@ -103,23 +103,25 @@ class TestFusionOctets(unittest.TestCase):
 
 class TestRecharges(unittest.TestCase):
     def test_ordre_recharges(self):
-        ex = Enregistreur({"gsettings get " + recharges.SCHEMA: "'prefer-light'", "gsettings get org.gnome.desktop.a11y": "false"})
+        ex = Enregistreur({"gsettings get " + recharges.SCHEMA: "'prefer-light'", "gsettings get org.gnome.desktop.a11y": "'no-preference'"})
         noms, signaux = lancer(TOUT, ex)
         self.assertEqual(noms, ["hyprland", "gtk3", "color-scheme", "pulsation", "kde", "kitty"])
         self.assertEqual(signaux[0][0], 42)
+        mouvement = [c[-1] for c in ex.appels if c[:2] == ["gsettings", "set"] and "reduced-motion" in c]
+        self.assertEqual(mouvement, ["reduce", "no-preference"])
         self.assertEqual(ex.appels[0], ["hyprctl", "reload", "config-only"])
         self.assertIn(["gsettings", "set", recharges.SCHEMA, "gtk-theme", "DuneI-A"], ex.appels)
 
     def test_pulsation_restauree_si_echec(self):
-        ex = Enregistreur({"gsettings get org.gnome.desktop.a11y": "false"})
+        ex = Enregistreur({"gsettings get org.gnome.desktop.a11y": "'no-preference'"})
         base = ex.__call__
 
         def echoue(cmd, **kw):
-            if cmd[:2] == ["gsettings", "set"] and cmd[-1] == "true":
+            if cmd[:2] == ["gsettings", "set"] and cmd[-1] == "reduce":
                 raise OSError("boom")
             return base(cmd, **kw)
         lancer({"gtk4"}, echoue)
-        self.assertEqual(ex.appels[-1][-1], "false")
+        self.assertEqual(ex.appels[-1][-1], "no-preference")
 
     def test_rien_si_rien_change(self):
         ex = Enregistreur()

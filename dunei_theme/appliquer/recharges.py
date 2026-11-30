@@ -74,14 +74,14 @@ def recharger(changees: set[str], moment: str, emplacement_gtk3: str, executer=s
             actives.append("color-scheme")
 
     def pulsation() -> None:
-        """Bascule reduced-motion, attend 100 ms, rend la valeur lue (même si la bascule échoue).
+        """Bascule reduced-motion (énumération « no-preference » | « reduce », guillemets GVariant retirés), attend 100 ms, rend la valeur lue (même si la bascule échoue).
 
         Entrées : aucune. Sortie : aucune. Erreurs : celles de lancer, après la restauration.
         Dépendances : lancer, time.sleep, gsettings.
         """
-        avant = lancer("gsettings", "get", *MOUVEMENT)
+        avant = lancer("gsettings", "get", *MOUVEMENT).strip("'\"")
         try:
-            lancer("gsettings", "set", *MOUVEMENT, "false" if avant == "true" else "true")
+            lancer("gsettings", "set", *MOUVEMENT, "reduce" if avant == "no-preference" else "no-preference")
             time.sleep(0.1)
         finally:
             lancer("gsettings", "set", *MOUVEMENT, avant)
