@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.69. Historique en fin de document.
+Version 1.70. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1670,7 +1670,7 @@ dans l'émetteur Quickshell, `_focus` refait à la main le décalage de chroma d
 les quatre branches de sélection des états sont toutes calculées avant que la bonne soit choisie ; dans
 `deploy.py`, la cible `make` conseillée pour une source manquante se déduit du nom `motion.json` et non du
 tuple `COQUE` ; `Theme` ne vérifie que trois groupes de premier niveau (`_generated`, `color`, `states`) : la
-validation complète se réglera avec L2-26, par un numéro de version de schéma écrit par le générateur ; texte
+validation complète se réglera avec L2-26, par un numéro de version de schéma écrit par le générateur (**réglé : `_schema`, validé par `Theme.qml`, D264**) ; texte
 désactivé et survol de `inactive` et `activeMuted` non testés ; `planche.sh` ne refuse que `generated/` exact,
 pas un sous-dossier ; `mesure.sh` rapproche une instance par sous-chaîne d'identifiant ; l'ombre e3 de la
 planche est approchée. Rien de cela ne bloque L2-01.
@@ -2507,6 +2507,47 @@ ce pont jusqu'à l'îlot d'autorisation de la coque (D251 à D253) ; `make insta
 - [x] `login.keyring` créé par le verrou, `faillock` inchangé
 - [x] `gh auth login` refait par Nicolas (`hosts.yml` sans `oauth_token`, jeton rangé dans le trousseau)
 
+## Le démon de thème — L2-26
+
+Deux paquets entrent dans `paquets.toml` : `xdg-desktop-portal-gtk`, qui sert le portail d'apparence (D265), et `adw-gtk-theme`, sur
+lequel est posé le thème GTK3 de DuneI (D266). Rien d'autre à installer : `make install` fait le reste.
+
+- **Ce que `make install` pose.** Le paquet `dunei_theme` et `tokens.toml` sous `$XDG_DATA_HOME/dunei/theme/` (D264) ; les unités
+  `dunei-theme.path` et `dunei-theme-appliquer.service` ; `hyprland-portals.conf` (le portail `gtk` fournit `Settings`) ; les
+  commandes `dunei-theme` et `dunei-theme-appliquer`. Il redémarre `xdg-desktop-portal` quand `hyprland-portals.conf` change,
+  puis lance le service une fois, par `systemctl --user start` : un échec du démon ne bloque pas l'installation, il se lit au journal.
+- **Ce qu'il ne pose plus.** `coque-tokens.json` et `hyprland-tokens.lua` ne sont plus copiés depuis `generated/` : le démon les
+  écrit à la teinte choisie, et la première installation les sème (D264). `tokens.css` et `appearance-portal.conf` n'existent plus (D265).
+- **Les unités.** `dunei-theme.path` surveille `theme.json` et `bureau.json` et lance le service `oneshot`, qui s'éteint après
+  chaque tour. `systemctl --user status dunei-theme.path` doit dire « active (waiting) » ; `journalctl --user -u dunei-theme-appliquer`
+  rend le détail d'un tour (ordre des rechargements, outils manquants sautés, teinte refusée).
+- **Les fichiers de l'utilisateur ne sont jamais écrasés.** `gtk-4.0/gtk.css` reçoit une ligne `@import`, `kdeglobals` voit ses seules
+  clés fusionnées, `kitty.conf` inclut `dunei-couleurs.conf`, et le `settings.json` de Code reçoit `window.autoDetectColorScheme`
+  par insertion textuelle (format JSONC). `theme.json` n'est jamais créé par l'installation.
+- **Les commandes.** `dunei-theme teinte <degrés>` (une teinte interdite est refusée, code 2, D263) ; `dunei-theme reproposer` fait
+  réapparaître la proposition du fond actuel après un refus (D270) ; `dunei-theme-appliquer` relance un tour à la main.
+- **Les états.** Sous `$XDG_STATE_HOME/dunei/` (par défaut `~/.local/state/dunei/`) : `teintes.json` (la teinte de chaque fond, par
+  empreinte), `proposition.json` (la proposition en cours), `applique.json` (l'état appliqué), `teintes-permises.json` (la liste
+  gardée, D269) et `theme.verrou`. Les effacer est sans danger : le service les recrée, au prix d'un premier tour de 0,8 s de plus.
+- **Limites connues.** Le portail ne sert pas `accent-color`, que `xdg-desktop-portal-gtk` ne fournit pas (D265) ; LibreOffice ne suit le thème GTK3 qu'à la réouverture ; les 16 couleurs ANSI de kitty restent au lot 4 ;
+  GTK4 et libadwaita n'ont aucune application installée pour l'éprouver.
+- **Essais.** `python3 -m unittest tests.test_teintes tests.test_emetteurs_l226 tests.test_appliquer_sorties tests.test_appliquer_fond
+  tests.test_appliquer_service` (le service s'éprouve avec de faux binaires, groupe de processus tué en fin de test), puis
+  `tests.test_deploy` et `tests.test_coque_theme`.
+
+**Recette du démon de thème (L2-26)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque.
+
+- [x] `make install` termine ; `dunei-theme.path` est « active (waiting) » ; `gtk-theme` vaut `DuneI-B` après le premier tour
+- [x] Portail : `ReadOne` de `org.freedesktop.appearance color-scheme` répond 1 (il répondait « No such interface »)
+- [x] Proposition de teinte écrite pour le fond de la machine (240, `#0073aa`) et présentée dans la presqu'île
+- [x] Forme de la proposition validée à l'écran le 30 novembre : seule dans la presqu'île, boutons points à coche et croix
+- [ ] Bascule jour/nuit avec kitty, Code et une application GTK3 ouverts : aucune n'est « en retard d'un cran »
+- [ ] Changement de teinte à la main (`dunei-theme teinte 200`) : la coque glisse sans saut, une teinte interdite est refusée
+- [ ] Changement de fond inconnu, puis retour à un fond connu : proposition la première fois, teinte rappelée sans question ensuite
+- [ ] `dunei-theme reproposer` fait réapparaître la proposition après « Garder »
+- [ ] Latence relevée au journal (`Starting` à `Finished`) : environ 0,5 s par tour (0,8 s de plus au premier)
+- [ ] Coût au repos : aucun processus de DuneI de plus après un tour
+
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
 Rien de plus à installer : la fenêtre des popovers est dans la coque (`dunei-coque.service`), et `make install` lie
@@ -2794,6 +2835,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.70 | 2026-11-30 | Le démon de thème (L2-26, D261 à D270) : paquets, unités, fichiers jamais écrasés, commandes, états, limites, recette ; reliquat de L2-01 (schéma des jetons) clos |
 | 1.69 | 2026-11-29 | Le trousseau (L2-25, D251 à D260) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |
 | 1.68 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
 | 1.67 | 2026-11-29 | Procédure d’ouverture et de reprise d’un projet web dans Code - OSS (L3-23, D250). |

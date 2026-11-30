@@ -5512,3 +5512,174 @@ Deux choix à la recette.
 - **Jeton** `[trousseau]` actif dans l'îlot.
 
 *Touché : `coque/Autorisation/FluxTrousseau.qml`, `tests/test_trousseau.py`, fiche.*
+
+### D261 · Le thème se propage par un démon à la demande : une unité `.path`, un service `oneshot`
+
+30 novembre 2026 · L2-26. Choix B de Nicolas parmi trois formes de démon (chef d'orchestre, démon à la demande, démon permanent sur D-Bus).
+
+- **Forme.** `dunei-theme.path` surveille `theme.json` et `bureau.json` et lance `dunei-theme-appliquer.service` (`Type=oneshot`),
+  qui régénère les sorties, recharge les applications, mémorise l'état appliqué puis s'éteint. Aucun processus de DuneI ne vit
+  au repos (D80).
+- **Un seul chemin.** Quel que soit l'auteur du changement (`dunei-theme`, `dunei-fond`, plus tard le panneau de thème), le
+  même service travaille ; la forme A, où chaque commande recharge elle-même, laisserait en retard toute autre écriture.
+- **Regroupement.** Un verrou `flock` et 100 ms de calme (500 ms au plus) fusionnent une rafale de clics ; l'unité `.path` ne
+  voit pas une écriture faite pendant que son service tourne, donc le service relit l'empreinte des entrées à la fin et
+  recommence si elle a changé. Le verrou est le fichier `theme.verrou`, distinct du dossier `verrou/` qui sert à l'écran de
+  verrouillage.
+- **Démarrage.** `make install` lance le service une fois, par `systemctl --user start` et non par un lancement direct :
+  l'environnement est celui du gestionnaire, la sortie va au journal, et un échec du démon ne bloque pas l'installation.
+- **Raison.** Zéro coût au repos, un seul chemin d'écriture, et la limite de déclenchement de systemd (2 s, 200) devient
+  inatteignable par un usage humain grâce au regroupement.
+
+*Touché : `config/systemd/user/dunei-theme.path`, `dunei-theme-appliquer.service`, `dunei_theme/appliquer/`, `deploy.py`, `Makefile`, fiche L2-26.*
+
+### D262 · La teinte appartient au fond d'écran, et le fond inconnu se propose
+
+30 novembre 2026 · L2-26. Choix C de Nicolas parmi trois politiques (imposée, proposée à chaque fois, liée au fond).
+
+- **Liée au fond.** Chaque fond d'écran garde la teinte que Nicolas a acceptée pour lui. Le service range la teinte appliquée
+  sous l'entrée du fond courant de `teintes.json`, qu'elle vienne d'une proposition adoptée, gardée ou d'un choix à la main ;
+  revenir sur un fond rend sa dernière teinte. Le fond du thème a sa propre entrée, de clé `theme` (55 au départ).
+- **Clé.** L'empreinte SHA-256 du contenu de l'image, non son chemin : un fond renommé ou déplacé reste reconnu, pour un coût de
+  lecture négligeable (1 ms pour 222 Ko, mesuré).
+- **Image inconnue.** Au premier passage, la teinte extraite par `dunei_theme.hue` est recalée sur une teinte permise (D263) et
+  écrite dans `proposition.json`, la teinte en vigueur ne changeant pas. La coque présente la proposition (D268) ; « Adopter »
+  appelle `dunei-theme teinte <proposée>`, « Garder » `dunei-theme teinte <en vigueur>`, et dans les deux cas le fond ne redemande plus.
+  Ignorer la proposition la laisse en place jusqu'au prochain changement de fond.
+- **Accent de la pastille.** `proposition.json` porte l'accent du thème actif à la teinte proposée, calculé par le service : la
+  coque ne calcule jamais de couleur.
+- **Raison.** Imposer une teinte sans la montrer prive Nicolas du contrôle (principe du projet) ; la proposer à chaque fois
+  l'importune. Une teinte rappelée sans question après la première acceptation concilie les deux.
+
+*Touché : `dunei_theme/appliquer/fond.py`, `etat.py`, `config/bin/dunei-theme`, `coque/Presquile/`, fiche L2-26.*
+
+### D263 · Une teinte qui fait tomber un plancher de contraste est interdite, et la bible est corrigée
+
+30 novembre 2026 · L2-26. Décision de Nicolas, à la relecture de la fiche.
+
+- **Constat.** Le plancher de contraste de chaque rôle (D83) ne tient pas à toutes les teintes : 22 teintes sur 72 en font tomber
+  au moins un (10, 75, 80, 135 à 185, 215, 280 à 305, 350), alors que la construction se contentait d'avertir.
+- **Décision.** Une telle teinte est interdite, jamais appliquée. `dunei_theme.teintes` calcule la liste des teintes permises ;
+  `dunei-theme teinte` refuse une teinte interdite (code 2) ; le service refuse celle qu'un `theme.json` écrit à la main y
+  amènerait (rien n'est écrit, l'erreur va au journal) ; la teinte extraite d'un fond se recale sur la teinte permise la plus proche, la plus basse à égalité.
+- **Contrôle.** `make check` publie la liste des interdites et échoue si la teinte par défaut ou la teinte de repli en fait
+  partie. Les teintes permises sont aussi inscrites dans `coque-tokens.json` (clé `teintes`), d'où la coque les lit sans les recalculer.
+- **Bible.** Le chapitre 2 est corrigé : le plancher est garanti pour toute teinte permise, non pour toutes les teintes.
+- **Raison.** Appliquer une teinte qui rend un texte illisible contredit la règle qui fait le thème ; rendre les 72 teintes
+  valides en retouchant les jetons reste possible plus tard, comme travail de design à part.
+
+*Touché : `dunei_theme/teintes.py`, `config/bin/dunei-theme`, `Makefile`, bible chapitre 2, fiche L2-26.*
+
+### D264 · Les jetons appliqués appartiennent au démon, `make install` ne les recopie plus
+
+30 novembre 2026 · L2-26.
+
+- **Propriété.** `coque-tokens.json` et `hyprland-tokens.lua` sont désormais des sorties du démon, écrites à la teinte choisie.
+  `make install` cesse de les copier depuis `generated/`, qui reste la référence à la teinte par défaut (tests, planche), et
+  lance le service : une installation ne rétablit plus la teinte 55 par-dessus la teinte de Nicolas. Au tout premier passage,
+  où le fichier manque, les jetons sont semés.
+- **Générateur à l'exécution.** `make install` copie le paquet `dunei_theme` et `tokens.toml` dans `$XDG_DATA_HOME/dunei/theme/` :
+  le service ne dépend pas de l'emplacement du dépôt (règle 5).
+- **Schéma.** Le générateur écrit une clé `_schema` ; `Theme.qml` valide le document entier et refuse un autre numéro ou un
+  groupe manquant, en gardant les valeurs précédentes. Cela clôt le reliquat laissé à L2-26 par la section L2-01 du carnet.
+- **Marque et dérive.** Les contrôles de `deploy.py` traitent ces deux fichiers comme sorties du démon.
+
+*Touché : `deploy.py`, `Makefile`, `dunei_theme/emitters/quickshell.py`, `coque/Theme/Theme.qml`, fiche L2-26.*
+
+### D265 · Le portail d'apparence est servi par `xdg-desktop-portal-gtk` ; `tokens.css` et `appearance-portal.conf` disparaissent
+
+30 novembre 2026 · L2-26. Choix A de Nicolas ; constat : aucun fournisseur de `org.freedesktop.portal.Settings` sur la machine
+(`ReadOne` répondait « No such interface »).
+
+- **Choix.** `xdg-desktop-portal-gtk` sert `color-scheme` depuis `gsettings org.gnome.desktop.interface`, qui est écrit à chaque
+  bascule de moment. Code, Electron, kitty et libadwaita le suivent à chaud. Le portail ne sert pas `accent-color` ;
+  un fournisseur DuneI en Python (`org.freedesktop.impl.portal.Settings`) le servirait, mais un processus resterait vivant : il
+  pourra remplacer ce choix plus tard sans toucher au reste.
+- **Réglage.** `hyprland-portals.conf` reprend le contenu du fichier du paquet et ajoute `org.freedesktop.impl.portal.Settings=gtk` ;
+  `make install` redémarre `xdg-desktop-portal` quand ce fichier change, car il n'est lu qu'au démarrage.
+- **Retraits.** `appearance-portal.conf`, devenu inutile, et `tokens.css`, que rien n'employait hors des tests du crochet, quittent
+  les sorties. kitty gagne `kitty-couleurs.conf` (fond, texte, sélection et curseur, tirés des rôles existants ; les 16 couleurs
+  ANSI restent au lot 4), inclus par `kitty.conf` ; Code reçoit `window.autoDetectColorScheme`, inséré textuellement
+  (format JSONC, jamais réécrit). Aucun fichier de l'utilisateur n'est écrasé : import ajouté, clés fusionnées.
+- **Écartés d'emblée.** matugen et wallust (leurs couleurs en conflit avec la bible), darkman (limité à sway et niri).
+
+*Touché : `paquets.toml`, `config/xdg-desktop-portal/hyprland-portals.conf`, `dunei_theme/emitters/`, `config/kitty/kitty.conf`, `deploy.py`.*
+
+### D266 · GTK3 bâti sur adw-gtk3, deux thèmes DuneI-A et DuneI-B alternés
+
+30 novembre 2026 · L2-26. Deux constats : GTK ne relit un thème que si son nom change ; et l'Adwaita de GTK3 ignore les couleurs
+nommées de libadwaita qu'émet `emit_gtk3`.
+
+- **Base.** Le CSS de DuneI se pose sur `adw-gtk3` (clair) ou `adw-gtk3-dark` selon le moment ; le paquet `adw-gtk-theme` entre dans `paquets.toml`.
+- **Alternance.** Les couleurs sont écrites dans `~/.local/share/themes/DuneI-{A,B}/gtk-3.0/gtk.css`, et `gtk-theme` bascule d'un
+  emplacement à l'autre à chaque changement, ce qui force le rechargement. LibreOffice ne suit qu'à la réouverture.
+- **GTK4 et libadwaita.** `~/.config/gtk-4.0/dunei.css`, importé par une ligne ajoutée à `gtk.css` sans le réécrire (aucune application
+  de ce genre n'est installée : la cible est prête).
+
+*Touché : `dunei_theme/emitters/gtk.py`, `dunei_theme/appliquer/sorties.py`, `paquets.toml`, fiche L2-26 (0.3).*
+
+### D267 · Ordre des rechargements fixé, et `reduced-motion` est une énumération
+
+30 novembre 2026 · L2-26. L'ordre est tiré des défauts constatés chez noctalia et DMS, où une application restait « en retard d'un cran ».
+
+- **Ordre.** Hyprland (un seul `hyprctl reload config-only`, seulement si un de ses fichiers a changé), thème GTK3, `color-scheme`
+  (seulement si la valeur change), pulsation `reduced-motion` pour GTK4, signal KDE `notifyChange`, `SIGUSR1` à kitty. Une
+  sortie identique à celle en place n'est ni écrite ni rechargée ; un outil absent est sauté et noté au journal, jamais fatal.
+- **Pulsation.** `org.gnome.desktop.a11y.interface reduced-motion` n'est pas un booléen mais l'énumération `no-preference` / `reduce` :
+  le service passe à `reduce`, attend 100 ms et restaure la valeur d'origine, même en cas d'erreur. Trouvé au `make install` réel,
+  corrigé aussitôt.
+- **Raison.** Les applications GTK4 ne relisent leurs imports qu'au changement d'un réglage ; la pulsation les y oblige sans éclair.
+
+*Touché : `dunei_theme/appliquer/recharges.py`, tests du service.*
+
+### D268 · Révision de D83 : la bascule de thème s'anime, et la proposition de teinte a sa forme
+
+30 novembre 2026 · L2-26. Deux arbitrages ; la forme de la proposition est arrêtée à la recette à l'écran du 30 novembre.
+
+- **D83 révisé.** D83 posait que la bascule du thème s'applique d'un bloc, sans animation. Elle s'anime désormais, conformément à la
+  règle « tout changement visible s'anime » : `ColorSpring` ne reconnaît plus un changement de thème pour sauter, la bascule de
+  famille, de moment ou de teinte fait glisser les couleurs par le ressort déjà employé pour les états. Les ressorts d'état se
+  posent en 115 à 164 ms ; la coque revient à zéro au repos. Le disque et la poignée désactivés, reliquat de L2-44, restent en saut.
+- **Une transition en vague est envisagée à part** (backlog L2-86) : elle ne remplace pas cette règle, elle la prolonge pour le
+  passage jour/nuit.
+- **Forme de la proposition.** Elle est seule dans la presqu'île, sans les bureaux (la maquette validée la posait à leur droite,
+  variante B) : une pastille de l'accent proposé, le libellé « Teinte du fond », deux boutons sans texte, « Adopter » par une
+  coche et « Garder » par une croix. Les boutons sont des points de bureau fermés agrandis (`presquile.bouton` 16,
+  `presquile.glyphe` 10), glyphes Phosphor bold. Priorité 1 dans l'arbitre, sous le volume, l'alerte et la galerie, qui reculent
+  d'un cran : la proposition persiste et ne doit pas masquer un module passager. Sous « ne pas déranger », elle reste affichée,
+  sans son ni retour d'elle-même (D181) ; en plein écran, elle se cache et revient à la sortie.
+- **Raison.** Les points de bureau agrandis reprennent une forme que la presqu'île connaît déjà, et une proposition sans les
+  bureaux se lit d'un coup d'œil.
+
+*Touché : `coque/Theme/ColorSpring.qml`, `coque/Presquile/`, bible chapitre 2 et annexe E, fiche L2-26 (0.4).*
+
+### D269 · Les teintes permises sont gardées sur disque
+
+30 novembre 2026 · L2-26. Relevé de latence, `perf-report.md`.
+
+- **Constat.** Un tour du service durait 3,5 à 4 s : la liste des teintes permises, ≈ 0,75 s à calculer, l'était jusqu'à trois fois
+  par tour (le cache à une place était remplacé par une copie profonde) et à chaque lancement, le service étant un `oneshot`.
+- **Décision.** `teintes.valides(data, memoire)` lit `$XDG_STATE_HOME/dunei/teintes-permises.json` si sa clé correspond. La clé est le SHA-256
+  du TOML (JSON trié) et des sources `dunei_theme/*.py` : toute retouche de `tokens.toml` ou des règles de contraste l'invalide.
+  `quickshell.emit` reçoit la liste du service ; sans elle, son comportement est inchangé pour `make generes`.
+- **Effet mesuré.** Changement de teinte : 3,54 s → 0,55 s ; bascule jour/nuit : 3,70 s → 0,45 s ; rien à faire : 1,91 s → 0,40 s ;
+  premier lancement après installation : 0,78 s de plus, une seule fois.
+- **Écartés après mesure.** Un cache du hachage de l'image (1 ms) ; sauter `quickshell.emit` à teinte inchangée (23 ms) ; revoir
+  l'ordre des écritures (`coque-tokens.json` est déjà écrit le premier).
+
+*Touché : `dunei_theme/teintes.py`, `dunei_theme/appliquer/`, `dunei_theme/emitters/quickshell.py`.*
+
+### D270 · `dunei-theme reproposer` revient sur un refus
+
+30 novembre 2026 · L2-26. Constat : après « Garder », la proposition ne revenait jamais pour ce fond, sans moyen de la rappeler.
+
+- **Commande.** `dunei-theme reproposer` lance `dunei-theme-appliquer --reproposer`. Le service, seul écrivain de `teintes.json` et
+  de `proposition.json`, prend son verrou, oublie l'entrée du fond actuel et remet à `None` le fond mémorisé de `applique.json`,
+  puis fait un tour normal : le fond redevient inconnu et la règle 2 de la décision écrit la proposition, sans toucher à la
+  teinte en vigueur ni au thème.
+- **Cas limites.** Si la teinte extraite égale la teinte en vigueur, la proposition est écrite quand même (la décision ne compare
+  pas une teinte extraite) : « Garder » la referme. Sans image propre (fond du thème, image illisible), le service sort en 1 avec
+  un message et ne modifie rien.
+- **Raison.** Le service reste l'unique écrivain de l'état de teinte ; la commande n'en touche aucun fichier elle-même.
+
+*Touché : `dunei_theme/appliquer/__main__.py`, `config/bin/dunei-theme`, `config/bin/dunei-theme-appliquer`, fiche L2-26 (0.6).*
