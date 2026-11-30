@@ -14,6 +14,7 @@ from typing import Callable
 SCHEMA = "org.gnome.desktop.interface"
 MOUVEMENT = ("org.gnome.desktop.a11y.interface", "reduced-motion")
 COMMS_KITTY = ("kitty", ".kitty-wrapped")
+DELAI_COMMANDE = 10  # secondes accordées à chaque commande de rechargement : une commande figée ne bloque pas le tour
 
 
 @dataclass(frozen=True)
@@ -42,25 +43,29 @@ def pids_kitty() -> list[int]:
 
 
 def recharger(changees: set[str], moment: str, emplacement_gtk3: str, executer=subprocess.run, journal=print,
-              lister_kitty=pids_kitty, signaler=os.kill) -> list[str]:
+              lister_kitty=pids_kitty, signaler=os.kill, delai: float = DELAI_COMMANDE) -> list[str]:
     """Recharge les applications dont une sortie a changé, dans l'ordre imposé.
 
     Entrées : changees — cibles écrites (hyprland, gtk3, gtk4, kde, kitty, …) ; moment — « jour » (clair) ou
               tout autre (sombre) ; emplacement_gtk3 — « A » ou « B » ; executer — appel de commande (défaut
               subprocess.run) ; journal — fonction de notes ; lister_kitty — pid kitty ; signaler — envoi de
-              signal (défaut os.kill).
+              signal (défaut os.kill) ; delai — secondes accordées à chaque commande (défaut DELAI_COMMANDE, 10 s).
     Sortie : noms des étapes exécutées, dans l'ordre : hyprland, gtk3, color-scheme, pulsation, kde, kitty.
              color-scheme n'est exécutée que si la valeur lue diffère ; rien n'est lancé si changees est vide.
-    Erreurs : aucune ; un outil absent saute l'étape (notée), un échec est noté, jamais fatal.
+    Erreurs : aucune ; un outil absent saute l'étape (notée), un échec est noté, jamais fatal ; une commande qui
+    dépasse le délai est tuée (subprocess.TimeoutExpired, une SubprocessError) : l'étape est notée échouée et
+    passée, la suivante a lieu.
     Dépendances : shutil.which, time.sleep, gsettings, hyprctl, gdbus.
     """
     def lancer(*cmd) -> str:
         """Exécute une commande.
 
         Entrée : cmd — mots de la commande. Sortie : sa sortie standard, sans blancs de bord.
-        Erreurs : CalledProcessError ou OSError si la commande échoue. Dépendances : executer.
+        Erreurs : CalledProcessError, TimeoutExpired (au-delà de delai) ou OSError si la commande échoue.
+        Dépendances : executer.
         """
-        return executer(list(cmd), capture_output=True, text=True, check=True).stdout.strip()
+        return executer(list(cmd), capture_output=True, text=True, check=True,
+                       timeout=delai).stdout.strip()
 
     def schema() -> None:
         """Pose color-scheme selon le moment, si la valeur lue diffère.

@@ -1,6 +1,7 @@
 """Sorties par cible, fusion de kdeglobals et rechargements ordonnés (L2-26, tâche 5)."""
 
 import tempfile
+import subprocess
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -122,6 +123,23 @@ class TestRecharges(unittest.TestCase):
             return base(cmd, **kw)
         lancer({"gtk4"}, echoue)
         self.assertEqual(ex.appels[-1][-1], "no-preference")
+
+    def test_commande_figee_etape_passee(self):
+        """Une commande qui dépasse le délai est notée échouée, et l'étape suivante a lieu."""
+        appels, notes = [], []
+
+        def fige(cmd, **kw):
+            appels.append(cmd)
+            if cmd[0] == "hyprctl":
+                self.assertEqual(kw["timeout"], recharges.DELAI_COMMANDE)
+                raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+            return SimpleNamespace(stdout="", returncode=0)
+        with mock.patch.object(recharges.shutil, "which", lambda o: "/usr/bin/" + o):
+            noms = recharger({"hyprland", "kde"}, "nuit", "A", executer=fige, journal=notes.append,
+                             lister_kitty=lambda: [], signaler=lambda p, s: None)
+        self.assertEqual(noms, ["color-scheme", "kde"])
+        self.assertTrue(any("hyprland échouée" in n for n in notes))
+        self.assertEqual(appels[-1][0], "gdbus")
 
     def test_rien_si_rien_change(self):
         ex = Enregistreur()
