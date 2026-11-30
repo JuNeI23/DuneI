@@ -1283,8 +1283,9 @@ class PropositionTest(PresquileIpc, unittest.TestCase):
         self.attendre_commande("teinte 55")
 
     def test_module(self):
-        # Variante B de la maquette : les bureaux, puis à space.scale[3] la pastille à l'accent proposé, à 6 px le
-        # libellé en textSecondary, à space.scale[3] la coche, à space.scale[2] la croix, puis la marge.
+        # Forme de la recette du 2026-11-30 : sans les bureaux, depuis la marge la pastille à l'accent proposé, à 6 px
+        # le libellé en textSecondary, à space.scale[3] la coche, à l'écart des points la croix, puis la marge ; chaque
+        # bouton est un disque de presquile.bouton.
         self.poser(self.PROPOSITION)
         self.attendre_modules("teinte")
         time.sleep(0.5)
@@ -1296,11 +1297,10 @@ class PropositionTest(PresquileIpc, unittest.TestCase):
         self.assertEqual((m["libelle"], m["couleurLibelle"]), ("Teinte du fond", vue["color"]["textSecondary"]))
         self.assertEqual((m["adopter"], m["garder"]), ("object-select", "window-close"))
         self.assertEqual((m["nomAdopter"], m["nomGarder"]), ("Adopter la teinte", "Garder la teinte actuelle"))
-        self.assertEqual(m["xPastille"], m["finBureaux"] - g["marge"] + s[3])
+        self.assertEqual(m["xPastille"], g["marge"])
         self.assertEqual(m["xLibelle"], m["xPastille"] + vue["icons"]["sizes"]["dense"] + 6)
         self.assertEqual(m["xAdopter"], m["finLibelle"] + s[3])
-        self.assertEqual(m["xGarder"], m["xAdopter"] + m["cote"] + s[2])
+        self.assertEqual(m["xGarder"], m["xAdopter"] + m["cote"] + g["ecart"])
         # La largeur du libellé est fractionnaire : les abscisses relevées sont arrondies, la largeur ne l'est pas.
         self.assertAlmostEqual(m["largeur"], m["xGarder"] + m["cote"] + g["marge"], delta=1)
-        self.assertEqual(m["cote"], vue["density"]["comfortable"]["switchHeight"])
-        self.assertFalse(m["cochable"])
+        self.assertEqual((m["cote"], m["hauteurBouton"]), (g["bouton"], g["bouton"]))

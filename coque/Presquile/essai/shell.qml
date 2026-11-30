@@ -562,9 +562,9 @@ ShellRoot {
 
         // teinteModule — crée le module réel de l'annonceur hors fenêtre, en relève le rendu et le détruit.
         // Entrées : aucune. Sortie : JSON {hauteur, largeur, pastille, pleine, couleurPastille, libelle, couleurLibelle,
-        // adopter, garder (glyphes), nomAdopter, nomGarder (noms accessibles), finBureaux (largeur des bureaux),
-        // xPastille, xLibelle, finLibelle, xAdopter, xGarder (abscisses dans le module), cote (largeur d'un bouton),
-        // cochable}. Erreurs : aucune. Dépendances : essaiTeinte.
+        // adopter, garder (glyphes), nomAdopter, nomGarder (noms accessibles), xPastille, xLibelle, finLibelle,
+        // xAdopter, xGarder (abscisses dans le module), cote (largeur d'un bouton), hauteurBouton}. Erreurs : aucune.
+        // Dépendances : essaiTeinte.
         function teinteModule(): string {
             const m = essaiTeinte.module.createObject(null, { ecran: null })
             const x = el => Math.round(el.mapToItem(m, 0, 0).x)
@@ -573,9 +573,10 @@ ShellRoot {
                         libelle: m.libelle.text, couleurLibelle: String(m.libelle.color),
                         adopter: m.boutonAdopter.icone, garder: m.boutonGarder.icone,
                         nomAdopter: m.boutonAdopter.Accessible.name, nomGarder: m.boutonGarder.Accessible.name,
-                        finBureaux: m.bureaux.implicitWidth, xPastille: x(m.pastille), xLibelle: x(m.libelle),
+                        xPastille: x(m.pastille), xLibelle: x(m.libelle),
                         finLibelle: x(m.libelle) + Math.round(m.libelle.implicitWidth), xAdopter: x(m.boutonAdopter),
-                        xGarder: x(m.boutonGarder), cote: m.boutonAdopter.width, cochable: m.boutonAdopter.checkable }
+                        xGarder: x(m.boutonGarder), cote: m.boutonAdopter.width,
+                        hauteurBouton: m.boutonAdopter.height }
             m.destroy()
             return JSON.stringify(r)
         }

@@ -462,6 +462,8 @@ point = 7                    # diamètre d'un point de bureau
 pilule = 22                  # largeur de la pilule du bureau actif
 ecart = 8                    # espace entre deux marques de bureau
 marge = 14                   # marge intérieure, de part et d'autre du contenu
+bouton = 16                  # diamètre d'un bouton à glyphe de la presqu'île : un point de bureau agrandi (L2-26)
+glyphe = 10                  # taille du glyphe dans ce bouton (L2-26)
 entree = 0.10                # part du reste à parcourir des ressorts de taille sous laquelle le fondu d'entrée commence (L2-48)
 sortie = 0.50                # opacité de l'ancien contenu sous laquelle l'étirement commence, pendant que l'ancien
                              # finit de s'effacer (chevauchement voulu à la recette de L2-60)
