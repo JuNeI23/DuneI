@@ -3,15 +3,16 @@
 # PathChanged= réagit à la fermeture d'un fichier écrit et au renommage d'un fichier temporaire à sa place, jamais à
 # chaque écriture partielle : la coque écrit par fichier temporaire, un clic donne un seul déclenchement. Un dossier
 # encore absent est surveillé par son parent existant le plus proche. Une écriture faite pendant que le service tourne
-# n'est pas vue : dunei-theme-appliquer relit ses entrées en fin de tour et reboucle.
+# n'est pas vue : dunei-theme-appliquer relit ses entrées en fin de tour et reboucle. %E vaut le dossier de
+# configuration du gestionnaire utilisateur ($XDG_CONFIG_HOME, ~/.config par défaut), celui qu'écrit la coque.
 [Unit]
 Description=Surveillance du thème de DuneI (theme.json, bureau.json)
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Path]
-PathChanged=%h/.config/dunei/theme.json
-PathChanged=%h/.config/dunei/bureau.json
+PathChanged=%E/dunei/theme.json
+PathChanged=%E/dunei/bureau.json
 Unit=dunei-theme-appliquer.service
 
 [Install]

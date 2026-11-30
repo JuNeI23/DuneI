@@ -2,7 +2,9 @@
 # Posé par DuneI depuis config/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
 # Lancé par dunei-theme.path à chaque changement, et une fois par make install. Le service regroupe les rafales,
 # n'écrit que les sorties changées et ne recharge que les cibles touchées ; ses notes vont au journal.
-# Sans section [Install] : seul le déclencheur est accroché à la session.
+# Sans section [Install] : seul le déclencheur est accroché à la session. ExecStart vise %h/.local/bin, défaut de
+# $XDG_BIN_HOME où make install lie l'exécutable : systemd n'a pas de spécificateur pour ce dossier, et un
+# XDG_BIN_HOME personnalisé demanderait de surcharger ExecStart.
 [Unit]
 Description=Application du thème de DuneI
 

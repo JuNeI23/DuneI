@@ -183,13 +183,6 @@ class DeployTest(unittest.TestCase):
         self.assert_deployed()
         self.assertFalse((self.hypr / "generique.lua").exists())
 
-    def test_theme_json_jamais_cree(self):
-        """Une installation complète lance le démon par systemd et ne crée jamais theme.json (D83)."""
-        res = run(self.cfg)
-        self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertFalse((self.cfg / "dunei" / "theme.json").exists())
-        self.assertIn("systemctl --user start dunei-theme-appliquer.service", self.journal())
-
     def test_switch(self):
         self.generic_machine()
         inode = (self.hypr / "hyprland.lua").stat().st_ino
@@ -1189,6 +1182,7 @@ class CoqueTest(unittest.TestCase):
         (self.repo / "generated" / "coque-tokens.json").write_text('{\n  "_generated": "GÉNÉRÉ depuis tokens.toml",\n  "bureau": {"fond": "#0f0703"}\n}\n', encoding="utf-8")
         (self.repo / "coque").mkdir()
         self.copies = [("copy", self.repo / "generated" / nom, self.cfg / "dunei" / nom) for nom, _, _ in deploy.COQUE]
+        self.copies.append(("copy", self.repo / "generated" / "coque-tokens.json", self.cfg / "dunei" / "coque-tokens.json"))
         self.bureau = self.cfg / "dunei" / "bureau.json"
         self.ecrire = ("ecrire", self.bureau, '{"origine": "theme", "fond": "#0f0703"}\n')
         self.lien = [("mkdir", self.cfg / "quickshell"), ("link", self.repo / "coque", self.cfg / "quickshell" / "dunei")]
@@ -1213,6 +1207,14 @@ class CoqueTest(unittest.TestCase):
         for nom, _, _ in deploy.COQUE:
             (self.cfg / "dunei" / nom).write_text((self.repo / "generated" / nom).read_text(encoding="utf-8"), encoding="utf-8")
         self.assertEqual(deploy.plan_coque(self.repo, self.cfg), (self.copies + [self.ecrire] + self.lien, []))
+
+    def test_semis_coque_tokens(self):
+        """coque-tokens.json est semé s'il manque ; présent, il appartient au démon et n'est plus copié (L2-26)."""
+        semis = ("copy", self.repo / "generated" / "coque-tokens.json", self.cfg / "dunei" / "coque-tokens.json")
+        self.assertIn(semis, deploy.plan_coque(self.repo, self.cfg)[0])
+        (self.cfg / "dunei").mkdir()
+        (self.cfg / "dunei" / "coque-tokens.json").write_text('{\n  "_generated": "GÉNÉRÉ depuis tokens.toml"\n}\n', encoding="utf-8")
+        self.assertNotIn(semis, deploy.plan_coque(self.repo, self.cfg)[0])
 
     def test_coque_source_absente(self):
         """Une source manquante est signalée avec la commande qui la génère."""
@@ -1395,6 +1397,50 @@ class ThemeTest(unittest.TestCase):
         self.code.write_text("{}", encoding="utf-8")
         self.assertEqual(self.ecrit(self.code), '{\n  "window.autoDetectColorScheme": true\n}')
 
+    def test_code_settings_vide_comme_absent(self):
+        """Un settings.json vide ou fait de blancs reçoit l'objet d'une seule clé."""
+        self.code.parent.mkdir(parents=True)
+        for texte in ("", "  \n"):
+            with self.subTest(texte=texte):
+                self.code.write_text(texte, encoding="utf-8")
+                self.assertEqual(self.ecrit(self.code), '{"window.autoDetectColorScheme": true}\n')
+
+    def test_code_settings_accolade_en_commentaire(self):
+        """Une accolade dans un commentaire de tête est sautée : la clé va dans l'objet, le commentaire reste intact."""
+        self.code.parent.mkdir(parents=True)
+        texte = '// {réglages}\n/* { bloc } */\n{\n  "a": "http://x"\n}\n'
+        self.code.write_text(texte, encoding="utf-8")
+        self.assertEqual(self.ecrit(self.code),
+                         '// {réglages}\n/* { bloc } */\n{\n  "window.autoDetectColorScheme": true,\n  "a": "http://x"\n}\n')
+
+    def test_code_settings_cle_en_commentaire(self):
+        """Une mention de la clé en commentaire ne vaut pas présence : la clé est insérée."""
+        self.code.parent.mkdir(parents=True)
+        self.code.write_text('{\n  // "window.autoDetectColorScheme": false\n}\n', encoding="utf-8")
+        self.assertTrue(self.ecrit(self.code).startswith('{\n  "window.autoDetectColorScheme": true,\n  // '))
+
+    def test_demon_en_echec_non_bloquant(self):
+        """Un démon en échec ne lève pas : une note dit que le thème n'est pas appliqué et où lire le journal."""
+        faux = Path(self.tmp.name) / "faux"
+        faux.mkdir()
+        (faux / "systemctl").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        (faux / "systemctl").chmod(0o755)
+        self.addCleanup(deploy.atelier.NOTES_APPLIQUEES.clear)
+        with mock.patch.dict(os.environ, {"PATH": f"{faux}:{os.environ['PATH']}"}):
+            deploy.apply([("theme", deploy.DEMON)])
+        self.assertEqual(deploy.atelier.NOTES_APPLIQUEES, [("theme-echec", deploy.DEMON)])
+        self.assertIn("journalctl --user -u dunei-theme-appliquer.service", deploy.describe(("theme-echec", deploy.DEMON)))
+
+    def test_semis_hyprland_tokens(self):
+        """hyprland-tokens.lua est semé avant les autres copies s'il manque ; présent, il n'est plus copié (L2-26)."""
+        dest = self.cfg / "hypr" / "generated" / "hyprland-tokens.lua"
+        semis = ("copy", ROOT / "generated" / "hyprland-tokens.lua", dest)
+        actions = [a for a in deploy.plan_hypr(ROOT, self.cfg)[0] if a[0] == "copy"]
+        self.assertEqual(actions[0], semis)
+        dest.parent.mkdir(parents=True)
+        dest.write_text("-- GÉNÉRÉ depuis tokens.toml\n-- teinte 120\n", encoding="utf-8")
+        self.assertNotIn(semis, deploy.plan_hypr(ROOT, self.cfg)[0])
+
     def test_code_settings_cle_presente(self):
         """Une clé déjà présente, quelle que soit sa valeur, n'est jamais réécrite."""
         self.code.parent.mkdir(parents=True)
@@ -1402,20 +1448,22 @@ class ThemeTest(unittest.TestCase):
         self.assertIsNone(self.ecrit(self.code))
 
     def test_code_settings_sans_accolade(self):
-        """Un settings.json vide ou corrompu est une erreur, jamais écrasé."""
+        """Un settings.json corrompu ou au commentaire de tête non fermé est une erreur, jamais écrasé."""
         self.code.parent.mkdir(parents=True)
-        self.code.write_text("", encoding="utf-8")
-        actions, err = self.plan()
-        self.assertEqual(len(err), 1)
-        self.assertIn("settings.json", err[0])
-        self.assertIsNone(self.ecrit(self.code))
+        for texte in ("corrompu {", "/* { non fermé\n"):
+            with self.subTest(texte=texte):
+                self.code.write_text(texte, encoding="utf-8")
+                actions, err = self.plan()
+                self.assertEqual(len(err), 1)
+                self.assertIn("settings.json", err[0])
+                self.assertIsNone(self.ecrit(self.code))
 
     def test_bibliotheque_copiee_puis_lancee(self):
         """Le générateur est remplacé, le démon lancé en dernier ; une copie à jour ne donne que le lancement."""
         actions, err = self.plan()
         self.assertEqual(err, [])
         self.assertIn(("bibliotheque", self.repo, self.lib), actions)
-        self.assertEqual(actions[-1], ("start", deploy.DEMON))
+        self.assertEqual(actions[-1], ("theme", deploy.DEMON))
         deploy.apply([a for a in actions if a[0] in ("mkdir", "bibliotheque")])
         self.assertEqual(sorted(str(p.relative_to(self.lib)) for p in self.lib.rglob("*")),
                          ["dunei_theme", "dunei_theme/__init__.py", "tokens.toml"])

@@ -24,7 +24,9 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   « Code - OSS »/User/settings.json reçoit la clé window.autoDetectColorScheme si elle manque (jamais réécrit
   autrement) ; xdg-desktop-portal/hyprland-portals.conf est copié et, s'il change, xdg-desktop-portal redémarré ;
   enfin dunei-theme-appliquer.service est lancé, qui écrit coque-tokens.json, hyprland-tokens.lua et les autres
-  cibles à la teinte choisie. theme.json n'est jamais créé (D83). Ces étapes suivent l'installation des unités (L2-26).
+  cibles à la teinte choisie ; son échec devient une note et n'arrête pas l'installation. theme.json n'est jamais
+  créé (D83). Ces étapes suivent l'installation des unités. Pour que Hyprland et la coque aient leurs jetons avant
+  le démon, hypr et coque sèment hyprland-tokens.lua et coque-tokens.json depuis generated/ s'ils manquent (L2-26).
 - icones : generated/icons/<thème> (nom lu dans tokens.toml, [icons].xdg_theme) est lié sous
   $XDG_DATA_HOME/icons (~/.local/share/icons par défaut) ; gtk-3.0/settings.ini et gtk-4.0/settings.ini, sous
   le dossier de configuration, nomment ce thème (marqués DuneI ; un fichier étranger est refusé, jamais
@@ -84,6 +86,7 @@ import grp
 import json
 import os
 import pwd
+import re
 import shutil
 import subprocess
 import sys
@@ -103,8 +106,12 @@ LINKS = ("config/hypr/modules", "config/hypr/machines", "config/hypr/donnees",
 # Fichiers de generated/ lus par Hyprland. energie.lua et hyprland-layers.lua d'abord : des modules liés, donc
 # déjà à jour, en dépendent (regles.lua pour le second), et une recharge déclenchée par une autre copie les trouve
 # ainsi déjà en place.
-# hyprland-tokens.lua appartient au démon de thème, qui l'écrit à la teinte choisie (L2-26).
+# hyprland-tokens.lua appartient au démon de thème, qui l'écrit à la teinte choisie (L2-26) : il n'est copié (SEMIS)
+# que s'il manque, à la première installation, pour que le point d'entrée, qui l'exige, se charge avant le démon.
 COPIES = ("energie.lua", "hyprland-layers.lua", "hyprland-rules.lua", "hyprland-binds.lua", "motion.lua")
+# Sorties du démon de thème semées depuis generated/ quand elles manquent (teinte par défaut), jamais remplacées
+# ensuite : Hyprland sous hypr/generated/, la coque sous dunei/ (L2-26).
+SEMIS = {"hypr": "hyprland-tokens.lua", "coque": "coque-tokens.json"}
 GENERIC = "generique.lua"                     # Nom donné à la configuration générique de la machine.
 TEMP = ".{}.dunei"                            # Nom temporaire, sans extension .lua, invisible pour require.
 POLICES = ("fonts", "dunei")                  # Dossier des polices livrées, sous le dossier de données.
@@ -259,7 +266,7 @@ def plan_hypr(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     """
     dest = home / "hypr"
     actions, err = [], []
-    sources = [repo / ENTRY] + [repo / d for d in LINKS] + [repo / "generated" / f for f in COPIES]
+    sources = [repo / ENTRY] + [repo / d for d in LINKS] + [repo / "generated" / f for f in (SEMIS["hypr"], *COPIES)]
     sources.append(repo / "generated" / IDLE[0])
     err += [f"source manquante : {s} (lancer make tokens motion energie)" for s in sources if not s.exists()]
     err += [f"{p} n'est pas exécutable : chmod 755 {p}" for p in sorted((repo / SCRIPTS).glob("*"))
@@ -274,6 +281,8 @@ def plan_hypr(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
         err.append(f"{generated} existe mais n'est pas un dossier réel")
     elif not generated.exists():
         actions.append(("mkdir", generated))
+    semis = generated / SEMIS["hypr"]
+    actions += [] if semis.exists() or semis.is_symlink() else [("copy", repo / "generated" / SEMIS["hypr"], semis)]
     actions += [("copy", repo / "generated" / f, generated / f) for f in COPIES]
 
     idle = dest / IDLE[0]
@@ -368,13 +377,14 @@ def plan_coque(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     """Inspection de la destination de la coque, sans aucune modification (L2-34, L2-08).
 
     Entrées : repo — racine du dépôt ; home — dossier de configuration racine.
-    Sortie : (création de dunei/ s'il manque, copie de chaque fichier de COQUE, écriture éventuelle de
+    Sortie : (création de dunei/ s'il manque, copie de chaque fichier de COQUE, semis de coque-tokens.json s'il
+             manque (SEMIS), écriture éventuelle de
              bureau.json, puis lien quickshell/dunei vers repo/coque, après création de quickshell/ ;
              erreurs).
     Erreurs : aucune exception ; source absente, dunei ou quickshell qui n'est pas un dossier réel, fichier
               ou lien étranger à la place d'un fichier marqué, d'un lien ou de bureau.json, ou lien à la
               place du shader, deviennent des messages.
-    Dépendances : _ours, _links_to, _plan_bureau, COQUE.
+    Dépendances : _ours, _links_to, _plan_bureau, COQUE, SEMIS.
     """
     dossier, actions, err = home / "dunei", [], []
     if dossier.is_symlink() or (dossier.exists() and not dossier.is_dir()):
@@ -388,6 +398,10 @@ def plan_coque(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
         if dest.is_symlink() or (marque and dest.exists() and not _ours(dest, marque)):
             err.append(f"{dest} existe mais n'a pas été posé par DuneI")
         actions.append(("copy", src, dest))
+    src, semis = repo / "generated" / SEMIS["coque"], dossier / SEMIS["coque"]
+    if not (semis.exists() or semis.is_symlink()):
+        err += [] if src.exists() else [f"source manquante : {src} (lancer make tokens)"]
+        actions.append(("copy", src, semis))
     a, e = _plan_bureau(repo, dossier)
     actions, err = actions + a, err + e
     qs, src, link = home / "quickshell", repo / "coque", home / "quickshell" / "dunei"
@@ -450,18 +464,21 @@ def _cle_code(texte: str | None) -> str | None:
     """Clé window.autoDetectColorScheme ajoutée aux réglages de Code - OSS, sans réécrire le reste (JSONC).
 
     Entrée : texte — contenu actuel de settings.json, None s'il est absent.
-    Sortie : objet d'une seule clé si le fichier manque ; None si la clé y figure déjà ; sinon le texte avec la clé
-             insérée juste après la première accolade, suivie d'une virgule si l'objet n'est pas vide. Le reste,
-             commentaires et fins de ligne compris, reste au caractère près.
-    Erreurs : ValueError si le fichier n'a aucune accolade ouvrante (vide ou corrompu). Dépendances : CODE.
+    Sortie : objet d'une seule clé si le fichier manque ou n'est que blancs ; None si la clé y figure déjà comme chaîne
+             (une mention en commentaire ne compte pas) ; sinon le texte avec la clé insérée juste après l'accolade
+             ouvrante, trouvée après les blancs et commentaires de tête, suivie d'une virgule si l'objet n'est pas
+             vide. Le reste, commentaires et fins de ligne compris, reste au caractère près.
+    Erreurs : ValueError si le premier élément hors blancs et commentaires n'est pas une accolade ouvrante (fichier
+              corrompu ou commentaire non fermé). Dépendances : re, CODE.
     """
-    if texte is None:
+    if texte is None or not texte.strip():
         return f"{{{CODE[1]}: true}}\n"
-    if CODE[1] in texte:
+    # Chaînes et commentaires dans l'ordre du texte : une chaîne n'est jamais lue comme commentaire, ni l'inverse.
+    if CODE[1] in (m.group() for m in re.finditer(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', texte, re.S)):
         return None
-    i = texte.find("{")
-    if i < 0:
-        raise ValueError("aucune accolade ouvrante : fichier vide ou corrompu, à corriger à la main")
+    i = re.match(r"\ufeff?(?:\s+|//[^\n]*|/\*.*?\*/)*", texte, re.S).end()
+    if texte[i:i + 1] != "{":
+        raise ValueError("pas d'accolade ouvrante après les commentaires de tête : fichier corrompu, à corriger à la main")
     fin = "\r\n" if "\r\n" in texte else "\n"
     vide = texte[i + 1:].lstrip().startswith("}")
     return f"{texte[:i + 1]}{fin}  {CODE[1]}: true{'' if vide else ','}{fin if vide else ''}{texte[i + 1:]}"
@@ -474,8 +491,8 @@ def plan_theme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     Sortie : (actions, erreurs). Dans l'ordre : création de $XDG_DATA_HOME/dunei/ s'il manque et remplacement du
              dossier theme/ (dunei_theme et tokens.toml) s'il diffère du dépôt ; import de dunei.css en tête de
              gtk-4.0/gtk.css ; clé window.autoDetectColorScheme dans les réglages de Code - OSS ; copie de
-             hyprland-portals.conf suivie du redémarrage de xdg-desktop-portal s'il change ; enfin le lancement de
-             DEMON, qui écrit coque-tokens.json et hyprland-tokens.lua. theme.json n'est jamais visé (D83).
+             hyprland-portals.conf suivie du redémarrage de xdg-desktop-portal s'il change ; enfin ("theme", DEMON),
+             lancement non bloquant du démon, qui écrit coque-tokens.json et hyprland-tokens.lua. theme.json n'est jamais visé (D83).
     Erreurs : aucune exception ; source absente, dossier qui n'en est pas un, sortie du démon ou portail sans la
               marque de DuneI, gtk.css ou settings.json non réel ou illisible, settings.json sans accolade
               deviennent des messages.
@@ -502,7 +519,7 @@ def plan_theme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
         err.append(f"{dest} existe mais n'a pas été posé par DuneI")
     elif not dest.exists() or dest.read_bytes() != src.read_bytes():
         actions += ([] if dest.parent.exists() else [("mkdir", dest.parent)]) + [("copy", src, dest), ("restart", PORTAIL_SERVICE)]
-    return actions + [("start", DEMON)], err
+    return actions + [("theme", DEMON)], err
 
 
 def plan_icones(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -1131,6 +1148,8 @@ def describe(action: tuple) -> str:
         "link": "lier {1} à {0}",
         "fc-cache": "rafraîchir le cache de polices de {0}",
         "bibliotheque": "remplacer {1} par dunei_theme et tokens.toml de {0}",
+        "theme": "appliquer le thème ({0})",
+        "theme-echec": "{0} a échoué : le thème n'est pas appliqué ; voir journalctl --user -u {0}, puis relancer make install",
         "ecrire": "écrire {0}",
         "gsettings": "régler {0} {1} à {2}",
         "gsettings-absent": "gsettings introuvable ou muet : le thème d'icônes {0} n'est pas déclaré à GSettings (les settings.ini GTK le déclarent déjà)",
@@ -1172,7 +1191,8 @@ def describe(action: tuple) -> str:
 def apply(actions: list[tuple]) -> None:
     """Exécution des actions, dans l'ordre fourni par plan.
 
-    Les copies et les écritures de texte (ecrire) passent par un fichier temporaire renommé par os.replace ; la bascule donne un
+    Le lancement du démon de thème (theme) ne lève jamais : son échec devient la note theme-echec de
+    atelier.NOTES_APPLIQUEES. Les copies et les écritures de texte (ecrire) passent par un fichier temporaire renommé par os.replace ; la bascule donne un
     second nom au fichier générique (os.link), puis remplace hyprland.lua par un lien temporaire
     renommé par os.replace. hyprland.lua existe ainsi à chaque instant. Les actions système passent par
     sudo, les services par systemctl --user. La bascule du gestionnaire de connexion est une seule
@@ -1209,6 +1229,14 @@ def apply(actions: list[tuple]) -> None:
                 os.rename(dst, vieux)
             os.rename(tmp, dst)
             shutil.rmtree(vieux, ignore_errors=True)
+        elif kind == "theme":
+            # Non bloquant : un démon en échec laisse le thème en place, sans priver l'installation des étapes sudo.
+            try:
+                echec = subprocess.run(["systemctl", "--user", "start", args[0]]).returncode
+            except OSError:
+                echec = True
+            if echec:
+                atelier.NOTES_APPLIQUEES.append(("theme-echec", args[0]))
         elif kind == "gsettings":
             subprocess.run(["gsettings", "set", *args], check=True)
         elif kind == "fc-cache":
