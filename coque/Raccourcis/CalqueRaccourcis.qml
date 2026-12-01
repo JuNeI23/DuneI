@@ -9,7 +9,7 @@ import Quickshell.Hyprland
 // et le débord de l'ombre de la forme) : seule la forme qu'elle porte bouge (FormeRaccourcis ; D132, D134). Fermée,
 // elle est transparente et son masque de saisie est vide : les clics la traversent ; ouverte, le masque couvre le
 // corps de la forme. Elle prend le clavier en exclusivité tant que l'aide-mémoire est ouvert ; sa prise du clavier
-// (HyprlandFocusGrab) le referme au premier clic hors de la forme.
+// (HyprlandFocusGrab), posée dès que le contenu paraît, le referme au premier clic hors de la forme.
 // Entrées : racine, la FenetreRaccourcis (ecran).
 // Sorties : aucune ; EtatRaccourcis.fermer() à Échap et à la levée de la prise.
 // Erreurs : aucune ; sans écran, Quickshell pose la fenêtre sur l'écran par défaut.
@@ -46,9 +46,12 @@ PanelWindow {
         onFermer: EtatRaccourcis.fermer()
     }
 
+    // La prise ne commence qu'une fois le contenu en train de paraître : au moins une image après l'ouverture, quand
+    // le compositeur a reçu le masque et le clavier exclusif du calque. Prise dans la même image que l'ouverture,
+    // Hyprland la levait aussitôt (relevé à l'écran). Le fondu dure aussi en mouvement réduit.
     HyprlandFocusGrab {
         windows: [fenetre]
-        active: EtatRaccourcis.ouvert
+        active: EtatRaccourcis.ouvert && forme.opaciteContenu > 0
         onCleared: EtatRaccourcis.fermer()
     }
 }
