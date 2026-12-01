@@ -7,6 +7,7 @@ bon, car c'est le comportement de FileView face au disque qui est vérifié.
 import json
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -40,12 +41,14 @@ class EssaiCoque:
     l'importe sans rejouer ces tests-ci. Attributs de classe : essai — dossier de la coque d'essai lancée ;
     teintes — teintes de référence générées une fois pour la classe ; environnement — variables ajoutées à
     celles du test au lancement de la coque (QT_QPA_PLATFORM=offscreen pour une coque qui ouvre une fenêtre) ; une
-    valeur None retire la variable de l'environnement de la coque.
+    valeur None retire la variable de l'environnement de la coque ; groupe — vrai, la coque est lancée dans son propre
+    groupe de processus, tué en entier à l'arrêt, pour qu'aucun processus qu'elle lance (faux binaire) ne lui survive.
     """
 
     essai = ESSAI
     teintes = (55, 200, 265)
     environnement = {}
+    groupe = False
 
     @classmethod
     def setUpClass(cls):
@@ -74,8 +77,13 @@ class EssaiCoque:
         """Arrête la coque d'essai si elle tourne et attend sa fin.
 
         Entrées : aucune. Sortie : aucune ; self.proc reste lisible. Erreurs : TimeoutExpired si elle ne se termine pas.
-        Dépendances : lancer.
+        Dépendances : lancer ; os.killpg quand la classe lance la coque dans son propre groupe (groupe).
         """
+        if self.proc and self.groupe:
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
         if self.proc and self.proc.poll() is None:
             self.proc.kill()
         if self.proc:
@@ -160,7 +168,8 @@ class EssaiCoque:
         env = {cle: valeur for cle, valeur in env.items() if valeur is not None}
         with self.log.open("w") as sortie:
             self.proc = subprocess.Popen([QS, "-p", str(self.essai)], env=env, stdout=sortie,
-                                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+                                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                         start_new_session=self.groupe)
 
     def journal(self) -> str:
         """Contenu actuel du journal de la coque d'essai.

@@ -1,13 +1,17 @@
-"""Tests du décodage des liaisons de l'aide-mémoire des raccourcis (L2-28) : logique pure de raccourcis.js.
+"""Tests de l'aide-mémoire des raccourcis (L2-28) : décodage des liaisons, capuchon et module de la coque.
 
 Rôle : éprouve grouper et colonnes dans un vrai Quickshell, par l'IPC de la coque d'essai
-coque/Raccourcis/essai/logique, sur la capture réelle de hyprctl binds -j (tests/donnees) et des cas synthétiques.
+coque/Raccourcis/essai/logique, sur la capture réelle de hyprctl binds -j (tests/donnees) et des cas synthétiques ; le
+capuchon (essai/capuchon) ; la lecture, la bascule et la forme animée du module (essai/fenetre), hyprctl remplacé
+par un faux binaire.
 Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
 Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque).
 """
 import json
 import os
+import stat
 import subprocess
+import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
@@ -204,3 +208,147 @@ class CapuchonTest(EssaiCoque, unittest.TestCase):
         """
         d = self.decrire("Super")
         self.assertEqual((d["carres"], d["texteVisible"], d["cote"]), (4, 0, 5))
+
+
+# Faux hyprctl : rend le fichier désigné par FAUX_BINDS pour « binds -j » et la disposition gb pour « getoption ».
+FAUX_HYPRCTL = """#!/bin/sh
+case "$1" in
+    binds) cat "$FAUX_BINDS" ;;
+    getoption) echo '{"option": "input:kb_layout", "str": "gb", "set": true}' ;;
+    *) exit 1 ;;
+esac
+"""
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class FenetreTest(EssaiCoque, unittest.TestCase):
+    """Le module de l'aide-mémoire sous offscreen : lecture de hyprctl, relecture, bascule et phases de la forme.
+
+    La coque d'essai est lancée dans son propre groupe de processus (groupe), tué en entier à la fin de chaque essai,
+    pour que le faux hyprctl ne survive jamais à la coque. Elle ne voit ni le compositeur ni Hyprland : les
+    événements de Hyprland sont simulés par l'IPC « essai evenement ».
+    """
+
+    essai = ROOT / "coque" / "Raccourcis" / "essai" / "fenetre"
+    teintes = (55,)
+    groupe = True
+
+    def setUp(self):
+        """Pose le faux hyprctl et la capture réelle, lance la coque d'essai et attend la première lecture.
+
+        Entrées : aucune. Sortie : aucune ; self.binds est le fichier rendu par le faux hyprctl.
+        Erreurs : échec si la coque ne devient pas prête. Dépendances : EssaiCoque, FAUX_HYPRCTL, CAPTURE.
+        """
+        super().setUp()
+        self.installer(55)
+        faux = self.dir.parent / "bin"
+        faux.mkdir()
+        (faux / "hyprctl").write_text(FAUX_HYPRCTL)
+        (faux / "hyprctl").chmod(stat.S_IRWXU)
+        self.binds = self.dir.parent / "binds.json"
+        self.binds.write_text(CAPTURE.read_text())
+        self.environnement = {"QT_QPA_PLATFORM": "offscreen", "WAYLAND_DISPLAY": None, "DISPLAY": None,
+                              "HYPRLAND_INSTANCE_SIGNATURE": None, "DBUS_SESSION_BUS_ADDRESS": "disabled:",
+                              "PATH": f"{faux}:{os.environ['PATH']}", "FAUX_BINDS": str(self.binds)}
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+        self.jusqua(lambda: self.etat()["lectures"] >= 1, "première lecture")
+
+    def appel(self, cible: str, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC de la coque d'essai.
+
+        Entrées : cible, « essai » ou « raccourcis » ; fonction ; args, ses arguments. Sortie : la sortie de qs, sans
+        blancs. Erreurs : CalledProcessError si l'IPC échoue. Dépendances : qs.
+        """
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", cible, fonction, *args], check=True,
+                              capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État de la coque d'essai : ouvert, groupes (noms), lectures, phase, phases, charge.
+
+        Entrées : aucune. Sortie : le dictionnaire. Erreurs : voir appel. Dépendances : appel.
+        """
+        return json.loads(self.appel("essai", "etat"))
+
+    def groupes(self) -> list:
+        """Noms des groupes rendus par l'IPC du module (raccourcis etat).
+
+        Entrées : aucune. Sortie : liste des noms. Erreurs : voir appel. Dépendances : appel.
+        """
+        return [g["nom"] for g in json.loads(self.appel("raccourcis", "etat"))["groupes"]]
+
+    def jusqua(self, condition, message: str):
+        """Attend qu'une condition devienne vraie.
+
+        Entrées : condition, fonction sans argument ; message, ajouté à l'échec. Sortie : la première valeur vraie.
+        Erreurs : échec au délai, avec le journal de la coque. Dépendances : journal.
+        """
+        fin = time.monotonic() + DELAI
+        while not (valeur := condition()):
+            if time.monotonic() > fin:
+                self.fail(f"{message}\n{self.journal()}")
+            time.sleep(0.02)
+        return valeur
+
+    def relire(self, texte: str) -> None:
+        """Change la sortie du faux hyprctl, simule configreloaded et attend la fin de la relecture.
+
+        Entrées : texte, la nouvelle sortie de « hyprctl binds -j ». Sortie : aucune. Erreurs : voir jusqua.
+        Dépendances : appel, etat.
+        """
+        avant = self.etat()["lectures"]
+        self.binds.write_text(texte)
+        self.appel("essai", "evenement", "configreloaded")
+        self.jusqua(lambda: self.etat()["lectures"] > avant, "relecture")
+
+    def test_groupes_lus(self):
+        """Six groupes, dans l'ordre de la table, sont lus au démarrage."""
+        self.assertEqual(self.groupes(),
+                         ["Fenêtre", "Déplacement", "Bureaux", "Applications", "Capture", "Session"])
+        self.assertFalse(json.loads(self.appel("raccourcis", "etat"))["ouvert"])
+
+    def test_bascule_deux_fois(self):
+        """Une seconde bascule referme sans rouvrir, et la forme revient au repos (vigilance 5)."""
+        self.appel("essai", "marquer")
+        self.appel("raccourcis", "basculer")
+        self.assertTrue(self.etat()["ouvert"])
+        e = self.jusqua(lambda: (e := self.etat())["phase"] == "repos" and e["charge"] and e, "repos ouvert")
+        self.assertEqual(e["phases"], ["forme", "entree", "repos"])
+        self.assertGreater(e["hauteur"], 0)
+        self.appel("essai", "marquer")
+        self.appel("raccourcis", "basculer")
+        self.assertFalse(self.etat()["ouvert"])
+        e = self.jusqua(lambda: (e := self.etat())["phase"] == "repos" and not e["charge"] and e, "repos fermé")
+        self.assertEqual((e["ouvert"], e["phases"], e["masque"]), (False, ["sortie", "repos"], [0, 0, 0, 0]))
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
+
+    def test_surface_constante(self):
+        """La surface réservée ne change pas pendant l'ouverture : seule la forme bouge (D132, D134)."""
+        avant = self.etat()["surface"]
+        self.assertGreater(avant, 0)
+        self.appel("raccourcis", "ouvrir")
+        self.jusqua(lambda: (e := self.etat())["phase"] == "repos" and e["charge"], "repos ouvert")
+        e = self.etat()
+        self.assertEqual(e["surface"], avant)
+        # Le corps ouvert est collé au bord bas de la surface.
+        x, y, l, h = e["masque"]
+        self.assertEqual(y + h, e["formeHauteur"])
+        self.assertGreater(l, 0)
+
+    def test_echap(self):
+        """Échap reçu par la forme referme l'aide-mémoire."""
+        self.appel("raccourcis", "ouvrir")
+        self.jusqua(lambda: self.etat()["charge"], "forme sortie")
+        self.appel("essai", "echap")
+        self.jusqua(lambda: not self.etat()["ouvert"], "fermé par Échap")
+
+    def test_relecture(self):
+        """Un configreloaded relit hyprctl : les groupes suivent la nouvelle sortie."""
+        liaisons = [l for l in json.loads(CAPTURE.read_text()) if l.get("description", "").startswith("Session : ")]
+        self.relire(json.dumps(liaisons))
+        self.assertEqual(self.groupes(), ["Session"])
+
+    def test_json_illisible_garde(self):
+        """Une sortie illisible après une lecture valide garde les groupes précédents."""
+        self.relire("{")
+        self.assertEqual(len(self.groupes()), 6)
