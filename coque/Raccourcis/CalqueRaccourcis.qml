@@ -9,13 +9,13 @@ import Quickshell.Hyprland
 // et le débord de l'ombre de la forme) : seule la forme qu'elle porte bouge (FormeRaccourcis ; D132, D134). Fermée,
 // elle est transparente et son masque de saisie est vide : les clics la traversent ; ouverte, le masque couvre le
 // corps de la forme. Elle prend le clavier en exclusivité tant que l'aide-mémoire est ouvert ; sa prise du clavier
-// (HyprlandFocusGrab), posée dès que le contenu paraît, le referme au premier clic hors de la forme.
+// (HyprlandFocusGrab), demandée une fois le clavier reçu, le referme au premier clic hors de la forme.
 // Entrées : racine, la FenetreRaccourcis (ecran).
 // Sorties : aucune ; EtatRaccourcis.fermer() à Échap et à la levée de la prise.
 // Erreurs : aucune ; sans écran, Quickshell pose la fenêtre sur l'écran par défaut.
-// Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell, HyprlandFocusGrab), EtatRaccourcis,
-// FormeRaccourcis. Le namespace « dunei-raccourcis » a sa règle de calque générée depuis tokens.toml
-// (glass.namespaces).
+// Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell, HyprlandFocusGrab), Window.active
+// (QtQuick), EtatRaccourcis, FormeRaccourcis. Le namespace « dunei-raccourcis » a sa règle de calque générée depuis
+// tokens.toml (glass.namespaces).
 PanelWindow {
     id: fenetre
 
@@ -46,12 +46,16 @@ PanelWindow {
         onFermer: EtatRaccourcis.fermer()
     }
 
-    // La prise ne commence qu'une fois le contenu en train de paraître : au moins une image après l'ouverture, quand
-    // le compositeur a reçu le masque et le clavier exclusif du calque. Prise dans la même image que l'ouverture,
-    // Hyprland la levait aussitôt (relevé à l'écran). Le fondu dure aussi en mouvement réduit.
+    // Prise du clavier : elle n'est demandée qu'une fois le clavier reçu (fenêtre active). Le clavier exclusif est un
+    // état de surface, appliqué par Hyprland au commit de l'image suivante ; la demande de prise, elle, part aussitôt.
+    // Or Hyprland, au commit qui rend un calque exclusif, met fin à toute prise en cours (setGrab(nullptr),
+    // src/desktop/view/LayerSurface.cpp, v0.57.2), la nôtre comprise : posée dans le même tour que l'ouverture, elle
+    // était levée aussitôt. Le clavier n'arrive (wl_keyboard.enter) qu'après ce commit : l'attendre ordonne les deux.
+    readonly property bool prise: forme.Window.active
+
     HyprlandFocusGrab {
         windows: [fenetre]
-        active: EtatRaccourcis.ouvert && forme.opaciteContenu > 0
+        active: EtatRaccourcis.ouvert && fenetre.prise
         onCleared: EtatRaccourcis.fermer()
     }
 }
