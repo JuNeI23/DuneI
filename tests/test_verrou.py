@@ -1139,7 +1139,7 @@ class SourceTest(unittest.TestCase):
         shell = self.lire("shell.qml")
         self.assertRegex(shell, r"Verrou\.demarrer\(\)")
         self.assertRegex(shell, r"function onTombe\(\) \{ Lanceur\.fermer\(\); Selecteur\.annuler\(\); "
-                                r"Deconnexion\.annuler\(\) \}")
+                                r"Deconnexion\.annuler\(\); EtatRaccourcis\.fermer\(\) \}")
         self.assertRegex(shell, r"Connections \{\s*target: Verrou")
 
 
