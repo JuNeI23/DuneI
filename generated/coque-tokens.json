@@ -1873,6 +1873,17 @@
     "lignes": 2,
     "cascade": 60
   },
+  "raccourcis": {
+    "margeVerticale": 18,
+    "margeHorizontale": 22,
+    "ecartColonnes": 32,
+    "ligne": 26,
+    "colonnes": 4,
+    "capuchonHauteur": 20,
+    "capuchonLargeurMin": 22,
+    "capuchonMarge": 6,
+    "glyphe": 11
+  },
   "son": {
     "arrivee": "/usr/share/sounds/ocean/stereo/dialog-warning.oga",
     "urgence": "/usr/share/sounds/ocean/stereo/message-new-instant.oga",

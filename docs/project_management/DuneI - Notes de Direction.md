@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.78. Historique en fin de document.
+Version 1.79. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -783,12 +783,20 @@ plancher de contraste et sont interdites : la bible garantit désormais le planc
 bascule de thème (révision de D83), `coque-tokens.json` et `hyprland-tokens.lua` appartiennent au démon, et `make install` ne
 les recopie plus. Une transition jour/nuit en vague est acceptée comme feature à part (L2-86).
 
-Prochaine étape : L2-28, les raccourcis clavier globaux et leur affichage (touche réservée `SUPER + /`).
+L'aide-mémoire des raccourcis est en place (L2-28, D271 à D277) : `SUPER + /` ouvre, au bord bas, une encoche de verre qui montre les
+raccourcis globaux lus en direct dans `hyprctl binds -j`, rangés par groupe en quatre colonnes, touches en capuchons (Super en quatre
+carrés dessinés). Chaque entrée de la table porte un groupe obligatoire ; sur `arrakis-core`, la touche est `SUPER + SHIFT + code:60`,
+Hyprland lisant le symbole sans modificateur. Une prise du clavier demandée dans le tour de l'ouverture était levée par Hyprland au
+commit du calque exclusif : elle attend désormais que la fenêtre soit active (D274). Reste la recette de Nicolas à l'écran : saisie
+réelle au clavier, Échap, clic dehors, plein écran, ouverture pendant le panneau des notifications, `arrakis-core`.
+
+Prochaine étape : la recette à l'écran de L2-28 par Nicolas, puis la fusion de la PR ; ensuite la feature suivante du lot 2 au backlog.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.79 | 2026-12-01 | L2-28 fait (D271 à D277), recette à l'écran en attente ; prochaine étape : recette de L2-28 |
 | 1.78 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition et recette validées à l'écran ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 |
 | 1.77 | 2026-11-29 | L2-25 fait (D251 à D260) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
 | 1.76 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |

@@ -350,8 +350,9 @@ halo_reach = 0.75            # portée du halo, en part du côté
 [glass]
 namespaces = ["dunei-barre", "dunei-attention", "dunei-presquile", "dunei-popovers", "dunei-notifications", "dunei-panneau",
               "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
-              "dunei-attention-autorisation", "dunei-verrou"]   # calques de la coque floutés ; un namespace par client de Scene
-                                                                  # (L2-80, L2-81) ; le bloc du verrou, pour le verre de sa presqu'île (L2-22)
+              "dunei-attention-autorisation", "dunei-verrou", "dunei-raccourcis"]   # calques de la coque floutés ; un namespace par client de Scene
+                                                                  # (L2-80, L2-81) ; le bloc du verrou, pour le verre de sa presqu'île (L2-22) ;
+                                                                  # l'encoche de l'aide-mémoire des raccourcis (L2-28)
 xray = ["dunei-barre"]       # flou du seul fond ; jamais un calque qui porte de l'E3
 fondu = ["dunei-attention", "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
          "dunei-attention-autorisation"]   # calques qui apparaissent et disparaissent en fondu seul, sans le popin de layersIn/layersOut
@@ -582,6 +583,17 @@ largeur = 364                 # largeur du corps : celle d'une carte et de ses m
 hauteur_min = 320             # hauteur du corps quand rien n'attend
 lignes = 2                    # nombre maximal de lignes de corps d'une entrée
 cascade = 60                  # ms entre deux groupes écartés par « Tout effacer »
+
+[raccourcis]                  # aide-mémoire des raccourcis, encoche du bord bas (L2-28) ; px logiques sauf mention
+marge_verticale = 18          # marge haute et basse du corps de l'encoche
+marge_horizontale = 22        # marge gauche et droite du corps de l'encoche
+ecart_colonnes = 32           # écart entre deux colonnes de groupes
+ligne = 26                    # hauteur d'une ligne de raccourci
+colonnes = 4                  # nombre de colonnes de groupes
+capuchon_hauteur = 20         # hauteur d'un capuchon de touche
+capuchon_largeur_min = 22     # largeur minimale d'un capuchon
+capuchon_marge = 6            # marge intérieure horizontale d'un capuchon, de part et d'autre du libellé
+glyphe = 11                   # côté du glyphe Super, quatre carrés pleins
 
 [bureaux_virtuels]
 nombre = 4                   # bureaux 1 à n, liés à SUPER + 1…n ; le bureau spécial (accueil) n'est pas compté

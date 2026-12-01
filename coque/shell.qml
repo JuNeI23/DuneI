@@ -12,6 +12,7 @@ import "Lanceur"
 import "Notifications"
 import "Parametres"
 import "Presquile"
+import "Raccourcis"
 import "Reseau"
 import "Selecteur"
 import "Verrou"
@@ -38,14 +39,16 @@ import "Verrou"
 // Selecteur réveillé de même ; le menu de déconnexion (IPC « deconnexion basculer », SUPER + Échap, logo de la
 // barre), singleton du module Deconnexion réveillé de même ; le bloc du verrou (IPC « verrou », commandé par
 // dunei-verrou), singleton du module Verrou réveillé de même, qui pose son bloc si la coque démarre pendant un verrou,
-// et dont la chute ferme ici lanceur, sélecteur et menu de déconnexion (L2-22). Le raccourci global vit dans la coque de session et non
-// dans le singleton : le protocole des raccourcis globaux de Hyprland refuse deux clients sur la même paire
+// et dont la chute ferme ici lanceur, sélecteur et menu de déconnexion (L2-22) ; l'aide-mémoire des raccourcis (IPC
+// « raccourcis basculer », SUPER + /), singleton EtatRaccourcis du module Raccourcis réveillé de même, qui lit
+// hyprctl dès le démarrage, et sa fenêtre (FenetreRaccourcis), au bord bas de l'écran actif (L2-28). Le raccourci
+// global vit dans la coque de session et non dans le singleton : le protocole des raccourcis globaux de Hyprland refuse deux clients sur la même paire
 // appid:nom, et une coque d'essai qui charge le singleton ferait tomber l'une des deux.
 // Erreurs : tokens absents ou invalides → fond, barre et presqu'île transparents, erreur de Theme dans le journal de
 // Quickshell.
 // Dépendances : quickshell ≥ 0.3 (GlobalShortcut de Quickshell.Hyprland), modules Barre (Barre), Fond (Fond),
-// Galerie (Ouvreuse), Lanceur (Lanceur), Notifications (Centre, FenetreNotifications, FenetrePanneau,
-// MemoireAttente), Parametres (FenetreParametres), Presquile (Presquile, Annonceur, AnnonceurAlerte,
+// Galerie (Ouvreuse), Lanceur (Lanceur), Raccourcis (EtatRaccourcis, FenetreRaccourcis), Notifications (Centre,
+// FenetreNotifications, FenetrePanneau, MemoireAttente), Parametres (FenetreParametres), Presquile (Presquile, Annonceur, AnnonceurAlerte,
 // AnnonceurTeinte), Reseau (NotificationsReseau), Selecteur (Selecteur), Deconnexion (Deconnexion), Autorisation (Autorisation) et Verrou
 // (Verrou). Le Centre possède
 // org.freedesktop.Notifications : aucun autre démon (dunst) ne doit le tenir.
@@ -82,16 +85,18 @@ ShellRoot {
     AnnonceurTeinte { id: teinte }
     FenetreParametres {}
     // L'agent d'authentification s'enregistre ici, et seulement ici : les coques d'essai ne le font jamais (L2-24).
-    // Les singletons Lanceur, Selecteur et Deconnexion ne naissent qu'au premier accès : ces références publient leurs
-    // IPC « lanceur », « selecteur » et « deconnexion » dès le démarrage.
+    // Les singletons Lanceur, Selecteur, Deconnexion et EtatRaccourcis ne naissent qu'au premier accès : ces références
+    // publient leurs IPC « lanceur », « selecteur », « deconnexion » et « raccourcis » dès le démarrage.
     Component.onCompleted: {
         Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); Autorisation.demarrer(); Verrou.demarrer()
+        EtatRaccourcis.fermer()
     }
     Connections {
         target: Verrou
         // onTombe — le bloc part : ce qui pourrait rester ouvert sous lui se ferme. Entrées : aucune. Sortie : aucune.
-        // Erreurs : aucune. Dépendances : Lanceur.fermer, Selecteur.annuler, Deconnexion.annuler.
-        function onTombe() { Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler() }
+        // Erreurs : aucune. Dépendances : Lanceur.fermer, Selecteur.annuler, Deconnexion.annuler,
+        // EtatRaccourcis.fermer.
+        function onTombe() { Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); EtatRaccourcis.fermer() }
     }
     // SUPER + Tab : Hyprland appelle ce raccourci global à chaque Tab, sans lancer de processus.
     GlobalShortcut {
@@ -109,4 +114,5 @@ ShellRoot {
     Centre { id: centre }
     FenetreNotifications { centre: centre }
     FenetrePanneau { id: panneauNotifications; centre: centre }
+    FenetreRaccourcis {}
 }

@@ -14,3 +14,8 @@ hl.config({ input = { kb_layout = "fr" } })
 
 -- Écran externe fixe : à déclarer par sa description, relevée avec hyprctl monitors, jamais par son port.
 -- hl.monitor({ output = "desc:<marque> <modèle>", mode = "preferred", position = "auto-right", scale = "auto" })
+
+-- Aide-mémoire des raccourcis sur la touche qui porte « / » de l'AZERTY, Shift + « : » (D159, décision de Nicolas).
+-- Hyprland 0.57 lit le symbole d'une touche sans ses modificateurs : Shift + « : » y donne colon, jamais slash,
+-- si bien que SUPER + SHIFT + slash ne se déclencherait pas. La liaison vise donc la touche physique, code 60.
+require("modules.clavier").remplacer("SUPER + slash", "SUPER + SHIFT + code:60")

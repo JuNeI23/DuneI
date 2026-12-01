@@ -1,7 +1,8 @@
 // encoche.js — tracé de la forme de la presqu'île, partagé par l'Encoche et le remplissage du module Volume.
-// Deux côtés pour une même courbe : la forme du haut (tracer), qui descend du bord haut de l'écran, et la forme
-// latérale (tracerLateral, L2-67), collée au bord droit ; elles partagent leurs points (segments), la seconde n'étant
-// que la première transposée.
+// Trois côtés pour une même courbe : la forme du haut (tracer), qui descend du bord haut de l'écran, la forme
+// latérale (tracerLateral, L2-67), collée au bord droit, et la forme du bas (tracerBas, L2-28), qui monte du bord
+// bas ; elles partagent leurs points (segments), les deux dernières n'étant que la première transposée ou
+// retournée.
 // Dépendances : aucune. Fonctions pures, sans état.
 .pragma library
 
@@ -51,4 +52,13 @@ function tracer(l, h, e, r) {
 // Dépendances : segments, ecrire.
 function tracerLateral(l, h, e, r) {
     return ecrire(segments(h, l, e, r).map(p => p.map(([x, y]) => [l - y, x])))
+}
+
+// tracerBas — tracé SVG de la forme du bord bas : le miroir vertical de tracer, la forme monte du bord bas de l'écran,
+// ses évasements sont à gauche et à droite du corps et ses angles arrondis en haut ; chaque point (x, y) de tracer devenant (x, h − y).
+// Entrées : l, largeur du corps ; h, hauteur ; e, évasement ; r, rayon des angles (px logiques). Sortie : chaîne de
+// chemin SVG, dans une boîte de (l + 2 e) × h, depuis son coin haut gauche. Erreurs : aucune ; des dimensions nulles
+// donnent un tracé vide de surface. Dépendances : segments, ecrire.
+function tracerBas(l, h, e, r) {
+    return ecrire(segments(l, h, e, r).map(p => p.map(([x, y]) => [x, h - y])))
 }

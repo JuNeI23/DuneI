@@ -1162,6 +1162,20 @@ class EncocheTest(PresquileIpc, unittest.TestCase):
         self.assertEqual(geometrie, {"largeur": 364, "hauteur": 346, "corpsX": 0, "corpsY": 13, "corpsLargeur": 364,
                                      "corpsHauteur": 320})
 
+    # Forme du bord bas aux cotes de l'aide-mémoire : le tracé du haut, chaque point (x, y) devenant (x, hauteur − y).
+    TRACE_BAS = ("M0 320 H390 C382 320 378 317 377 308 V14 C377 5 373 0 363 0 H27 C17 0 13 5 13 14 V308 "
+                 "C12 317 8 320 0 320 Z")
+
+    def test_trace_bas(self):
+        self.assertEqual(self.appeler("tracerBas", 364, 320, 13, 10), self.TRACE_BAS)
+
+    def test_encoche_bas(self):
+        # Le corps est posé en bas de l'item, entre les deux évasements ; la boîte est celle de la forme du haut.
+        geometrie = self.json("bas")
+        self.assertEqual(geometrie.pop("trace"), self.TRACE_BAS)
+        self.assertEqual(geometrie, {"largeur": 390, "hauteur": 320, "corpsX": 13, "corpsY": 0, "corpsLargeur": 364,
+                                     "corpsHauteur": 320})
+
     def test_capture(self):
         # La vitrine, rendue hors écran, s'enregistre en PNG : de quoi comparer la forme à la planche.
         chemin = self.dir / "encoche.png"

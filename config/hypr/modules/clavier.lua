@@ -71,7 +71,7 @@ end
 -- Entrées : d — table de donnees/raccourcis.lua ; roles — table de donnees/roles.lua.
 -- Sortie : aucune.
 -- Erreurs : error() au premier défaut, avec le numéro et la combinaison de l'entrée : combinaison vide,
---           description manquante, action inconnue, paramètre requis manquant, rôle inconnu, variante de
+--           description manquante, groupe manquant (chaîne non vide ou false), action inconnue, paramètre requis manquant, rôle inconnu, variante de
 --           rôle manquante, inconnue ou superflue, direction
 --           inconnue, combinaison déjà prise par une autre entrée (réservations comprises) ; pour un
 --           geste : action inconnue, doigts ou direction invalides, description manquante, geste déjà pris.
@@ -83,6 +83,9 @@ function M.verifier(d, roles)
         local cle = type(e.touches) == "string" and M.normalise(e.touches, e.drapeaux and e.drapeaux.long_press)
         if not cle then error(nom .. " : combinaison vide", 0) end
         if type(e.description) ~= "string" or e.description == "" then error(nom .. " : description manquante", 0) end
+        if e.groupe ~= false and (type(e.groupe) ~= "string" or e.groupe == "") then
+            error(nom .. " : groupe manquant (chaîne non vide ou false)", 0)
+        end
         if not e.reserve then
             if not M.ACTIONS[e.action] then error(nom .. " : action inconnue « " .. tostring(e.action) .. " »", 0) end
             local p = REQUIS[e.action]
@@ -112,6 +115,14 @@ function M.verifier(d, roles)
     end
 end
 
+-- description : texte transmis à Hyprland pour une entrée, lu ensuite par l'aide-mémoire.
+-- Entrée : e — entrée de la table, au groupe déjà contrôlé.
+-- Sortie : « Groupe : description », ou la description seule si le groupe vaut false.
+-- Erreurs : aucune. Dépendances : aucune.
+function M.description(e)
+    return e.groupe and (e.groupe .. " : " .. e.description) or e.description
+end
+
 -- apply : contrôle la table, construit tous les répartiteurs, retire les liaisons antérieures de chaque
 --         touche de la table, puis lie chaque raccourci non réservé et chaque geste ; un raccourci `locked`
 --         est aussi `submap_universal`.
@@ -135,7 +146,7 @@ function M.apply(d, roles, binds)
         if not e.reserve then
             local ok, dsp = pcall(M.ACTIONS[e.action], e, c)
             if not ok then error(("raccourcis, entrée %d (%s) : %s"):format(i, e.touches, tostring(dsp)), 0) end
-            local opts = { description = e.description }
+            local opts = { description = M.description(e) }
             for k, v in pairs(e.drapeaux or {}) do opts[k] = v end
             -- Une touche active sous le verrou l'est aussi dans tout mode, verrou initial compris (L1-10).
             if opts.locked then opts.submap_universal = true end
@@ -148,6 +159,31 @@ function M.apply(d, roles, binds)
         hl.gesture({ fingers = g.fingers, direction = g.direction, action = g.action,
                      workspace_name = g.action == "special" and d.special or nil })
     end
+end
+
+-- remplacer : change les touches d'un raccourci déjà lié, sans toucher à ses autres propriétés.
+-- Entrées : touches — combinaison actuelle de l'entrée, telle qu'écrite dans la table ; nouvelles —
+--           combinaison à lier à la place ; d, roles, binds facultatifs, comme pour M.apply.
+-- Sortie : aucune.
+-- Erreurs : error() si l'entrée est inconnue ou réservée, ou si son répartiteur ne se construit pas.
+-- Dépendances : M.ACTIONS, M.description, API hl (unbind, bind).
+function M.remplacer(touches, nouvelles, d, roles, binds)
+    d = d or require("donnees.raccourcis")
+    roles = roles or require("donnees.roles")
+    binds = binds or require("generated.hyprland-binds")
+    local cle = M.normalise(touches)
+    for _, e in ipairs(d.touches) do
+        if not e.reserve and M.normalise(e.touches, e.drapeaux and e.drapeaux.long_press) == cle then
+            local dsp = M.ACTIONS[e.action](e, { roles = roles, special = d.special, pas = binds.resize_step })
+            local opts = { description = M.description(e) }
+            for k, v in pairs(e.drapeaux or {}) do opts[k] = v end
+            if opts.locked then opts.submap_universal = true end
+            hl.unbind(touches)
+            hl.bind(nouvelles, dsp, opts)
+            return
+        end
+    end
+    error("raccourcis : aucune entrée liée aux touches « " .. tostring(touches) .. " »", 0)
 end
 
 return M

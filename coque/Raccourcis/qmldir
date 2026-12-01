@@ -1,0 +1,8 @@
+module Raccourcis
+Capuchon 1.0 Capuchon.qml
+GlypheSuper 1.0 GlypheSuper.qml
+singleton EtatRaccourcis 1.0 EtatRaccourcis.qml
+FenetreRaccourcis 1.0 FenetreRaccourcis.qml
+CalqueRaccourcis 1.0 CalqueRaccourcis.qml
+FormeRaccourcis 1.0 FormeRaccourcis.qml
+ContenuRaccourcis 1.0 ContenuRaccourcis.qml

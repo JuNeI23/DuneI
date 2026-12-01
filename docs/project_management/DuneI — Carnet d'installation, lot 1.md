@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.71. Historique en fin de document.
+Version 1.72. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1442,6 +1442,7 @@ bureau spécial, `accueil`, qui s'affiche par-dessus le bureau courant.
 | `SUPER + W` | Ouvrir ou refermer la galerie de fonds d'écran dans la presqu'île de l'écran actif (L2-60) |
 | `SUPER + L` | Verrouiller : `loginctl lock-session`, qui lance `dunei-verrou` (L1-09, L2-22) |
 | `SUPER + Échap` | Ouvrir ou fermer le menu de déconnexion (coque, L2-23) |
+| `SUPER + /` | Ouvrir ou fermer l'aide-mémoire des raccourcis (coque, L2-28) ; `SUPER + SHIFT + code:60` sur `arrakis-core` (D273) |
 | `SUPER + Alt + M` | Quitter la session (`uwsm stop`), issue de secours gardée en un appui |
 | `SUPER + Alt + R` | Recharger la configuration (`hyprctl reload`) |
 | `SUPER + clic gauche / droit` glissé | Déplacer / redimensionner à la souris |
@@ -1451,8 +1452,7 @@ bureau spécial, `accueil`, qui s'affiche par-dessus le bureau courant.
 Le nombre de bureaux vient de `[bureaux_virtuels] nombre` dans `tokens.toml`. Le balayage à trois doigts ne crée pas de
 bureau au-delà du dernier : `gestures.workspace_swipe_create_new = false` dans `modules/entree.lua`.
 
-**Touches réservées**, déclarées sans être liées : `SUPER + /`
-(cheatsheet, L2-28), Ctrl gauche tenu une seconde (localiser le pointeur, L2-36). Pas de raccourci pour la veille, ni pour éteindre ou redémarrer : le terminal, d'ici
+**Touches réservées**, déclarées sans être liées : Ctrl gauche tenu une seconde (localiser le pointeur, L2-36). Pas de raccourci pour la veille, ni pour éteindre ou redémarrer : le terminal, d'ici
 le menu de déconnexion du lot 2.
 
 **Les applications se lancent par `uwsm app --`**, chacune dans sa propre unité systemd, et non comme
@@ -2555,6 +2555,42 @@ lequel est posé le thème GTK3 de DuneI (D266). Rien d'autre à installer : `ma
 - [x] Latence relevée au journal (`Starting` à `Finished`) : médiane 0,75 s sur les douze derniers tours, de 0,36 à 0,76 s, avec les vrais `hyprctl` et `gsettings` (le premier tour après installation, qui remplit la mémoire des teintes, a pris 1,24 s)
 - [x] Coût au repos : aucun processus de DuneI de plus après un tour (service « inactive ») ; la coque reste à 0,07 à 0,13 % de processeur sur 15 s, curseur immobile, sans ressort de couleur qui tourne en continu
 
+## L'aide-mémoire des raccourcis — L2-28
+
+Aucun paquet à installer : la feature touche la table des raccourcis, la coque, la table `[raccourcis]` de `tokens.toml` et les tests.
+`make install` la déploie ; une coque déjà lancée se redémarre par `systemctl --user restart dunei-coque.service`.
+
+- **L'ouverture.** `SUPER + /` ouvre l'aide-mémoire, au bord bas de l'écran qui a le focus ; le même geste le ferme, comme Échap ou un
+  clic dehors. Il prend le clavier et ferme le panneau des notifications, la galerie ou le menu de déconnexion s'ils étaient ouverts.
+  Il passe au-dessus d'une fenêtre en plein écran (D272). Par la ligne de commande : `qs ipc -c dunei call raccourcis basculer`
+  (ou `ouvrir`, `fermer`, `etat`).
+- **Sur `arrakis-core`.** Sous la disposition `fr`, « / » se tape `Maj + :` et Hyprland lit le symbole sans modificateur : la liaison
+  y est `SUPER + SHIFT + code:60`, posée par `config/hypr/machines/arrakis-core.lua` (D273). Le panneau l'affiche « Super + Shift + : ».
+- **Les données.** Chaque entrée de `config/hypr/donnees/raccourcis.lua` porte un `groupe` (chaîne, ou `false` pour une touche
+  matérielle) ; `clavier.lua` le préfixe à la description (« Groupe : description »). `make check` refuse une entrée sans groupe.
+  L'ordre des groupes à l'écran est celui de la table (D271, D275).
+- **Les jetons.** Table `[raccourcis]` de `tokens.toml` : `marge_verticale = 18`, `marge_horizontale = 22`, `ecart_colonnes = 32`,
+  `ligne = 26`, `colonnes = 4`, `capuchon_hauteur = 20`, `capuchon_largeur_min = 22`, `capuchon_marge = 6`, `glyphe = 11`.
+- **Le module.** `coque/Raccourcis/` : le singleton `EtatRaccourcis.qml` (lecture de `hyprctl binds -j` au démarrage et à chaque
+  rechargement, IPC `raccourcis`), le calque `CalqueRaccourcis.qml`, la forme `FormeRaccourcis.qml`, le contenu
+  `ContenuRaccourcis.qml`, `Capuchon.qml`, `GlypheSuper.qml` et la logique pure `raccourcis.js`. `Encoche` sait désormais le côté bas.
+- **Vérifier.** `python3 -m unittest tests.test_raccourcis tests.test_presquile tests.test_hyprland_clavier tests.test_hyprland_machine`.
+  Les essais graphiques exigent un écran libre (Wayland et `qs`) ; ils lancent leurs faux `hyprctl` dans un groupe de processus tué en fin
+  d'essai.
+
+**Recette de l'aide-mémoire (L2-28)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque.
+
+- [ ] `SUPER + /` au clavier ouvre l'aide-mémoire au bord bas ; le même appui le referme (il ne se rouvre pas)
+- [ ] Échap le ferme ; un clic dehors le ferme ; l'ouverture reste tenue (la prise du clavier ne se lève pas toute seule, D274)
+- [ ] Ouvert au-dessus d'une fenêtre en plein écran : il passe devant
+- [ ] Ouvert pendant que le panneau des notifications est ouvert : le panneau se ferme, l'aide-mémoire reste
+- [ ] Sur `arrakis-core` : `SUPER + SHIFT + :` l'ouvre (D273) ; `SUPER + /` n'y fait rien ; l'aide-mémoire montre Super, Shift et « : »
+- [ ] `SUPER + R` puis `SUPER + Tab`, aide-mémoire ouvert : l'aide-mémoire ne reste pas orphelin (sans fermeture au clic dehors)
+- [ ] La forme sort du bord bas sans s'étirer latéralement (elle sort à la largeur du contenu) : à garder, ou à faire s'étirer
+- [ ] Au-dessus d'un titre de groupe qui en suit un autre, l'écart est de 12 px (échelle d'espacement) et non 10 comme la maquette B
+- [ ] Les groupes lus sont ceux de la table ; les touches sont des capuchons, Super est le glyphe à quatre carrés ; jour et nuit lisibles
+- [ ] Les clics sur la surface fermée traversent jusqu'à l'application dessous (masque de saisie vide)
+
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
 Rien de plus à installer : la fenêtre des popovers est dans la coque (`dunei-coque.service`), et `make install` lie
@@ -2842,6 +2878,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
 | 1.71 | 2026-11-30 | Le démon de thème (L2-26), correctifs de la relecture finale : pannes connues, délais des rechargements, `bureau.json` d'origine « theme » conservé par `make install` |
 | 1.70 | 2026-11-30 | Le démon de thème (L2-26, D261 à D270) : paquets, unités, fichiers jamais écrasés, commandes, états, limites, recette ; reliquat de L2-01 (schéma des jetons) clos |
 | 1.69 | 2026-11-29 | Le trousseau (L2-25, D251 à D260) : paquets, création de « login » par le verrou, migration de `gh`, agent SSH, aide `git`, limites, recette |

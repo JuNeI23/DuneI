@@ -12,7 +12,7 @@ LUA = shutil.which("lua") or shutil.which("luajit")
 STEP = tomllib.loads((ROOT / "tokens.toml").read_text(encoding="utf-8"))["window"]["resize_step"]
 
 # Faux hl : hl.dsp enregistre le chemin et les arguments de chaque répartiteur ; bind et gesture
-# impriment une ligne lisible. La description d'un raccourci est imprimée à part, comme un booléen.
+# impriment une ligne lisible. La description complète d'un raccourci est imprimée en dernière colonne.
 FAKE = r"""
 local function ser(v)
     if type(v) ~= "table" then return tostring(v) end
@@ -33,7 +33,7 @@ hl = {
     bind = function(k, d, o)
         local f = {}
         for x, v in pairs(o) do if x ~= "description" then f[x] = v end end
-        print("bind", k, d, ser(f), tostring(type(o.description) == "string" and o.description ~= ""))
+        print("bind", k, d, ser(f), o.description)
     end,
     gesture = function(g) print("gesture", ser(g)) end,
     unbind = function(k) print("unbind", k) end,
@@ -85,6 +85,7 @@ def expected() -> dict[str, tuple[str, str]]:
         "SUPER + L": ("dsp.exec_cmd(loginctl lock-session)", "{}"),
         "SUPER + W": ("dsp.exec_cmd(qs ipc -c dunei call galerie basculer)", "{}"),
         "SUPER + Escape": ("dsp.exec_cmd(qs ipc -c dunei call deconnexion basculer)", "{}"),
+        "SUPER + slash": ("dsp.exec_cmd(qs ipc -c dunei call raccourcis basculer)", "{}"),
         "SUPER + mouse:272": ("dsp.window.drag()", "{mouse=true}"),
         "SUPER + mouse:273": ("dsp.window.resize()", "{mouse=true}"),
         "SUPER + mouse_down": ("dsp.focus({workspace=e+1})", "{}"),
@@ -154,17 +155,65 @@ class ClavierTest(unittest.TestCase):
         for l in self.apply_real():
             if l[0] == "bind":
                 with self.subTest(touches=l[1]):
-                    self.assertEqual(l[4], "true")
+                    self.assertNotEqual(l[4], "")
 
-    def test_reserved_keys_are_not_bound(self):
-        keys = {l[1] for l in self.apply_real() if l[0] == "bind"}
-        for k in ("SUPER + slash", "Control_L"):
-            self.assertNotIn(k, keys)
+    def descriptions(self) -> dict[str, str]:
+        """Description transmise à hl.bind pour chaque combinaison de la table réelle."""
+        return {l[1]: l[4] for l in self.apply_real() if l[0] == "bind"}
 
-    def test_reserved_keys_are_declared(self):
+    def test_control_reservee_non_liee(self):
+        self.assertNotIn("Control_L", self.descriptions())
+
+    def test_aide_memoire_liee(self):
+        """SUPER + / lance la bascule de l'aide-mémoire ; Control_L reste réservée à L2-36."""
+        bound = {l[1]: l for l in self.apply_real() if l[0] == "bind"}
+        self.assertEqual(bound["SUPER + slash"][2], "dsp.exec_cmd(qs ipc -c dunei call raccourcis basculer)")
+        self.assertEqual(bound["SUPER + slash"][4], "Session : Ces raccourcis")
         out = self.lines('for _, e in ipairs(require("donnees.raccourcis").touches) do '
                          'if e.reserve then print(e.touches, e.reserve) end end\n')
-        self.assertEqual(sorted(map(tuple, out)), sorted([("SUPER + slash", "L2-28"), ("Control_L", "L2-36")]))
+        self.assertEqual(out, [["Control_L", "L2-36"]])
+
+    def test_groupe_obligatoire(self):
+        res = self.run_lua('require("modules.clavier").apply({ special = "accueil", gestes = {}, touches = { '
+                           '{ touches = "SUPER + C", action = "fermer", description = "a" } } }, ' + ROLES + ')\n')
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("groupe manquant", res.stderr)
+        self.assertNotIn("bind", res.stdout)
+
+    def test_description_prefixee(self):
+        self.assertEqual(self.descriptions()["SUPER + C"], "Fenêtre : Fermer")
+
+    def test_groupe_faux_sans_prefixe(self):
+        self.assertEqual(self.descriptions()["XF86AudioMute"], "Couper ou rétablir le son")
+
+    def test_directions_fusionnables(self):
+        d = self.descriptions()
+        cas = {
+            "Déplacement : Focus": [f"SUPER + {x}" for x in DIRS],
+            "Déplacement : Déplacer la fenêtre": [f"SUPER + SHIFT + {x}" for x in DIRS],
+            "Déplacement : Redimensionner": [f"SUPER + CTRL + {x}" for x in DIRS],
+            "Bureaux : Aller au bureau": [f"SUPER + code:{9 + i}" for i in range(1, 5)],
+            "Bureaux : Envoyer, sans suivre": [f"SUPER + SHIFT + code:{9 + i}" for i in range(1, 5)],
+            "Bureaux : Bureau occupé voisin": ["SUPER + mouse_down", "SUPER + mouse_up"],
+        }
+        for texte, touches in cas.items():
+            with self.subTest(texte=texte):
+                self.assertEqual([d[t] for t in touches], [texte] * len(touches))
+
+    def test_ordre_des_groupes(self):
+        vus = []
+        for l in self.apply_real():
+            if l[0] == "bind" and " : " in l[4] and l[4].split(" : ")[0] not in vus:
+                vus.append(l[4].split(" : ")[0])
+        self.assertEqual(vus, ["Fenêtre", "Déplacement", "Bureaux", "Applications", "Capture", "Session"])
+
+    def test_remplacer(self):
+        out = self.lines('require("modules.clavier").remplacer("SUPER + C", "SUPER + X", nil, ' + ROLES + ')\n')
+        self.assertEqual(out, [["unbind", "SUPER + C"],
+                               ["bind", "SUPER + X", "dsp.window.close()", "{}", "Fenêtre : Fermer"]])
+        res = self.run_lua('require("modules.clavier").remplacer("SUPER + B", "SUPER + X", nil, ' + ROLES + ')\n')
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("aucune entrée", res.stderr)
 
     def test_gestures(self):
         gestures = [l[1] for l in self.apply_real() if l[0] == "gesture"]
@@ -178,20 +227,20 @@ class ClavierTest(unittest.TestCase):
     def test_collision_written_differently(self):
         for a, b in (("SUPER + C", "super+c"), ("SUPER + ALT + C", "ALT + SUPER + C"), ("SUPER + CTRL + x", "SUPER + CONTROL + X")):
             with self.subTest(a=a, b=b):
-                err = self.refusal(f'{{ touches = "{a}", action = "fermer", description = "a" }}, '
-                                   f'{{ touches = "{b}", action = "tuer", description = "b" }}')
+                err = self.refusal(f'{{ touches = "{a}", action = "fermer", groupe = false, description = "a" }}, '
+                                   f'{{ touches = "{b}", action = "tuer", groupe = false, description = "b" }}')
                 self.assertIn("entrée 2", err)
                 self.assertIn("déjà prise par l'entrée 1", err)
 
     def test_collision_with_reserved(self):
-        err = self.refusal('{ touches = "SUPER + L", reserve = "L2-22", description = "a" }, '
-                           '{ touches = "SUPER + L", action = "fermer", description = "b" }')
+        err = self.refusal('{ touches = "SUPER + L", reserve = "L2-22", groupe = false, description = "a" }, '
+                           '{ touches = "SUPER + L", action = "fermer", groupe = false, description = "b" }')
         self.assertIn("déjà prise par l'entrée 1", err)
 
     def test_long_press_is_distinct(self):
         out = self.lines(f'require("modules.clavier").apply({{ special = "accueil", gestes = {{}}, touches = {{ '
-                         '{ touches = "Control_L", action = "fermer", description = "a" }, '
-                         '{ touches = "Control_L", action = "tuer", drapeaux = { long_press = true }, description = "b" } '
+                         '{ touches = "Control_L", action = "fermer", groupe = false, description = "a" }, '
+                         '{ touches = "Control_L", action = "tuer", drapeaux = { long_press = true }, groupe = false, description = "b" } '
                          f'}} }}, {ROLES})\n')
         self.assertEqual(len([l for l in out if l[0] == "bind"]), 2)
 
@@ -202,22 +251,22 @@ class ClavierTest(unittest.TestCase):
 
     def test_refusals(self):
         cases = {
-            "combinaison vide": '{ touches = "SUPER + ", action = "fermer", description = "a" }',
+            "combinaison vide": '{ touches = "SUPER + ", action = "fermer", groupe = false, description = "a" }',
             "description manquante": '{ touches = "SUPER + C", action = "fermer" }',
-            "action inconnue « fermr »": '{ touches = "SUPER + C", action = "fermr", description = "a" }',
-            "rôle inconnu « editeur »": '{ touches = "SUPER + C", action = "role", role = "editeur", description = "a" }',
-            "direction inconnue « gauche »": '{ touches = "SUPER + C", action = "focus", direction = "gauche", description = "a" }',
-            "paramètre « commande » manquant": '{ touches = "SUPER + C", action = "commande", comande = "ls", description = "a" }',
-            "paramètre « bureau » manquant": '{ touches = "SUPER + C", action = "envoyer", description = "a" }',
-            "paramètre « raccourci » manquant": '{ touches = "SUPER + C", action = "global", description = "a" }',
-            "action inconnue « suivante »": '{ touches = "SUPER + C", action = "suivante", description = "a" }',
-            "paramètre « role » manquant": '{ touches = "SUPER + C", action = "role", description = "a" }',
+            "action inconnue « fermr »": '{ touches = "SUPER + C", action = "fermr", groupe = false, description = "a" }',
+            "rôle inconnu « editeur »": '{ touches = "SUPER + C", action = "role", role = "editeur", groupe = false, description = "a" }',
+            "direction inconnue « gauche »": '{ touches = "SUPER + C", action = "focus", direction = "gauche", groupe = false, description = "a" }',
+            "paramètre « commande » manquant": '{ touches = "SUPER + C", action = "commande", comande = "ls", groupe = false, description = "a" }',
+            "paramètre « bureau » manquant": '{ touches = "SUPER + C", action = "envoyer", groupe = false, description = "a" }',
+            "paramètre « raccourci » manquant": '{ touches = "SUPER + C", action = "global", groupe = false, description = "a" }',
+            "action inconnue « suivante »": '{ touches = "SUPER + C", action = "suivante", groupe = false, description = "a" }',
+            "paramètre « role » manquant": '{ touches = "SUPER + C", action = "role", groupe = false, description = "a" }',
             "variante « nil » invalide pour le rôle « capture »":
-                '{ touches = "SUPER + C", action = "role", role = "capture", description = "a" }',
+                '{ touches = "SUPER + C", action = "role", role = "capture", groupe = false, description = "a" }',
             "variante « tout » invalide pour le rôle « capture »":
-                '{ touches = "SUPER + C", action = "role", role = "capture", variante = "tout", description = "a" }',
+                '{ touches = "SUPER + C", action = "role", role = "capture", variante = "tout", groupe = false, description = "a" }',
             "variante « zone » invalide pour le rôle « terminal »":
-                '{ touches = "SUPER + C", action = "role", role = "terminal", variante = "zone", description = "a" }',
+                '{ touches = "SUPER + C", action = "role", role = "terminal", variante = "zone", groupe = false, description = "a" }',
         }
         for message, entry in cases.items():
             with self.subTest(message=message):
@@ -229,7 +278,7 @@ class ClavierTest(unittest.TestCase):
         out = self.apply_real()
         unbound = [l[1] for l in out if l[0] == "unbind"]
         first_bind = next(i for i, l in enumerate(out) if l[0] == "bind")
-        self.assertEqual(set(unbound), set(expected()) | {"SUPER + slash", "Control_L"})
+        self.assertEqual(set(unbound), set(expected()) | {"Control_L"})
         self.assertTrue(all(l[0] == "unbind" for l in out[:first_bind]))
         self.assertEqual(len(unbound), first_bind)
 
@@ -248,7 +297,7 @@ class ClavierTest(unittest.TestCase):
         Dépendances : run_lua, ROLES.
         """
         res = self.run_lua(f'require("modules.clavier").apply({{ special = "accueil", gestes = {{ {gestes} }}, touches = {{ '
-                           f'{{ touches = "SUPER + C", action = "fermer", description = "a" }} }} }}, {ROLES})\n')
+                           f'{{ touches = "SUPER + C", action = "fermer", groupe = false, description = "a" }} }} }}, {ROLES})\n')
         self.assertNotEqual(res.returncode, 0, "les gestes auraient dû être refusés")
         self.assertNotIn("bind", res.stdout)
         return res.stderr
@@ -268,8 +317,8 @@ class ClavierTest(unittest.TestCase):
                 self.assertIn(message, err)
 
     def test_invalid_table_binds_nothing(self):
-        err = self.refusal('{ touches = "SUPER + C", action = "fermer", description = "a" }, '
-                           '{ touches = "SUPER + V", action = "inconnue", description = "b" }')
+        err = self.refusal('{ touches = "SUPER + C", action = "fermer", groupe = false, description = "a" }, '
+                           '{ touches = "SUPER + V", action = "inconnue", groupe = false, description = "b" }')
         self.assertIn("entrée 2", err)
 
 
