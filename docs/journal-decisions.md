@@ -5683,3 +5683,117 @@ nommées de libadwaita qu'émet `emit_gtk3`.
 - **Raison.** Le service reste l'unique écrivain de l'état de teinte ; la commande n'en touche aucun fichier elle-même.
 
 *Touché : `dunei_theme/appliquer/__main__.py`, `config/bin/dunei-theme`, `config/bin/dunei-theme-appliquer`, fiche L2-26 (0.6).*
+
+## 2026-12-01 — Aide-mémoire des raccourcis (L2-28)
+
+### D271 · Un groupe obligatoire par raccourci, lecture en direct, fusion par descriptions identiques (révision de D35)
+
+1er décembre 2026 · L2-28. Constat : `SUPER + /` était une touche réservée (D35), sans rien derrière, et la table `raccourcis.lua`
+ne disait à quel groupe appartenait aucune liaison.
+
+- **Décision.** Chaque entrée de la table porte un champ `groupe`, obligatoire : une chaîne, ou `false` pour une liaison volontairement
+  absente de l'aide-mémoire (touches matérielles, gravées sur le clavier). `clavier.lua` le préfixe à la description passée à
+  Hyprland (« Fenêtre : Fermer »), et `M.verifier` refuse une entrée sans `groupe`. La coque lit `hyprctl binds -j` au démarrage et à
+  chaque `configreloaded`, puis fusionne en une ligne les liaisons de même groupe, de même description et de mêmes modificateurs
+  (quatre flèches, bureaux 1 à 4, deux crans de molette). Une description n'est jamais fusionnée avec une autre.
+- **Révision de D35.** La réserve de `SUPER + /` est levée : l'entrée devient la liaison « Session : Ces raccourcis »
+  (`qs ipc -c dunei call raccourcis basculer`). Les autres touches réservées de D35 le restent.
+- **Raison.** Hyprland garde déjà la liste des liaisons et la rend à jour après chaque rechargement : une seconde liste, tenue à la
+  main, finirait par diverger de la table. Un groupe obligatoire fait qu'un oubli échoue au contrôle au lieu de cacher une liaison en
+  silence.
+
+*Touché : `config/hypr/donnees/raccourcis.lua`, `config/hypr/modules/clavier.lua`, `coque/Raccourcis/`, fiche L2-28 (0.3).*
+
+### D272 · L'aide-mémoire est une encoche du bord bas, en couche Overlay, qui prend le clavier et ferme les autres calques
+
+1er décembre 2026 · L2-28.
+
+- **Décision.** `Encoche` apprend le côté bas ; l'aide-mémoire est une encoche centrée, collée au bord bas, au verre de la
+  presqu'île (`glass.presquile`, E3), aux angles évasés, sur un calque `dunei-raccourcis` de la couche Overlay. Il s'ouvre sur l'écran
+  qui a le focus, prend le clavier en mode exclusif et se ferme par Échap, par un clic dehors (`HyprlandFocusGrab`) ou par un second
+  `SUPER + /` (bascule). Il passe au-dessus d'une fenêtre en plein écran, contrairement à la presqu'île qui s'efface (D97), parce
+  qu'il est demandé par l'utilisateur.
+- **Autres calques ouverts.** La prise du clavier de l'aide-mémoire remplace celle du panneau des notifications, de la galerie ou du
+  menu de déconnexion, qui se lèvent et se ferment comme sous un clic dehors. Aucun arbitre partagé entre modules n'est ajouté.
+- **Raison.** La forme et le verre sont ceux du panneau des notifications, validés à l'écran : l'aide-mémoire en est la transposition au
+  bord bas, sans composant nouveau de forme.
+
+*Touché : `coque/Presquile/Encoche.qml`, `coque/Presquile/encoche.js`, `coque/Raccourcis/`, `coque/shell.qml`.*
+
+### D273 · Sur `arrakis-core`, l'aide-mémoire est lié à `SUPER + SHIFT + code:60`
+
+1er décembre 2026 · L2-28. Constat : sous la disposition `fr`, « / » se tape `Maj + :`, et la touche suit le symbole « / » de chaque
+clavier (choix de Nicolas).
+
+- **Décision.** `machines/arrakis-core.lua` remplace la liaison par `SUPER + SHIFT + code:60` (`remplacer("SUPER + slash", …)`).
+  `caladan`, en disposition `gb`, garde `SUPER + slash`.
+- **Raison.** Hyprland résout le symbole d'un raccourci par un état XKB sans modificateurs (`xkb_state_key_get_one_sym` sur
+  `m_xkbSymState`, qui ne reçoit que le groupe, v0.57.2, `src/keybinds/Manager.cpp` et `src/devices/IKeyboard.cpp`) : Maj + « : »
+  donne `colon`, jamais `slash`, et `SUPER + SHIFT + slash` ne se déclencherait pas. Un raccourci `code:` compare le code physique, quelle
+  que soit la disposition (D159). Lu dans les sources de Hyprland et dans la keymap (`xkbcli compile-keymap --layout fr` : `<AB09> = 60`) ;
+  le banc imbriqué n'a pas pu être monté sans siège (aucun dorsal), donc **non éprouvé sur le matériel : recette de Nicolas sur
+  `arrakis-core`**.
+- **Conséquence connue.** Le panneau affiche « code:60 » pour cette liaison (touche inconnue de la table de noms, jamais omise) ;
+  une entrée de la table de noms pour `code:60` sous `fr` la rendrait lisible, à arbitrer plus tard.
+
+*Touché : `config/hypr/machines/arrakis-core.lua`, `tests/test_hyprland_machine.py`.*
+
+### D274 · La prise du clavier n'est activée qu'une fois la fenêtre active
+
+1er décembre 2026 · L2-28. Constat : à l'écran, l'aide-mémoire se refermait dans la milliseconde qui suivait son ouverture.
+
+- **Cause.** Hyprland 0.57.2, au commit d'un calque déjà mappé qui devient exclusif au clavier, appelle `g_pSeatManager->setGrab(nullptr)`
+  (`src/desktop/view/LayerSurface.cpp`) : toute prise en cours est levée, la nôtre comprise (`cleared`). Côté coque, le mode clavier est
+  un état de surface double-tamponné, qui n'atteint le compositeur qu'au commit suivant, alors que la demande de prise part dès que
+  `active` passe à vrai. Activée dans le même tour que l'ouverture, la prise arrivait avant ce commit et était levée aussitôt.
+- **Décision.** `HyprlandFocusGrab.active` vaut `EtatRaccourcis.ouvert && Window.active` : la fenêtre ne devient active qu'à la
+  réception du clavier (`wl_keyboard.enter`), que Hyprland envoie en traitant le commit exclusif, donc après sa levée des prises. Le
+  clavier reste en `Exclusive`.
+- **Essais écartés.** Activer sur le premier `frameSwapped` après l'ouverture : 5 réussites sur 10, le rendu en fil séparé pouvant
+  signaler une image avant le commit exclusif.
+- **Mesures (bureau 4).** Sans le correctif : 0 ouverture tenue sur 4. Avec : 6 sur 6 en mouvement normal, 8 sur 8 en mouvement réduit.
+- **Raison.** Un événement du compositeur ordonne la prise sans dépendre d'aucune animation ni d'aucun délai.
+
+*Touché : `coque/Raccourcis/CalqueRaccourcis.qml`.*
+
+### D275 · Les colonnes gardent chaque groupe d'un seul tenant (écart à la maquette B)
+
+1er décembre 2026 · L2-28.
+
+- **Décision.** `colonnes(groupes, n)` répartit les groupes en `n` colonnes contiguës, dans l'ordre de la table, en cherchant la
+  répartition qui rend la colonne la plus haute la plus basse possible ; un groupe n'est jamais coupé ni éloigné de son voisin d'ordre.
+  À l'écran : [Fenêtre] [Déplacement] [Bureaux, Applications] [Capture, Session].
+- **Écart.** La maquette B posait [Fenêtre, Capture] [Déplacement, Applications] [Bureaux] [Session], répartition que l'ordre contigu
+  ne produit pas. La colonne la plus haute compte 9 lignes au lieu de 10 (362 px au lieu de 386) ; l'écart au-dessus d'un titre qui en
+  suit un autre est de 12 px (échelle d'espacement) au lieu de 10.
+- **Raison.** La lecture suit l'ordre de la table, qui reste l'unique source de l'ordre des groupes ; une répartition contiguë et
+  optimale est déterministe et ne demande aucune liste d'ordre dans les jetons.
+
+*Touché : `coque/Raccourcis/raccourcis.js`, `coque/Raccourcis/ContenuRaccourcis.qml`.*
+
+### D276 · Le contenu reste construit, à opacité nulle, quand l'aide-mémoire est fermé
+
+1er décembre 2026 · L2-28 ; écart conscient à `FormePanneau`, qui démonte le sien.
+
+- **Décision.** Le contenu est construit en permanence et ne devient visible que par son opacité. La hauteur du calque (hauteur du
+  contenu plus marge d'ombre) est donc connue avant la première ouverture, et la surface ne change de taille qu'une fois, au démarrage
+  (78 px avec le seul en-tête, puis 382 px après la première lecture), hors de tout mouvement. Elle est constante ensuite : 1536 × 382
+  fermée comme ouverte, masque de saisie vide quand elle est fermée.
+- **Raison.** La forme bouge, la surface ne bouge pas (D132, D134) : redimensionner un calque en mouvement est ce que ces décisions
+  interdisent. Limite connue : une relecture de la configuration qui change le nombre de lignes pendant que l'aide-mémoire est ouvert
+  redimensionne la surface ; le cas est rare et hors mouvement.
+
+*Touché : `coque/Raccourcis/CalqueRaccourcis.qml`, `coque/Raccourcis/FormeRaccourcis.qml`.*
+
+### D277 · Le capuchon de touche et le glyphe Super dessiné
+
+1er décembre 2026 · L2-28.
+
+- **Décision.** Les touches s'affichent en capuchons (`Capuchon.qml` : fond `color.controlRaised`, rayon `radius.small`, liseré
+  `material.edgeLight` en haut, texte `textSecondary` 12 px `weightMedium`, 20 px de haut, 22 px de large au minimum, marge de 6 px) ; le
+  jour, les contrôles clairs prennent le contour d'un pixel et l'ombre de la bible. La touche Super porte un glyphe dessiné, quatre
+  carrés pleins égaux séparés d'un jour, en `color.textEmphasis` (`GlypheSuper.qml`, 11 px, jeton `raccourcis.glyphe`).
+- **Raison.** Le `windows-logo` de Phosphor est l'ancien drapeau en perspective, alors que Nicolas a le logo moderne gravé sur ses
+  claviers. Les dimensions de la maquette deviennent la table `[raccourcis]` de `tokens.toml`, émise dans `coque-tokens.json`.
+
+*Touché : `coque/Raccourcis/Capuchon.qml`, `coque/Raccourcis/GlypheSuper.qml`, `tokens.toml`.*

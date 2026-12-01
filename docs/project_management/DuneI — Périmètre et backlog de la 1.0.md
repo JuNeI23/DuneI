@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.84. Historique en fin de document.
+Version 1.85. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **196 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -281,7 +281,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-25 | B | Configuré | Trousseau de secrets — **fait (D251 à D260), recette validée à l'écran par Nicolas le 29 novembre 2026** : `gnome-keyring` (Secret Service), dont les invites passent par un pont (`dunei-trousseau-prompter`, D-Bus brut, JSON sur stdio) jusqu'à l'îlot d'autorisation (titres « Ouvrir le trousseau », « Créer le trousseau », « Ouvrir la clé » ; bouton « Créer » à la création) ; « login » se crée au premier verrou suivi d'un déverrouillage au mot de passe (`pam_gnome_keyring` dans la pile `hyprlock`, démon démarré par sa `.socket` à `make install`) ; une demande polkit passe devant celle du trousseau ; agent SSH (`gcr-ssh-agent.socket`), aide `git` `libsecret`, drapeaux Electron ; `gh` migré par `gh auth login` ; limites : mot de passe de session changé non suivi, fenêtre GTK de `gcr-prompter` si la coque ne tourne pas ou n'a pas encore lancé le pont ; prochaine étape : L2-26 |
 | L2-26 | B | Écrit | Démon de thème — rechargement à chaud — **fait (D261 à D270), recette et forme de la proposition validées à l'écran par Nicolas le 30 novembre 2026** : `dunei-theme.path` lance le service `oneshot` `dunei-theme-appliquer`, qui régénère les sorties et recharge dans l'ordre Hyprland, GTK3, `color-scheme`, GTK4, KDE, kitty ; chaque fond garde sa teinte, proposée au premier passage dans la presqu'île (coche et croix, `dunei-theme reproposer` pour y revenir) ; 22 teintes sur 72 sont interdites et la teinte extraite se recale sur la plus proche permise ; la coque anime la bascule (révision de D83) ; coque-tokens.json et hyprland-tokens.lua appartiennent au démon ; latence d'une bascule d'environ 0,5 s ; reste à passer la recette complète (carnet, section L2-26) ; prochaine étape : L2-28 |
 | L2-27 | B | Écrit | Application du fond d'écran — **fait (D121 à D123)** : calque `dunei-fond` de la coque (module `Fond`), sans démon ; commande `dunei-fond <image>` ou `--aucun`, dossier `~/Documents/Images/Wallpapers` créé par `make install` ; montée interruptible au ressort `spectacle`, pose sans animation au démarrage ; `bureau.json` porte `image`, et `fond` est calculé sur la bande de la barre (écart à D90). Sans image, le bureau reste l'aplat `surface-base` (D51). Écran externe, écran pivoté et extinction pendant une montée non éprouvés |
-| L2-28 | B | Mixte | Raccourcis clavier globaux et leur affichage ; touche réservée `SUPER + /` ; lire `hyprctl binds -j`, qui rend les descriptions de la table |
+| L2-28 | B | Mixte | Raccourcis clavier globaux et leur affichage — **fait (D271 à D277), recette à l'écran de Nicolas en attente** : `SUPER + /` (`SUPER + SHIFT + code:60` sur `arrakis-core`) ouvre une encoche de verre au bord bas qui montre les raccourcis lus en direct dans `hyprctl binds -j`, rangés par groupe en quatre colonnes, touches en capuchons ; chaque entrée de la table porte un groupe obligatoire ; la prise du clavier attend la fenêtre active (D274) |
 | L2-29 | B | Écrit | Contrôle de la luminosité |
 | L2-30 | B | Écrit | Capture d'écran ; `Print` (zone), `SHIFT + Print` (fenêtre) et `CTRL + Print` (écran) lancent le rôle `capture`, tenu de façon provisoire par hyprshot : les captures sont enregistrées dans `~/Documents/Images/Captures` ; pour remplacer l'outil, changer ses trois variantes dans `roles.lua` et retirer le paquet de `[provisoire]` (D79) |
 | L2-31 | B | Écrit | Presse-papiers et historique — **hors du lanceur** : il garde son propre raccourci et sa propre surface (fiche du lanceur) |
@@ -545,6 +545,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.85 | 2026-12-01 | L2-28 fait (D271 à D277), recette à l'écran en attente ; prochaine étape : recette de L2-28 puis la suite du lot 2 |
 | 1.84 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition validée à l'écran ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 ; 196 éléments |
 | 1.83 | 2026-11-29 | L2-25 fait (D251 à D260), recette validée à l'écran ; prochaine étape : L2-26, le démon de thème |
 | 1.82 | 2026-11-29 | Les trois raccourcis de capture enregistrent dans `~/Documents/Images/Captures` (complément de D79) |
