@@ -27,8 +27,8 @@ import "encoche.js" as Forme
 // Sorties : implicitWidth, largeurCorps + 2 × evasement ; implicitHeight, hauteur (côté droit : largeurCorps, et
 //           hauteur + 2 × evasement) ; corps, rectangle du corps sans
 //           les évasements, masque de saisie de la surface ; trace, tracé SVG de la forme, lu par les essais ; marge,
-//           débord de l'ombre sur les côtés et le bas (portée plus décalage, 0 sans ombre), à réserver dans la
-//           fenêtre qui porte la forme.
+//           débord de l'ombre sur les côtés et le bas, ou le haut pour le côté « bas »
+//           (portée plus décalage, 0 sans ombre), à réserver dans la fenêtre qui porte la forme.
 // Géométrie : sur la planche (132 × 34, évasement 13, rayon 10), l'évasement est la cubique 0 0 → 13 12, de
 //           poignées 8 0 et 12 3 : ses ordonnées et abscisses sont des fractions de l'évasement (8, 12 et 3
 //           treizièmes, creux de 12 treizièmes). L'angle bas s'étend sur 1,4 × rayon (14), de poignées 9/14 et 10/14

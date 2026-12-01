@@ -138,6 +138,16 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.ligne(g, "Calc")["touches"], ["XF86Calculator"])
         self.assertEqual(self.ligne(g, "Code")["touches"], ["code:94"])
 
+    def test_entrees_malformees(self):
+        """Vérifie qu'un élément non objet est ignoré et qu'une liaison sans key reçoit un nom de code.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler, grouper.
+        """
+        self.assertEqual(self.appeler("grouper", "[null]", "gb"), [])
+        sans_cle = liaison("A : Sans clé", keycode=94)
+        del sans_cle["key"]
+        self.assertEqual(self.ligne(self.grouper([sans_cle]), "Sans clé")["touches"], ["code:94"])
+
     def test_pas_de_fusion_entre_modificateurs(self):
         """Vérifie que deux liaisons de même description et de modificateurs différents restent deux lignes.
 

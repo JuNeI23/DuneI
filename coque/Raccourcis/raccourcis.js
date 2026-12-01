@@ -25,19 +25,24 @@ const FLECHES = ["←", "↑", "→", "↓"]
 
 // nomTouche — nom affiché de la touche d'une liaison.
 // Entrées : liaison, un objet de hyprctl binds -j ; disposition, la chaîne de input:kb_layout.
-// Sortie : le nom affiché (« code:N » pour un code inconnu sans nom). Erreurs : aucune. Dépendances : NOMS, CODES.
+// Sortie : le nom affiché (« code:N » pour un code inconnu sans nom, ou quand la liaison n'a pas de key).
+// Erreurs : aucune levée. Dépendances : NOMS, CODES.
 function nomTouche(liaison, disposition) {
-    if (liaison.key === "") {
+    if (!liaison.key) {
         const d = String(disposition || "").split(",")[0].trim()
         return (CODES[d] || {})[liaison.keycode] || CODES.tous[liaison.keycode] || "code:" + liaison.keycode
     }
     return NOMS[liaison.key] || liaison.key
 }
 
+// num — vrai pour un chiffre isolé.
+// Entrée : x, un nom de touche. Sortie : un booléen. Erreurs : aucune. Dépendances : aucune.
+const num = x => /^[0-9]$/.test(x)
+
 // resumer — réduit une liste de touches : doublons retirés, quatre flèches en un seul capuchon, chiffres consécutifs
 // en « a–b ».
 // Entrée : touches, noms dans l'ordre d'apparition. Sortie : la liste réduite. Erreurs : aucune.
-// Dépendances : FLECHES.
+// Dépendances : FLECHES, num.
 function resumer(touches) {
     let t = touches.filter((x, i) => touches.indexOf(x) === i)
     if (FLECHES.every(f => t.includes(f))) {
@@ -48,7 +53,6 @@ function resumer(touches) {
     const r = []
     for (let i = 0; i < t.length; i++) {
         let j = i
-        const num = x => /^[0-9]$/.test(x)
         while (num(t[j]) && j + 1 < t.length && num(t[j + 1]) && +t[j + 1] === +t[j] + 1) j++
         r.push(j > i ? t[i] + "–" + t[j] : t[i])
         i = j
@@ -60,13 +64,14 @@ function resumer(touches) {
 // Entrées : texteJson, la sortie de hyprctl ; disposition, la chaîne de input:kb_layout (« gb », « fr »).
 // Sortie : [{ nom, lignes: [{ description, modificateurs, touches }] }], dans l'ordre de première apparition ; les
 // lignes de même (groupe, description, modmask) sont fusionnées. Un JSON vide ou illisible donne [].
-// Erreurs : aucune levée. Dépendances : MODIFICATEURS, nomTouche, resumer.
+// Erreurs : aucune levée ; un élément qui n'est pas un objet est ignoré. Dépendances : MODIFICATEURS, nomTouche, resumer.
 function grouper(texteJson, disposition) {
     let liaisons
     try { liaisons = JSON.parse(texteJson) } catch (e) { return [] }
     if (!Array.isArray(liaisons)) return []
     const groupes = [], lignes = {}
     for (const l of liaisons) {
+        if (!l || typeof l !== "object") continue
         const d = String(l.description || ""), i = d.indexOf(" : ")
         if (!d || i < 0 || l.submap || String(l.key).startsWith("switch:")) continue
         const nom = d.slice(0, i), description = d.slice(i + 3), cle = JSON.stringify([nom, description, l.modmask])
@@ -90,6 +95,8 @@ function grouper(texteJson, disposition) {
 function colonnes(groupes, n) {
     const h = groupes.map(g => 1 + g.lignes.length)
     // decouper — découpe gloutonne sous une hauteur maximale ; rend les colonnes obtenues.
+    // Entrée : cap, la hauteur maximale d'une colonne. Sortie : [[indexDeGroupe]]. Erreurs : aucune.
+    // Dépendances : h, la hauteur de chaque groupe.
     const decouper = cap => {
         const c = [[]]
         let somme = 0

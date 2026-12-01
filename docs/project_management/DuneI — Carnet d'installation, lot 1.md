@@ -2565,7 +2565,7 @@ Aucun paquet à installer : la feature touche la table des raccourcis, la coque,
   Il passe au-dessus d'une fenêtre en plein écran (D272). Par la ligne de commande : `qs ipc -c dunei call raccourcis basculer`
   (ou `ouvrir`, `fermer`, `etat`).
 - **Sur `arrakis-core`.** Sous la disposition `fr`, « / » se tape `Maj + :` et Hyprland lit le symbole sans modificateur : la liaison
-  y est `SUPER + SHIFT + code:60`, posée par `config/hypr/machines/arrakis-core.lua` (D273). Le panneau l'affiche « code:60 ».
+  y est `SUPER + SHIFT + code:60`, posée par `config/hypr/machines/arrakis-core.lua` (D273). Le panneau l'affiche « Super + Shift + : ».
 - **Les données.** Chaque entrée de `config/hypr/donnees/raccourcis.lua` porte un `groupe` (chaîne, ou `false` pour une touche
   matérielle) ; `clavier.lua` le préfixe à la description (« Groupe : description »). `make check` refuse une entrée sans groupe.
   L'ordre des groupes à l'écran est celui de la table (D271, D275).
@@ -2584,7 +2584,8 @@ Aucun paquet à installer : la feature touche la table des raccourcis, la coque,
 - [ ] Échap le ferme ; un clic dehors le ferme ; l'ouverture reste tenue (la prise du clavier ne se lève pas toute seule, D274)
 - [ ] Ouvert au-dessus d'une fenêtre en plein écran : il passe devant
 - [ ] Ouvert pendant que le panneau des notifications est ouvert : le panneau se ferme, l'aide-mémoire reste
-- [ ] Sur `arrakis-core` : `SUPER + SHIFT + :` l'ouvre (D273) ; `SUPER + /` n'y fait rien
+- [ ] Sur `arrakis-core` : `SUPER + SHIFT + :` l'ouvre (D273) ; `SUPER + /` n'y fait rien ; l'aide-mémoire montre Super, Shift et « : »
+- [ ] `SUPER + R` puis `SUPER + Tab`, aide-mémoire ouvert : l'aide-mémoire ne reste pas orphelin (sans fermeture au clic dehors)
 - [ ] La forme sort du bord bas sans s'étirer latéralement (elle sort à la largeur du contenu) : à garder, ou à faire s'étirer
 - [ ] Au-dessus d'un titre de groupe qui en suit un autre, l'écart est de 12 px (échelle d'espacement) et non 10 comme la maquette B
 - [ ] Les groupes lus sont ceux de la table ; les touches sont des capuchons, Super est le glyphe à quatre carrés ; jour et nuit lisibles

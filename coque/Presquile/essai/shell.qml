@@ -45,9 +45,9 @@ ShellRoot {
 
     // Encoche sans fenêtre, de corps 96 : sa géométrie seule est éprouvée.
     Encoche { id: essaiEncoche; largeurCorps: 96 }
-    // Encoche latérale, collée au bord droit (panneau des notifications, L2-67).
     // Encoche du bord bas, miroir de celle du haut (aide-mémoire des raccourcis, L2-28).
     Encoche { id: essaiBas; cote: "bas"; largeurCorps: 364; hauteur: 320 }
+    // Encoche latérale, collée au bord droit (panneau des notifications, L2-67).
     Encoche { id: essaiLaterale; cote: "droite"; largeurCorps: 364; hauteur: 320 }
 
     // Module des bureaux sans fenêtre et sans Hyprland : idActif et special, écrits par l'IPC, remplacent leurs

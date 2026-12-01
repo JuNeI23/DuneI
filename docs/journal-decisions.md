@@ -5733,8 +5733,8 @@ clavier (choix de Nicolas).
   que soit la disposition (D159). Lu dans les sources de Hyprland et dans la keymap (`xkbcli compile-keymap --layout fr` : `<AB09> = 60`) ;
   le banc imbriqué n'a pas pu être monté sans siège (aucun dorsal), donc **non éprouvé sur le matériel : recette de Nicolas sur
   `arrakis-core`**.
-- **Conséquence connue.** Le panneau affiche « code:60 » pour cette liaison (touche inconnue de la table de noms, jamais omise) ;
-  une entrée de la table de noms pour `code:60` sous `fr` la rendrait lisible, à arbitrer plus tard.
+- **Conséquence.** Le panneau affiche cette liaison « Super + Shift + : » : la table de noms de `raccourcis.js` porte une entrée
+  `60 → « : »` propre à la disposition `fr` (essai `test_azerty`).
 
 *Touché : `config/hypr/machines/arrakis-core.lua`, `tests/test_hyprland_machine.py`.*
 

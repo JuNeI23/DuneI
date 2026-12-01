@@ -94,8 +94,9 @@ ShellRoot {
     Connections {
         target: Verrou
         // onTombe — le bloc part : ce qui pourrait rester ouvert sous lui se ferme. Entrées : aucune. Sortie : aucune.
-        // Erreurs : aucune. Dépendances : Lanceur.fermer, Selecteur.annuler, Deconnexion.annuler.
-        function onTombe() { Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler() }
+        // Erreurs : aucune. Dépendances : Lanceur.fermer, Selecteur.annuler, Deconnexion.annuler,
+        // EtatRaccourcis.fermer.
+        function onTombe() { Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); EtatRaccourcis.fermer() }
     }
     // SUPER + Tab : Hyprland appelle ce raccourci global à chaque Tab, sans lancer de processus.
     GlobalShortcut {
