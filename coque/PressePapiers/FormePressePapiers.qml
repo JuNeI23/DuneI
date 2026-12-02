@@ -30,7 +30,7 @@ Item {
     id: forme
 
     property var entrees: []
-    property int max: 5
+    property int max: 10
     property int curseur: -1
     property var ecrans: []
     property real maintenant: 0

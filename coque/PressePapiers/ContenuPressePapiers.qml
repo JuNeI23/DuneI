@@ -2,32 +2,31 @@ import QtQuick
 import "../Theme"
 import "../Composants"
 
-// ContenuPressePapiers — contenu de l'historique du presse-papiers (L2-31) : en-tête, rangées et pied.
+// ContenuPressePapiers — contenu de l'historique du presse-papiers (L2-31) : en-tête et rangées.
 // Rôle : pose, dans les marges pressepapiers.marge, l'en-tête « Presse-papiers » (15 px, weightMedium, textPrimary)
 // avec, à droite et sur la même ligne de base, « N dernières copies » (12 px, textTertiary), N tiré de max ; puis la
 // zone des rangées, haute de max rangées dont une courante (pressepapiers.rangee et rangeeCourante), réservée même
-// avec moins d'entrées ; puis, sous un filet (Separateur), le pied « Entrée Remettre », « Suppr Oublier »,
-// « Échap Fermer » (12 px, textTertiary), réparti sur la largeur. Sans entrée, la zone porte une seule ligne grisée,
-// « Aucune copie pour l'instant ».
+// avec moins d'entrées. Aucun pied d'aide sous les rangées : il a été retiré à la recette. Sans entrée, la zone
+// porte une seule ligne grisée, « Aucune copie pour l'instant ».
 // Les rangées suivent un ListModel synchronisé sur les identifiants des entrées, et non un Repeater lié au tableau :
 // une rangée garde son délégué quand une autre part, et son ressort de position la fait remonter en s'animant. La
 // position d'une rangée est la somme des rangées au-dessus d'elle, la courante comptant pour rangeeCourante : elle
 // suit le même ressort « state » que la hauteur de la rangée qui grandit, et les deux restent jointives.
 // Survol : seul un mouvement réel du pointeur (une nouvelle position dans la scène) déplace le curseur. Les rangées
 // qui glissent sous un pointeur immobile, à l'ouverture ou quand une rangée part, ne le prennent pas.
-// Écarts verticaux, pris dans l'échelle d'espacement : 8 sous l'en-tête, 8 au-dessus et au-dessous du filet.
+// Écart vertical, pris dans l'échelle d'espacement : 8 sous l'en-tête.
 // Entrées : entrees, max, curseur, ecrans, maintenant (voir EtatPressePapiers).
 // Sorties : implicitWidth (pressepapiers.largeur) et implicitHeight, marges comprises, indépendante du nombre
 // d'entrées ; rangees, le Repeater des rangées, et vide, le texte de l'état vide (« » s'il y a des entrées), lus par
 // les essais ; pointeur(p) ; signaux survole(rang), au mouvement du pointeur sur une rangée, et choisi(rang), relayé
 // du clic d'une rangée.
 // Erreurs : aucune ; avant le chargement des jetons, la taille est celle du texte seul et les couleurs transparentes.
-// Dépendances : RangeePressePapiers, Ressort, Texte, Separateur, Theme (tokens.pressepapiers, typo, space, color).
+// Dépendances : RangeePressePapiers, Ressort, Texte, Theme (tokens.pressepapiers, typo, space, color).
 Item {
     id: contenu
 
     property var entrees: []
-    property int max: 5
+    property int max: 10
     property int curseur: -1
     property var ecrans: []
     property real maintenant: 0
@@ -155,30 +154,6 @@ Item {
                         cible: rangee.index * contenu.rangee
                                + (contenu.curseur >= 0 && contenu.curseur < rangee.index ? contenu.ecart : 0)
                     }
-                }
-            }
-        }
-
-        Separateur { width: parent.width }
-
-        Item {
-            width: parent.width
-            implicitHeight: Math.round((Theme.typo?.scale[1] ?? 0) * contenu.interligne)
-
-            Repeater {
-                model: ["Entrée Remettre", "Suppr Oublier", "Échap Fermer"]
-
-                // Un repère du pied : le premier à gauche, le deuxième au centre, le dernier à droite.
-                Texte {
-                    required property string modelData
-                    required property int index
-                    x: index === 0 ? contenu.espaces[0]
-                       : index === 1 ? (parent.width - width) / 2 : parent.width - width - contenu.espaces[0]
-                    text: modelData
-                    echelon: 1
-                    color: Theme.color?.textTertiary ?? "transparent"
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Math.round(font.pixelSize * contenu.interligne)
                 }
             }
         }

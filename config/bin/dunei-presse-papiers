@@ -16,8 +16,8 @@ import sys
 import time
 from pathlib import Path
 
-ENTREES = 5          # nombre d'entrées conservées
-DEDOUBLONNAGE = 5    # profondeur de recherche des doublons
+ENTREES = 10         # nombre d'entrées conservées
+DEDOUBLONNAGE = 10   # profondeur de recherche des doublons
 # cliphist 0.7.0 refuse seul les entrées de plus de 5 Mo environ, plafond fixe et non réglable (mesuré sur caladan :
 # une capture grim PNG de l'écran 1920x1200 pèse 756 Kio).
 USAGE = "Usage : dunei-presse-papiers liste | remettre <id> | oublier <id> | stocke [texte|image] | veille"

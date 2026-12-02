@@ -3,7 +3,7 @@
 # dunei-presse-papiers veille lance deux veilleurs wl-paste (texte et image) qui confient chaque copie à cliphist ;
 # la base vit dans $XDG_RUNTIME_DIR et disparaît avec la session : rien n'est écrit sur le disque.
 [Unit]
-Description=Historique du presse-papiers (cinq copies en mémoire)
+Description=Historique du presse-papiers (dix copies en mémoire)
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionEnvironment=WAYLAND_DISPLAY

@@ -101,7 +101,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
         res = self.lance("liste")
         self.assertEqual(res.returncode, 0, res.stderr)
         données = json.loads(res.stdout)
-        self.assertEqual(données["max"], 5)
+        self.assertEqual(données["max"], 10)
         image, texte = données["entrees"]
         self.assertEqual((image["id"], texte["id"]), ("12", "11"))
         self.assertEqual((image["largeur"], image["hauteur"], image["image"]), (1920, 1200, True))
@@ -118,7 +118,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
         (self.faux / "liste.txt").write_text("")
         res = self.lance("liste")
         self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertEqual(json.loads(res.stdout), {"max": 5, "entrees": []})
+        self.assertEqual(json.loads(res.stdout), {"max": 10, "entrees": []})
 
     def test_options(self):
         self.lance("liste")
@@ -127,8 +127,8 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertTrue(appels)
         for appel in appels:
             self.assertIn(f"-db-path {self.runtime}/dunei/presse-papiers.db", appel)
-            self.assertIn("-max-items 5", appel)
-            self.assertIn("-max-dedupe-search 5", appel)
+            self.assertIn("-max-items 10", appel)
+            self.assertIn("-max-dedupe-search 10", appel)
             self.assertNotIn("-max-store-size", appel)
 
     def test_purge(self):
@@ -206,7 +206,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
             p.stderr.close()
         res = subprocess.run([str(SCRIPT), "liste"], capture_output=True, text=True, env=env)
         entrees = json.loads(res.stdout)["entrees"]
-        self.assertEqual(len(entrees), 5)
+        self.assertEqual(len(entrees), 10)
         self.assertTrue(all(isinstance(e["horodatage"], int) for e in entrees), entrees)
 
     def stocke_texte(self, types: str) -> subprocess.CompletedProcess:

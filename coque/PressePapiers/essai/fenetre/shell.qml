@@ -73,7 +73,7 @@ ShellRoot {
         function pointeur(x: real, y: real): void { forme.contenu.pointeur(Qt.point(x, y)) }
 
         // touche — touche reçue par la forme, comme Keys.onPressed la transmet. Entrée : nom, le nom Qt de la touche
-        // sans « Key_ » (Down, Up, Return, Delete, Escape, 1 à 5). Sortie : aucune. Erreurs : un nom inconnu donne
+        // sans « Key_ » (Down, Up, Return, Delete, Escape, 0 à 9). Sortie : aucune. Erreurs : un nom inconnu donne
         // une touche nulle, sans effet. Dépendances : forme.touche.
         function touche(nom: string): void { forme.touche(Qt["Key_" + nom] ?? 0) }
     }

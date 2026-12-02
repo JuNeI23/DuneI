@@ -166,7 +166,7 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
 
     def ecrire(self, entrees: list) -> None:
         """Change la sortie de « liste » du faux script. Entrée : les entrées. Sortie : aucune. Erreurs : aucune."""
-        self.liste.write_text(json.dumps({"max": 5, "entrees": entrees}))
+        self.liste.write_text(json.dumps({"max": 10, "entrees": entrees}))
 
     def appel(self, cible: str, fonction: str, *args: str) -> str:
         """Appelle une fonction IPC de la coque d'essai.
@@ -238,6 +238,16 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.assertFalse(self.module()["ouvert"])
         time.sleep(0.3)
         self.assertEqual(len(self.journal_appels()), n)
+
+    def test_touche_zero(self):
+        """Avec dix entrées, la touche 0 remet la dixième, et la touche 9 la neuvième."""
+        self.ecrire([entree(str(i), f"t{i}") for i in range(10)])
+        self.ouvrir()
+        self.appel("essai", "touche", "0")
+        self.jusqua(lambda: "remettre 9" in self.journal_appels(), "remettre par la touche 0")
+        self.ouvrir()
+        self.appel("essai", "touche", "9")
+        self.jusqua(lambda: "remettre 8" in self.journal_appels(), "remettre par la touche 9")
 
     def test_oublier(self):
         """Suppr sur le dernier rang : oubli, relecture, surface ouverte, curseur au rang qui reste."""
@@ -327,9 +337,9 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.module()["entrees"], 3)
 
     def test_hauteur_constante(self):
-        """La hauteur du corps de la forme est la même sans copie et avec 1, 2 ou 5 copies."""
+        """La hauteur du corps de la forme est la même sans copie et avec 1, 2 ou 10 copies."""
         hauteurs = set()
-        for n in (0, 1, 2, 5):
+        for n in (0, 1, 2, 10):
             self.ecrire([entree(str(i), f"t{i}") for i in range(n)])
             self.ouvrir()
             hauteurs.add(self.etat()["hauteur"])

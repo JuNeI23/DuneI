@@ -1,6 +1,10 @@
 # Historique du presse-papiers (L2-31) — conception
 
-Version 0.4 — 2026-12-02
+Version 0.5 — 2026-12-02
+
+> Révision 0.5 (D289) : après la première recette, l'historique garde dix copies au lieu de cinq, la dixième se choisit par
+> la touche 0 et s'affiche « 0 », et le pied d'aide sous les rangées est retiré. Le corps ci-dessous parle encore de cinq
+> copies et du pied : la révision prévaut.
 
 ## Intention
 
@@ -184,3 +188,4 @@ qu'aucune fenêtre de la coque n'a le focus et ne surveille rien.
 | 0.2 | 2026-12-02 | Relecture du constructeur : Bitwarden sans marqueur sensible, garde-fou accepté par Nicolas ; Oublier vide la copie courante ; `clear` jamais posé ; un veilleur ou deux à éprouver |
 | 0.3 | 2026-12-02 | Ce que la mise en œuvre a tranché : script unique, cliphist 0.7.0 réel (plafond, MIME, horodatage), deux veilleurs, curseur, « Capture », lecture |
 | 0.4 | 2026-12-02 | Relecture finale : `clear` est posé par `wl-copy --clear`, `stocke` écarte `clear` et `nil` |
+| 0.5 | 2026-12-02 | Recette : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) |

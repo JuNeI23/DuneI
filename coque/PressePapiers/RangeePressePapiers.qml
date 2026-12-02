@@ -5,7 +5,7 @@ import "../Composants"
 import "pressepapiers.js" as Logique
 
 // RangeePressePapiers — une rangée de l'historique du presse-papiers (L2-31) : numéro, vignette, libellé et âge.
-// Rôle : pose, de gauche à droite et à 8 px l'un de l'autre, le numéro de l'entrée (rang + 1, 12 px, chiffres
+// Rôle : pose, de gauche à droite et à 8 px l'un de l'autre, le numéro de l'entrée (rang + 1, la dixième notée 0 comme sa touche, 12 px, chiffres
 // tabulaires), la vignette d'une image s'il y en a une, le libellé de l'entrée (pressepapiers.js, libelle) élidé
 // d'une ellipse, et à droite son âge (pressepapiers.js, age ; 11 px, textDisabled). Le curseur n'est jamais une
 // plaque : la rangée courante grandit (pressepapiers.rangee → rangeeCourante), son texte passe du corps de base à
@@ -72,7 +72,7 @@ Item {
         Texte {
             id: numero
             anchors.verticalCenter: parent.verticalCenter
-            text: rangee.rang + 1
+            text: (rangee.rang + 1) % 10
             echelon: 1
             tabulaire: true
             color: chiffre.value

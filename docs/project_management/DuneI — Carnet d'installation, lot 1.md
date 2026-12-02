@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.73. Historique en fin de document.
+Version 1.74. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2601,17 +2601,17 @@ La coque se redémarre par `systemctl --user restart dunei-coque.service`.
 
 - **L'ouverture.** `SUPER + SHIFT + V` ouvre l'historique, au bord gauche de l'écran qui a le focus, à mi-hauteur ; le même geste le
   ferme, comme Échap ou un clic dehors. Par la ligne de commande : `qs ipc -c dunei call pressepapiers basculer` (D287).
-- **Ce qu'il garde.** Les cinq dernières copies, texte et images, la plus récente en tête ; recopier un contenu déjà présent le
+- **Ce qu'il garde.** Les dix dernières copies, texte et images, la plus récente en tête ; recopier un contenu déjà présent le
   remonte. La base est `$XDG_RUNTIME_DIR/dunei/presse-papiers.db`, un tmpfs : rien n'est écrit sur le disque, et l'historique est vide
   à chaque démarrage de la session (D282). Les heures des copies sont dans `presse-papiers.horodatages.json`, au même endroit (D284).
 - **La veille.** `dunei-presse-papiers.service` lance `dunei-presse-papiers veille`, qui démarre deux veilleurs `wl-paste`, l'un pour
   le texte et l'autre pour les images, jamais la sélection primaire. Le veilleur texte écarte une copie qui offre aussi une image :
   « Copier l'image » dans Firefox ne laisse que l'image (D283).
-- **Les touches.** Flèches haut et bas déplacent le curseur, 1 à 5 choisissent directement, Entrée remet la copie comme copie
+- **Les touches.** Flèches haut et bas déplacent le curseur, 1 à 9 choisissent directement et 0 la dixième, Entrée remet la copie comme copie
   courante (on colle ensuite avec `Ctrl+V`, ou `Ctrl+Maj+V` dans le terminal), Suppr l'oublie, Échap ferme. Oublier la copie de tête
   vide aussi le presse-papiers (D285).
 - **Mots de passe.** Bitwarden ne marque pas ses copies comme sensibles : un mot de passe copié entre dans l'historique. Il y reste
-  en mémoire, sort après cinq nouvelles copies, et Suppr l'efface aussitôt (D286).
+  en mémoire, sort après dix nouvelles copies, et Suppr l'efface aussitôt (D286, D289).
 - **Les jetons.** Table `[pressepapiers]` de `tokens.toml` : `largeur = 420`, `marge = 12`, `rangee = 44`, `rangee_courante = 52`,
   `vignette = [64, 36]`, `vignette_courante = [80, 45]`, `corps_courant = 15`.
 - **Le module.** `coque/PressePapiers/` : `EtatPressePapiers.qml` (lecture, cible IPC `pressepapiers`), `CalquePressePapiers.qml`,
@@ -2624,13 +2624,14 @@ La coque se redémarre par `systemctl --user restart dunei-coque.service`.
 
 - [ ] Copier un texte, une capture (`Print`) et une image depuis Firefox (« Copier l'image ») : `SUPER + SHIFT + V` les montre, la plus récente en tête, l'image de Firefox une seule fois
 - [ ] Le même appui referme l'historique ; Échap le ferme ; un clic dehors le ferme
-- [ ] Flèches, chiffres 1 à 5 : le curseur grandit et prend sa couleur, les autres sont grisées, sans plaque
+- [ ] Flèches, chiffres 1 à 9 et 0 : le curseur grandit et prend sa couleur, les autres sont grisées, sans plaque
 - [ ] Entrée sur une copie : la surface se ferme, `Ctrl+V` colle cette copie dans kitty (`Ctrl+Maj+V`) et dans Firefox
 - [ ] Une capture d'écran entière s'intitule « Capture 1920 × 1200 » (ou la taille de l'écran) et porte sa vignette
 - [ ] Copier un mot de passe depuis Bitwarden, puis Suppr sur sa rangée : l'entrée disparaît et `Ctrl+V` ne colle plus rien
 - [ ] Sans aucune copie, la surface affiche « Aucune copie pour l'instant »
 - [ ] Après un redémarrage de la session, l'historique est vide
 - [ ] `SUPER + /` : l'aide-mémoire montre « Presse-papiers » dans le groupe Applications
+- [ ] Dix copies tiennent dans la surface, sans pied d'aide sous les rangées (D289)
 
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
@@ -2919,6 +2920,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
 | 1.71 | 2026-11-30 | Le démon de thème (L2-26), correctifs de la relecture finale : pannes connues, délais des rechargements, `bureau.json` d'origine « theme » conservé par `make install` |

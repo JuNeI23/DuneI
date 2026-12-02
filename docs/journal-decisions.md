@@ -5975,3 +5975,17 @@ application vient une copie.
   vient des décisions de la coque.
 
 *Touché : `coque/PressePapiers/`, `tokens.toml`.*
+
+### D289 · Dix copies au lieu de cinq ; plus de pied d'aide
+
+2 décembre 2026 · L2-31, à la recette. Nicolas a éprouvé l'historique à l'écran et trouvé le fonctionnement juste.
+
+- **Décision.** L'historique garde dix copies (`ENTREES = 10`, et la recherche des doublons porte aussi sur dix). Les touches 1 à 9
+  choisissent les neuf premières, la touche 0 la dixième ; la dixième rangée s'affiche « 0 », comme sa touche, ce qui garde la
+  colonne des numéros d'un seul chiffre de large. Le pied « Entrée Remettre », « Suppr Oublier », « Échap Fermer » et son filet sont
+  retirés : la surface ne montre plus que l'en-tête et les rangées, dont la hauteur de dix est réservée (surface constante).
+- **Raison.** Cinq copies se sont révélées trop courtes à l'usage, et les touches s'apprennent vite : le pied encombrait sans aider.
+- **Conséquence.** Le garde-fou de Bitwarden (D286) s'allonge : un mot de passe non oublié par Suppr reste désormais jusqu'à dix
+  nouvelles copies. La mémoire seule et Suppr restent inchangés. La surface mesure environ 620 px de haut sur un écran de 960.
+
+*Touché : `config/bin/dunei-presse-papiers`, `coque/PressePapiers/`, fiche L2-31 (0.5).*

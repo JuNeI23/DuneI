@@ -12,7 +12,7 @@ import "pressepapiers.js" as Logique
 // tourne, et tant que la lecture déclenchée par l'ouverture n'est pas finie (lu faux), ni le clavier ni la souris ne
 // déplacent ou ne choisissent rien : une entrée périmée ne peut pas être remise, et la forme ne montre pas son
 // contenu (anciennes entrées, ancien curseur, état vide) avant cette lecture. Il tient aussi le curseur (rang de
-// l'entrée courante, -1 sans entrée) et traduit les touches de la surface en actions : flèches, chiffres 1 à max,
+// l'entrée courante, -1 sans entrée) et traduit les touches de la surface en actions : flèches, chiffres 1 à 9 puis 0 pour la dixième (jusqu'à max),
 // Entrée (remettre), Suppr (oublier), Échap (fermer).
 // Entrées : aucune ; IPC « pressepapiers » : basculer, ouvrir, fermer, etat.
 // Sorties : ouvert ; entrees, les entrées lues, la plus récente en premier ; max, le nombre d'entrées gardées ;
@@ -32,7 +32,7 @@ Singleton {
 
     property bool ouvert: false
     property var entrees: []
-    property int max: 5
+    property int max: 10
     property int curseur: -1
     property real maintenant: Date.now() / 1000
     property int lectures: 0
@@ -102,7 +102,7 @@ Singleton {
     // Sortie : aucune. Erreurs : aucune ; une autre touche, ou toute touche autre qu'Échap pendant une lecture, ne
     // fait rien. Dépendances : fermer, remettre, oublier, curseur, pret.
     function touche(cle: int) {
-        const rang = cle - Qt.Key_1
+        const rang = cle === Qt.Key_0 ? 9 : cle - Qt.Key_1
         if (cle === Qt.Key_Escape) fermer()
         else if (!pret) return
         else if (cle === Qt.Key_Down || cle === Qt.Key_Up)
