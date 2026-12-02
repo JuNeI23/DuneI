@@ -1,0 +1,7 @@
+module PressePapiers
+singleton EtatPressePapiers 1.0 EtatPressePapiers.qml
+FenetrePressePapiers 1.0 FenetrePressePapiers.qml
+CalquePressePapiers 1.0 CalquePressePapiers.qml
+FormePressePapiers 1.0 FormePressePapiers.qml
+ContenuPressePapiers 1.0 ContenuPressePapiers.qml
+RangeePressePapiers 1.0 RangeePressePapiers.qml

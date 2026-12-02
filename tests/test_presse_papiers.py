@@ -1,13 +1,16 @@
-"""Tests de l'historique du presse-papiers (L2-31) : logique pure de la coque.
+"""Tests de l'historique du presse-papiers (L2-31) : logique pure et module de la coque.
 
 Rôle : éprouve age, libelle et curseurApresOubli dans un vrai Quickshell, par l'IPC de la coque d'essai
-coque/PressePapiers/essai/logique.
+coque/PressePapiers/essai/logique ; la lecture, le clavier, l'oubli, l'état vide et la forme du module
+(essai/fenetre), dunei-presse-papiers remplacé par un faux script.
 Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
 Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque).
 """
 import json
 import os
+import stat
 import subprocess
+import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
@@ -91,3 +94,204 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.appeler("curseurApresOubli", 1, 4), 1)
         self.assertEqual(self.appeler("curseurApresOubli", 4, 4), 3)
         self.assertEqual(self.appeler("curseurApresOubli", 0, 0), -1)
+
+
+# Faux dunei-presse-papiers : journalise chaque appel dans FAUX_JOURNAL ; « liste » rend le fichier FAUX_LISTE, en
+# marquant son début et sa fin dans FAUX_LECTURES, après une courte attente qui laisse des lectures se chevaucher si la
+# coque en lançait deux à la fois ; « oublier » retire l'entrée de FAUX_LISTE ; « remettre » rend 1 pour un
+# identifiant inconnu, comme le vrai script.
+FAUX_SCRIPT = """#!/bin/sh
+echo "$*" >> "$FAUX_JOURNAL"
+case "$1" in
+    liste) echo debut >> "$FAUX_LECTURES"; sleep 0.15; cat "$FAUX_LISTE"; echo fin >> "$FAUX_LECTURES" ;;
+    remettre) grep -q "\\"id\\": \\"$2\\"" "$FAUX_LISTE" ;;
+    oublier) python3 -c 'import json, sys
+d = json.load(open(sys.argv[1])); d["entrees"] = [e for e in d["entrees"] if e["id"] != sys.argv[2]]
+json.dump(d, open(sys.argv[1], "w"))' "$FAUX_LISTE" "$2" ;;
+    *) exit 1 ;;
+esac
+"""
+
+
+def entree(ident: str, apercu: str = "texte", image: bool = False, vignette=None) -> dict:
+    """Construit une entrée au format de « dunei-presse-papiers liste ».
+
+    Entrées : ident, l'identifiant ; apercu ; image, vrai pour une image 1920 × 1200 ; vignette, son chemin ou None.
+    Sortie : le dictionnaire. Erreurs : aucune. Dépendances : aucune.
+    """
+    return {"id": ident, "horodatage": 1000, "mime": "image/png" if image else "text/plain", "image": image,
+            "largeur": 1920 if image else None, "hauteur": 1200 if image else None, "apercu": apercu,
+            "vignette": vignette}
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class FenetreTest(EssaiCoque, unittest.TestCase):
+    """Le module de l'historique sous offscreen : lecture, clavier, oubli, état vide et forme de taille constante.
+
+    La coque d'essai est lancée dans son propre groupe de processus (groupe), tué en entier à la fin de chaque essai,
+    pour que le faux script ne survive jamais à la coque. Le faux dunei-presse-papiers et un faux hyprctl sont en tête
+    du PATH : le vrai script n'est jamais appelé.
+    """
+
+    essai = ROOT / "coque" / "PressePapiers" / "essai" / "fenetre"
+    teintes = (55,)
+    groupe = True
+
+    def setUp(self):
+        """Pose les faux binaires et une liste de deux entrées, lance la coque d'essai et attend qu'elle soit prête.
+
+        Entrées : aucune. Sortie : aucune ; self.liste, self.appels et self.lectures sont les fichiers du faux script.
+        Erreurs : échec si la coque ne devient pas prête. Dépendances : EssaiCoque, FAUX_SCRIPT.
+        """
+        super().setUp()
+        self.installer(55)
+        faux = self.dir.parent / "bin"
+        faux.mkdir()
+        (faux / "dunei-presse-papiers").write_text(FAUX_SCRIPT)
+        (faux / "hyprctl").write_text("#!/bin/sh\nexit 1\n")
+        for nom in ("dunei-presse-papiers", "hyprctl"):
+            (faux / nom).chmod(stat.S_IRWXU)
+        self.liste = self.dir.parent / "liste.json"
+        self.appels = self.dir.parent / "appels"
+        self.lectures = self.dir.parent / "lectures"
+        self.ecrire([entree("12", "git log"), entree("9", "https://example.org")])
+        self.environnement = {"QT_QPA_PLATFORM": "offscreen", "WAYLAND_DISPLAY": None, "DISPLAY": None,
+                              "HYPRLAND_INSTANCE_SIGNATURE": None, "DBUS_SESSION_BUS_ADDRESS": "disabled:",
+                              "PATH": f"{faux}:{os.environ['PATH']}", "FAUX_LISTE": str(self.liste),
+                              "FAUX_JOURNAL": str(self.appels), "FAUX_LECTURES": str(self.lectures)}
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def ecrire(self, entrees: list) -> None:
+        """Change la sortie de « liste » du faux script. Entrée : les entrées. Sortie : aucune. Erreurs : aucune."""
+        self.liste.write_text(json.dumps({"max": 5, "entrees": entrees}))
+
+    def appel(self, cible: str, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC de la coque d'essai.
+
+        Entrées : cible, « essai » ou « pressepapiers » ; fonction ; args. Sortie : la sortie de qs, sans blancs.
+        Erreurs : CalledProcessError si l'IPC échoue. Dépendances : qs.
+        """
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", cible, fonction, *args], check=True,
+                              capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État de la coque d'essai (voir son IpcHandler). Sortie : le dictionnaire. Erreurs : voir appel."""
+        return json.loads(self.appel("essai", "etat"))
+
+    def journal_appels(self) -> list:
+        """Appels reçus par le faux script, un par ligne. Sortie : la liste. Erreurs : aucune."""
+        return self.appels.read_text().splitlines() if self.appels.exists() else []
+
+    def jusqua(self, condition, message: str):
+        """Attend qu'une condition devienne vraie.
+
+        Entrées : condition, fonction sans argument ; message, ajouté à l'échec. Sortie : la première valeur vraie.
+        Erreurs : échec au délai, avec le journal de la coque. Dépendances : journal.
+        """
+        fin = time.monotonic() + DELAI
+        while not (valeur := condition()):
+            if time.monotonic() > fin:
+                self.fail(f"{message}\n{self.journal()}")
+            time.sleep(0.02)
+        return valeur
+
+    def ouvrir(self) -> dict:
+        """Ouvre la surface par l'IPC du module et attend la fin de la lecture.
+
+        Entrées : aucune. Sortie : l'état de la coque d'essai. Erreurs : voir jusqua. Dépendances : appel, etat.
+        """
+        avant = self.etat()["lectures"]
+        self.appel("pressepapiers", "ouvrir")
+        return self.jusqua(lambda: (e := self.etat())["lectures"] > avant and not e["lecture"] and e, "lecture")
+
+    def module(self) -> dict:
+        """État rendu par l'IPC du module (pressepapiers etat). Sortie : le dictionnaire. Erreurs : voir appel."""
+        return json.loads(self.appel("pressepapiers", "etat"))
+
+    def test_ouvrir_lit(self):
+        """L'ouverture lit la liste une fois ; le curseur est sur la première des deux entrées."""
+        self.ouvrir()
+        self.assertEqual(self.journal_appels(), ["liste"])
+        self.assertEqual(self.module(), {"ouvert": True, "curseur": 0, "entrees": 2})
+
+    def test_clavier(self):
+        """Flèches, chiffre, Entrée et Échap : curseur, remise de l'entrée choisie et fermeture."""
+        self.ecrire([entree("12", "git log"), entree("9", "https://example.org"), entree("7", "trois")])
+        self.ouvrir()
+        for cle in ("Down", "Down", "Up"):
+            self.appel("essai", "touche", cle)
+        self.assertEqual(self.module()["curseur"], 1)
+        self.appel("essai", "touche", "2")
+        self.jusqua(lambda: "remettre 9" in self.journal_appels(), "remettre par la touche 2")
+        self.assertFalse(self.module()["ouvert"])
+        self.ouvrir()
+        self.appel("essai", "touche", "Down")
+        self.appel("essai", "touche", "Return")
+        self.jusqua(lambda: self.journal_appels().count("remettre 9") == 2, "remettre par Entrée")
+        self.assertFalse(self.module()["ouvert"])
+        self.ouvrir()
+        n = len(self.journal_appels())
+        self.appel("essai", "touche", "Escape")
+        self.assertFalse(self.module()["ouvert"])
+        time.sleep(0.3)
+        self.assertEqual(len(self.journal_appels()), n)
+
+    def test_oublier(self):
+        """Suppr sur le dernier rang : oubli, relecture, surface ouverte, curseur au rang qui reste."""
+        self.ouvrir()
+        self.appel("essai", "touche", "Down")
+        avant = self.etat()["lectures"]
+        self.appel("essai", "touche", "Delete")
+        self.jusqua(lambda: (e := self.etat())["lectures"] > avant and not e["lecture"], "relecture après oubli")
+        self.assertEqual(self.journal_appels(), ["liste", "oublier 9", "liste"])
+        self.assertEqual(self.module(), {"ouvert": True, "curseur": 0, "entrees": 1})
+        self.jusqua(lambda: len(self.etat()["rangees"]) == 1, "une rangée")
+
+    def test_vide(self):
+        """Sans copie : la mention « Aucune copie pour l'instant » et aucune rangée."""
+        self.ecrire([])
+        e = self.ouvrir()
+        self.assertEqual((e["vide"], e["rangees"]), ("Aucune copie pour l'instant", []))
+        self.assertEqual(self.module()["curseur"], -1)
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
+
+    def test_vignette_absente(self):
+        """Une image sans vignette garde sa rangée et son libellé, sans image chargée."""
+        self.ecrire([entree("4", "[[ binary data ]]", image=True)])
+        e = self.ouvrir()
+        self.assertEqual(len(e["rangees"]), 1)
+        self.assertRegex(e["rangees"][0]["libelle"], r"^(Capture|Image) 1920 × 1200$")
+        self.assertFalse(e["rangees"][0]["vignette"])
+        self.assertEqual(e["vide"], "")
+
+    def test_bascule_rapide(self):
+        """Cinq bascules d'affilée : jamais deux lectures à la fois, et la surface finit ouverte."""
+        for _ in range(5):
+            self.appel("pressepapiers", "basculer")
+        self.jusqua(lambda: (e := self.etat())["lectures"] >= 1 and not e["lecture"], "lectures achevées")
+        time.sleep(0.4)
+        self.jusqua(lambda: not self.etat()["lecture"], "lectures achevées")
+        marques = self.lectures.read_text().split()
+        self.assertEqual(marques, ["debut", "fin"] * (len(marques) // 2))
+        self.assertTrue(self.module()["ouvert"])
+
+    def test_rouvrir_relit(self):
+        """Ouvrir, fermer, changer la liste, rouvrir : les nouvelles entrées remplacent les anciennes."""
+        self.ouvrir()
+        self.appel("pressepapiers", "fermer")
+        self.ecrire([entree("20", "nouveau"), entree("19", "b"), entree("18", "c")])
+        e = self.ouvrir()
+        self.assertEqual([r["libelle"] for r in e["rangees"]], ["nouveau", "b", "c"])
+        self.assertEqual(self.module()["entrees"], 3)
+
+    def test_hauteur_constante(self):
+        """La hauteur du corps de la forme est la même sans copie et avec 1, 2 ou 5 copies."""
+        hauteurs = set()
+        for n in (0, 1, 2, 5):
+            self.ecrire([entree(str(i), f"t{i}") for i in range(n)])
+            self.ouvrir()
+            hauteurs.add(self.etat()["hauteur"])
+            self.appel("pressepapiers", "fermer")
+        self.assertEqual(len(hauteurs), 1, hauteurs)
+        self.assertGreater(hauteurs.pop(), 0)
