@@ -350,9 +350,11 @@ halo_reach = 0.75            # portée du halo, en part du côté
 [glass]
 namespaces = ["dunei-barre", "dunei-attention", "dunei-presquile", "dunei-popovers", "dunei-notifications", "dunei-panneau",
               "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
-              "dunei-attention-autorisation", "dunei-verrou", "dunei-raccourcis"]   # calques de la coque floutés ; un namespace par client de Scene
+              "dunei-attention-autorisation", "dunei-verrou", "dunei-raccourcis",
+              "dunei-presse-papiers"]   # calques de la coque floutés ; un namespace par client de Scene
                                                                   # (L2-80, L2-81) ; le bloc du verrou, pour le verre de sa presqu'île (L2-22) ;
-                                                                  # l'encoche de l'aide-mémoire des raccourcis (L2-28)
+                                                                  # l'encoche de l'aide-mémoire des raccourcis (L2-28) ;
+                                                                  # l'encoche gauche de l'historique du presse-papiers (L2-31)
 xray = ["dunei-barre"]       # flou du seul fond ; jamais un calque qui porte de l'E3
 fondu = ["dunei-attention", "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
          "dunei-attention-autorisation"]   # calques qui apparaissent et disparaissent en fondu seul, sans le popin de layersIn/layersOut
@@ -594,6 +596,15 @@ capuchon_hauteur = 20         # hauteur d'un capuchon de touche
 capuchon_largeur_min = 22     # largeur minimale d'un capuchon
 capuchon_marge = 6            # marge intérieure horizontale d'un capuchon, de part et d'autre du libellé
 glyphe = 11                   # côté du glyphe Super, quatre carrés pleins
+
+[pressepapiers]               # historique du presse-papiers, encoche du bord gauche (L2-31) ; px logiques, maquette v2
+largeur = 420                 # largeur de la surface
+marge = 12                    # marge intérieure du corps de l'encoche
+rangee = 44                   # hauteur d'une rangée ordinaire
+rangee_courante = 52          # hauteur de la rangée courante, qui grandit sous le curseur
+vignette = [64, 36]           # largeur et hauteur de la vignette d'une rangée ordinaire
+vignette_courante = [80, 45]  # largeur et hauteur de la vignette de la rangée courante
+corps_courant = 15            # corps du texte de la rangée courante, un échelon de l'échelle typographique
 
 [bureaux_virtuels]
 nombre = 4                   # bureaux 1 à n, liés à SUPER + 1…n ; le bureau spécial (accueil) n'est pas compté
