@@ -7,18 +7,22 @@ import QtTest
 import "Composants"
 import "Theme"
 import "Parametres"
+import "Luminosite"
 
 // Coque d'essai de la coquille de l'application Paramètres.
 // Rôle : instancie FenetreParametres sur des pages factices : les pages du registre, qui liraient le réseau de la
 // machine, y sont remplacées au démarrage par les pages Provisoire* du dossier pages et leurs réglages factices (le
-// registre d'origine reste lisible par l'IPC registre). La fenêtre s'ouvre et se ferme par l'IPC réelle
+// registre d'origine reste lisible par l'IPC registre). Seule la page Écran (L2-29) reste la vraie : EtatLuminosite y
+// est pointé vers un faux sysfs (<dossier>/backlight, <dossier>/leds) et un faux busctl (<dossier>/busctl), où
+// <dossier> vaut DUNEI_TOKENS_DIR, que le test remplit avant d'ouvrir la page. La fenêtre s'ouvre et se ferme par l'IPC réelle
 // (cible « parametres ») ; la cible « essai » lit son état et y joue les gestes de l'utilisateur (saisie, molette,
 // touches, par un TestEvent de QtTest). tests/test_parametres.py (CoquilleTest) la pilote sous la plateforme
 // offscreen ; lancée dans la session, elle sert aussi à la mesure d'ouverture et aux captures.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM=offscreen, posé par le test.
 // Sortie : « essai : prêt » au démarrage ; voir chaque fonction de l'IpcHandler.
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (IpcHandler), QtTest,
-// FenetreParametres, par les liens Theme, Composants et Parametres posés sous cette racine.
+// FenetreParametres, EtatLuminosite, par les liens Theme, Composants, Parametres et Luminosite posés sous cette racine,
+// et Reseau (Groupe et Ligne de la page Écran), avec Barre, Deconnexion et Applications, que le module Reseau importe.
 ShellRoot {
     id: essai
 
@@ -33,13 +37,17 @@ ShellRoot {
     property var registre: []
 
     Component.onCompleted: {
+        const dossier = Quickshell.env("DUNEI_TOKENS_DIR")
+        EtatLuminosite.racineEcran = dossier + "/backlight"
+        EtatLuminosite.racineLeds = dossier + "/leds"
+        EtatLuminosite.ecrivain = [dossier + "/busctl"]
         registre = Registre.pages
         const factices = {
             wifi: [{ page: "wifi", chemin: ["wifi", "masque"], libelle: "Réseau masqué", motsCles: ["caché", "SSID"], exige: "" },
                    { page: "wifi", chemin: ["wifi", "enregistres"], libelle: "Réseaux enregistrés", motsCles: ["profils", "connus"], exige: "" }],
             filaire: [{ page: "filaire", chemin: ["filaire", "mac"], libelle: "Adresse MAC", motsCles: ["matérielle", "ethernet"], exige: "" }],
             vpn: [{ page: "vpn", chemin: ["vpn", "demarrage"], libelle: "Connexion au démarrage", motsCles: ["automatique"], exige: "" }] }
-        Registre.pages = Registre.pages.map(p => Object.assign({}, p, {
+        Registre.pages = Registre.pages.map(p => p.id === "ecran" ? p : Object.assign({}, p, {
             composant: Qt.resolvedUrl("pages/Provisoire" + p.id[0].toUpperCase() + p.id.slice(1) + ".qml"), index: factices[p.id] ?? p.index }))
         console.info("essai : prêt")
     }
@@ -161,6 +169,21 @@ ShellRoot {
         function registre(): string {
             return JSON.stringify(essai.registre.map(p => ({ id: p.id, composant: String(p.composant), index: p.index })))
         }
+
+        // ecran — état de la page Écran ouverte (la page au sommet du conteneur). Entrées : aucune. Sortie : JSON
+        // { jauge, vrai si la jauge est visible ; iconeCliquable ; valeur, celle de la jauge ; clavier, vrai si la
+        // section Clavier est visible ; libelles, ceux des onglets ; coche, l'onglet coché }. Erreurs : page Écran
+        // absente, TypeError au journal. Dépendances : fenetre.conteneur (courante), PageEcran.
+        function ecran(): string {
+            const p = fenetre.conteneur.courante
+            return JSON.stringify({ jauge: p.jauge.visible, iconeCliquable: p.jauge.iconeCliquable, valeur: p.jauge.value,
+                clavier: p.carteClavier.visible, libelles: Array.from(p.onglets.contentChildren, o => o.text),
+                coche: p.onglets.currentIndex })
+        }
+
+        // cocherClavier — coche un onglet du rétroéclairage du clavier, comme les flèches du clavier. Entrée : rang.
+        // Sortie : aucune. Erreurs : page Écran absente, TypeError au journal. Dépendances : PageEcran (onglets).
+        function cocherClavier(rang: int): void { fenetre.conteneur.courante.onglets.currentIndex = rang }
 
         // rien — ne fait rien : sert à mesurer le coût d'un appel IPC à vide. Entrées : aucune. Sortie : aucune.
         function rien(): void {}

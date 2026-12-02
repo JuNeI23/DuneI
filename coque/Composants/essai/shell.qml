@@ -594,9 +594,10 @@ ShellRoot {
 
         // jaugeHors — journalise la géométrie de la zone cliquable de l'icône dans la jauge, puis si cette zone est
         // l'élément atteint par un appui au centre du carré de l'icône et par un appui dans la moitié droite de la
-        // barre, puis si elle est active avec l'icône et sans elle (l'icône est rétablie). Entrées : aucune. Sortie :
-        // aucune ; « essai : jaugeHors <x> <y> <largeur> <hauteur> <barreX> <barreY> <barreHauteur> <bool dedans>
-        // <bool dehors> <bool actif> <bool actifSansIcone> ». Erreurs : aucune. Dépendances : jaugeEssai.
+        // barre, puis si elle est active avec l'icône, sans elle, et avec l'icône mais non cliquable (iconeCliquable
+        // faux, D144) ; l'icône et la clicabilité sont rétablies. Entrées : aucune. Sortie : aucune ; « essai :
+        // jaugeHors <x> <y> <largeur> <hauteur> <barreX> <barreY> <barreHauteur> <bool dedans> <bool dehors>
+        // <bool actif> <bool actifSansIcone> <bool actifNonCliquable> ». Erreurs : aucune. Dépendances : jaugeEssai.
         function jaugeHors(): void {
             const j = jaugeEssai, z = j.zoneIcone, b = j.barre, h = b.height, y = b.y + h / 2
             const dedans = j.childAt(b.x + h / 2, y) === z, dehors = j.childAt(b.x + b.width * 0.75, y) === z
@@ -604,7 +605,11 @@ ShellRoot {
             j.icone = ""
             const sans = z.enabled
             j.icone = "audio-volume-high"
-            essai.journal("jaugeHors", [z.x, z.y, z.width, z.height, b.x, b.y, h, dedans, dehors, actif, sans].join(" "))
+            j.iconeCliquable = false
+            const nonCliquable = z.enabled
+            j.iconeCliquable = true
+            essai.journal("jaugeHors", [z.x, z.y, z.width, z.height, b.x, b.y, h, dedans, dehors, actif, sans,
+                nonCliquable].join(" "))
         }
 
         // jaugeCibles — journalise les cibles de couleur du remplissage et de l'icône, puis la couleur de fond de

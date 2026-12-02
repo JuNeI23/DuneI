@@ -23,9 +23,10 @@ import "../Theme"
 // text-disabled et son icône error, en fondu (ColorSpring).
 // Entrées : value, from, to, stepSize et le reste de l'API de T.Slider ; stepSize vaut par défaut un dixième de
 // l'étendue, pas des flèches (T.Slider avancerait sinon de 0,1 en valeur absolue, quelle que soit l'étendue) ;
-// icone, nom freedesktop de l'icône, vide par défaut (aucune icône, donc aucune zone cliquable) ; coupe, faux par
-// défaut, l'état coupé.
-// Signal : iconeCliquee(), émis par un clic sur l'icône.
+// icone, nom freedesktop de l'icône, vide par défaut (aucune icône, donc aucune zone cliquable) ; iconeCliquable,
+// vrai par défaut : faux, l'icône n'est qu'un symbole et sa zone ne prend aucun clic, qui revient à T.Slider (jauge
+// sans sourdine, comme la luminosité de la page Écran, D144) ; coupe, faux par défaut, l'état coupé.
+// Signal : iconeCliquee(), émis par un clic sur l'icône cliquable.
 // L'orientation verticale n'est pas habillée.
 // Sorties : etat, l'Etat de la jauge (rôle, interaction, sélection, couleurs de la partie remplie et de l'icône) ;
 // down, copie de pressed, que lit Etats.interaction (T.Slider n'a pas de down) ; barre, remplie et symbole, la
@@ -42,6 +43,7 @@ T.Slider {
     id: jauge
 
     property string icone
+    property bool iconeCliquable: true
     property bool coupe: false
     signal iconeCliquee()
     readonly property alias etat: etat
@@ -90,7 +92,7 @@ T.Slider {
         y: barre.y
         width: barre.height
         height: barre.height
-        enabled: jauge.icone !== ""
+        enabled: jauge.icone !== "" && jauge.iconeCliquable
         onClicked: jauge.iconeCliquee()
     }
 

@@ -51,6 +51,7 @@ graisse = "bold"
 "system-search" = "magnifying-glass"
 "edit-clear" = "x-circle"
 "network-vpn" = "shield-check"
+"video-display" = "monitor"
 
 # Noms du popover réseau (L2-11).
 [reseau]
