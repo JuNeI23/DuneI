@@ -70,6 +70,11 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
             self.assertEqual(a, {"genre": "son", "appareil": "", "texte": texte, "coupe": muet})
         self.assertEqual(json.loads(self.appeler("annonce", "volume", None, None, False, False))["texte"], "")
 
+    def test_annonce_butee(self):
+        # La butée du volume voyage dans l'annonce « volume » ; vide par défaut.
+        self.assertEqual(json.loads(self.appeler("annonce", "volume", None, None, False, False, "haut"))["butee"], "haut")
+        self.assertEqual(json.loads(self.appeler("annonce", "volume", None, None, False, False))["butee"], "")
+
     def test_dans_garde(self):
         self.assertEqual(self.appeler("dansGarde", 999, 1000), "true")
         self.assertEqual(self.appeler("dansGarde", 1000, 1000), "false")

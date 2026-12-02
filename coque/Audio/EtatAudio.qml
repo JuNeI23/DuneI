@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "audio.js" as Audio
 
@@ -23,7 +24,7 @@ import "audio.js" as Audio
 // presente, vrai si une sortie existe ; popoverOuvert, vrai tant qu'au moins un popover audio est ouvert ; volume,
 // niveauMicro (0 à 100), muet, micMuet, qui gardent leur dernière
 // valeur tant que le défaut est nul ; annonceCourante, dernière annonce émise ; signal annoncer(annonce), objet
-// { genre, appareil, texte, coupe } construit par audio.js (annonce). À l'instant où annoncer est émis, volume et muet
+// { genre, appareil, texte, coupe, butee } (butee : « haut », « bas » ou vide) construit par audio.js (annonce). À l'instant où annoncer est émis, volume et muet
 // peuvent valoir encore leur valeur précédente (les liaisons se réévaluent après le gestionnaire du signal de
 // PipeWire) : un lecteur lie EtatAudio.volume, il ne le recopie jamais dans son gestionnaire d'annoncer.
 // Erreurs : aucune ; sans défaut, les actions ne font rien.
@@ -74,6 +75,15 @@ Singleton {
     Component.onCompleted: {
         memoire.idSortie = sortie?.id ?? -1
         memoire.idEntree = entree?.id ?? -1
+    }
+
+    // Appelé par le script dunei-volume quand le volume reste inchangé après une pression de touche.
+    IpcHandler {
+        target: "audio"
+
+        // buter — voir etat.buter. Entrée : sens, « haut » ou « bas ». Sortie : aucune. Erreurs : aucune.
+        // Dépendances : etat.buter.
+        function buter(sens: string): void { etat.buter(sens) }
     }
 
     // Sans liaison, volume et sourdine des défauts valent 0 et ne se notifient pas.
@@ -144,13 +154,21 @@ Singleton {
     }
 
     // emettre — construit l'annonce, la retient dans annonceCourante et l'émet, sauf popover ouvert.
-    // Entrée : genre, « volume », « micro », « sortie » ou « entree ». Sortie : aucune ; signal annoncer, émis avant
+    // Entrées : genre, « volume », « micro », « sortie » ou « entree » ; butee, « haut » ou « bas » (facultatif,
+    // vide par défaut), propre au genre « volume ». Sortie : aucune ; signal annoncer, émis avant
     // que volume et muet ne suivent le nœud : les lecteurs les lient, ils ne les recopient pas ici.
     // Erreurs : aucune. Dépendances : audio.js (annonce), sortie, entree, muet, micMuet.
-    function emettre(genre: string): void {
+    function emettre(genre: string, butee): void {
         if (popoverOuvert) return
-        annonceCourante = Audio.annonce(genre, sortie, entree, sortie?.audio?.muted ?? muet, entree?.audio?.muted ?? micMuet)
+        annonceCourante = Audio.annonce(genre, sortie, entree, sortie?.audio?.muted ?? muet, entree?.audio?.muted ?? micMuet, butee ?? "")
         annoncer(annonceCourante)
+    }
+
+    // buter — annonce que le volume ne peut plus monter ou descendre (butée), appelée par dunei-volume.
+    // Entrée : sens, « haut » ou « bas ». Sortie : aucune ; annonce « volume » portant butee, sauf popover ouvert.
+    // Erreurs : aucune. Dépendances : emettre.
+    function buter(sens: string): void {
+        emettre("volume", sens)
     }
 
     // reglerVolume — règle le volume de la sortie par défaut, sans toucher sa sourdine.

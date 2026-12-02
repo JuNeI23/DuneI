@@ -1,0 +1,24 @@
+#!/bin/sh
+# dunei-volume — règle le volume de la sortie par défaut et prévient la coque d'une butée (L2-29).
+# Entrée : haut | bas : monte ou baisse le volume de 5 %, sans dépasser 100 %. Si le volume ne change pas (déjà
+#          à 100 % en montant, à 0 % en baissant), PipeWire n'émet rien : le script demande alors à la coque
+#          d'annoncer une butée. Seul le nombre est comparé,
+#          l'indicateur de sourdine est ignoré.
+# Sortie : code 0 ; code 2 et message d'usage si l'argument est invalide.
+# Erreurs : l'échec de l'appel à la coque (aucune instance, code 255) est ignoré. Dépendances : wpctl, qs.
+set -eu
+sortie='@DEFAULT_AUDIO_SINK@'
+
+# nombre : lit le volume de la sortie par défaut, sans l'indicateur de sourdine.
+# Entrées : aucune. Sortie : le nombre (0.40) sur la sortie standard. Dépendances : wpctl.
+nombre() { wpctl get-volume "$sortie" | cut -d' ' -f2; }
+
+case "${1:-}" in
+haut) pas='5%+' ;;
+bas) pas='5%-' ;;
+*) echo "usage : dunei-volume haut|bas" >&2; exit 2 ;;
+esac
+avant=$(nombre)
+wpctl set-volume -l 1 "$sortie" "$pas"
+[ "$avant" = "$(nombre)" ] || exit 0
+qs -c dunei ipc call audio buter "$1" || true

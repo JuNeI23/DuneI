@@ -50,14 +50,15 @@ function dansGarde(maintenant, finGarde) {
 
 // annonce — construit l'annonce affichée dans la presqu'île.
 // Entrées : genre, « volume », « son » (bascule de la sourdine), « micro », « sortie » ou « entree » ; sortie, entree,
-// nœuds courants ; muetSortie, muetEntree, états muets. Précondition : le nœud du genre (sortie pour « sortie », entree
-// pour « entree ») est non nul ; les autres genres ignorent les nœuds. Sortie : { genre, appareil, texte, coupe }.
+// nœuds courants ; muetSortie, muetEntree, états muets ; butee, « haut » ou « bas » quand
+// le volume bute (genre « volume » seul), vide sinon. Précondition : le nœud du genre (sortie pour « sortie », entree
+// pour « entree ») est non nul ; les autres genres ignorent les nœuds. Sortie : { genre, appareil, texte, coupe } ; le genre « volume » porte en plus butee.
 // Erreurs : libelle lève si le nœud d'un genre « sortie » ou « entree » est nul ; le choix de l'icône de seuil ou de
 // micro revient à Volume.qml. Dépendances : iconeAppareil, libelle.
-function annonce(genre, sortie, entree, muetSortie, muetEntree) {
+function annonce(genre, sortie, entree, muetSortie, muetEntree, butee = "") {
     if (genre === "micro") return { genre, appareil: "", texte: muetEntree ? "Micro coupé" : "Micro actif", coupe: muetEntree }
     if (genre === "son") return { genre, appareil: "", texte: muetSortie ? "Coupé" : "Son actif", coupe: muetSortie }
-    if (genre === "volume") return { genre, appareil: "", texte: "", coupe: muetSortie }
+    if (genre === "volume") return { genre, appareil: "", texte: "", coupe: muetSortie, butee }
     const n = genre === "sortie" ? sortie : entree
     return { genre, appareil: iconeAppareil(n, genre === "entree"), texte: libelle(n), coupe: false }
 }
