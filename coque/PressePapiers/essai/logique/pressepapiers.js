@@ -1,0 +1,1 @@
+../../pressepapiers.js
