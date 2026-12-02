@@ -13,11 +13,14 @@ import "../Composants"
 // une rangée garde son délégué quand une autre part, et son ressort de position la fait remonter en s'animant. La
 // position d'une rangée est la somme des rangées au-dessus d'elle, la courante comptant pour rangeeCourante : elle
 // suit le même ressort « state » que la hauteur de la rangée qui grandit, et les deux restent jointives.
+// Survol : seul un mouvement réel du pointeur (une nouvelle position dans la scène) déplace le curseur. Les rangées
+// qui glissent sous un pointeur immobile, à l'ouverture ou quand une rangée part, ne le prennent pas.
 // Écarts verticaux, pris dans l'échelle d'espacement : 8 sous l'en-tête, 8 au-dessus et au-dessous du filet.
 // Entrées : entrees, max, curseur, ecrans, maintenant (voir EtatPressePapiers).
 // Sorties : implicitWidth (pressepapiers.largeur) et implicitHeight, marges comprises, indépendante du nombre
 // d'entrées ; rangees, le Repeater des rangées, et vide, le texte de l'état vide (« » s'il y a des entrées), lus par
-// les essais ; signaux survole(rang) et choisi(rang), relayés des rangées.
+// les essais ; pointeur(p) ; signaux survole(rang), au mouvement du pointeur sur une rangée, et choisi(rang), relayé
+// du clic d'une rangée.
 // Erreurs : aucune ; avant le chargement des jetons, la taille est celle du texte seul et les couleurs transparentes.
 // Dépendances : RangeePressePapiers, Ressort, Texte, Separateur, Theme (tokens.pressepapiers, typo, space, color).
 Item {
@@ -37,6 +40,9 @@ Item {
     readonly property real rangee: jetons?.rangee ?? 0
     readonly property real ecart: (jetons?.rangeeCourante ?? 0) - rangee
 
+    // Dernière position du pointeur dans la scène, null avant le premier événement.
+    property var dernier: null
+
     signal survole(int rang)
     signal choisi(int rang)
 
@@ -55,6 +61,21 @@ Item {
             if (j === modele.count) modele.insert(i, { ident: id })
             else if (j !== i) modele.move(j, i, 1)
         })
+    }
+
+    // pointeur — position du pointeur sur la zone des rangées : si elle a changé depuis le dernier événement, le
+    // curseur va à la rangée sous le pointeur. Le premier événement ne fait que retenir la position.
+    // Entrée : p, position dans la scène. Sortie : aucune ; survole(rang) sur un mouvement réel au-dessus d'une rangée.
+    // Erreurs : aucune ; hors de toute rangée, rien. Dépendances : rangees, zone, dernier.
+    function pointeur(p: point) {
+        const bouge = dernier !== null && (dernier.x !== p.x || dernier.y !== p.y)
+        dernier = p
+        if (!bouge) return
+        const y = zone.mapFromItem(null, p.x, p.y).y
+        for (let i = 0; i < rangees.count; i++) {
+            const r = rangees.itemAt(i)
+            if (y >= r.y && y < r.y + r.height) return void survole(i)
+        }
     }
 
     onEntreesChanged: synchroniser()
@@ -97,6 +118,10 @@ Item {
             width: parent.width
             implicitHeight: contenu.max * contenu.rangee + contenu.ecart
 
+            // onPointChanged — transmet chaque position du pointeur à pointeur. Entrées : aucune (point.scenePosition).
+            // Sortie : aucune. Erreurs : aucune. Dépendances : pointeur.
+            HoverHandler { onPointChanged: if (hovered) contenu.pointeur(point.scenePosition) }
+
             Texte {
                 x: contenu.espaces[0]
                 height: contenu.rangee
@@ -122,7 +147,6 @@ Item {
                     ecrans: contenu.ecrans
                     maintenant: contenu.maintenant
                     y: position.value
-                    onSurvole: contenu.survole(index)
                     onChoisi: contenu.choisi(index)
 
                     Ressort {

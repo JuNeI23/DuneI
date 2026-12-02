@@ -97,13 +97,14 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
 
 
 # Faux dunei-presse-papiers : journalise chaque appel dans FAUX_JOURNAL ; « liste » rend le fichier FAUX_LISTE, en
-# marquant son début et sa fin dans FAUX_LECTURES, après une courte attente qui laisse des lectures se chevaucher si la
-# coque en lançait deux à la fois ; « oublier » retire l'entrée de FAUX_LISTE ; « remettre » rend 1 pour un
-# identifiant inconnu, comme le vrai script.
+# marquant son début et sa fin dans FAUX_LECTURES, après une attente (0,15 s, ou la durée écrite dans FAUX_ATTENTE) qui
+# laisse des lectures se chevaucher si la coque en lançait deux à la fois ; « oublier » retire l'entrée de FAUX_LISTE ;
+# « remettre » rend 1 pour un identifiant inconnu, comme le vrai script.
 FAUX_SCRIPT = """#!/bin/sh
 echo "$*" >> "$FAUX_JOURNAL"
 case "$1" in
-    liste) echo debut >> "$FAUX_LECTURES"; sleep 0.15; cat "$FAUX_LISTE"; echo fin >> "$FAUX_LECTURES" ;;
+    liste) echo debut >> "$FAUX_LECTURES"; sleep "$(cat "$FAUX_ATTENTE" 2>/dev/null || echo 0.15)"
+           cat "$FAUX_LISTE"; echo fin >> "$FAUX_LECTURES" ;;
     remettre) grep -q "\\"id\\": \\"$2\\"" "$FAUX_LISTE" ;;
     oublier) python3 -c 'import json, sys
 d = json.load(open(sys.argv[1])); d["entrees"] = [e for e in d["entrees"] if e["id"] != sys.argv[2]]
@@ -158,7 +159,8 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.environnement = {"QT_QPA_PLATFORM": "offscreen", "WAYLAND_DISPLAY": None, "DISPLAY": None,
                               "HYPRLAND_INSTANCE_SIGNATURE": None, "DBUS_SESSION_BUS_ADDRESS": "disabled:",
                               "PATH": f"{faux}:{os.environ['PATH']}", "FAUX_LISTE": str(self.liste),
-                              "FAUX_JOURNAL": str(self.appels), "FAUX_LECTURES": str(self.lectures)}
+                              "FAUX_JOURNAL": str(self.appels), "FAUX_LECTURES": str(self.lectures),
+                              "FAUX_ATTENTE": str(self.dir.parent / "attente")}
         self.lancer(self.dir)
         self.attendre("essai : prêt")
 
@@ -275,6 +277,45 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         marques = self.lectures.read_text().split()
         self.assertEqual(marques, ["debut", "fin"] * (len(marques) // 2))
         self.assertTrue(self.module()["ouvert"])
+
+    def test_bascule_paire(self):
+        """Quatre bascules pendant une lecture lente : la surface finit fermée, sans lecture retenue rejouée."""
+        (self.dir.parent / "attente").write_text("1")
+        for _ in range(4):
+            self.appel("pressepapiers", "basculer")
+        self.jusqua(lambda: (e := self.etat())["lectures"] >= 1 and not e["lecture"], "lecture achevée")
+        time.sleep(0.4)
+        self.assertEqual(self.lectures.read_text().split(), ["debut", "fin"])
+        self.assertFalse(self.module()["ouvert"])
+
+    def test_contenu_attend_la_lecture(self):
+        """Rouvrir pendant une lecture lente : rien n'est montré avant la fin, puis les nouvelles entrées."""
+        self.ouvrir()
+        self.appel("pressepapiers", "fermer")
+        self.jusqua(lambda: not self.etat()["charge"], "forme rentrée")
+        self.ecrire([entree("30", "neuf")])
+        (self.dir.parent / "attente").write_text("1")
+        avant = self.etat()["lectures"]
+        self.appel("pressepapiers", "ouvrir")
+        while (e := self.etat())["lectures"] == avant:
+            self.assertFalse(e["lu"] or e["montre"], e)
+            time.sleep(0.05)
+        e = self.jusqua(lambda: (e := self.etat())["montre"] and e, "contenu montré")
+        self.assertEqual([r["libelle"] for r in e["rangees"]], ["neuf"])
+        self.assertEqual(self.module()["curseur"], 0)
+
+    def test_survol_sans_mouvement(self):
+        """Un survol sans mouvement du pointeur ne déplace pas le curseur ; un mouvement réel, si."""
+        self.ecrire([entree(str(i), f"t{i}") for i in range(5)])
+        self.ouvrir()
+        e = self.jusqua(lambda: (e := self.etat())["phase"] == "repos" and e["montre"] and e, "repos ouvert")
+        x, y = e["rangees"][4]["centre"]
+        self.appel("essai", "pointeur", str(x), str(y))
+        self.appel("essai", "pointeur", str(x), str(y))
+        self.assertEqual(self.module()["curseur"], 0)
+        x, y = e["rangees"][2]["centre"]
+        self.appel("essai", "pointeur", str(x), str(y))
+        self.assertEqual(self.module()["curseur"], 2)
 
     def test_rouvrir_relit(self):
         """Ouvrir, fermer, changer la liste, rouvrir : les nouvelles entrées remplacent les anciennes."""

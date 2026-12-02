@@ -10,14 +10,15 @@ import "../Presquile"
 // Séquence, celle de FormeRaccourcis tournée vers le bord gauche, sur les ressorts et les seuils de la presqu'île
 // (D124) : à l'ouverture (phase « forme »), le corps sort du bord gauche jusqu'à pressepapiers.largeur, à la hauteur
 // du contenu ; quand il ne lui reste plus que la part presquile.entree de sa largeur à parcourir, le contenu paraît
-// en fondu (phase « entree »). À la fermeture (phase « sortie »), le contenu s'efface ; dès que son opacité passe sous
-// presquile.sortie, la forme rentre dans le bord. En mouvement réduit, la forme se pose d'un coup et seuls les
-// fondus durent.
+// en fondu (phase « entree »), pourvu que la lecture déclenchée par l'ouverture soit finie (lu) : avant elle, le
+// contenu n'est pas montré, ni ses anciennes entrées ni l'état vide. À la fermeture (phase « sortie »), le contenu
+// s'efface ; dès que son opacité passe sous presquile.sortie, la forme rentre dans le bord. En mouvement réduit, la
+// forme se pose d'un coup et seuls les fondus durent.
 // Le contenu (ContenuPressePapiers) reste construit, fermé compris, à opacité nulle. Sa hauteur, réservée pour max
 // rangées, ne dépend pas du nombre d'entrées : la forme ne change jamais de hauteur. Il est calé sur la droite du
 // corps, découpé par lui pendant que la forme sort.
 // La forme prend le focus à l'ouverture et transmet chaque touche par touche(cle).
-// Entrées : entrees, max, curseur, ecrans, maintenant (voir EtatPressePapiers) ; ouvert, l'état voulu.
+// Entrées : entrees, max, curseur, ecrans, maintenant, lu (voir EtatPressePapiers) ; ouvert, l'état voulu.
 // Sorties : phase (« repos », « forme », « entree » ou « sortie ») ; charge, vrai tant que la forme est sortie, même
 // en partie ; masque, rectangle du corps dans la forme (nul hors charge), masque de saisie de la fenêtre ;
 // largeurForme et hauteurForme, taille courante du corps ; opaciteContenu ; largeurSurface, largeur constante à donner
@@ -34,6 +35,7 @@ Item {
     property var ecrans: []
     property real maintenant: 0
     property bool ouvert: false
+    property bool lu: true
     readonly property Item contenu: contenu
 
     readonly property real largeurContenu: Theme.tokens?.pressepapiers?.largeur ?? 0
@@ -41,7 +43,7 @@ Item {
     // La forme reste sortie tant que la surface est ouverte, puis tant que son contenu n'est pas assez effacé.
     readonly property bool deployee: ouvert || opacite.value > (Theme.tokens?.presquile?.sortie ?? 0)
     // Le contenu paraît quand la largeur n'a plus que la part « entree » à parcourir.
-    readonly property bool montre: ouvert && largeurContenu > 0
+    readonly property bool montre: ouvert && lu && largeurContenu > 0
         && (largeurContenu - largeur.value) / largeurContenu <= (Theme.tokens?.presquile?.entree ?? 0)
     readonly property bool charge: ouvert || largeur.value > 0 || largeur.moving
     readonly property string phase: ouvert ? (!montre ? "forme" : opacite.moving ? "entree" : "repos")

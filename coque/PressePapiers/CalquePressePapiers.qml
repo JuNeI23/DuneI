@@ -11,8 +11,8 @@ import Quickshell.Hyprland
 // corps de la forme. Elle prend le clavier en exclusivité tant que la surface est ouverte ; sa prise du clavier
 // (HyprlandFocusGrab), demandée une fois le clavier reçu, la referme au premier clic hors de la forme.
 // Entrées : racine, la FenetrePressePapiers (ecran).
-// Sorties : aucune ; les touches, le survol et le clic de la forme passent à EtatPressePapiers (touche, curseur,
-// remettre) ; EtatPressePapiers.fermer() à la levée de la prise.
+// Sorties : aucune ; les touches, le survol et le clic de la forme passent à EtatPressePapiers (touche, survoler,
+// choisir) ; EtatPressePapiers.fermer() à la levée de la prise.
 // Erreurs : aucune ; sans écran, Quickshell pose la fenêtre sur l'écran par défaut.
 // Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell, HyprlandFocusGrab), Window.active (QtQuick),
 // EtatPressePapiers, FormePressePapiers. Le namespace « dunei-presse-papiers » a sa règle de calque générée depuis
@@ -48,9 +48,10 @@ PanelWindow {
         ecrans: EtatPressePapiers.ecrans
         maintenant: EtatPressePapiers.maintenant
         ouvert: EtatPressePapiers.ouvert
+        lu: EtatPressePapiers.lu
         onTouche: cle => EtatPressePapiers.touche(cle)
-        onSurvole: rang => EtatPressePapiers.curseur = rang
-        onChoisi: rang => EtatPressePapiers.remettre(rang)
+        onSurvole: rang => EtatPressePapiers.survoler(rang)
+        onChoisi: rang => EtatPressePapiers.choisir(rang)
     }
 
     // Prise du clavier : elle n'est demandée qu'une fois le clavier reçu (fenêtre active). Hyprland, au commit qui

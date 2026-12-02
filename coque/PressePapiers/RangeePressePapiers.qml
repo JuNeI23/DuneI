@@ -19,7 +19,8 @@ import "pressepapiers.js" as Logique
 // Entrées : entree, une entrée de « dunei-presse-papiers liste » ; rang ; courante, vrai sous le curseur ; ecrans,
 // dimensions des écrans pour le libellé ; maintenant, l'instant courant en secondes pour l'âge.
 // Sorties : implicitHeight, animée ; libelle, le libellé montré ; vignetteChargee, vrai quand une image est demandée,
-// lus par les essais ; signaux survole() à l'entrée du pointeur et choisi() au clic.
+// lus par les essais ; signal choisi() au clic. Le survol est suivi par ContenuPressePapiers, qui ne compte que les
+// mouvements réels du pointeur.
 // Erreurs : aucune ; avant le chargement des jetons, la rangée est de hauteur nulle.
 // Dépendances : Quickshell.Widgets (ClippingRectangle), pressepapiers.js (libelle, age), Ressort, ColorSpring, Texte,
 // Theme (tokens.pressepapiers, typo, space, color, radius, disabled).
@@ -40,7 +41,6 @@ Item {
     readonly property real corpsBase: Theme.typo?.scale[2] ?? 13
     readonly property real corpsCourant: jetons?.corpsCourant ?? corpsBase
 
-    signal survole()
     signal choisi()
 
     // entre — valeur intermédiaire entre deux mesures, selon la progression. Entrées : a, la mesure de base ; b, la
@@ -60,9 +60,6 @@ Item {
         target: (rangee.courante ? Theme.color?.accent : Theme.color?.textDisabled) ?? "transparent"
     }
 
-    // onHoveredChanged — le pointeur entré sur la rangée y pose le curseur. Entrées : aucune. Sortie : survole().
-    // Erreurs : aucune. Dépendances : survole.
-    HoverHandler { onHoveredChanged: if (hovered) rangee.survole() }
     // onTapped — un clic remet l'entrée. Entrées : aucune. Sortie : choisi(). Erreurs : aucune. Dépendances : choisi.
     TapHandler { onTapped: rangee.choisi() }
 

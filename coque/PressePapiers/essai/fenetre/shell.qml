@@ -40,27 +40,37 @@ ShellRoot {
             ecrans: EtatPressePapiers.ecrans
             maintenant: EtatPressePapiers.maintenant
             ouvert: EtatPressePapiers.ouvert
+            lu: EtatPressePapiers.lu
             onTouche: cle => EtatPressePapiers.touche(cle)
-            onSurvole: rang => EtatPressePapiers.curseur = rang
-            onChoisi: rang => EtatPressePapiers.remettre(rang)
+            onSurvole: rang => EtatPressePapiers.survoler(rang)
+            onChoisi: rang => EtatPressePapiers.choisir(rang)
         }
     }
 
     IpcHandler {
         target: "essai"
 
-        // etat — état du module et de la forme. Entrées : aucune. Sortie : JSON {ouvert, lectures, lecture, phase,
-        // charge, hauteur (du corps), surface (largeur), vide (texte de l'état vide), rangees: [{libelle, vignette}]}.
+        // etat — état du module et de la forme. Entrées : aucune. Sortie : JSON {ouvert, lectures, lecture, lu, montre,
+        // phase, charge, hauteur (du corps), surface (largeur), vide (texte de l'état vide), rangees: [{libelle,
+        // vignette, centre: [x, y] dans la scène]}.
         // Erreurs : aucune. Dépendances : EtatPressePapiers, forme.
         function etat(): string {
             const r = forme.contenu.rangees
             const rangees = []
             for (let i = 0; i < r.count; i++)
-                rangees.push({ libelle: r.itemAt(i).libelle, vignette: r.itemAt(i).vignetteChargee })
+            {
+                const it = r.itemAt(i), c = it.mapToItem(null, it.width / 2, it.height / 2)
+                rangees.push({ libelle: it.libelle, vignette: it.vignetteChargee, centre: [c.x, c.y] })
+            }
             return JSON.stringify({ ouvert: EtatPressePapiers.ouvert, lectures: EtatPressePapiers.lectures,
-                lecture: EtatPressePapiers.lecture, phase: forme.phase, charge: forme.charge,
+                lecture: EtatPressePapiers.lecture, lu: EtatPressePapiers.lu, montre: forme.montre, phase: forme.phase,
+                charge: forme.charge,
                 hauteur: forme.hauteurForme, surface: forme.largeurSurface, vide: forme.contenu.vide, rangees })
         }
+
+        // pointeur — événement de survol du pointeur à une position de la scène, comme HoverHandler le transmet.
+        // Entrées : x, y. Sortie : aucune. Erreurs : aucune. Dépendances : forme.contenu.pointeur.
+        function pointeur(x: real, y: real): void { forme.contenu.pointeur(Qt.point(x, y)) }
 
         // touche — touche reçue par la forme, comme Keys.onPressed la transmet. Entrée : nom, le nom Qt de la touche
         // sans « Key_ » (Down, Up, Return, Delete, Escape, 1 à 5). Sortie : aucune. Erreurs : un nom inconnu donne
