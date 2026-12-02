@@ -1162,6 +1162,38 @@ class EncocheTest(PresquileIpc, unittest.TestCase):
         self.assertEqual(geometrie, {"largeur": 364, "hauteur": 346, "corpsX": 0, "corpsY": 13, "corpsLargeur": 364,
                                      "corpsHauteur": 320})
 
+    def test_tracer_gauche_miroir(self):
+        # Le tracé du bord gauche est le miroir horizontal (x devient l − x) de celui du bord droit, point par point.
+        def miroir(trace, l):
+            sortie = []
+            for cmd, args in re.findall(r"([A-Z])([^A-Z]*)", trace):
+                nombres = [float(v) for v in args.split()]
+                if cmd == "V":
+                    sortie.append((cmd, nombres))
+                else:  # M, C : paires (x, y) ; H : abscisses seules
+                    pas = 1 if cmd == "H" else 2
+                    sortie.append((cmd, [l - v if (cmd == "H" or i % pas == 0) else v
+                                         for i, v in enumerate(nombres)]))
+            return sortie
+        def lire(trace):
+            return [(cmd, [float(v) for v in args.split()]) for cmd, args in re.findall(r"([A-Z])([^A-Z]*)", trace)]
+        for l, h, e, r in ((364, 320, 13, 10), (200, 80, 13, 10), (120, 10, 8, 6)):
+            with self.subTest(cotes=(l, h, e, r)):
+                droite = self.appeler("tracerLateral", l, h, e, r)
+                gauche = self.appeler("tracerGauche", l, h, e, r)
+                attendu = miroir(droite, l)
+                self.assertEqual([c for c, _ in lire(gauche)], [c for c, _ in attendu])
+                for (_, obtenu), (_, voulu) in zip(lire(gauche), attendu):
+                    for a, b in zip(obtenu, voulu):
+                        self.assertAlmostEqual(a, b, places=6)
+
+    def test_encoche_gauche(self):
+        geometrie = self.json("gauche")
+        trace = geometrie.pop("trace")
+        self.assertEqual(trace, self.appeler("tracerGauche", 364, 320, 13, 10))
+        self.assertEqual(geometrie, {"largeur": 364, "hauteur": 346, "corpsX": 0, "corpsY": 13, "corpsLargeur": 364,
+                                     "corpsHauteur": 320})
+
     # Forme du bord bas aux cotes de l'aide-mémoire : le tracé du haut, chaque point (x, y) devenant (x, hauteur − y).
     TRACE_BAS = ("M0 320 H390 C382 320 378 317 377 308 V14 C377 5 373 0 363 0 H27 C17 0 13 5 13 14 V308 "
                  "C12 317 8 320 0 320 Z")
