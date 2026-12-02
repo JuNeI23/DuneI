@@ -5814,3 +5814,59 @@ clavier (choix de Nicolas).
 
 *Touché : `coque/Barre/Relance.qml`, `tests/test_barre.py`.*
 
+## 2026-12-02 — Suite de tests en parallèle (L2-87)
+
+### D279 · La suite de tests tourne en parallèle, une classe par processus
+
+2 décembre 2026 · L2-87.
+
+- **Décision.** `make test` lance `tests/parallele.py` au lieu de `unittest discover`. Le lanceur recense les tests, les groupe
+  par classe et fait tourner chaque classe dans son propre processus, sur autant de processus que de cœurs (`-j` pour en changer).
+  Les durées du dernier passage, gardées dans `tests/.durees.json` hors de git, ordonnent les unités de la plus longue à la plus
+  courte ; une classe plus longue que la durée visée (le total réparti sur les processus, trente secondes au moins) est fractionnée
+  en paquets de tests. Chaque unité a son groupe de processus, tué à sa fin, pour qu'aucune coque d'essai ni aucun faux binaire ne
+  lui survive. La sortie d'une unité va dans un fichier temporaire et non dans un tube, pour qu'un descendant qui la garde
+  ouverte ne retienne pas la suite ; un Ctrl-C tue les unités en cours, qui ne le reçoivent pas du terminal ; le fichier de
+  durées est remplacé d'un coup, et ignoré s'il est illisible. `make test T="reseau verrou"` restreint la suite aux modules
+  nommés, et sert aux tests ciblés en cours de feature.
+- **Raison.** La suite durait 29 min 30, sur un seul cœur des douze de `caladan`, et l'essentiel de ce temps est de l'attente :
+  démarrage des coques d'essai, ressorts, échéances des scripts. Le chronométrage par module l'a montré, et un premier passage
+  parallèle naïf a donné à chaque module la même durée qu'en série : les modules ne se disputent pas le processeur. Par module, la
+  suite tombait à 4 min 06, bornée par `test_dunei_verrou` ; par classe, avec cette classe fractionnée, à 2 min 30 environ.
+  Le lanceur est écrit en Python standard : pytest et pytest-xdist auraient apporté deux paquets à la machine et au contrôle
+  GitHub pour le même découpage. L'isolement de `XDG_RUNTIME_DIR` par unité, envisagé, a été écarté : les coques d'essai sur la
+  vraie session y trouvent le socket Wayland et celui de Hyprland, et aucun passage n'a montré d'interférence entre unités.
+
+*Touché : `tests/parallele.py`, `Makefile`, `.gitignore`.*
+
+### D280 · Une unité en échec est relancée seule, et nommée instable si elle passe
+
+2 décembre 2026 · L2-87.
+
+- **Décision.** Après la phase parallèle, chaque unité en échec est relancée une fois, seule. Si elle passe, le bilan la nomme
+  dans une ligne « instables », test par test, sans faire échouer la suite ; si elle échoue encore, la suite échoue, avec la sortie
+  des deux passages.
+- **Raison.** Plusieurs scénarios jouent contre des échéances réelles de quelques centaines de millisecondes (les scripts du
+  verrou, le glissement du micro de la presqu'île) ; sous la charge de douze coques d'essai, leur ordre se décale parfois. Élargir
+  chaque échéance à l'aveugle affaiblirait ces tests ; ignorer les échecs cacherait un vrai défaut intermittent, comme l'ont été
+  les orphelins de D278. La relance seule tranche entre les deux et garde la trace : un test qui revient souvent dans la ligne
+  « instables » se mesure et se corrige à part.
+
+*Touché : `tests/parallele.py`.*
+
+### D281 · Trois tests rendus sûrs sous charge
+
+2 décembre 2026 · L2-87.
+
+- **Décision.** La fenêtre de la coque d'essai du clavier prend une hauteur plancher de 1 000 px. `attendre_valeur`, dans
+  `test_coque_composants`, attend jusqu'à une échéance mesurée en temps (`DELAI`) et non plus quarante relectures. `CarteTest.test_actions`,
+  dans `test_notifications`, compare la hauteur de la carte au pixel près, et non plus au texte exact.
+- **Raison.** `test_valeur_sans_contour` échouait déjà en série, une fois sur six environ, et une fois sur deux en parallèle. Un
+  relevé de la géométrie au moment de l'échec a montré une fenêtre de 569 px pour une colonne de 581 : la fenêtre offscreen ne suit
+  pas toujours la croissance de son contenu, et le centre de la valeur, à 572 px, tombait hors de la fenêtre, si bien que le pointeur
+  simulé ne survolait rien. Deux hypothèses avaient été écartées par la mesure auparavant : une fenêtre pas encore active, puis un
+  mouvement de pointeur perdu pendant une animation. Avec le plancher, douze passages sur douze réussissent. La carte de
+  notification, elle, se pose à 78,0015 px sous charge : le ressort se déclare au repos à quelques millièmes de pixel de sa cible.
+
+*Touché : `coque/Composants/essai/clavier/shell.qml`, `tests/test_coque_composants.py`, `tests/test_notifications.py`.*
+

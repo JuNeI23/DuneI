@@ -1399,12 +1399,12 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
 
         Rôle : l'ouverture d'un Overlay passe par un LazyLoader asynchrone, et sa fermeture par la levée du focus.
         Entrées : cle — nom de la fonction IPC de lecture ; attendu — valeur attendue.
-        Sortie : aucune. Erreurs : échec du test si la valeur n'est pas atteinte en deux secondes.
-        Dépendances : valeur.
+        Sortie : aucune. Erreurs : échec du test si la valeur n'est pas atteinte au délai DELAI ; l'échéance se mesure
+        en temps, non en relectures, pour qu'une machine chargée (suite en parallèle, L2-87) n'épuise pas l'attente.
+        Dépendances : valeur, DELAI.
         """
-        for _ in range(40):
-            if (lu := self.valeur(cle)) == attendu:
-                return
+        fin = time.monotonic() + DELAI
+        while (lu := self.valeur(cle)) != attendu and time.monotonic() < fin:
             time.sleep(0.05)
         self.assertEqual(lu, attendu)
 

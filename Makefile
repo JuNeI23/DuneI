@@ -12,7 +12,7 @@
 #   make paquets  paquets.toml → système : installe le manquant, marque, propose de retirer l'excédent
 #   make chiffrement  racine LUKS2 → puce + phrase et clé de secours, une étape par passage (python3 chiffrement.py --etat : l'état seul)
 #   make phrase   change la phrase de la puce, une fois le chiffrement terminé
-#   make test     tests unitaires et de non-régression
+#   make test     tests unitaires et de non-régression, en parallèle ; T="reseau verrou" pour quelques modules
 #   make generes  refuse si generated/ diffère d'une génération fraîche (le .qsb, par son empreinte) ou contient un
 #                 fichier hors de git
 #   make check    generes, puis les tests
@@ -55,8 +55,9 @@ chiffrement:
 phrase:
 	$(PY) chiffrement.py --phrase
 
+# Suite en parallèle, une classe par processus (L2-87) ; T="reseau verrou" restreint aux modules nommés.
 test:
-	$(PY) -m unittest discover -s tests -t .
+	$(PY) -m tests.parallele $(T)
 
 generes: tokens motion energie icones shaders
 	git diff --exit-code generated/

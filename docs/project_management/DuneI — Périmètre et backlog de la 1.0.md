@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.86. Historique en fin de document.
+Version 1.87. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **196 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -340,6 +340,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-84 | C | Écrit | Calcul du lanceur, mineurs de la relecture (L2-82) — `log` est le logarithme népérien de qalc ; muets : « ch » et « chevaux », « kwh », « million », « carrée » et « au carré », « dollars américains », « sqrt 9 » et « sin 30 » sans parenthèse, `log` à deux arguments, « 4 atan(1) en ° », « 5 N en kg », « 1 5/8 in » ; un collage de plus de 10 000 caractères peut ralentir la frappe (borner `aEnvoyer`) ; une saisie en forme Unicode décomposée n'est pas reconnue ; un échec unique, non identifié, de `test_lanceur` et un de `test_vignette_sans_capture`, non reproduits |
 | L2-85 | B | Retiré | Verrouillage, pastille sur la date des petits écrans — **retiré (D238)** : la pastille et le nom disparaissent de l'écran verrouillé (voie B, D236), le défaut tombe avec eux |
 | L2-86 | B | Écrit | Transition jour/nuit en vague — accepté par Nicolas le 30 novembre 2026 comme feature à part, à la suite de L2-26 : capture figée de l'écran (`ScreencopyView`) dans un calque plein écran, bascule du thème dessous, puis un shader qui efface l'image le long d'un front ; repérage (rices et documentation) et maquette à faire avant tout code, coût de processeur à relever (D80) |
+| L2-87 | C | Écrit | Suite de tests en parallèle — **fait (D279 à D281)** : `make test` passe par `tests/parallele.py`, une classe de test par processus sur tous les cœurs, la classe la plus longue fractionnée d'après les durées du dernier passage (`tests/.durees.json`, hors de git) ; une unité en échec est relancée seule, et nommée instable si elle passe ; `make test T="reseau verrou"` restreint aux modules nommés. De 29 min 30 à 2 min 30 environ |
 
 ### Lot 3 — la bascule
 
@@ -545,6 +546,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.87 | 2026-12-02 | Ajout de L2-87, fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |
 | 1.86 | 2026-12-01 | L2-08 : la surveillance de `Relance` meurt avec sa coque (D278), correctif des ralentissements périodiques ; prochaine étape : la suite du lot 2 |
 | 1.85 | 2026-12-01 | L2-28 fait (D271 à D277), recette à l'écran en attente ; prochaine étape : recette de L2-28 puis la suite du lot 2 |
 | 1.84 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition validée à l'écran ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 ; 196 éléments |

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.80. Historique en fin de document.
+Version 1.81. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -795,12 +795,15 @@ Les ralentissements périodiques de `caladan` (vidéo saccadée, frappe figée t
 événement de NetworkManager. `Relance.qml` lance désormais sa surveillance par `setpriv --pdeathsig TERM`, que le noyau termine avec
 la coque (D278).
 
+La suite de tests tourne désormais en parallèle (L2-87, D279 à D281) : `make test` passe de 29 min 30 à 2 min 30 environ, relances comprises. Une unité qui échoue sous la charge est relancée seule et nommée « instable » au bilan, pour être mesurée et corrigée à part. `test_barre.IconesTest.test_element_disparait_sans_contenu` échoue tant que le paquet `quickshell`, compilé contre Qt 6.12.0, n'est pas recompilé pour Qt 6.12.1 : qs l'écrit lui-même au journal, que le test veut sans avertissement.
+
 Prochaine étape : la feature suivante du lot 2 au backlog.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.81 | 2026-12-02 | L2-87 fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |
 | 1.80 | 2026-12-01 | Correctif des ralentissements périodiques : la surveillance de `Relance` meurt avec sa coque (D278) ; prochaine étape : la suite du lot 2 |
 | 1.79 | 2026-12-01 | L2-28 fait (D271 à D277), recette à l'écran en attente ; prochaine étape : recette de L2-28 |
 | 1.78 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition et recette validées à l'écran ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 |

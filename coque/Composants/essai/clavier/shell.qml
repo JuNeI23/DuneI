@@ -70,7 +70,9 @@ ShellRoot {
         FloatingWindow {
             id: fenetre
             implicitWidth: colonne.implicitWidth
-            implicitHeight: colonne.implicitHeight
+            // Hauteur plancher : la fenêtre offscreen ne suit pas toujours la croissance de la colonne, et un contrôle
+            // du bas resterait hors de la fenêtre, sans survol possible (L2-87).
+            implicitHeight: Math.max(colonne.implicitHeight, 1000)
             Component.onCompleted: essai.journal("prêt", true)
 
             Column {

@@ -691,21 +691,24 @@ class CarteTest(EssaiCoque, unittest.TestCase):
         # Sans action, le survol ne déplie rien.
         self.appel("survoler", "true")
         time.sleep(0.3)
-        self.assertEqual(self.stable()["hauteur"], sans["hauteur"])
+        self.assertAlmostEqual(float(self.stable()["hauteur"]), float(sans["hauteur"]), delta=0.5)
         self.assertEqual(self.etat()["visibles"], "false")
         self.appel("survoler", "false")
         # L'action par défaut s'affiche « Ouvrir », quel que soit son texte.
         self.regler(actions="default:Activer,x:Plus tard")
         repos = self.stable()
         self.assertEqual((repos["actions"], repos["libelles"]), ("2", "Ouvrir|Plus tard"))
-        self.assertEqual((repos["visibles"], repos["hauteur"]), ("false", sans["hauteur"]))
+        self.assertEqual(repos["visibles"], "false")
+        self.assertAlmostEqual(float(repos["hauteur"]), float(sans["hauteur"]), delta=0.5)
         self.appel("survoler", "true")
         depliee = self.stable()
         self.assertEqual(depliee["visibles"], "true")
         self.assertGreater(float(depliee["hauteur"]), float(sans["hauteur"]))
         self.appel("survoler", "false")
         repliee = self.stable()
-        self.assertEqual((repliee["visibles"], repliee["hauteur"]), ("false", sans["hauteur"]))
+        # Le ressort se déclare au repos à quelques millièmes de pixel de sa cible : la hauteur se compare au pixel.
+        self.assertEqual(repliee["visibles"], "false")
+        self.assertAlmostEqual(float(repliee["hauteur"]), float(sans["hauteur"]), delta=0.5)
 
     def test_ouvrir_en_tete(self):
         self.regler(actions="x:Plus tard,default:Activer,y:Archiver")
