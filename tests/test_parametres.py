@@ -84,6 +84,8 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
 
     essai = ESSAI / "fenetre"
     teintes = (55,)
+    # La page Écran lance un faux busctl : la coque tourne dans son propre groupe, tué en entier à l'arrêt.
+    groupe = True
     # Sous offscreen, Qt Quick Controls n'active pas le survol par défaut, que la session active.
     environnement = {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_CONTROLS_HOVER_ENABLED": "1"}
 
