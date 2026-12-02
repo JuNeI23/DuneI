@@ -1,6 +1,6 @@
 # Historique du presse-papiers (L2-31) — conception
 
-Version 0.3 — 2026-12-02
+Version 0.4 — 2026-12-02
 
 ## Intention
 
@@ -97,8 +97,9 @@ qu'aucune fenêtre de la coque n'a le focus et ne surveille rien.
     (à mesurer sur `caladan` : `grim` de l'écran 1920 × 1200 et de l'écran externe le plus grand ; proposition
     32 Mo). Le pire cas en mémoire reste cinq fois cette borne.
 - cliphist ne stocke rien quand `CLIPBOARD_STATE` vaut `sensitive` (marqueur `x-kde-passwordManagerHint`, posé par
-  KeePassXC). La valeur `clear`, qui ferait retirer la dernière entrée, n'est jamais posée par wl-clipboard (page de
-  manuel de `wl-paste`, 2.3.0) : la fermeture de l'application source ne fait donc rien perdre à l'historique.
+  KeePassXC). La valeur `clear` (posée par `wl-copy --clear`, que « Oublier » appelle sur l'entrée de tête) et la valeur
+  `nil` feraient retirer une entrée stockée par cliphist 0.7.0 : `dunei-presse-papiers stocke` les écarte donc
+  avant tout appel à cliphist. La fermeture de l'application source ne fait rien perdre à l'historique.
 - Un veilleur ou deux : une image copiée depuis Firefox est offerte en texte (HTML) et en image. Deux veilleurs
   typés risquent de l'enregistrer deux fois ; un seul veilleur sans `--type` risque de ne garder que le HTML. Le
   constructeur éprouve les deux sur `caladan` (copie d'image dans Firefox, capture `Print`, copie dans kitty) et
@@ -182,3 +183,4 @@ qu'aucune fenêtre de la coque n'a le focus et ne surveille rien.
 | 0.1 | 2026-12-02 | Première version : cliphist en mémoire, encoche du bord gauche (G2), remise sans collage simulé |
 | 0.2 | 2026-12-02 | Relecture du constructeur : Bitwarden sans marqueur sensible, garde-fou accepté par Nicolas ; Oublier vide la copie courante ; `clear` jamais posé ; un veilleur ou deux à éprouver |
 | 0.3 | 2026-12-02 | Ce que la mise en œuvre a tranché : script unique, cliphist 0.7.0 réel (plafond, MIME, horodatage), deux veilleurs, curseur, « Capture », lecture |
+| 0.4 | 2026-12-02 | Relecture finale : `clear` est posé par `wl-copy --clear`, `stocke` écarte `clear` et `nil` |

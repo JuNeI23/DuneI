@@ -239,6 +239,36 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertNotIn("cliphist", self.journal.read_text())
 
+    def test_stocke_etat_vide(self):
+        for etat in ("clear", "nil"):
+            res = subprocess.run([str(SCRIPT), "stocke"], input="", capture_output=True, text=True,
+                                 env={**self.env(), "CLIPBOARD_STATE": etat})
+            self.assertEqual(res.returncode, 0, etat)
+        self.assertEqual(self.journal.read_text(), "")
+
+    def test_stocke_sensible_passe(self):
+        subprocess.run([str(SCRIPT), "stocke"], input="x", capture_output=True, text=True,
+                       env={**self.env(), "CLIPBOARD_STATE": "sensitive"})
+        self.assertIn("etat=sensitive", self.journal.read_text())
+
+    def test_veille_arret_propre(self):
+        p = subprocess.Popen([str(SCRIPT), "veille"], env=self.env(), start_new_session=True,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            for _ in range(100):
+                if (self.faux / "image.pid").exists():
+                    break
+                time.sleep(0.05)
+            p.send_signal(signal.SIGTERM)
+            self.assertEqual(p.wait(timeout=10), 0)
+        finally:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.stdout.close()
+            p.stderr.close()
+
     def test_oublier_horodatage(self):
         dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"
         dates.parent.mkdir()

@@ -215,19 +215,29 @@ def stocke(genre: str = "") -> int:
     wl-paste --list-types échoue, on range comme d'habitude.
 
     Entrées : genre — « texte », « image » ou vide (rangement inconditionnel) ; l'entrée standard (le contenu
-    copié) ; l'environnement est transmis tel quel à cliphist, qui y lit CLIPBOARD_STATE. Sortie : le code de cliphist store. Les dates sont conservées dans
-    presse-papiers.horodatages.json, réduites aux identifiants encore listés.
+    copié) ; l'environnement est transmis tel quel à cliphist, qui y lit CLIPBOARD_STATE. Sortie : le code de
+    cliphist store. Les dates sont conservées dans presse-papiers.horodatages.json, réduites aux identifiants
+    encore listés.
+
+    CLIPBOARD_STATE vaut « clear » ou « nil » quand la copie vient d'être vidée (wl-copy --clear, que oublier
+    appelle sur l'entrée de tête) : cliphist 0.7.0 retire alors une entrée stockée au lieu d'en ajouter une. Ces
+    deux états sont donc lus, jetés et rendus en code 0 avant tout le reste. « sensitive » passe : cliphist
+    refuse lui-même ces copies.
     La tête n'est datée que si son identifiant a changé pendant le store. Tout le corps est sous verrou().
     Erreurs : un échec d'écriture des dates est signalé sur la sortie d'erreur sans changer le code rendu.
     Dépendances : cliphist store, wl-paste --list-types, lignes(), verrou().
     """
+    if os.environ.get("CLIPBOARD_STATE") in ("clear", "nil"):
+        sys.stdin.buffer.read()
+        return 0
     if genre == "texte":
         types = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True)
         if types.returncode == 0 and any(l.startswith("image/") for l in types.stdout.splitlines()):
             sys.stdin.buffer.read()
             return 0
     with verrou():
-        avant = champs(lignes()[0])[0] if lignes() else None
+        tete = lignes()
+        avant = champs(tete[0])[0] if tete else None
         code = subprocess.run(["cliphist", *options(), "store"], stdin=sys.stdin).returncode
         toutes = lignes()
         dates = horodatages()
@@ -243,14 +253,15 @@ def stocke(genre: str = "") -> int:
 def veille() -> int:
     """Surveille le presse-papiers (texte et image, jamais la sélection primaire) et le range dans cliphist.
 
-    Entrée : aucune. Sortie : ne rend la main que si un veilleur meurt (ou sur SIGTERM/SIGINT) ; l'autre est
-    alors tué, code 1. Erreurs : celles de dossier() ; un groupe déjà disparu est toléré. Dépendances : wl-paste, ce même script (sous-commande stocke).
+    Entrée : aucune. Sortie : ne rend la main que si un veilleur meurt (l'autre est alors tué, code 1) ou sur
+    SIGTERM/SIGINT (arrêt demandé : groupe tué, code 0). Erreurs : celles de dossier() ; un groupe déjà disparu
+    est toléré. Dépendances : wl-paste, ce même script (sous-commande stocke).
     """
     base = ["--watch", os.path.abspath(sys.argv[0]), "stocke"]
     texte = subprocess.Popen(["wl-paste", "--type", "text", *base, "texte"], process_group=0)
 
-    def tuer(*_) -> None:
-        """Tue le groupe des veilleurs (déjà disparu toléré), les attend, puis sort en code 1."""
+    def tuer(code: int, *_) -> None:
+        """Tue le groupe des veilleurs (déjà disparu toléré), les attend, puis sort avec le code donné."""
         try:
             os.killpg(texte.pid, signal.SIGTERM)
         except ProcessLookupError:
@@ -259,16 +270,16 @@ def veille() -> int:
             while True:
                 os.wait()
         except ChildProcessError:
-            sys.exit(1)
+            sys.exit(code)
 
-    signal.signal(signal.SIGTERM, tuer)
-    signal.signal(signal.SIGINT, tuer)
+    signal.signal(signal.SIGTERM, lambda *_: tuer(0))
+    signal.signal(signal.SIGINT, lambda *_: tuer(0))
     try:
         subprocess.Popen(["wl-paste", "--type", "image", *base, "image"], process_group=texte.pid)
         os.wait()
     except PermissionError:
         pass  # le premier veilleur est déjà mort : son groupe n'existe plus, c'est une mort de veilleur
-    tuer()
+    tuer(1)
 
 
 COMMANDES = {"liste": (liste, (0,)), "remettre": (remettre, (1,)), "oublier": (oublier, (1,)), "stocke": (stocke, (0, 1)),
