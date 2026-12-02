@@ -122,7 +122,8 @@ end
 
 -- materiel : touches matérielles, actives écran verrouillé, hors aide-mémoire (groupe false) ; la diode du
 -- micro suit la sourdine seule (L1-08, D38), et le bouton marche double appui met en veille (D106).
--- Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : ajouter.
+-- Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : ajouter ; à l'appui, wpctl, dunei-volume,
+-- brightnessctl, qs (IPC de la coque) et dunei-bouton-marche.
 local function materiel()
     local v = { locked = true, repeating = true }
     ajouter({ touches = "XF86AudioMute", action = "commande", commande = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
