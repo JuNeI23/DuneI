@@ -85,6 +85,9 @@ local function applications()
     ajouter({ touches = "SUPER + E", action = "role", role = "fichiers",   groupe = g, description = "Fichiers" })
     ajouter({ touches = "SUPER + F", action = "role", role = "navigateur", groupe = g, description = "Navigateur" })
     ajouter({ touches = "SUPER + R", action = "role", role = "lanceur",    groupe = g, description = "Lanceur" })
+    -- Coque : l'historique du presse-papiers (L2-31), par la cible IPC « pressepapiers ».
+    ajouter({ touches = "SUPER + SHIFT + V", action = "commande", commande = "qs ipc -c dunei call pressepapiers basculer",
+              groupe = g, description = "Presse-papiers" })
 end
 
 -- capture : liaisons du groupe Capture d'écran.
