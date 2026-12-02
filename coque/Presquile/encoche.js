@@ -1,8 +1,8 @@
 // encoche.js — tracé de la forme de la presqu'île, partagé par l'Encoche et le remplissage du module Volume.
-// Trois côtés pour une même courbe : la forme du haut (tracer), qui descend du bord haut de l'écran, la forme
-// latérale (tracerLateral, L2-67), collée au bord droit, et la forme du bas (tracerBas, L2-28), qui monte du bord
-// bas ; elles partagent leurs points (segments), les deux dernières n'étant que la première transposée ou
-// retournée.
+// Quatre côtés pour une même courbe : la forme du haut (tracer), qui descend du bord haut de l'écran, la forme
+// latérale (tracerLateral, L2-67), collée au bord droit, sa jumelle du bord gauche (tracerGauche, L2-31) et la forme
+// du bas (tracerBas, L2-28), qui monte du bord bas ; elles partagent leurs points (segments), les trois dernières
+// n'étant que la première transposée ou retournée.
 // Dépendances : aucune. Fonctions pures, sans état.
 .pragma library
 

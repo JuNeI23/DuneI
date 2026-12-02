@@ -56,10 +56,10 @@ Item {
     readonly property real marge: ombree
         ? (Theme.material?.shadowBlur ?? 0) + Math.abs(Theme.material?.shadowOffsetY ?? 0) : 0
     readonly property bool basse: cote === "bas"
-    readonly property string trace: laterale ? (cote === "gauche" ? Forme.tracerGauche(largeurCorps, hauteur, evasement, rayon)
-                                                           : Forme.tracerLateral(largeurCorps, hauteur, evasement, rayon))
-                                             : basse ? Forme.tracerBas(largeurCorps, hauteur, evasement, rayon)
-                                                     : tracer(largeurCorps, hauteur, evasement, rayon)
+    readonly property string trace: cote === "gauche" ? Forme.tracerGauche(largeurCorps, hauteur, evasement, rayon)
+                                    : laterale ? Forme.tracerLateral(largeurCorps, hauteur, evasement, rayon)
+                                    : basse ? Forme.tracerBas(largeurCorps, hauteur, evasement, rayon)
+                                    : tracer(largeurCorps, hauteur, evasement, rayon)
 
     implicitWidth: largeurCorps + (laterale ? 0 : 2 * evasement)
     implicitHeight: hauteur + (laterale ? 2 * evasement : 0)
