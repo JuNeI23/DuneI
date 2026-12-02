@@ -2620,18 +2620,18 @@ La coque se redémarre par `systemctl --user restart dunei-coque.service`.
 - **Vérifier.** `python3 -m unittest tests.test_presse_papiers`, et `tests.test_presquile` pour l'encoche. Les essais graphiques
   exigent un écran libre (Wayland et `qs`).
 
-**Recette de l'historique du presse-papiers (L2-31)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque.
+**Recette de l'historique du presse-papiers (L2-31)**, validée à l'écran par Nicolas le 2026-12-02, après `make install` et le redémarrage de la coque.
 
-- [ ] Copier un texte, une capture (`Print`) et une image depuis Firefox (« Copier l'image ») : `SUPER + SHIFT + V` les montre, la plus récente en tête, l'image de Firefox une seule fois
-- [ ] Le même appui referme l'historique ; Échap le ferme ; un clic dehors le ferme
-- [ ] Flèches, chiffres 1 à 9 et 0 : le curseur grandit et prend sa couleur, les autres sont grisées, sans plaque
-- [ ] Entrée sur une copie : la surface se ferme, `Ctrl+V` colle cette copie dans kitty (`Ctrl+Maj+V`) et dans Firefox
-- [ ] Une capture d'écran entière s'intitule « Capture 1920 × 1200 » (ou la taille de l'écran) et porte sa vignette
-- [ ] Copier un mot de passe depuis Bitwarden, puis Suppr sur sa rangée : l'entrée disparaît et `Ctrl+V` ne colle plus rien
-- [ ] Sans aucune copie, la surface affiche « Aucune copie pour l'instant »
-- [ ] Après un redémarrage de la session, l'historique est vide
-- [ ] `SUPER + /` : l'aide-mémoire montre « Presse-papiers » dans le groupe Applications
-- [ ] Dix copies tiennent dans la surface, sans pied d'aide sous les rangées (D289)
+- [x] Copier un texte, une capture (`Print`) et une image depuis Firefox (« Copier l'image ») : `SUPER + SHIFT + V` les montre, la plus récente en tête, l'image de Firefox une seule fois
+- [x] Le même appui referme l'historique ; Échap le ferme ; un clic dehors le ferme
+- [x] Flèches, chiffres 1 à 9 et 0 : le curseur grandit et prend sa couleur, les autres sont grisées, sans plaque
+- [x] Entrée sur une copie : la surface se ferme, `Ctrl+V` colle cette copie dans kitty (`Ctrl+Maj+V`) et dans Firefox
+- [x] Une capture d'écran entière s'intitule « Capture 1920 × 1200 » (ou la taille de l'écran) et porte sa vignette
+- [x] Copier un mot de passe depuis Bitwarden, puis Suppr sur sa rangée : l'entrée disparaît et `Ctrl+V` ne colle plus rien
+- [x] Sans aucune copie, la surface affiche « Aucune copie pour l'instant »
+- [x] Après un redémarrage de la session, l'historique est vide
+- [x] `SUPER + /` : l'aide-mémoire montre « Presse-papiers » dans le groupe Applications
+- [x] Dix copies tiennent dans la surface, sans pied d'aide sous les rangées (D289)
 
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
@@ -2920,7 +2920,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) |
+| 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
 | 1.71 | 2026-11-30 | Le démon de thème (L2-26), correctifs de la relecture finale : pannes connues, délais des rechargements, `bureau.json` d'origine « theme » conservé par `make install` |
