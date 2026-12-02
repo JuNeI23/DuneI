@@ -1,0 +1,51 @@
+.pragma library
+
+// luminosite.js — logique pure de la luminosité (L2-29) : courbe perceptive, grille de pas de 5 points et états du
+// rétroéclairage du clavier. Aucun accès à Quickshell : les fonctions reçoivent des valeurs simples, pour s'éprouver
+// par tests/test_luminosite.py. Dépendances : aucune.
+
+// Exposant de la courbe perceptive : la luminosité perçue suit à peu près la puissance 2,2 de la valeur brute.
+const GAMMA = 2.2
+// Écart sous lequel une valeur perçue compte comme un multiple du pas (absorbe l'arrondi du va-et-vient brut/perçu).
+const TOLERANCE = 0.01
+// Pas de la grille, en points de luminosité perçue.
+const PAS = 5
+
+// versBrut — convertit une luminosité perçue en valeur brute du matériel.
+// Entrées : p, pourcentage perçu (réel, borné à [0, 100]) ; max, valeur brute maximale du périphérique ;
+// plancher, valeur brute minimale qui laisse l'écran lisible.
+// Sortie : la valeur brute entière, comprise entre plancher et max. Erreurs : aucune. Dépendances : aucune.
+function versBrut(p, max, plancher) {
+    return Math.round(plancher + (max - plancher) * Math.pow(Math.min(100, Math.max(0, p)) / 100, GAMMA))
+}
+
+// versPercu — convertit une valeur brute du matériel en luminosité perçue (inverse de versBrut).
+// Entrées : brut, valeur brute lue ; max, valeur brute maximale ; plancher, valeur brute minimale.
+// Sortie : le pourcentage perçu, réel borné à [0, 100]. Erreurs : aucune (un brut hors bornes est ramené aux bornes).
+// Dépendances : aucune.
+function versPercu(brut, max, plancher) {
+    const x = (brut - plancher) / (max - plancher)
+    return Math.min(100, Math.max(0, Math.pow(Math.max(0, x), 1 / GAMMA) * 100))
+}
+
+// pasSuivant — calcule le prochain cran de la grille de pas dans un sens.
+// Entrées : p, luminosité perçue actuelle ; sens, +1 pour monter ou -1 pour descendre. Une valeur hors grille
+// s'arrondit au multiple suivant dans le sens de l'appui ; une valeur à moins de TOLERANCE d'un multiple en fait partie.
+// Sortie : { p, butee }, p le nouveau cran entier dans [0, 100], butee « haut » ou « bas » quand p est déjà au bout
+// dans ce sens, sinon une chaîne vide. Erreurs : aucune. Dépendances : aucune.
+function pasSuivant(p, sens) {
+    const proche = Math.round(p / PAS) * PAS
+    const surGrille = Math.abs(p - proche) < TOLERANCE
+    const butee = sens > 0 && p >= 100 - TOLERANCE ? "haut" : sens < 0 && p <= TOLERANCE ? "bas" : ""
+    const cran = surGrille ? proche + sens * PAS : (sens > 0 ? Math.ceil(p / PAS) : Math.floor(p / PAS)) * PAS
+    return { p: butee ? Math.round(p) : Math.min(100, Math.max(0, cran)), butee: butee }
+}
+
+// etatsClavier — liste les niveaux bruts proposés pour le rétroéclairage du clavier.
+// Entrées : max, niveau brut maximal du périphérique (0 sans clavier rétroéclairé).
+// Sortie : la liste croissante des niveaux : tous jusqu'à 3, sinon éteint, moitié et maximum ; vide si max vaut 0.
+// Erreurs : aucune. Dépendances : aucune.
+function etatsClavier(max) {
+    if (max <= 0) return []
+    return max <= 3 ? Array.from({ length: max + 1 }, (_, i) => i) : [0, Math.round(max / 2), max]
+}
