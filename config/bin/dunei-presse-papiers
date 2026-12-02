@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """dunei-presse-papiers : historique du presse-papiers, porté par cliphist.
 
-Sous-commandes : liste | remettre <id> | oublier <id> | veille.
+Sous-commandes : liste | remettre <id> | oublier <id> | stocke | veille.
 Rien n'est écrit sur le disque : la base et les vignettes vivent sous $XDG_RUNTIME_DIR/dunei/.
 """
 
@@ -11,13 +11,15 @@ import re
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ENTREES = 5          # nombre d'entrées conservées
 DEDOUBLONNAGE = 5    # profondeur de recherche des doublons
-TAILLE_MAX = "32MB"  # taille maximale d'une entrée stockée
-USAGE = "Usage : dunei-presse-papiers liste | remettre <id> | oublier <id> | veille"
-APERCU_IMAGE = re.compile(r"^\[\[ binary data .* (\d+)x(\d+) \]\]$")
+# cliphist 0.7.0 refuse seul les entrées de plus de 5 Mo environ, plafond fixe et non réglable (mesuré sur caladan :
+# une capture grim PNG de l'écran 1920x1200 pèse 756 Kio).
+USAGE = "Usage : dunei-presse-papiers liste | remettre <id> | oublier <id> | stocke | veille"
+APERCU_IMAGE = re.compile(r"^\[\[ binary data .* (\S+) (\d+)x(\d+) \]\]$")
 
 
 def dossier() -> Path:
@@ -37,31 +39,58 @@ def dossier() -> Path:
 def options() -> list[str]:
     """Assemble les options globales de cliphist, placées avant la sous-commande.
 
-    Entrée : aucune. Sortie : la liste d'arguments (base, nombre d'entrées, dédoublonnage, taille maximale).
-    Erreurs : celles de dossier(). Dépendances : dossier(), constantes ENTREES, DEDOUBLONNAGE, TAILLE_MAX.
+    Entrée : aucune. Sortie : la liste d'arguments (base, nombre d'entrées, dédoublonnage).
+    Erreurs : celles de dossier(). Dépendances : dossier(), constantes ENTREES, DEDOUBLONNAGE.
     """
     return ["-db-path", str(dossier() / "presse-papiers.db"), "-max-items", str(ENTREES),
-            "-max-dedupe-search", str(DEDOUBLONNAGE), "-max-store-size", TAILLE_MAX]
+            "-max-dedupe-search", str(DEDOUBLONNAGE)]
 
 
 def lignes() -> list[str]:
     """Lit l'historique de cliphist, la plus récente entrée d'abord, limité à ENTREES lignes.
 
-    Entrée : aucune. Sortie : les lignes brutes « id, horodatage, mime, aperçu » séparées par des tabulations.
+    Entrée : aucune. Sortie : les lignes brutes « id, tabulation, aperçu » de cliphist.
     Erreurs : liste vide si cliphist échoue ou si la base n'existe pas encore. Dépendances : cliphist, options().
     """
-    res = subprocess.run(["cliphist", *options(), "list", "-fields", "id,timestamp,mime,preview"],
+    res = subprocess.run(["cliphist", *options(), "list"],
                          capture_output=True, text=True)
     return res.stdout.splitlines()[:ENTREES] if res.returncode == 0 else []
 
 
-def champs(ligne: str) -> list[str]:
-    """Découpe une ligne de liste en quatre champs.
+def champs(ligne: str) -> tuple[str, str, str]:
+    """Découpe une ligne de liste et en déduit le type MIME, que cliphist 0.7.0 n'indique pas.
 
-    Entrée : ligne — une ligne de cliphist list. Sortie : [id, horodatage, mime, aperçu], complétée par du vide.
-    Erreurs : aucune. Dépendances : aucune.
+    Entrée : ligne — une ligne de cliphist list. Sortie : (id, mime, aperçu) ; mime vaut image/<format> pour un
+    aperçu « [[ binary data … <format> LxH ]] », text/plain sinon. Erreurs : aucune. Dépendances : APERCU_IMAGE.
     """
-    return (ligne.split("\t", 3) + ["", "", ""])[:4]
+    ident, _, apercu = ligne.partition("\t")
+    dim = APERCU_IMAGE.match(apercu)
+    return ident, f"image/{dim[1]}" if dim else "text/plain", apercu
+
+
+def horodatages() -> dict[str, int]:
+    """Lit les dates de copie enregistrées par stocke.
+
+    Entrée : aucune. Sortie : {identifiant: secondes epoch} ; vide si le fichier manque ou est illisible.
+    Erreurs : aucune. Dépendances : dossier().
+    """
+    try:
+        return json.loads((dossier() / "presse-papiers.horodatages.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def ecrit_horodatages(table: dict[str, int]) -> None:
+    """Écrit les dates de copie d'un coup (fichier temporaire puis os.replace).
+
+    Entrée : table — {identifiant: secondes epoch}. Sortie : aucune. Erreurs : OSError si le dossier est
+    inaccessible. Dépendances : dossier().
+    """
+    fichier = dossier() / "presse-papiers.horodatages.json"
+    fichier.parent.mkdir(parents=True, exist_ok=True)
+    tmp = fichier.with_name(fichier.name + ".tmp")
+    tmp.write_text(json.dumps(table))
+    os.replace(tmp, fichier)
 
 
 def trouve(ident: str) -> str | None:
@@ -109,17 +138,17 @@ def liste() -> int:
     """Écrit l'historique en JSON sur la sortie standard, vignettes à jour, vignettes périmées purgées.
 
     Entrée : aucune. Sortie : code 0, même sans base (liste vide).
-    Erreurs : celles de dossier(). Dépendances : lignes(), champs(), vignette(), supprime_vignettes().
+    Erreurs : celles de dossier(). Dépendances : lignes(), champs(), horodatages(), vignette(), supprime_vignettes().
     """
-    entrees = []
+    entrees, dates = [], horodatages()
     for ligne in lignes():
-        ident, horodatage, mime, apercu = champs(ligne)
+        ident, mime, apercu = champs(ligne)
         image = mime.startswith("image/")
-        dim = APERCU_IMAGE.match(apercu) if image else None
+        dim = APERCU_IMAGE.match(apercu)
         fichier = vignette(ident, mime) if image else None
-        entrees.append({"id": ident, "horodatage": int(horodatage) if horodatage.isdigit() else None, "mime": mime,
-                        "image": image, "largeur": int(dim[1]) if dim else None,
-                        "hauteur": int(dim[2]) if dim else None, "apercu": apercu,
+        entrees.append({"id": ident, "horodatage": dates.get(ident), "mime": mime,
+                        "image": image, "largeur": int(dim[2]) if dim else None,
+                        "hauteur": int(dim[3]) if dim else None, "apercu": apercu,
                         "vignette": str(fichier) if fichier else None})
     supprime_vignettes({e["id"] for e in entrees})
     print(json.dumps({"max": ENTREES, "entrees": entrees}, ensure_ascii=False))
@@ -140,14 +169,14 @@ def remettre(ident: str) -> int:
     if octets.returncode != 0:
         print(f"dunei-presse-papiers : entrée {ident} illisible.", file=sys.stderr)
         return 1
-    return subprocess.run(["wl-copy", "--type", champs(ligne)[2]], input=octets.stdout).returncode
+    return subprocess.run(["wl-copy", "--type", champs(ligne)[1]], input=octets.stdout).returncode
 
 
 def oublier(ident: str) -> int:
     """Retire une entrée de l'historique ; si elle était en tête, vide aussi le presse-papiers.
 
     Entrée : ident — identifiant cliphist. Sortie : code 0 (une entrée absente n'est pas une erreur).
-    Erreurs : aucune. Dépendances : lignes(), cliphist delete, wl-copy --clear, supprime_vignettes().
+    Erreurs : aucune. Dépendances : lignes(), cliphist delete, wl-copy --clear, supprime_vignettes(), horodatages().
     """
     toutes = lignes()
     ligne = next((l for l in toutes if champs(l)[0] == ident), None)
@@ -156,16 +185,34 @@ def oublier(ident: str) -> int:
         if champs(toutes[0])[0] == ident:
             subprocess.run(["wl-copy", "--clear"])
     supprime_vignettes({champs(l)[0] for l in toutes} - {ident})
+    ecrit_horodatages({k: v for k, v in horodatages().items() if k != ident})
     return 0
+
+
+def stocke() -> int:
+    """Range l'entrée lue sur l'entrée standard dans cliphist et note l'heure de la copie.
+
+    Entrée : l'entrée standard (le contenu copié) ; l'environnement est transmis tel quel à cliphist, qui y lit
+    CLIPBOARD_STATE. Sortie : le code de cliphist store. Les dates sont conservées dans
+    presse-papiers.horodatages.json, réduites aux identifiants encore listés.
+    Erreurs : aucune de plus ; une base vide laisse le fichier de dates vide. Dépendances : cliphist store, lignes().
+    """
+    code = subprocess.run(["cliphist", *options(), "store"], stdin=sys.stdin).returncode
+    toutes = lignes()
+    dates = horodatages()
+    if toutes and champs(toutes[0])[0] not in dates:
+        dates[champs(toutes[0])[0]] = int(time.time())
+    ecrit_horodatages({i: dates[i] for i in (champs(l)[0] for l in toutes) if i in dates})
+    return code
 
 
 def veille() -> int:
     """Surveille le presse-papiers (texte et image, jamais la sélection primaire) et le range dans cliphist.
 
     Entrée : aucune. Sortie : ne rend la main que si un veilleur meurt (ou sur SIGTERM/SIGINT) ; l'autre est
-    alors tué, code 1. Erreurs : celles de dossier() ; un groupe déjà disparu est toléré. Dépendances : wl-paste, cliphist store.
+    alors tué, code 1. Erreurs : celles de dossier() ; un groupe déjà disparu est toléré. Dépendances : wl-paste, ce même script (sous-commande stocke).
     """
-    base = ["--watch", "cliphist", *options(), "store"]
+    base = ["--watch", os.path.abspath(sys.argv[0]), "stocke"]
     texte = subprocess.Popen(["wl-paste", "--type", "text", *base], process_group=0)
 
     def tuer(*_) -> None:
@@ -190,7 +237,7 @@ def veille() -> int:
     tuer()
 
 
-COMMANDES = {"liste": (liste, 0), "remettre": (remettre, 1), "oublier": (oublier, 1), "veille": (veille, 0)}
+COMMANDES = {"liste": (liste, 0), "remettre": (remettre, 1), "oublier": (oublier, 1), "stocke": (stocke, 0), "veille": (veille, 0)}
 
 
 def main(argv: list[str]) -> int:

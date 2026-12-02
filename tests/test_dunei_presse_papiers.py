@@ -16,19 +16,21 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "config" / "bin" / "dunei-presse-papiers"
 
 LISTE = (
-    "12\t1796062918\timage/png\t[[ binary data 1.2 MiB png 1920x1200 ]]\n"
-    "11\t1796062900\ttext/plain\tbonjour le monde\n"
+    "12\t[[ binary data 756 KiB png 1920x1200 ]]\n"
+    "11\tbonjour le monde\n"
 )
 
 FAUX_CLIPHIST = r"""#!/bin/sh
 # Faux cliphist : journalise les arguments, l'entrée et XDG_RUNTIME_DIR ; la liste vient du fichier liste.txt.
 echo "cliphist $@ [XDG=$XDG_RUNTIME_DIR]" >> "$JOURNAL"
 while [ "${1#-}" != "$1" ]; do
-  case "$1" in -db-path|-max-items|-max-dedupe-search|-max-store-size) shift 2 ;; *) shift ;; esac
+  case "$1" in -db-path|-max-items|-max-dedupe-search) shift 2 ;; *) shift ;; esac
 done
 case "$1" in
   list) cat "$FAUX/liste.txt" ;;
   decode) [ -e "$FAUX/decode-echec" ] && exit 1; printf 'OCTETS-%s' "$2" ;;
+  store) printf 'stdin: ' >> "$JOURNAL"; cat >> "$JOURNAL"; echo >> "$JOURNAL"; echo "etat=$CLIPBOARD_STATE" >> "$JOURNAL"
+         [ -e "$FAUX/apres-store.txt" ] && cp "$FAUX/apres-store.txt" "$FAUX/liste.txt" ;;
   delete) sed 's/^/entree: /' >> "$JOURNAL" ;;
 esac
 """
@@ -93,6 +95,8 @@ class DuneiPressePapiersTest(unittest.TestCase):
         return subprocess.CompletedProcess(p.args, p.returncode, sortie, erreur)
 
     def test_liste(self):
+        self.runtime.joinpath("dunei").mkdir()
+        (self.runtime / "dunei" / "presse-papiers.horodatages.json").write_text('{"12": 1796062918}')
         res = self.lance("liste")
         self.assertEqual(res.returncode, 0, res.stderr)
         données = json.loads(res.stdout)
@@ -105,6 +109,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(image["vignette"], str(self.vignettes / "12.png"))
         self.assertEqual((self.vignettes / "12.png").read_text(), "OCTETS-12")
         self.assertEqual(texte["apercu"], "bonjour le monde")
+        self.assertEqual((texte["mime"], texte["horodatage"]), ("text/plain", None))
         self.assertEqual((texte["image"], texte["largeur"], texte["hauteur"], texte["vignette"]),
                          (False, None, None, None))
 
@@ -123,7 +128,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
             self.assertIn(f"-db-path {self.runtime}/dunei/presse-papiers.db", appel)
             self.assertIn("-max-items 5", appel)
             self.assertIn("-max-dedupe-search 5", appel)
-            self.assertIn("-max-store-size", appel)
+            self.assertNotIn("-max-store-size", appel)
 
     def test_purge(self):
         self.vignettes.mkdir(parents=True)
@@ -142,7 +147,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertFalse((self.vignettes / "12.png").exists())
 
     def test_extension_svg(self):
-        (self.faux / "liste.txt").write_text("3\t1796062918\timage/svg+xml\t[[ binary data 1 KiB svg 10x10 ]]\n")
+        (self.faux / "liste.txt").write_text("3\t[[ binary data 1 KiB svg+xml 10x10 ]]\n")
         res = self.lance("liste")
         self.assertEqual(json.loads(res.stdout)["entrees"][0]["vignette"], str(self.vignettes / "3.svg"))
 
@@ -151,6 +156,30 @@ class DuneiPressePapiersTest(unittest.TestCase):
         (self.vignettes / "12.png.part").write_text("reste")
         self.lance("liste")
         self.assertFalse((self.vignettes / "12.png.part").exists())
+
+    def test_stocke(self):
+        (self.faux / "apres-store.txt").write_text("13\tnouveau\n" + LISTE)
+        dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"
+        dates.parent.mkdir()
+        dates.write_text('{"12": 5, "99": 7}')
+        env = {**self.env(), "CLIPBOARD_STATE": "data"}
+        res = subprocess.run([str(SCRIPT), "stocke"], input="nouveau", capture_output=True, text=True, env=env)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        journal = self.journal.read_text()
+        self.assertIn("stdin: nouveau", journal)
+        self.assertIn("etat=data", journal)
+        table = json.loads(dates.read_text())
+        self.assertEqual(sorted(table), ["12", "13"])
+        self.assertEqual(table["12"], 5)
+        self.assertLess(abs(table["13"] - time.time()), 30)
+        self.assertEqual([p.name for p in dates.parent.iterdir() if p.suffix == ".tmp"], [])
+
+    def test_oublier_horodatage(self):
+        dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"
+        dates.parent.mkdir()
+        dates.write_text('{"12": 5, "11": 6}')
+        self.lance("oublier", "11")
+        self.assertEqual(json.loads(dates.read_text()), {"12": 5})
 
     def test_remettre(self):
         res = self.lance("remettre", "12")
@@ -195,8 +224,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(len(lignes), 2)
         for type_ in ("text", "image"):
             ligne = next(l for l in lignes if f"--type {type_}" in l)
-            self.assertRegex(ligne, rf"^wl-paste --type {type_} --watch cliphist -db-path \S+ -max-items 5 "
-                                    r"-max-dedupe-search 5 -max-store-size \S+ store$")
+            self.assertEqual(ligne, f"wl-paste --type {type_} --watch {SCRIPT} stocke")
         self.assertNotIn("--primary", self.journal.read_text())
 
     def test_sans_runtime(self):
