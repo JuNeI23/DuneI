@@ -59,7 +59,8 @@ PanelWindow {
     readonly property alias phase: scene.phase
     // Fenêtre à prendre dans le HyprlandFocusGrab de l'ouvreuse (contrat partagé avec les presqu'îles d'essai).
     readonly property var fenetre: surface
-    // Ressorts de taille de la scène, lus pour dimensionner la fenêtre et le corps de l'encoche.
+    // Ressorts de taille de la scène ; le corps de l'encoche suit sa largeur affichée (ressort plus rebond de butée)
+    // et le ressort de hauteur.
     readonly property Ressort largeur: scene.ressortLargeur
     readonly property Ressort hauteur: scene.ressortHauteur
 
@@ -126,7 +127,7 @@ PanelWindow {
         y: Math.round(glissement.decalage * surface.devicePixelRatio) / surface.devicePixelRatio
         opacity: glissement.opacite * (1 - couverture.value)
         // Noms qualifiés : dans ce bloc, « hauteur » désignerait la propriété de l'Encoche elle-même.
-        largeurCorps: surface.largeur.value
+        largeurCorps: scene.largeurAffichee
         hauteur: surface.hauteur.value
 
         // Le module, monté et changé par la scène, posée sur le corps de l'encoche.

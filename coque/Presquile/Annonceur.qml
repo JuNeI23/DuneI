@@ -24,7 +24,7 @@ import "../Luminosite"
 //           etat et lumiere, les sources des annonces, EtatAudio et EtatLuminosite par défaut ; volume, le composant
 //           du module. Les essais remplacent ecranActif, pleinEcran, etat, lumiere et volume.
 // Sorties : cible, la presqu'île qui porte la jauge (null sinon) ; derniere, la dernière annonce reçue, audio ou
-//           luminosité (null avant la première) ; demandes « volume » et leur libération.
+//           luminosité (null avant la première) ; rebondie, la dernière annonce dont la jauge a rebondi ; demandes « volume » et leur libération.
 // Erreurs : aucune ; sans presqu'île sur l'écran actif, ou en plein écran, une annonce ne montre rien.
 // Dépendances : quickshell ≥ 0.3 (Hyprland), Theme (motion.delays.dismiss), EtatAudio, EtatLuminosite, PleinEcran,
 //               Volume.
@@ -39,7 +39,11 @@ Scope {
     property var etat: EtatAudio
     property var lumiere: EtatLuminosite
     property var derniere: null
-    property Component volume: Component { Volume { annonce: annonceur.derniere } }
+    // Dernière annonce dont la jauge a rebondi : un module remonté ne rejoue pas son rebond.
+    property var rebondie: null
+    property Component volume: Component {
+        Volume { annonce: annonceur.derniere; annonceRebondie: annonceur.rebondie; onRebondi: a => annonceur.rebondie = a }
+    }
 
     // inscrire — fait connaître une presqu'île à l'annonceur. Entrée : p, la presqu'île. Sortie : aucune.
     // Erreurs : aucune ; une presqu'île déjà inscrite ne l'est pas deux fois. Dépendances : presquiles.

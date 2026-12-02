@@ -809,19 +809,52 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         self.assertEqual((etat["opaciteCote"], etat["opaciteCentre"]), (1, 0), etat)
 
     def test_rebond_butee(self):
-        # Une annonce en butée élargit brièvement la jauge, au ressort « window », puis la rend à 240.
+        # Une annonce en butée élargit brièvement l'encoche visible (largeur de la scène), au ressort « window », puis
+        # la rend à 240 ; la largeur du module, elle, ne bouge pas.
         self.appeler("volumeAnnoncer", "volume", "", "haut")
         fin, plus = time.monotonic() + 0.15, 0
         while time.monotonic() < fin:
-            plus = max(plus, self.json("volumeEtat")["largeurModule"])
+            etat = self.json("volumeEtat")
+            plus = max(plus, etat["largeurScene"])
+            self.assertEqual(etat["largeurModule"], 240, etat)
         self.assertGreater(plus, 240)
-        self.assertEqual(self.attendre_repos()["largeurModule"], 240)
+        self.assertEqual(self.attendre_repos()["largeurScene"], 240)
 
     def test_sans_butee_sans_rebond(self):
         self.appeler("volumeAnnoncer", "volume", "", "")
         fin = time.monotonic() + 0.5
         while time.monotonic() < fin:
-            self.assertEqual(self.json("volumeEtat")["largeurModule"], 240)
+            etat = self.json("volumeEtat")
+            self.assertEqual((etat["largeurModule"], etat["largeurScene"]), (240, 240), etat)
+
+    def test_rebond_ne_retient_pas_l_entree(self):
+        # Revue de la tâche 4 : monté à la place d'un autre module, touche tenue en butée (une annonce toutes les
+        # 40 ms environ, comme la répétition de Hyprland), le contenu apparaît pendant l'appui, dans le délai d'une
+        # annonce sans butée (environ 0,6 s mesurée) : le rebond, relancé à chaque annonce, ne retient pas la phase
+        # « forme ». Avant la correction, la jauge restait invisible tant que la touche était tenue.
+        self.appeler("volumeAutre")
+        self.attendre_repos()
+        self.appeler("volumeNiveau", 50)
+        debut, etat = time.monotonic(), {}
+        while time.monotonic() - debut < 1.5:
+            self.appeler("volumeAnnoncer", "volume", "", "haut")
+            etat = self.json("volumeEtat")
+            if etat["genre"] == "volume" and etat["opaciteScene"] == 1:
+                break
+            time.sleep(0.04)
+        self.assertEqual((etat["genre"], etat["opaciteScene"]), ("volume", 1), etat)
+        self.assertGreater(etat["rebondMax"], 0, etat)
+
+    def test_remontage_sans_rebond_fantome(self):
+        # Revue de la tâche 4 : un module remonté sans nouvelle annonce (retour après une demande plus prioritaire)
+        # ne rejoue pas le rebond de l'annonce déjà montrée.
+        self.appeler("volumeAnnoncer", "volume", "", "haut")
+        self.attendre_repos()
+        self.appeler("volumeAutre")
+        self.attendre_repos()
+        self.appeler("volumeRemonter")
+        self.attendre_repos()
+        self.assertEqual(self.json("volumeEtat")["rebondMax"], 0)
 
 
 class EtatAudioPopoverTest(PresquileIpc, unittest.TestCase):

@@ -25,9 +25,14 @@ import "encoche.js" as Forme
 // un fondu croisé (Ressort « reveal » de nature « fondu »).
 // Genre « luminosite » : la disposition du genre « volume », jamais coupée ; le remplissage vaut la luminosité perçue
 // arrondie (EtatLuminosite.percu), l'icône de seuil (soleil atténué ou plein) est à gauche et le pourcentage à droite.
-// Rebond de butée : à chaque annonce dont la butée n'est pas vide (« haut » ou « bas »), le module s'élargit de
-// rebondAmplitude puis revient, au Ressort « window », la seule transition autorisée à dépasser sa cible ; la scène suit
-// sa largeur implicite, l'encoche s'étire donc brièvement. Amplitude et transition sont provisoires (jugées à l'écran).
+// Rebond de butée : à chaque annonce neuve dont la butée n'est pas vide (« haut » ou « bas »), rebond passe de 0 à
+// rebondAmplitude puis revient, au Ressort « window », la seule transition autorisée à dépasser sa cible. Il n'entre pas
+// dans implicitWidth : la Scene l'ajoute à sa largeur affichée, hors de son ressort de largeur et de ses phases, et
+// l'encoche s'étire donc brièvement des deux côtés, avec le remplissage qui suit le corps. Une annonce déjà rebondie
+// ne rebondit plus quand le module est remonté (retour après une demande plus prioritaire) : le module la signale par
+// rebondi(annonce) et lit annonceRebondie, que tient son propriétaire. Touche tenue en butée (répétition d'environ
+// 25 Hz) : chaque annonce relance la poussée, la jauge reste élargie tant que la touche est tenue et revient au
+// relâchement. Mouvement réduit : aucun rebond. Amplitude et transition sont provisoires (jugées à l'écran).
 // Autres genres (« micro », « sortie », « entree ») : le remplissage glisse jusqu'à la pleine largeur, l'icône et le
 // texte sont centrés et serrés (4 px), le texte tronqué à droite ; l'icône d'un appareil est pleine. Le micro roule
 // comme le son, entre « Micro coupé » et « Micro actif ».
@@ -42,11 +47,12 @@ import "encoche.js" as Forme
 //           annonce, l'annonce montrée, liée par défaut à EtatAudio.annonceCourante (l'Annonceur y lie la dernière
 //           annonce, audio ou luminosité) ; muet et niveauSon, liés par défaut à EtatAudio.muet et EtatAudio.volume,
 //           et niveauLumiere, lié à la luminosité perçue arrondie d'EtatLuminosite (jamais recopiés), que la coque
-//           d'essai lie à ses propres valeurs.
+//           d'essai lie à ses propres valeurs ; annonceRebondie, la dernière annonce déjà rebondie (null par défaut).
 // Sorties : implicitWidth, largeur (240) pour les genres de jauge, sinon le contenu et ses marges bornés entre
-//           largeur et largeurMax (320), plus le rebond de butée en cours ; rebond et ressortRebond, l'élargissement
-//           du rebond (px) et son ressort ; symboleCote et pourcent, l'icône et le texte de la disposition de côté ; implicitHeight, hauteur de la presqu'île (contrat de tout module de
-//           contenu) ; remplissage, le ressort de la part remplie (0 à 1) ; remplie et flanc, les éléments découpés
+//           largeur et largeurMax (320) ; rebond et ressortRebond, l'élargissement du rebond de butée (px), que la
+//           Scene ajoute à sa largeur, et son ressort ; signal rebondi(annonce), émis à chaque rebond lancé ;
+//           symboleCote et pourcent, l'icône et le texte de la disposition de côté ; implicitHeight, hauteur de la
+//           presqu'île (contrat de tout module de contenu) ; remplissage, le ressort de la part remplie (0 à 1) ; remplie et flanc, les éléments découpés
 //           du remplissage (évasement gauche et corps, évasement droit) ; jointure, le ressort de teinte de
 //           l'évasement droit ; disposition, le ressort du fondu entre les deux dispositions ; cote et centre, les
 //           deux dispositions ; symbole et etiquette, l'icône et le texte centrés de la couche coupée ; bascule, le
@@ -65,19 +71,19 @@ Item {
     readonly property var gabarit: Theme.tokens?.presquile
     property var annonce: EtatAudio.annonceCourante
     // Vrai pour la luminosité de l'écran : la disposition du genre « volume », sur la luminosité perçue, jamais coupée.
-    readonly property bool lumiere: annonce?.genre === "luminosite"
+    readonly property bool estLumiere: annonce?.genre === "luminosite"
     // Vrai pour les genres de la jauge : « volume » (changement de niveau), « son » (bascule de la sourdine) et
     // « luminosite ».
-    readonly property bool niveau: lumiere || ["volume", "son"].includes(annonce?.genre ?? "volume")
+    readonly property bool niveau: estLumiere || ["volume", "son"].includes(annonce?.genre ?? "volume")
     property bool muet: EtatAudio.muet
     property int niveauSon: EtatAudio.volume
     property int niveauLumiere: Math.round(EtatLuminosite.percu)
     // Niveau montré par la jauge : la luminosité perçue pour le genre « luminosite », sinon le volume du son.
-    readonly property int niveauMontre: lumiere ? niveauLumiere : niveauSon
-    readonly property bool coupe: lumiere ? false : niveau ? muet : annonce.coupe
+    readonly property int niveauMontre: estLumiere ? niveauLumiere : niveauSon
+    readonly property bool coupe: estLumiere ? false : niveau ? muet : annonce.coupe
     // Vrai pour la disposition centrée : tout genre hors jauge, la bascule « son » (« Son actif » ou « Coupé »), et le
     // son coupé.
-    readonly property bool centree: !niveau || (!lumiere && muet) || annonce?.genre === "son"
+    readonly property bool centree: !niveau || (!estLumiere && muet) || annonce?.genre === "son"
     readonly property alias remplissage: remplissage
     readonly property alias disposition: disposition
     readonly property alias cote: cote
@@ -114,15 +120,17 @@ Item {
     // Bord gauche du corps de l'encoche dans le repère du module, qui le dépasse pendant que la forme s'étire.
     readonly property real origine: scene ? -x : 0
 
-    // Rebond de butée : élargissement en px, poussé jusqu'à rebondAmplitude puis ramené à 0 par ressortRebond.
-    // Valeurs provisoires, jugées à l'écran.
+    // Rebond de butée : élargissement en px, poussé jusqu'à rebondAmplitude puis ramené à 0 par ressortRebond, que la
+    // Scene ajoute à sa largeur affichée. Valeurs provisoires, jugées à l'écran.
     readonly property real rebondAmplitude: 8
     readonly property real rebond: ressortRebond.value
     readonly property alias ressortRebond: ressortRebond
+    property var annonceRebondie: null
+    signal rebondi(var annonce)
 
     // Contenu centré mesuré pièce à pièce, sans attendre la mise en page de la rangée (faite au rendu seulement).
-    implicitWidth: rebond + (niveau ? largeur
-        : Math.min(largeurMax, Math.max(largeur, symbole.width + centre.spacing + etiquette.implicitWidth + 2 * marge)))
+    implicitWidth: niveau ? largeur
+        : Math.min(largeurMax, Math.max(largeur, symbole.width + centre.spacing + etiquette.implicitWidth + 2 * marge))
     implicitHeight: gabarit?.hauteur ?? 0
 
     onMontreChanged: if (montre) parti = true
@@ -133,17 +141,22 @@ Item {
         tours = coupe ? 0 : 1
         bascule.poser()
         Qt.callLater(() => { if (montre) parti = true })
-        // Après la création des ressorts, pour que le rebond parte au ressort et non d'un coup.
         Qt.callLater(rebondir)
     }
-    onAnnonceChanged: rebondir()
+    // Toujours au tour de boucle suivant : une liaison d'annonce posée à la création change avant que les ressorts
+    // soient prêts, et le rebond y serait posé d'un coup, sans retour.
+    onAnnonceChanged: Qt.callLater(rebondir)
 
-    // rebondir — lance le rebond de butée si l'annonce courante en porte une : le ressort vise rebondAmplitude, puis
-    // revient à 0 dès qu'il l'atteint, en gardant sa vitesse.
-    // Entrées : aucune (lit annonce.butee, par sa vérité : seules les annonces « volume » et « luminosite » la portent).
-    // Sortie : aucune. Erreurs : aucune ; sans butée, rien ne bouge. Dépendances : ressortRebond, rebondAmplitude.
+    // rebondir — lance le rebond de butée si l'annonce courante en porte une et n'a pas encore rebondi : le ressort
+    // vise rebondAmplitude, puis revient à 0 dès qu'il l'atteint, en gardant sa vitesse.
+    // Entrées : aucune (lit annonce.butee, par sa vérité : seules les annonces « volume » et « luminosite » la portent ;
+    // annonceRebondie ; Theme.mouvementReduit). Sortie : émet rebondi(annonce) quand le rebond part.
+    // Erreurs : aucune ; sans butée, pour une annonce déjà rebondie ou en mouvement réduit, rien ne bouge.
+    // Dépendances : ressortRebond, rebondAmplitude, Theme.
     function rebondir(): void {
-        if (!!annonce?.butee) ressortRebond.cible = rebondAmplitude
+        if (!annonce?.butee || annonce === annonceRebondie || Theme.mouvementReduit) return
+        ressortRebond.cible = rebondAmplitude
+        rebondi(annonce)
     }
     Ressort {
         id: ressortRebond
@@ -173,7 +186,7 @@ Item {
     // Famille de l'annonce vue en dernier : « son » pour les genres « volume » et « son », sinon le genre (dont
     // « luminosite », qui ne coupe jamais). Une bascule
     // ne glisse que dans la même famille ; d'une famille à l'autre, le compteur se cale sans mouvement.
-    readonly property string famille: lumiere ? "luminosite" : niveau ? "son" : (annonce?.genre ?? "volume")
+    readonly property string famille: estLumiere ? "luminosite" : niveau ? "son" : (annonce?.genre ?? "volume")
     property string familleVue: famille
     // Les genres qui roulent : la jauge du son et le micro ; les appareils changent de texte sans glisser.
     readonly property bool glisse: niveau || annonce?.genre === "micro"
@@ -267,7 +280,7 @@ Item {
             id: symboleCote
             x: volume.marge
             anchors.verticalCenter: parent.verticalCenter
-            nom: volume.lumiere ? Icones.iconeLuminosite(volume.niveauMontre) : Icones.iconeAudio(true, false, volume.niveauSon)
+            nom: volume.estLumiere ? Icones.iconeLuminosite(volume.niveauMontre) : Icones.iconeAudio(true, false, volume.niveauSon)
             taille: Theme.icons?.sizes?.dense ?? 0
             couleur: encre.value
         }

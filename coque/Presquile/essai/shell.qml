@@ -20,7 +20,7 @@ import "Audio"
 // par une source et deux presqu'îles factices ; alerteModule, le rendu du module Alerte réel ; teinteEtat,
 // teinteDemander, teinteLiberer, teinteCliquer et teinteModule, l'AnnonceurTeinte et son module PropositionTeinte réels,
 // sur deux presqu'îles factices (L2-26) ;
-// volumeAnnoncer, luminositeAnnoncer, volumeMicro, volumeSourdine, volumeNiveau et volumeEtat, le module Volume réel dans une
+// volumeAnnoncer, luminositeAnnoncer, volumeAutre, volumeRemonter, volumeMicro, volumeSourdine, volumeNiveau et volumeEtat, le module Volume réel dans une
 // scène sans fenêtre (débord du remplissage hors de l'encoche, jointures, disposition du son coupé, luminosité, rebond de
 // butée) ; audioTenir et audioPopover, le compte des
 // popovers audio ouverts d'EtatAudio ; pleinPorte, pleinCourant, pleinLiaison, pleinNoter, pleinSur et
@@ -204,6 +204,8 @@ ShellRoot {
             muet: sceneVolume.muetEssai
             niveauSon: sceneVolume.niveauEssai
             niveauLumiere: sceneVolume.lumiereEssai
+            annonceRebondie: sceneVolume.rebondieEssai
+            onRebondi: a => sceneVolume.rebondieEssai = a
         }
     }
     Scene {
@@ -211,6 +213,10 @@ ShellRoot {
         property real depassement: 0
         property var annonceEssai: null
         property int lumiereEssai: 0
+        // Dernière annonce rebondie, tenue hors du module comme dans l'Annonceur : un remontage ne la rejoue pas.
+        property var rebondieEssai: null
+        // Plus grand rebond vu depuis la dernière remise à zéro (volumeAutre), image par image.
+        property real rebondMax: 0
         property bool muetEssai: false
         property int niveauEssai: 50
         readonly property real evasement: Theme.tokens?.presquile?.evasement ?? 0
@@ -235,6 +241,11 @@ ShellRoot {
     Connections {
         target: sceneVolume.ressortLargeur
         function onValueChanged() { sceneVolume.mesurer() }
+    }
+    Connections {
+        target: sceneVolume.contenu?.ressortRebond ?? null
+        ignoreUnknownSignals: true
+        function onValueChanged() { sceneVolume.rebondMax = Math.max(sceneVolume.rebondMax, sceneVolume.contenu.rebond) }
     }
     Connections {
         target: sceneVolume.contenu?.remplissage ?? null
@@ -642,6 +653,15 @@ ShellRoot {
             sceneVolume.module = moduleVolumeReel
         }
 
+        // volumeAutre — monte dans la scène du Volume un autre module (la galerie factice, 400 px), comme la presqu'île
+        // qui montre un autre module avant une annonce, et remet à zéro le plus grand rebond vu.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume, moduleGalerie.
+        function volumeAutre(): void { sceneVolume.rebondMax = 0; sceneVolume.module = moduleGalerie }
+
+        // volumeRemonter — remonte le module Volume réel sans nouvelle annonce, comme après une demande plus
+        // prioritaire. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume, moduleVolumeReel.
+        function volumeRemonter(): void { sceneVolume.module = moduleVolumeReel }
+
         // volumeMicro — rebascule l'annonce de micro courante, module monté. Entrée : coupe, vrai pour « Micro coupé ».
         // Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume.
         function volumeMicro(coupe: bool): void {
@@ -650,7 +670,7 @@ ShellRoot {
 
         // volumeEtat — photographie de la scène du Volume. Entrées : aucune. Sortie : JSON {depassement (débord
         // maximal du remplissage hors du corps depuis le départ), largeurScene, largeurModule, phase, symboleCote et
-        // texteCote (disposition de côté), rebond, mobile, …}.
+        // texteCote (disposition de côté), rebond, rebondMax, opaciteScene (opacité du contenu monté), mobile, …}.
         // Erreurs : aucune. Dépendances : sceneVolume.
         function volumeEtat(): string {
             const s = sceneVolume, v = s.contenu
@@ -666,7 +686,8 @@ ShellRoot {
                                     yActif: v?.actif?.y ?? null, hauteur: v?.height ?? null,
                                     symboleActif: v?.symboleActif?.nom ?? null, texteActif: v?.etiquetteActif?.text ?? null,
                                     symboleCote: v?.symboleCote?.nom ?? null, texteCote: v?.pourcent?.text ?? null,
-                                    rebond: v?.rebond ?? null,
+                                    rebond: v?.rebond ?? null, rebondMax: s.rebondMax,
+                                    opaciteScene: s.ressortOpacite.value,
                                     mobile: s.ressortLargeur.moving || (v?.remplissage?.moving ?? false) || (v?.jointure?.moving ?? false)
                                         || (v?.disposition?.moving ?? false) || (v?.bascule?.moving ?? false)
                                         || (v?.ressortRebond?.moving ?? false) })
