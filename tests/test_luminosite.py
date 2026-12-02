@@ -4,6 +4,7 @@ Quickshell sans fenêtre. Ignoré sans session Wayland ou sans Quickshell, comme
 import json
 import os
 import subprocess
+import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
@@ -56,3 +57,153 @@ class LuminositeJsTest(EssaiCoque, unittest.TestCase):
     def test_etats_clavier(self):
         for maxi, etats in ((0, []), (1, [0, 1]), (2, [0, 1, 2]), (3, [0, 1, 2, 3]), (255, [0, 128, 255])):
             self.assertEqual(self.appeler("etatsClavier", maxi), etats)
+
+
+# Faux busctl de l'essai : reçoit la classe, le nom et la valeur que la coque ajoute au préfixe de l'écrivain ; pose un
+# verrou (un mkdir atomique) et note tout chevauchement, attend 20 ms comme un appel lent, écrit la valeur dans le
+# fichier du périphérique et la journalise.
+FAUX_BUSCTL = """#!/bin/sh
+d=$(dirname "$0")
+mkdir "$d/verrou" 2>/dev/null || echo chevauchement >> "$d/busctl.log"
+sleep 0.02
+[ "$1" = backlight ] && f="$d/backlight/$2/brightness" || f="$d/leds/$2/brightness"
+echo "$3" > "$f"
+echo "$1 $2 $3" >> "$d/busctl.log"
+rmdir "$d/verrou" 2>/dev/null
+"""
+
+
+def vers_brut(p: float, maxi: int = 65535, plancher: int = 2) -> int:
+    """Courbe perceptive des contraintes, recopiée pour calculer les valeurs attendues sans passer par la coque.
+
+    Entrées : p, pourcentage perçu ; maxi, valeur brute maximale ; plancher, valeur brute minimale.
+    Sortie : la valeur brute entière. Erreurs : aucune. Dépendances : aucune.
+    """
+    return round(plancher + (maxi - plancher) * (p / 100) ** 2.2)
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class EtatLuminositeTest(EssaiCoque, unittest.TestCase):
+    """Éprouve le singleton EtatLuminosite sur un faux sysfs (écran ecran0, clavier clavier::kbd_backlight) et un faux
+    busctl, tous deux dans le dossier temporaire de la coque d'essai."""
+
+    essai = ESSAI
+    teintes = (55,)
+    groupe = True
+
+    def preparer(self, brut: int | None = 14264, clavier: bool = True) -> None:
+        """Pose le faux sysfs et le faux busctl, puis lance la coque d'essai et attend le repérage des périphériques.
+
+        Entrées : brut — valeur initiale de l'écran, None pour une machine sans rétroéclairage ; clavier — faux si la
+        machine n'a pas de clavier rétroéclairé. Sortie : aucune. Erreurs : échec du test si la coque ne repère rien.
+        Dépendances : installer, lancer, attendre.
+        """
+        self.installer(55)
+        if brut is not None:
+            (self.dir / "backlight" / "ecran0").mkdir(parents=True)
+            self.ecrire("backlight/ecran0/max_brightness", 65535)
+            self.ecrire("backlight/ecran0/brightness", brut)
+        if clavier:
+            (self.dir / "leds" / "clavier::kbd_backlight").mkdir(parents=True)
+            self.ecrire("leds/clavier::kbd_backlight/max_brightness", 2)
+            self.ecrire("leds/clavier::kbd_backlight/brightness", 0)
+        busctl = self.dir / "busctl"
+        busctl.write_text(FAUX_BUSCTL, encoding="utf-8")
+        busctl.chmod(0o755)
+        self.lancer(self.dir)
+        self.attendre("luminosite : repéré")
+
+    def ecrire(self, chemin: str, valeur: int) -> None:
+        """Écrit une valeur dans un fichier du faux sysfs. Entrées : chemin relatif au dossier, valeur.
+        Sortie : aucune. Erreurs : OSError. Dépendances : aucune."""
+        (self.dir / chemin).write_text(f"{valeur}\n", encoding="utf-8")
+
+    def lire(self, chemin: str) -> int:
+        """Lit une valeur entière du faux sysfs. Entrée : chemin relatif. Sortie : l'entier. Erreurs : OSError,
+        ValueError. Dépendances : aucune."""
+        return int((self.dir / chemin).read_text(encoding="utf-8"))
+
+    def ecritures(self) -> list[str]:
+        """Lignes du journal du faux busctl (vide s'il n'a jamais tourné). Entrées : aucune. Sortie : la liste.
+        Erreurs : aucune. Dépendances : FAUX_BUSCTL."""
+        log = self.dir / "busctl.log"
+        return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+
+    def annonces(self) -> list[dict]:
+        """Annonces journalisées par la coque d'essai, décodées. Entrées : aucune. Sortie : la liste.
+        Erreurs : JSONDecodeError si une ligne est mal formée. Dépendances : journal, shell.qml de l'essai."""
+        return [json.loads(l.split("luminosite : annonce ", 1)[1]) for l in self.journal().splitlines()
+                if "luminosite : annonce " in l]
+
+    def appel(self, fonction: str, *args) -> str:
+        """Appelle une fonction IPC de la coque d'essai et rend sa sortie. Entrées : fonction, args convertis en texte.
+        Sortie : la sortie standard, sans blancs. Erreurs : CalledProcessError. Dépendances : qs, lancer."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", fonction, *map(str, args)],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État du singleton, décodé du JSON que rend la fonction IPC etat. Entrées : aucune. Sortie : dictionnaire.
+        Erreurs : CalledProcessError, JSONDecodeError. Dépendances : appel."""
+        return json.loads(self.appel("etat"))
+
+    def test_monter_ecrit_la_cible(self):
+        self.preparer()
+        self.appel("monter")
+        time.sleep(0.6)
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), 17592)
+        self.assertTrue(self.ecritures())
+        self.assertEqual([(a["genre"], a["butee"]) for a in self.annonces()], [("luminosite", "")])
+
+    def test_appuis_rapides_cumulent(self):
+        self.preparer()
+        for _ in range(5):
+            self.appel("monter")
+            time.sleep(0.04)
+        time.sleep(0.8)
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(75))
+        valeurs = [int(l.split()[2]) for l in self.ecritures() if l.startswith("backlight")]
+        self.assertTrue(valeurs)
+        self.assertEqual(valeurs, sorted(valeurs))
+        self.assertNotIn("chevauchement", self.ecritures())
+
+    def test_butee_haut(self):
+        self.preparer(65535)
+        self.appel("monter")
+        time.sleep(0.4)
+        self.assertEqual([a["butee"] for a in self.annonces()], ["haut"])
+        self.assertEqual(self.ecritures(), [])
+
+    def test_relit_avant_appui(self):
+        self.preparer()
+        self.ecrire("backlight/ecran0/brightness", 7146)
+        time.sleep(0.3)
+        self.assertEqual(self.annonces(), [])
+        self.appel("monter")
+        self.assertEqual(self.etat()["cible"], 40)
+        time.sleep(0.6)
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(40))
+
+    def test_regler_sans_annonce(self):
+        self.preparer()
+        self.appel("regler", 30)
+        time.sleep(0.6)
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(30))
+        self.assertEqual(self.annonces(), [])
+
+    def test_clavier(self):
+        self.preparer()
+        self.assertEqual(self.etat()["etatsClavier"], [0, 1, 2])
+        self.appel("reglerClavier", 1)
+        time.sleep(0.3)
+        self.assertEqual(self.lire("leds/clavier::kbd_backlight/brightness"), 1)
+        self.assertEqual(self.etat()["clavier"], 1)
+
+    def test_sans_peripherique(self):
+        self.preparer(None, clavier=False)
+        etat = self.etat()
+        self.assertEqual((etat["present"], etat["clavierPresent"]), (False, False))
+        self.appel("monter")
+        time.sleep(0.3)
+        self.assertEqual((self.annonces(), self.ecritures()), ([], []))
+        self.assertNotIn(" ERROR ", self.journal())
+        self.assertNotIn(" WARN ", self.journal())
