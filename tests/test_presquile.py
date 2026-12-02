@@ -488,6 +488,41 @@ class AnnonceurTest(PresquileIpc, unittest.TestCase):
         time.sleep(1.0)
         self.assertEqual(self.etat(), {"module": "bureaux", "changements": avant + 2, "liberations": 1, "cible": False})
 
+    def scene(self, contenu: str) -> dict:
+        """Attend que la scène de l'annonceur montre une annonce du genre donné, au repos.
+
+        Entrée : contenu, le genre attendu (« luminosite » ou « volume »). Sortie : l'état rendu par annonceurScene.
+        Erreurs : échec après DELAI. Dépendances : annonceurScene.
+        """
+        fin, etat = time.monotonic() + DELAI, {}
+        while time.monotonic() < fin:
+            etat = self.json("annonceurScene")
+            if etat["contenu"] == contenu and etat["phase"] == "repos":
+                return etat
+            time.sleep(0.05)
+        self.fail(f"annonce {contenu} jamais montée par l'annonceur : {etat}")
+
+    def test_luminosite_par_l_annonceur(self):
+        # Revue finale de L2-29 : le chemin EtatLuminosite → Annonceur → Volume. Une annonce de luminosité, puis une
+        # de volume, puis une de luminosité en butée : chacune devient la dernière annonce, le module Volume réel de
+        # l'annonceur la lit sans être remonté, et seule la butée fait rebondir la jauge, une fois retenue.
+        self.assertEqual(self.json("annonceurScene")["derniere"], None)
+        avant = self.etat()["changements"]
+        self.appeler("annonceurLumiere", "")
+        etat = self.scene("luminosite")
+        self.assertEqual((etat["derniere"], etat["module"], etat["rebondMax"]), ("luminosite", "volume", 0), etat)
+        self.appeler("annonceurVolume", "")
+        etat = self.scene("volume")
+        self.assertEqual((etat["derniere"], etat["module"], etat["rebondMax"]), ("volume", "volume", 0), etat)
+        self.appeler("annonceurLumiere", "haut")
+        fin, plus = time.monotonic() + 0.3, 0
+        while time.monotonic() < fin:
+            plus = max(plus, self.json("annonceurScene")["rebondMax"])
+        etat = self.json("annonceurScene")
+        self.assertGreater(plus, 0, etat)
+        self.assertEqual((etat["derniere"], etat["rebondie"], etat["contenu"]), ("luminosite",) * 3, etat)
+        self.assertEqual(self.etat()["changements"], avant + 1)
+
     def test_plein_ecran_rien(self):
         avant = self.etat()
         self.appeler("annonceurPleinEcran", True)

@@ -15,7 +15,8 @@ import "Audio"
 // seulement, ouvre une vitrine (FloatingWindow jamais montrée à l'écran) qui porte une Encoche au corps de la
 // planche forme.html (106), sur le fond du bureau, avec la marge de son ombre, et l'enregistre en PNG à la demande.
 // Les commandes arbitreDemander, arbitreLiberer et arbitreEtat éprouvent l'Arbitre ; annonceurRafale,
-// annonceurPleinEcran et annonceurEtat, l'Annonceur, piloté par une source et une presqu'île factices ; alerteAnnoncer,
+// annonceurPleinEcran, annonceurEtat, annonceurLumiere, annonceurVolume et annonceurScene, l'Annonceur, piloté par
+// deux sources et une presqu'île factices, et son module Volume réel monté dans une scène ; alerteAnnoncer,
 // alerteEffacer, alertePleinEcran, alerteEcran, alerteDemander, alerteLiberer, alertePhase et alerteEtat, l'AnnonceurAlerte, piloté
 // par une source et deux presqu'îles factices ; alerteModule, le rendu du module Alerte réel ; teinteEtat,
 // teinteDemander, teinteLiberer, teinteCliquer et teinteModule, l'AnnonceurTeinte et son module PropositionTeinte réels,
@@ -123,10 +124,13 @@ ShellRoot {
         onModuleChanged: changements++
     }
 
-    // Annonceur d'essai, sans Hyprland ni PipeWire : une source factice émet les annonces, et une presqu'île factice
-    // (sans écran, comme ecranActif) relaie ses demandes à un arbitre qui compte les changements de module (les
-    // montages que subirait la scène) et les libérations.
+    // Annonceur d'essai, sans Hyprland ni PipeWire : deux sources factices, du son et de la luminosité, émettent les
+    // annonces, et une presqu'île factice (sans écran, comme ecranActif) relaie ses demandes à un arbitre qui compte
+    // les changements de module (les montages que subirait la scène) et les libérations. Le module demandé est celui de
+    // l'Annonceur lui-même (le Volume réel lié à derniere et rebondie) ; sceneAnnonceur le monte comme la presqu'île,
+    // et un module de repos factice tient la place des bureaux.
     QtObject { id: essaiSource; signal annoncer(var annonce) }
+    QtObject { id: essaiLumiere; signal annoncer(var annonce) }
     Arbitre {
         id: arbitreAnnonce
         property int changements: 0
@@ -148,10 +152,28 @@ ShellRoot {
     Annonceur {
         id: essaiAnnonceur
         etat: essaiSource
+        lumiere: essaiLumiere
         ecranActif: null
         pleinEcran: false
-        volume: moduleVolume
         Component.onCompleted: inscrire(essaiIle)
+    }
+    Component {
+        id: moduleRepos
+        Item { objectName: "repos"; property var ecran; implicitWidth: 120; implicitHeight: 28 }
+    }
+    // Scène du chemin complet de l'annonceur : rebondMax retient, image par image, le plus grand rebond du module monté
+    // depuis la dernière remise à zéro (annonceurLumiere ou annonceurVolume avec remise).
+    Scene {
+        id: sceneAnnonceur
+        property real rebondMax: 0
+        module: arbitreAnnonce.module === arbitreAnnonce.defaut ? moduleRepos : arbitreAnnonce.module
+    }
+    Connections {
+        target: sceneAnnonceur.contenu?.ressortRebond ?? null
+        ignoreUnknownSignals: true
+        function onValueChanged() {
+            sceneAnnonceur.rebondMax = Math.max(sceneAnnonceur.rebondMax, sceneAnnonceur.contenu.rebond)
+        }
     }
     // Annonceur de l'alerte d'énergie, sans Hyprland ni UPower : une source factice émet annoncer et effacer, et deux
     // presqu'îles factices, aux écrans « A » et « B » (des noms, comme ecranActif), portent chacune un arbitre réel.
@@ -524,9 +546,35 @@ ShellRoot {
         // « bureaux »), changements, liberations, cible (vrai si une presqu'île porte la jauge)}. Erreurs : aucune.
         // Dépendances : arbitreAnnonce, essaiIle, essaiAnnonceur.
         function annonceurEtat(): string {
-            return JSON.stringify({ module: arbitreAnnonce.module === moduleVolume ? "volume" : "bureaux",
+            return JSON.stringify({ module: arbitreAnnonce.module === essaiAnnonceur.volume ? "volume" : "bureaux",
                                     changements: arbitreAnnonce.changements, liberations: essaiIle.liberations,
                                     cible: essaiAnnonceur.cible !== null })
+        }
+
+        // annonceurLumiere, annonceurVolume — émettent une annonce de la source factice de la luminosité ou du son, et
+        // remettent à zéro le plus grand rebond vu. Entrée : butee, « haut », « bas » ou « ». Sortie : aucune.
+        // Erreurs : aucune. Dépendances : essaiLumiere, essaiSource, sceneAnnonceur.
+        function annonceurLumiere(butee: string): void {
+            sceneAnnonceur.rebondMax = 0
+            essaiLumiere.annoncer({ genre: "luminosite", appareil: "", texte: "", coupe: false, butee })
+        }
+        function annonceurVolume(butee: string): void {
+            sceneAnnonceur.rebondMax = 0
+            essaiSource.annoncer({ genre: "volume", appareil: "", texte: "", coupe: false, butee })
+        }
+
+        // annonceurScene — chemin complet de l'annonceur d'essai. Entrées : aucune. Sortie : JSON {derniere (genre de
+        // la dernière annonce retenue, null avant la première), rebondie (genre de la dernière annonce rebondie),
+        // module (« volume » ou « bureaux »), contenu (genre de l'annonce que lit le module monté dans la scène, null
+        // sans Volume monté), rebond, rebondMax, phase}. Erreurs : aucune.
+        // Dépendances : essaiAnnonceur, arbitreAnnonce, sceneAnnonceur.
+        function annonceurScene(): string {
+            const v = sceneAnnonceur.contenu
+            return JSON.stringify({ derniere: essaiAnnonceur.derniere?.genre ?? null,
+                                    rebondie: essaiAnnonceur.rebondie?.genre ?? null,
+                                    module: arbitreAnnonce.module === essaiAnnonceur.volume ? "volume" : "bureaux",
+                                    contenu: v?.annonce?.genre ?? null, rebond: v?.rebond ?? null,
+                                    rebondMax: sceneAnnonceur.rebondMax, phase: sceneAnnonceur.phase })
         }
 
         // alerteAnnoncer — émet une annonce de la source factice de l'alerte. Entrée : palier (1 ou 2). Sortie : aucune.
