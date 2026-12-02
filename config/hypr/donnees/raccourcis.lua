@@ -127,15 +127,15 @@ local function materiel()
     local v = { locked = true, repeating = true }
     ajouter({ touches = "XF86AudioMute", action = "commande", commande = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
               drapeaux = { locked = true }, groupe = false, description = "Couper ou rétablir le son" })
-    ajouter({ touches = "XF86AudioLowerVolume", action = "commande", commande = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+    ajouter({ touches = "XF86AudioLowerVolume", action = "commande", commande = "dunei-volume bas",
               drapeaux = v, groupe = false, description = "Baisser le volume" })
-    ajouter({ touches = "XF86AudioRaiseVolume", action = "commande", commande = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+",
+    ajouter({ touches = "XF86AudioRaiseVolume", action = "commande", commande = "dunei-volume haut",
               drapeaux = v, groupe = false, description = "Monter le volume, jusqu'à 100 %" })
     ajouter({ touches = "XF86AudioMicMute", action = "commande", commande = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
               drapeaux = { locked = true }, groupe = false, description = "Couper ou rétablir le micro" })
-    ajouter({ touches = "XF86MonBrightnessDown", action = "commande", commande = "brightnessctl -e4 -n2 set 5%-",
+    ajouter({ touches = "XF86MonBrightnessDown", action = "commande", commande = "qs -c dunei ipc call luminosite baisser || brightnessctl -e2.2 -n2 set 5%-",
               drapeaux = v, groupe = false, description = "Baisser la luminosité" })
-    ajouter({ touches = "XF86MonBrightnessUp", action = "commande", commande = "brightnessctl -e4 -n2 set 5%+",
+    ajouter({ touches = "XF86MonBrightnessUp", action = "commande", commande = "qs -c dunei ipc call luminosite monter || brightnessctl -e2.2 -n2 set 5%+",
               drapeaux = v, groupe = false, description = "Monter la luminosité" })
     ajouter({ touches = "XF86PowerOff", action = "commande",
               commande = '"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/dunei-bouton-marche"',
