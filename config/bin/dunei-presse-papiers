@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""dunei-presse-papiers : historique du presse-papiers, porté par cliphist.
+
+Sous-commandes : liste | remettre <id> | oublier <id> | veille.
+Rien n'est écrit sur le disque : la base et les vignettes vivent sous $XDG_RUNTIME_DIR/dunei/.
+"""
+
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+ENTREES = 5          # nombre d'entrées conservées
+DEDOUBLONNAGE = 5    # profondeur de recherche des doublons
+TAILLE_MAX = "32MB"  # taille maximale d'une entrée stockée
+USAGE = "Usage : dunei-presse-papiers liste | remettre <id> | oublier <id> | veille"
+APERCU_IMAGE = re.compile(r"^\[\[ binary data .* (\d+)x(\d+) \]\]$")
+
+
+def dossier() -> Path:
+    """Dossier de travail du presse-papiers, sous le dossier d'exécution de la session.
+
+    Entrée : aucune. Sortie : le chemin $XDG_RUNTIME_DIR/dunei.
+    Erreurs : arrête le script (code 2, message) si XDG_RUNTIME_DIR est absent ou vide.
+    Dépendances : variable d'environnement XDG_RUNTIME_DIR.
+    """
+    racine = os.environ.get("XDG_RUNTIME_DIR")
+    if not racine:
+        print("dunei-presse-papiers : XDG_RUNTIME_DIR est absent, aucun dossier d'exécution où travailler.", file=sys.stderr)
+        sys.exit(2)
+    return Path(racine) / "dunei"
+
+
+def options() -> list[str]:
+    """Assemble les options globales de cliphist, placées avant la sous-commande.
+
+    Entrée : aucune. Sortie : la liste d'arguments (base, nombre d'entrées, dédoublonnage, taille maximale).
+    Erreurs : celles de dossier(). Dépendances : dossier(), constantes ENTREES, DEDOUBLONNAGE, TAILLE_MAX.
+    """
+    return ["-db-path", str(dossier() / "presse-papiers.db"), "-max-items", str(ENTREES),
+            "-max-dedupe-search", str(DEDOUBLONNAGE), "-max-store-size", TAILLE_MAX]
+
+
+def lignes() -> list[str]:
+    """Lit l'historique de cliphist, la plus récente entrée d'abord, limité à ENTREES lignes.
+
+    Entrée : aucune. Sortie : les lignes brutes « id, horodatage, mime, aperçu » séparées par des tabulations.
+    Erreurs : liste vide si cliphist échoue ou si la base n'existe pas encore. Dépendances : cliphist, options().
+    """
+    res = subprocess.run(["cliphist", *options(), "list", "-fields", "id,timestamp,mime,preview"],
+                         capture_output=True, text=True)
+    return res.stdout.splitlines()[:ENTREES] if res.returncode == 0 else []
+
+
+def champs(ligne: str) -> list[str]:
+    """Découpe une ligne de liste en quatre champs.
+
+    Entrée : ligne — une ligne de cliphist list. Sortie : [id, horodatage, mime, aperçu], complétée par du vide.
+    Erreurs : aucune. Dépendances : aucune.
+    """
+    return (ligne.split("\t", 3) + ["", "", ""])[:4]
+
+
+def trouve(ident: str) -> str | None:
+    """Cherche la ligne d'une entrée par son identifiant.
+
+    Entrée : ident — identifiant cliphist. Sortie : la ligne brute, ou None si l'identifiant est inconnu.
+    Erreurs : celles de lignes(). Dépendances : lignes(), champs().
+    """
+    return next((l for l in lignes() if champs(l)[0] == ident), None)
+
+
+def vignette(ident: str, mime: str) -> Path | None:
+    """Garantit la vignette d'une image : la décode si elle manque.
+
+    Entrées : ident — identifiant ; mime — type MIME de l'image (le sous-type donne l'extension).
+    Sortie : le chemin du fichier, ou None si le décodage échoue (aucun fichier partiel n'est laissé).
+    Erreurs : aucune, un échec devient None. Dépendances : cliphist decode, dossier().
+    """
+    fichier = dossier() / "presse-papiers" / f"{ident}.{mime.split('/')[-1]}"
+    if not fichier.exists():
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        with open(fichier, "wb") as sortie:
+            res = subprocess.run(["cliphist", *options(), "decode", ident], stdout=sortie, stderr=subprocess.DEVNULL)
+        if res.returncode != 0:
+            fichier.unlink(missing_ok=True)
+            return None
+    return fichier
+
+
+def supprime_vignettes(garder: set[str]) -> None:
+    """Supprime les vignettes dont l'identifiant n'est pas dans l'ensemble à garder.
+
+    Entrée : garder — identifiants encore listés. Sortie : aucune. Erreurs : aucune (dossier absent toléré).
+    Dépendances : dossier().
+    """
+    for f in (dossier() / "presse-papiers").glob("*"):
+        if f.stem not in garder:
+            f.unlink(missing_ok=True)
+
+
+def liste() -> int:
+    """Écrit l'historique en JSON sur la sortie standard, vignettes à jour, vignettes périmées purgées.
+
+    Entrée : aucune. Sortie : code 0, même sans base (liste vide).
+    Erreurs : celles de dossier(). Dépendances : lignes(), champs(), vignette(), supprime_vignettes().
+    """
+    entrees = []
+    for ligne in lignes():
+        ident, horodatage, mime, apercu = champs(ligne)
+        image = mime.startswith("image/")
+        dim = APERCU_IMAGE.match(apercu) if image else None
+        fichier = vignette(ident, mime) if image else None
+        entrees.append({"id": ident, "horodatage": int(horodatage) if horodatage.isdigit() else None, "mime": mime,
+                        "image": image, "largeur": int(dim[1]) if dim else None,
+                        "hauteur": int(dim[2]) if dim else None, "apercu": apercu,
+                        "vignette": str(fichier) if fichier else None})
+    supprime_vignettes({e["id"] for e in entrees})
+    print(json.dumps({"max": ENTREES, "entrees": entrees}, ensure_ascii=False))
+    return 0
+
+
+def remettre(ident: str) -> int:
+    """Remet une entrée de l'historique dans le presse-papiers, sans collage simulé.
+
+    Entrée : ident — identifiant cliphist. Sortie : code 0 ; 1 et un message si l'identifiant est inconnu
+    ou si le décodage échoue. Erreurs : voir sortie. Dépendances : trouve(), cliphist decode, wl-copy.
+    """
+    ligne = trouve(ident)
+    if ligne is None:
+        print(f"dunei-presse-papiers : entrée {ident} inconnue.", file=sys.stderr)
+        return 1
+    octets = subprocess.run(["cliphist", *options(), "decode", ident], capture_output=True)
+    if octets.returncode != 0:
+        print(f"dunei-presse-papiers : entrée {ident} illisible.", file=sys.stderr)
+        return 1
+    return subprocess.run(["wl-copy", "--type", champs(ligne)[2]], input=octets.stdout).returncode
+
+
+def oublier(ident: str) -> int:
+    """Retire une entrée de l'historique ; si elle était en tête, vide aussi le presse-papiers.
+
+    Entrée : ident — identifiant cliphist. Sortie : code 0 (une entrée absente n'est pas une erreur).
+    Erreurs : aucune. Dépendances : lignes(), cliphist delete, wl-copy --clear, supprime_vignettes().
+    """
+    toutes = lignes()
+    ligne = next((l for l in toutes if champs(l)[0] == ident), None)
+    if ligne is not None:
+        subprocess.run(["cliphist", *options(), "delete"], input=ligne + "\n", text=True)
+        if champs(toutes[0])[0] == ident:
+            subprocess.run(["wl-copy", "--clear"])
+    supprime_vignettes({champs(l)[0] for l in toutes} - {ident})
+    return 0
+
+
+def veille() -> int:
+    """Surveille le presse-papiers (texte et image, jamais la sélection primaire) et le range dans cliphist.
+
+    Entrée : aucune. Sortie : ne rend la main que si un veilleur meurt ; l'autre est alors tué, code 1.
+    Erreurs : celles de dossier(). Dépendances : wl-paste, cliphist store.
+    """
+    base = ["--watch", "cliphist", *options(), "store"]
+    texte = subprocess.Popen(["wl-paste", "--type", "text", *base], process_group=0)
+    image = subprocess.Popen(["wl-paste", "--type", "image", *base], process_group=texte.pid)
+    os.wait()
+    os.killpg(texte.pid, signal.SIGTERM)
+    for p in (texte, image):
+        p.wait()
+    return 1
+
+
+COMMANDES = {"liste": (liste, 0), "remettre": (remettre, 1), "oublier": (oublier, 1), "veille": (veille, 0)}
+
+
+def main(argv: list[str]) -> int:
+    """Point d'entrée : valide la sous-commande puis l'exécute.
+
+    Entrée : argv — arguments sans le nom du script. Sortie : le code de la sous-commande ; 2 et l'usage si
+    la sous-commande ou le nombre d'arguments est invalide, 2 et un message si XDG_RUNTIME_DIR manque.
+    Erreurs : voir sortie. Dépendances : COMMANDES.
+    """
+    if not argv or argv[0] not in COMMANDES or len(argv) - 1 != COMMANDES[argv[0]][1]:
+        print(USAGE, file=sys.stderr)
+        return 2
+    dossier()
+    return COMMANDES[argv[0]][0](*argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,198 @@
+"""Presse-papiers — dunei-presse-papiers exécuté avec de faux cliphist, wl-copy et wl-paste en tête du PATH.
+
+Ni le vrai presse-papiers ni la vraie base de cliphist ne sont jamais touchés : XDG_RUNTIME_DIR désigne un dossier temporaire.
+"""
+
+import json
+import os
+import signal
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "config" / "bin" / "dunei-presse-papiers"
+
+LISTE = (
+    "12\t1796062918\timage/png\t[[ binary data 1.2 MiB png 1920x1200 ]]\n"
+    "11\t1796062900\ttext/plain\tbonjour le monde\n"
+)
+
+FAUX_CLIPHIST = r"""#!/bin/sh
+# Faux cliphist : journalise les arguments, l'entrée et XDG_RUNTIME_DIR ; la liste vient du fichier liste.txt.
+echo "cliphist $@ [XDG=$XDG_RUNTIME_DIR]" >> "$JOURNAL"
+while [ "${1#-}" != "$1" ]; do
+  case "$1" in -db-path|-max-items|-max-dedupe-search|-max-store-size) shift 2 ;; *) shift ;; esac
+done
+case "$1" in
+  list) cat "$FAUX/liste.txt" ;;
+  decode) [ -e "$FAUX/decode-echec" ] && exit 1; printf 'OCTETS-%s' "$2" ;;
+  delete) sed 's/^/entree: /' >> "$JOURNAL" ;;
+esac
+"""
+FAUX_WL_COPY = '#!/bin/sh\necho "wl-copy $@" >> "$JOURNAL"\n[ "$1" = "--clear" ] || { printf "stdin: " >> "$JOURNAL"; cat >> "$JOURNAL"; echo >> "$JOURNAL"; }\n'
+# Le veilleur texte se termine vite ; l'autre dort jusqu'à ce que le script le tue.
+FAUX_WL_PASTE = '#!/bin/sh\necho "wl-paste $@" >> "$JOURNAL"\nif [ "$2" = text ]; then sleep 0.3; exit 0; fi\nexec sleep 30\n'
+
+
+class DuneiPressePapiersTest(unittest.TestCase):
+    """Liste, remise, oubli et veille du presse-papiers, avec des binaires factices."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.runtime = base / "run"
+        self.runtime.mkdir()
+        self.faux = base / "faux"
+        self.faux.mkdir()
+        self.journal = base / "journal.log"
+        self.journal.touch()
+        for nom, corps in (("cliphist", FAUX_CLIPHIST), ("wl-copy", FAUX_WL_COPY), ("wl-paste", FAUX_WL_PASTE)):
+            (self.faux / nom).write_text(corps)
+            (self.faux / nom).chmod(0o755)
+        (self.faux / "liste.txt").write_text(LISTE)
+        self.vignettes = self.runtime / "dunei" / "presse-papiers"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def env(self, runtime: bool = True) -> dict:
+        """Environnement d'essai : faux binaires en tête du PATH, journal commun, XDG_RUNTIME_DIR facultatif.
+
+        Entrée : runtime — faux pour retirer XDG_RUNTIME_DIR. Sortie : le dictionnaire d'environnement.
+        Erreurs : aucune. Dépendances : os.environ.
+        """
+        env = {**os.environ, "PATH": f"{self.faux}:{os.environ['PATH']}", "JOURNAL": str(self.journal),
+               "FAUX": str(self.faux)}
+        env.pop("XDG_RUNTIME_DIR", None)
+        if runtime:
+            env["XDG_RUNTIME_DIR"] = str(self.runtime)
+        return env
+
+    def lance(self, *args: str, runtime: bool = True, timeout: float = 10) -> subprocess.CompletedProcess:
+        """Lance le script dans son propre groupe de processus, tué en entier à la fin (aucun orphelin).
+
+        Entrées : args — arguments ; runtime — voir env ; timeout — délai en secondes.
+        Sortie : le processus terminé. Erreurs : TimeoutExpired si le script ne rend pas la main.
+        Dépendances : SCRIPT.
+        """
+        p = subprocess.Popen([str(SCRIPT), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env=self.env(runtime), start_new_session=True)
+        try:
+            sortie, erreur = p.communicate(timeout=timeout)
+        finally:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        return subprocess.CompletedProcess(p.args, p.returncode, sortie, erreur)
+
+    def test_liste(self):
+        res = self.lance("liste")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        données = json.loads(res.stdout)
+        self.assertEqual(données["max"], 5)
+        image, texte = données["entrees"]
+        self.assertEqual((image["id"], texte["id"]), ("12", "11"))
+        self.assertEqual((image["largeur"], image["hauteur"], image["image"]), (1920, 1200, True))
+        self.assertEqual(image["horodatage"], 1796062918)
+        self.assertEqual(image["mime"], "image/png")
+        self.assertEqual(image["vignette"], str(self.vignettes / "12.png"))
+        self.assertEqual((self.vignettes / "12.png").read_text(), "OCTETS-12")
+        self.assertEqual(texte["apercu"], "bonjour le monde")
+        self.assertEqual((texte["image"], texte["largeur"], texte["hauteur"], texte["vignette"]),
+                         (False, None, None, None))
+
+    def test_liste_vide(self):
+        (self.faux / "liste.txt").write_text("")
+        res = self.lance("liste")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout), {"max": 5, "entrees": []})
+
+    def test_options(self):
+        self.lance("liste")
+        self.lance("oublier", "12")
+        appels = [l for l in self.journal.read_text().splitlines() if l.startswith("cliphist")]
+        self.assertTrue(appels)
+        for appel in appels:
+            self.assertIn(f"-db-path {self.runtime}/dunei/presse-papiers.db", appel)
+            self.assertIn("-max-items 5", appel)
+            self.assertIn("-max-dedupe-search 5", appel)
+            self.assertIn("-max-store-size", appel)
+
+    def test_purge(self):
+        self.vignettes.mkdir(parents=True)
+        (self.vignettes / "99.png").write_text("vieille")
+        self.lance("liste")
+        self.assertFalse((self.vignettes / "99.png").exists())
+        self.assertTrue((self.vignettes / "12.png").exists())
+
+    def test_decodage_echoue(self):
+        (self.faux / "decode-echec").touch()
+        res = self.lance("liste")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        entrees = json.loads(res.stdout)["entrees"]
+        self.assertEqual(len(entrees), 2)
+        self.assertIsNone(entrees[0]["vignette"])
+        self.assertFalse((self.vignettes / "12.png").exists())
+
+    def test_remettre(self):
+        res = self.lance("remettre", "12")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        journal = self.journal.read_text()
+        self.assertIn("wl-copy --type image/png", journal)
+        self.assertIn("stdin: OCTETS-12", journal)
+
+    def test_remettre_inconnu(self):
+        res = self.lance("remettre", "77")
+        self.assertEqual(res.returncode, 1)
+        self.assertTrue(res.stderr.strip())
+        self.assertNotIn("wl-copy", self.journal.read_text())
+
+    def test_oublier_tete(self):
+        self.lance("liste")
+        res = self.lance("oublier", "12")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        journal = self.journal.read_text()
+        self.assertIn("entree: " + LISTE.splitlines()[0], journal)
+        self.assertLess(journal.index("entree: 12"), journal.index("wl-copy --clear"))
+        self.assertFalse((self.vignettes / "12.png").exists())
+
+    def test_oublier_autre(self):
+        res = self.lance("oublier", "11")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        journal = self.journal.read_text()
+        self.assertIn("entree: " + LISTE.splitlines()[1], journal)
+        self.assertNotIn("wl-copy", journal)
+
+    def test_veille(self):
+        debut = time.monotonic()
+        res = self.lance("veille")
+        self.assertEqual(res.returncode, 1)
+        self.assertLess(time.monotonic() - debut, 8)
+        lignes = [l for l in self.journal.read_text().splitlines() if l.startswith("wl-paste")]
+        self.assertEqual(len(lignes), 2)
+        for type_ in ("text", "image"):
+            ligne = next(l for l in lignes if f"--type {type_}" in l)
+            self.assertRegex(ligne, rf"^wl-paste --type {type_} --watch cliphist -db-path \S+ -max-items 5 "
+                                    r"-max-dedupe-search 5 -max-store-size \S+ store$")
+        self.assertNotIn("--primary", self.journal.read_text())
+
+    def test_sans_runtime(self):
+        for args in (("liste",), ("remettre", "1"), ("oublier", "1"), ("veille",)):
+            res = self.lance(*args, runtime=False)
+            self.assertEqual(res.returncode, 2, args)
+            self.assertTrue(res.stderr.strip(), args)
+        self.assertEqual(self.journal.read_text(), "")
+
+    def test_argument_inconnu(self):
+        for args in (("danser",), (), ("liste", "x"), ("remettre",)):
+            res = self.lance(*args)
+            self.assertEqual(res.returncode, 2, args)
+            self.assertIn("Usage", res.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
