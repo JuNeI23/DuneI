@@ -20,8 +20,9 @@ import "Audio"
 // par une source et deux presqu'îles factices ; alerteModule, le rendu du module Alerte réel ; teinteEtat,
 // teinteDemander, teinteLiberer, teinteCliquer et teinteModule, l'AnnonceurTeinte et son module PropositionTeinte réels,
 // sur deux presqu'îles factices (L2-26) ;
-// volumeAnnoncer, volumeMicro, volumeSourdine, volumeNiveau et volumeEtat, le module Volume réel dans une scène sans fenêtre (débord
-// du remplissage hors de l'encoche, jointures, disposition du son coupé) ; audioTenir et audioPopover, le compte des
+// volumeAnnoncer, luminositeAnnoncer, volumeMicro, volumeSourdine, volumeNiveau et volumeEtat, le module Volume réel dans une
+// scène sans fenêtre (débord du remplissage hors de l'encoche, jointures, disposition du son coupé, luminosité, rebond de
+// butée) ; audioTenir et audioPopover, le compte des
 // popovers audio ouverts d'EtatAudio ; pleinPorte, pleinCourant, pleinLiaison, pleinNoter, pleinSur et
 // pleinSpecial, la lecture du vrai
 // plein écran (pleinecran.js et PleinEcran) ; glisser, glisserInterrompu, glisserCourse et glissementEtat, le Glissement. Les tâches suivantes y ajoutent leurs composants et leurs fonctions IPC.
@@ -36,8 +37,8 @@ import "Audio"
 // le journal ; capturer sans vitrine (hors offscreen) journalise « presquile : aucune vitrine ».
 // Dépendances : quickshell ≥ 0.3 (Quickshell.Io, FloatingWindow, LazyLoader), modules Theme, Composants et
 // Presquile (dont encoche.js).
-// Import : liens essai/Theme, essai/Composants et essai/Presquile, comme dans les autres coques d'essai ; essai/Audio et
-// essai/Barre, que résolvent les imports relatifs de l'Annonceur et du module Volume ; essai/Energie, celui de
+// Import : liens essai/Theme, essai/Composants et essai/Presquile, comme dans les autres coques d'essai ; essai/Audio,
+// essai/Luminosite et essai/Barre, que résolvent les imports relatifs de l'Annonceur et du module Volume ; essai/Energie, celui de
 // l'AnnonceurAlerte.
 ShellRoot {
     // Theme est un singleton paresseux : cette lecture le charge, ce qu'attend le setUp de l'essai.
@@ -191,14 +192,25 @@ ShellRoot {
         chemin: Quickshell.env("DUNEI_ETAT_DIR") + "/proposition.json"
         Component.onCompleted: { inscrire(ileTA); inscrire(ileTB) }
     }
-    // Scène d'essai du module Volume réel (EtatAudio lu en lecture seule ; l'essai n'écrit que annonceCourante, dans
-    // ce processus) : depassement retient, image par image, le plus grand débord du remplissage hors du corps.
-    // Le niveau et la sourdine du module viennent de la scène d'essai, que l'IPC écrit, et non de PipeWire.
+    // Scène d'essai du module Volume réel : depassement retient, image par image, le plus grand débord du remplissage
+    // hors du corps. L'annonce, le niveau du son, la sourdine et la luminosité perçue du module viennent de la scène
+    // d'essai, que l'IPC écrit, et non de PipeWire ni du rétroéclairage.
     Component { id: moduleAlerteReel; Alerte {} }
-    Component { id: moduleVolumeReel; Volume { objectName: "volume"; muet: sceneVolume.muetEssai; niveauSon: sceneVolume.niveauEssai } }
+    Component {
+        id: moduleVolumeReel
+        Volume {
+            objectName: "volume"
+            annonce: sceneVolume.annonceEssai
+            muet: sceneVolume.muetEssai
+            niveauSon: sceneVolume.niveauEssai
+            niveauLumiere: sceneVolume.lumiereEssai
+        }
+    }
     Scene {
         id: sceneVolume
         property real depassement: 0
+        property var annonceEssai: null
+        property int lumiereEssai: 0
         property bool muetEssai: false
         property int niveauEssai: 50
         readonly property real evasement: Theme.tokens?.presquile?.evasement ?? 0
@@ -611,22 +623,34 @@ ShellRoot {
             return JSON.stringify(r)
         }
 
-        // volumeAnnoncer — pose l'annonce courante d'EtatAudio dans ce processus et monte le module Volume réel dans sa
-        // scène d'essai. Entrées : genre (« volume », « micro », « sortie » ou « entree ») ; texte, le libellé.
-        // Sortie : aucune. Erreurs : aucune. Dépendances : EtatAudio, sceneVolume, moduleVolumeReel.
-        function volumeAnnoncer(genre: string, texte: string): void {
-            EtatAudio.annonceCourante = { genre, appareil: genre === "micro" ? "" : "audio-speakers", texte, coupe: false }
+        // volumeAnnoncer — pose l'annonce de la scène d'essai et y monte le module Volume réel.
+        // Entrées : genre (« volume », « son », « micro », « sortie » ou « entree ») ; texte, le libellé ; butee, « haut »,
+        // « bas » ou « » (portée par le seul genre « volume », comme dans Audio.annonce).
+        // Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume, moduleVolumeReel.
+        function volumeAnnoncer(genre: string, texte: string, butee: string): void {
+            sceneVolume.annonceEssai = { genre, appareil: genre === "micro" ? "" : "audio-speakers", texte, coupe: false,
+                                         butee: genre === "volume" ? butee : undefined }
+            sceneVolume.module = moduleVolumeReel
+        }
+
+        // luminositeAnnoncer — pose la luminosité perçue et une annonce « luminosite » dans la scène d'essai, et y monte
+        // le module Volume réel. Entrées : percu, de 0 à 100 ; butee, « haut », « bas » ou « ». Sortie : aucune.
+        // Erreurs : aucune. Dépendances : sceneVolume, moduleVolumeReel.
+        function luminositeAnnoncer(percu: int, butee: string): void {
+            sceneVolume.lumiereEssai = percu
+            sceneVolume.annonceEssai = { genre: "luminosite", appareil: "", texte: "", coupe: false, butee }
             sceneVolume.module = moduleVolumeReel
         }
 
         // volumeMicro — rebascule l'annonce de micro courante, module monté. Entrée : coupe, vrai pour « Micro coupé ».
-        // Sortie : aucune. Erreurs : aucune. Dépendances : EtatAudio.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume.
         function volumeMicro(coupe: bool): void {
-            EtatAudio.annonceCourante = { genre: "micro", appareil: "", texte: coupe ? "Micro coupé" : "Micro actif", coupe }
+            sceneVolume.annonceEssai = { genre: "micro", appareil: "", texte: coupe ? "Micro coupé" : "Micro actif", coupe }
         }
 
         // volumeEtat — photographie de la scène du Volume. Entrées : aucune. Sortie : JSON {depassement (débord
-        // maximal du remplissage hors du corps depuis le départ), largeurScene, largeurModule, phase, mobile}.
+        // maximal du remplissage hors du corps depuis le départ), largeurScene, largeurModule, phase, symboleCote et
+        // texteCote (disposition de côté), rebond, mobile, …}.
         // Erreurs : aucune. Dépendances : sceneVolume.
         function volumeEtat(): string {
             const s = sceneVolume, v = s.contenu
@@ -641,8 +665,11 @@ ShellRoot {
                                     texte: v?.etiquette?.text ?? null, opaciteActif: v?.actif?.opacity ?? null, yCentre: v?.centre?.y ?? null,
                                     yActif: v?.actif?.y ?? null, hauteur: v?.height ?? null,
                                     symboleActif: v?.symboleActif?.nom ?? null, texteActif: v?.etiquetteActif?.text ?? null,
+                                    symboleCote: v?.symboleCote?.nom ?? null, texteCote: v?.pourcent?.text ?? null,
+                                    rebond: v?.rebond ?? null,
                                     mobile: s.ressortLargeur.moving || (v?.remplissage?.moving ?? false) || (v?.jointure?.moving ?? false)
-                                        || (v?.disposition?.moving ?? false) || (v?.bascule?.moving ?? false) })
+                                        || (v?.disposition?.moving ?? false) || (v?.bascule?.moving ?? false)
+                                        || (v?.ressortRebond?.moving ?? false) })
         }
 
         // volumeSourdine, volumeNiveau — sourdine et niveau du son vus par le module Volume d'essai, à la place de

@@ -3,11 +3,13 @@ import QtQuick.Shapes
 import "../Theme"
 import "../Composants"
 import "../Audio"
+import "../Luminosite"
 import "../Barre/icones.js" as Icones
 import "encoche.js" as Forme
 
-// Volume — module « volume » de la presqu'île : la jauge du son, du micro et des sorties (variante D, L2-12).
-// Rôle : montre la dernière annonce d'EtatAudio. La presqu'île devient la jauge : un remplissage d'accent part de son
+// Volume — module « volume » de la presqu'île : la jauge du son, du micro, des sorties (variante D, L2-12) et de la
+// luminosité de l'écran (L2-29).
+// Rôle : montre la dernière annonce reçue (annonce), celle d'EtatAudio par défaut. La presqu'île devient la jauge : un remplissage d'accent part de son
 // bord gauche, découpé à la silhouette entière de l'encoche (évasements et angles du bas compris) ; sa largeur suit un
 // Ressort « reflow » de nature « deplacement », relancé à chaque changement, jamais par paliers. Le niveau se lit sur
 // le corps : l'évasement gauche est teint dès que le niveau est non nul, et l'évasement droit seulement quand le
@@ -21,6 +23,11 @@ import "encoche.js" as Forme
 // « Coupé » et « Son actif » roulent l'un sur l'autre vers le haut (Ressort « navigate » de nature « deplacement »,
 // instantané sous mouvement réduit), rognés au corps, chacun centré seul ; le passage d'une disposition à l'autre est
 // un fondu croisé (Ressort « reveal » de nature « fondu »).
+// Genre « luminosite » : la disposition du genre « volume », jamais coupée ; le remplissage vaut la luminosité perçue
+// arrondie (EtatLuminosite.percu), l'icône de seuil (soleil atténué ou plein) est à gauche et le pourcentage à droite.
+// Rebond de butée : à chaque annonce dont la butée n'est pas vide (« haut » ou « bas »), le module s'élargit de
+// rebondAmplitude puis revient, au Ressort « window », la seule transition autorisée à dépasser sa cible ; la scène suit
+// sa largeur implicite, l'encoche s'étire donc brièvement. Amplitude et transition sont provisoires (jugées à l'écran).
 // Autres genres (« micro », « sortie », « entree ») : le remplissage glisse jusqu'à la pleine largeur, l'icône et le
 // texte sont centrés et serrés (4 px), le texte tronqué à droite ; l'icône d'un appareil est pleine. Le micro roule
 // comme le son, entre « Micro coupé » et « Micro actif ».
@@ -32,10 +39,13 @@ import "encoche.js" as Forme
 // du module : il ne déborde jamais de l'encoche qui s'étire.
 // Entrées : ecran, écran de la presqu'île (obligatoire, contrat de tout module de contenu, inutilisé ici) ; scene, la
 //           Scene qui le monte (width, contenuVisible), remise par Scene.monter, null hors scène ;
-//           EtatAudio (annonceCourante), lu par liaison ; muet et niveauSon, liés par défaut à EtatAudio.muet et
-//           EtatAudio.volume (jamais recopiés), que la coque d'essai lie à ses propres valeurs.
-// Sorties : implicitWidth, largeur (240) pour le genre « volume », sinon le contenu et ses marges bornés entre
-//           largeur et largeurMax (320) ; implicitHeight, hauteur de la presqu'île (contrat de tout module de
+//           annonce, l'annonce montrée, liée par défaut à EtatAudio.annonceCourante (l'Annonceur y lie la dernière
+//           annonce, audio ou luminosité) ; muet et niveauSon, liés par défaut à EtatAudio.muet et EtatAudio.volume,
+//           et niveauLumiere, lié à la luminosité perçue arrondie d'EtatLuminosite (jamais recopiés), que la coque
+//           d'essai lie à ses propres valeurs.
+// Sorties : implicitWidth, largeur (240) pour les genres de jauge, sinon le contenu et ses marges bornés entre
+//           largeur et largeurMax (320), plus le rebond de butée en cours ; rebond et ressortRebond, l'élargissement
+//           du rebond (px) et son ressort ; symboleCote et pourcent, l'icône et le texte de la disposition de côté ; implicitHeight, hauteur de la presqu'île (contrat de tout module de
 //           contenu) ; remplissage, le ressort de la part remplie (0 à 1) ; remplie et flanc, les éléments découpés
 //           du remplissage (évasement gauche et corps, évasement droit) ; jointure, le ressort de teinte de
 //           l'évasement droit ; disposition, le ressort du fondu entre les deux dispositions ; cote et centre, les
@@ -45,28 +55,37 @@ import "encoche.js" as Forme
 //           couleurFond et couleurEncre, les teintes visées du remplissage et du contenu ; tous lus par les essais.
 // Erreurs : aucune ; sans annonce, le module montre le volume ; avant le chargement des jetons, les cotes sont nulles
 //           et les couleurs transparentes ; un nom d'icône introuvable ne peint rien.
-// Dépendances : Theme (tokens.presquile, color, icons), Ressort, ColorSpring, Icone, Texte, EtatAudio, icones.js
-//               (iconeAudio, iconeMicro), encoche.js (tracer), QtQuick.Shapes.
+// Dépendances : Theme (tokens.presquile, color, icons), Ressort, ColorSpring, Icone, Texte, EtatAudio,
+//               EtatLuminosite (percu), icones.js (iconeAudio, iconeMicro, iconeLuminosite), encoche.js (tracer),
+//               QtQuick.Shapes.
 Item {
     id: volume
 
     required property var ecran
     readonly property var gabarit: Theme.tokens?.presquile
-    readonly property var annonce: EtatAudio.annonceCourante
-    // Vrai pour les genres de la jauge : « volume » (changement de niveau) et « son » (bascule de la sourdine).
-    readonly property bool niveau: ["volume", "son"].includes(annonce?.genre ?? "volume")
+    property var annonce: EtatAudio.annonceCourante
+    // Vrai pour la luminosité de l'écran : la disposition du genre « volume », sur la luminosité perçue, jamais coupée.
+    readonly property bool lumiere: annonce?.genre === "luminosite"
+    // Vrai pour les genres de la jauge : « volume » (changement de niveau), « son » (bascule de la sourdine) et
+    // « luminosite ».
+    readonly property bool niveau: lumiere || ["volume", "son"].includes(annonce?.genre ?? "volume")
     property bool muet: EtatAudio.muet
     property int niveauSon: EtatAudio.volume
-    readonly property bool coupe: niveau ? muet : annonce.coupe
+    property int niveauLumiere: Math.round(EtatLuminosite.percu)
+    // Niveau montré par la jauge : la luminosité perçue pour le genre « luminosite », sinon le volume du son.
+    readonly property int niveauMontre: lumiere ? niveauLumiere : niveauSon
+    readonly property bool coupe: lumiere ? false : niveau ? muet : annonce.coupe
     // Vrai pour la disposition centrée : tout genre hors jauge, la bascule « son » (« Son actif » ou « Coupé »), et le
     // son coupé.
-    readonly property bool centree: !niveau || muet || annonce?.genre === "son"
+    readonly property bool centree: !niveau || (!lumiere && muet) || annonce?.genre === "son"
     readonly property alias remplissage: remplissage
     readonly property alias disposition: disposition
     readonly property alias cote: cote
     readonly property alias centre: centre
     readonly property alias symbole: symbole
     readonly property alias etiquette: etiquette
+    readonly property alias symboleCote: symboleCote
+    readonly property alias pourcent: pourcent
     readonly property alias bascule: bascule
     readonly property alias actif: actif
     readonly property alias symboleActif: symboleActif
@@ -95,9 +114,15 @@ Item {
     // Bord gauche du corps de l'encoche dans le repère du module, qui le dépasse pendant que la forme s'étire.
     readonly property real origine: scene ? -x : 0
 
+    // Rebond de butée : élargissement en px, poussé jusqu'à rebondAmplitude puis ramené à 0 par ressortRebond.
+    // Valeurs provisoires, jugées à l'écran.
+    readonly property real rebondAmplitude: 8
+    readonly property real rebond: ressortRebond.value
+    readonly property alias ressortRebond: ressortRebond
+
     // Contenu centré mesuré pièce à pièce, sans attendre la mise en page de la rangée (faite au rendu seulement).
-    implicitWidth: niveau ? largeur
-        : Math.min(largeurMax, Math.max(largeur, symbole.width + centre.spacing + etiquette.implicitWidth + 2 * marge))
+    implicitWidth: rebond + (niveau ? largeur
+        : Math.min(largeurMax, Math.max(largeur, symbole.width + centre.spacing + etiquette.implicitWidth + 2 * marge)))
     implicitHeight: gabarit?.hauteur ?? 0
 
     onMontreChanged: if (montre) parti = true
@@ -108,13 +133,32 @@ Item {
         tours = coupe ? 0 : 1
         bascule.poser()
         Qt.callLater(() => { if (montre) parti = true })
+        // Après la création des ressorts, pour que le rebond parte au ressort et non d'un coup.
+        Qt.callLater(rebondir)
+    }
+    onAnnonceChanged: rebondir()
+
+    // rebondir — lance le rebond de butée si l'annonce courante en porte une : le ressort vise rebondAmplitude, puis
+    // revient à 0 dès qu'il l'atteint, en gardant sa vitesse.
+    // Entrées : aucune (lit annonce.butee, par sa vérité : seules les annonces « volume » et « luminosite » la portent).
+    // Sortie : aucune. Erreurs : aucune ; sans butée, rien ne bouge. Dépendances : ressortRebond, rebondAmplitude.
+    function rebondir(): void {
+        if (!!annonce?.butee) ressortRebond.cible = rebondAmplitude
+    }
+    Ressort {
+        id: ressortRebond
+        transition: "window"
+        nature: "deplacement"
+        cible: 0
+        // Au sommet (à un demi-pixel près), la cible revient à 0 : le ressort repart vers la largeur ordinaire.
+        onValueChanged: if (cible > 0 && value >= cible - 0.5) cible = 0
     }
 
     Ressort {
         id: remplissage
         transition: "reflow"
         nature: "deplacement"
-        cible: volume.niveau || !volume.parti ? volume.niveauSon / 100 : 1
+        cible: volume.niveau || !volume.parti ? volume.niveauMontre / 100 : 1
     }
     // Fondu croisé des deux dispositions : 0 pour l'icône à gauche et le pourcentage à droite, 1 pour le centre.
     Ressort {
@@ -126,9 +170,10 @@ Item {
     // Compteur de la sourdine, dans la disposition centrée du genre « volume » ou « son » : pair, « Coupé » est au
     // centre, impair, « Son actif » ; chaque bascule l'avance de un et les couches roulent d'un cran vers le haut.
     property int tours: 0
-    // Famille de l'annonce vue en dernier : « son » pour les genres « volume » et « son », sinon le genre. Une bascule
+    // Famille de l'annonce vue en dernier : « son » pour les genres « volume » et « son », sinon le genre (dont
+    // « luminosite », qui ne coupe jamais). Une bascule
     // ne glisse que dans la même famille ; d'une famille à l'autre, le compteur se cale sans mouvement.
-    readonly property string famille: niveau ? "son" : (annonce?.genre ?? "volume")
+    readonly property string famille: lumiere ? "luminosite" : niveau ? "son" : (annonce?.genre ?? "volume")
     property string familleVue: famille
     // Les genres qui roulent : la jauge du son et le micro ; les appareils changent de texte sans glisser.
     readonly property bool glisse: niveau || annonce?.genre === "micro"
@@ -210,7 +255,7 @@ Item {
         Silhouette { x: -volume.corps - volume.evasement }
     }
 
-    // Genre « volume », son ouvert : icône de seuil à gauche, pourcentage à droite. Elle garde ce contenu pendant son
+    // Genre « volume », son ouvert, et genre « luminosite » : icône de seuil à gauche, pourcentage à droite. Elle garde ce contenu pendant son
     // fondu de sortie vers la disposition centrée.
     Item {
         id: cote
@@ -219,17 +264,19 @@ Item {
         visible: volume.niveau && opacity > 0
 
         Icone {
+            id: symboleCote
             x: volume.marge
             anchors.verticalCenter: parent.verticalCenter
-            nom: Icones.iconeAudio(true, false, volume.niveauSon)
+            nom: volume.lumiere ? Icones.iconeLuminosite(volume.niveauMontre) : Icones.iconeAudio(true, false, volume.niveauSon)
             taille: Theme.icons?.sizes?.dense ?? 0
             couleur: encre.value
         }
         // Hors du remplissage la plupart du temps : texte secondaire, comme dans la maquette validée.
         Texte {
+            id: pourcent
             anchors { right: parent.right; rightMargin: volume.marge; verticalCenter: parent.verticalCenter }
             tabulaire: true
-            text: volume.niveauSon + " %"
+            text: volume.niveauMontre + " %"
             color: Theme.color?.textSecondary ?? "transparent"
         }
     }

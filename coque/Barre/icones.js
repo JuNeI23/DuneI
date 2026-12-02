@@ -95,6 +95,14 @@ function iconeAudio(presente, muet, pourcent) {
     return pourcent <= 33 ? "audio-volume-low" : pourcent <= 66 ? "audio-volume-medium" : "audio-volume-high"
 }
 
+// iconeLuminosite — icône de seuil de la luminosité de l'écran (L2-29).
+// Entrée : pourcent, luminosité perçue de 0 à 100. Sortie : « display-brightness-low » (soleil atténué) sous 50,
+// « display-brightness-high » (soleil plein) à partir de 50.
+// Erreurs : aucune.
+function iconeLuminosite(pourcent) {
+    return pourcent < 50 ? "display-brightness-low" : "display-brightness-high"
+}
+
 // iconeMicro — icône de l'entrée audio.
 // Entrée : muet, le micro est coupé. Sortie : « microphone-sensitivity-muted » ou « microphone-sensitivity-high ».
 // Erreurs : aucune.
