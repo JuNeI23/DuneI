@@ -31,7 +31,7 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(list(self.out), [
             "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
             "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
-            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "panneau", "raccourcis", "son", "verrou"])
+            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "panneau", "raccourcis", "pressepapiers", "son", "verrou"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
 
@@ -46,6 +46,12 @@ class QuickshellEmitterTest(unittest.TestCase):
                                                 "sidebarWidth": 244, "pageMargin": 20, "pageRise": 6,
                                                 "thumbLarge": 44, "sparklineWidth": 92, "sparklineHeight": 30,
                                                 "evidence": 0.32})
+
+    def test_pressepapiers(self):
+        """Vérifie les sept mesures de l'historique du presse-papiers (L2-31), émises en camelCase sous pressepapiers :
+        largeur, marge, rangées courante et ordinaire, vignettes et corps de l'entrée courante."""
+        self.assertEqual(self.out["pressepapiers"], {"largeur": 420, "marge": 12, "rangee": 44, "rangeeCourante": 52,
+                                                     "vignette": [64, 36], "vignetteCourante": [80, 45], "corpsCourant": 15})
 
     def test_reglages_parametres(self):
         """Vérifie les jetons de l'application Paramètres : les quatre cotes de la barre latérale et de la liste des

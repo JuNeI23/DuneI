@@ -208,19 +208,20 @@ class LayerRulesTest(unittest.TestCase):
 
     @unittest.skipUnless(LUA, "aucun interpréteur Lua")
     def test_une_regle_par_namespace(self):
-        self.assertEqual(self.probe("r.match.namespace")[:12],
+        self.assertEqual(self.probe("r.match.namespace")[:13],
                          ["^dunei-barre$", "^dunei-attention$", "^dunei-presquile$", "^dunei-popovers$", "^dunei-notifications$",
                           "^dunei-panneau$", "^dunei-attention-selecteur$", "^dunei-attention-deconnexion$",
-                          "^dunei-attention-lanceur$", "^dunei-attention-autorisation$", "^dunei-verrou$", "^dunei-raccourcis$"])
-        self.assertEqual(self.probe("tostring(r.blur) .. tostring(r.blur_popups) .. tostring(r.ignore_alpha)")[:12],
-                         ["truetrue0.58"] * 12)
+                          "^dunei-attention-lanceur$", "^dunei-attention-autorisation$", "^dunei-verrou$", "^dunei-raccourcis$",
+                          "^dunei-presse-papiers$"])
+        self.assertEqual(self.probe("tostring(r.blur) .. tostring(r.blur_popups) .. tostring(r.ignore_alpha)")[:13],
+                         ["truetrue0.58"] * 13)
 
     @unittest.skipUnless(LUA, "aucun interpréteur Lua")
     def test_regle_no_anim(self):
         """Le fond n'est pas flouté : sa règle, venue de [bureau].namespace, ne retire que l'animation d'apparition."""
-        self.assertEqual(self.probe("r.name")[12:], ["dunei-fond"])
-        self.assertEqual(self.probe("r.match.namespace")[12:], ["^dunei-fond$"])
-        self.assertEqual(self.probe("tostring(r.no_anim) .. tostring(r.blur)")[12:], ["truenil"])
+        self.assertEqual(self.probe("r.name")[13:], ["dunei-fond"])
+        self.assertEqual(self.probe("r.match.namespace")[13:], ["^dunei-fond$"])
+        self.assertEqual(self.probe("tostring(r.no_anim) .. tostring(r.blur)")[13:], ["truenil"])
 
     @unittest.skipUnless(LUA, "aucun interpréteur Lua")
     def test_xray_sur_la_barre_seule(self):

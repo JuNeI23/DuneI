@@ -495,6 +495,7 @@ class DeployTest(unittest.TestCase):
                                  "systemctl --user restart dunei-coque.service",
                                  "systemctl --user restart dunei-bouton-marche.service",
                                  "systemctl --user restart dunei-theme.path",
+                                 "systemctl --user restart dunei-presse-papiers.service",
                                  # Destination theme, après services : portail neuf, puis le démon (L2-26).
                                  "systemctl --user restart xdg-desktop-portal.service",
                                  "systemctl --user start dunei-theme-appliquer.service"])
@@ -512,7 +513,8 @@ class DeployTest(unittest.TestCase):
 
     def test_session_real_list(self):
         self.assertEqual(lire_session(ROOT), (["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service",
-                                               "gcr-ssh-agent.socket", "gnome-keyring-daemon.socket", "dunei-theme.path"], []))
+                                               "gcr-ssh-agent.socket", "gnome-keyring-daemon.socket", "dunei-theme.path",
+                                               "dunei-presse-papiers.service"], []))
 
     def test_session_refusals(self):
         for body, word in (('version = "0.1.0"\n[demarrage]\nservices = []\n', "non vide"),

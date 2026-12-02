@@ -12,6 +12,7 @@ import "Lanceur"
 import "Notifications"
 import "Parametres"
 import "Presquile"
+import "PressePapiers"
 import "Raccourcis"
 import "Reseau"
 import "Selecteur"
@@ -85,18 +86,22 @@ ShellRoot {
     AnnonceurTeinte { id: teinte }
     FenetreParametres {}
     // L'agent d'authentification s'enregistre ici, et seulement ici : les coques d'essai ne le font jamais (L2-24).
-    // Les singletons Lanceur, Selecteur, Deconnexion et EtatRaccourcis ne naissent qu'au premier accès : ces références
-    // publient leurs IPC « lanceur », « selecteur », « deconnexion » et « raccourcis » dès le démarrage.
+    // Les singletons Lanceur, Selecteur, Deconnexion, EtatRaccourcis et EtatPressePapiers ne naissent qu'au premier
+    // accès : ces références publient leurs IPC « lanceur », « selecteur », « deconnexion », « raccourcis » et
+    // « pressepapiers » dès le démarrage.
     Component.onCompleted: {
         Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); Autorisation.demarrer(); Verrou.demarrer()
-        EtatRaccourcis.fermer()
+        EtatRaccourcis.fermer(); EtatPressePapiers.fermer()
     }
     Connections {
         target: Verrou
         // onTombe — le bloc part : ce qui pourrait rester ouvert sous lui se ferme. Entrées : aucune. Sortie : aucune.
         // Erreurs : aucune. Dépendances : Lanceur.fermer, Selecteur.annuler, Deconnexion.annuler,
-        // EtatRaccourcis.fermer.
-        function onTombe() { Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); EtatRaccourcis.fermer() }
+        // EtatRaccourcis.fermer, EtatPressePapiers.fermer.
+        function onTombe() {
+            Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler()
+            EtatRaccourcis.fermer(); EtatPressePapiers.fermer()
+        }
     }
     // SUPER + Tab : Hyprland appelle ce raccourci global à chaque Tab, sans lancer de processus.
     GlobalShortcut {
@@ -115,4 +120,5 @@ ShellRoot {
     FenetreNotifications { centre: centre }
     FenetrePanneau { id: panneauNotifications; centre: centre }
     FenetreRaccourcis {}
+    FenetrePressePapiers {}
 }

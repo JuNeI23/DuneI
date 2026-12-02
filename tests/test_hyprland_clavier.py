@@ -86,6 +86,7 @@ def expected() -> dict[str, tuple[str, str]]:
         "SUPER + W": ("dsp.exec_cmd(qs ipc -c dunei call galerie basculer)", "{}"),
         "SUPER + Escape": ("dsp.exec_cmd(qs ipc -c dunei call deconnexion basculer)", "{}"),
         "SUPER + slash": ("dsp.exec_cmd(qs ipc -c dunei call raccourcis basculer)", "{}"),
+        "SUPER + SHIFT + V": ("dsp.exec_cmd(qs ipc -c dunei call pressepapiers basculer)", "{}"),
         "SUPER + mouse:272": ("dsp.window.drag()", "{mouse=true}"),
         "SUPER + mouse:273": ("dsp.window.resize()", "{mouse=true}"),
         "SUPER + mouse_down": ("dsp.focus({workspace=e+1})", "{}"),
@@ -160,6 +161,12 @@ class ClavierTest(unittest.TestCase):
     def descriptions(self) -> dict[str, str]:
         """Description transmise à hl.bind pour chaque combinaison de la table réelle."""
         return {l[1]: l[4] for l in self.apply_real() if l[0] == "bind"}
+
+    def test_presse_papiers_lie(self):
+        """SUPER + SHIFT + V bascule l'historique du presse-papiers, dans le groupe Applications (L2-31)."""
+        bound = {l[1]: l for l in self.apply_real() if l[0] == "bind"}
+        self.assertEqual(bound["SUPER + SHIFT + V"][2], "dsp.exec_cmd(qs ipc -c dunei call pressepapiers basculer)")
+        self.assertEqual(bound["SUPER + SHIFT + V"][4], "Applications : Presse-papiers")
 
     def test_control_reservee_non_liee(self):
         self.assertNotIn("Control_L", self.descriptions())

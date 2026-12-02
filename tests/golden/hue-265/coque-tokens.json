@@ -1884,6 +1884,21 @@
     "capuchonMarge": 6,
     "glyphe": 11
   },
+  "pressepapiers": {
+    "largeur": 420,
+    "marge": 12,
+    "rangee": 44,
+    "rangeeCourante": 52,
+    "vignette": [
+      64,
+      36
+    ],
+    "vignetteCourante": [
+      80,
+      45
+    ],
+    "corpsCourant": 15
+  },
   "son": {
     "arrivee": "/usr/share/sounds/ocean/stereo/dialog-warning.oga",
     "urgence": "/usr/share/sounds/ocean/stereo/message-new-instant.oga",

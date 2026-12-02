@@ -20,11 +20,13 @@ import "encoche.js" as Forme
 //           haut ;
 //           « droite » (panneau des notifications, L2-67), elle sort du bord droit, ses évasements sont au-dessus et
 //           au-dessous du corps, et ses angles arrondis à gauche : largeurCorps et hauteur restent la largeur et la
-//           hauteur du corps.
-// Entrées : cote, « haut », « bas » ou « droite » ; largeurCorps, largeur du corps sans les évasements, 0 par défaut ; hauteur, evasement, rayon, lus dans
+//           hauteur du corps ;
+//           « gauche » (historique du presse-papiers, L2-31), miroir horizontal de « droite » : elle sort du bord
+//           gauche et ses angles sont arrondis à droite.
+// Entrées : cote, « haut », « bas », « droite » ou « gauche » ; largeurCorps, largeur du corps sans les évasements, 0 par défaut ; hauteur, evasement, rayon, lus dans
 //           Theme.tokens.presquile par défaut (28, 13 et 10 px logiques) ; verre, vrai pour la forme d'une fenêtre de
 //           coque, que le compositeur floute, vrai par défaut comme les autres surfaces de coque.
-// Sorties : implicitWidth, largeurCorps + 2 × evasement ; implicitHeight, hauteur (côté droit : largeurCorps, et
+// Sorties : implicitWidth, largeurCorps + 2 × evasement ; implicitHeight, hauteur (côtés latéraux : largeurCorps, et
 //           hauteur + 2 × evasement) ; corps, rectangle du corps sans
 //           les évasements, masque de saisie de la surface ; trace, tracé SVG de la forme, lu par les essais ; marge,
 //           débord de l'ombre sur les côtés et le bas, ou le haut pour le côté « bas »
@@ -43,7 +45,7 @@ Item {
     id: encoche
 
     property string cote: "haut"
-    readonly property bool laterale: cote === "droite"
+    readonly property bool laterale: cote === "droite" || cote === "gauche"
     property real largeurCorps: 0
     property real hauteur: Theme.tokens?.presquile?.hauteur ?? 0
     property real evasement: Theme.tokens?.presquile?.evasement ?? 0
@@ -54,9 +56,10 @@ Item {
     readonly property real marge: ombree
         ? (Theme.material?.shadowBlur ?? 0) + Math.abs(Theme.material?.shadowOffsetY ?? 0) : 0
     readonly property bool basse: cote === "bas"
-    readonly property string trace: laterale ? Forme.tracerLateral(largeurCorps, hauteur, evasement, rayon)
-                                             : basse ? Forme.tracerBas(largeurCorps, hauteur, evasement, rayon)
-                                                     : tracer(largeurCorps, hauteur, evasement, rayon)
+    readonly property string trace: cote === "gauche" ? Forme.tracerGauche(largeurCorps, hauteur, evasement, rayon)
+                                    : laterale ? Forme.tracerLateral(largeurCorps, hauteur, evasement, rayon)
+                                    : basse ? Forme.tracerBas(largeurCorps, hauteur, evasement, rayon)
+                                    : tracer(largeurCorps, hauteur, evasement, rayon)
 
     implicitWidth: largeurCorps + (laterale ? 0 : 2 * evasement)
     implicitHeight: hauteur + (laterale ? 2 * evasement : 0)

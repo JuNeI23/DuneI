@@ -58,6 +58,8 @@ session = [
     "hyprlock",                     # verrouillage (D41, D42)
     "greetd",                       # gestionnaire de connexion
     "greetd-tuigreet",              # écran de connexion (D49)
+    "cliphist",                     # historique du presse-papiers (L2-31)
+    "wl-clipboard",                 # wl-copy et wl-paste, 2.3 au moins pour les copies sensibles (L2-31)
     "kitty",                        # terminal (D52)
     "brightnessctl",                # raccourcis de luminosité
     "adobe-source-sans-fonts",      # police de l'interface (D22)

@@ -5870,3 +5870,122 @@ clavier (choix de Nicolas).
 
 *Touché : `coque/Composants/essai/clavier/shell.qml`, `tests/test_coque_composants.py`, `tests/test_notifications.py`.*
 
+
+## 2026-12-02 — Historique du presse-papiers (L2-31)
+
+### D282 · cliphist tenu en mémoire, porté par un seul script ; cinq entrées, doublons remontés en tête
+
+2 décembre 2026 · L2-31. Constat : une copie effaçait la précédente, et rien ne permettait de retrouver ce qu'on avait copié une
+minute plus tôt, images comprises.
+
+- **Décision.** L'historique est tenu par `cliphist` (dépôt `extra`, 1:0.7.0-2), piloté par un unique script,
+  `config/bin/dunei-presse-papiers`, dont les sous-commandes sont `liste`, `remettre`, `oublier`, `stocke [texte|image]` et `veille`.
+  La base vit dans `$XDG_RUNTIME_DIR/dunei/presse-papiers.db`, un tmpfs : rien n'est écrit sur le disque et l'historique se vide au
+  redémarrage. Il garde cinq entrées (`-max-items 5`) ; une copie déjà présente est remontée en tête (`-max-dedupe-search 5`, cliphist
+  lui donne alors un nouvel identifiant). La veille est l'unité `dunei-presse-papiers.service`, activée par `session.toml` ; les
+  paquets `cliphist` et `wl-clipboard` entrent dans le groupe `session` de `paquets.toml`.
+- **Rejets.** `wl-clip-persist`, qui relit et réoffre toutes les copies, y compris celles que leur application marque sensibles ;
+  Quickshell seul, dont `clipboardText` ne voit que le texte et n'offre aucune veille.
+- **Raison.** Changer d'outil, c'est réécrire ce seul script : la coque ne connaît que ses sous-commandes (règle de modularité). La
+  mémoire seule tient la promesse faite à Nicolas qu'aucune copie, même brève, ne touche le disque.
+
+*Touché : `config/bin/dunei-presse-papiers`, `config/systemd/user/dunei-presse-papiers.service`, `paquets.toml`, `session.toml`, fiche L2-31 (0.3).*
+
+### D283 · Deux veilleurs typés, et le texte écarte toute copie qui offre aussi une image
+
+2 décembre 2026 · L2-31. Constat : la fiche laissait au constructeur le choix entre un veilleur et deux. À l'essai réel de « Copier
+l'image » dans Firefox, l'image entrait deux fois dans l'historique : un fragment de HTML (`<meta><img>`) et le PNG.
+
+- **Décision.** Deux veilleurs `wl-paste` (`--type text` et `--type image`), jamais `--primary`. Le veilleur texte, par `stocke texte`,
+  écarte toute copie qui offre aussi un type `image/*` : seule l'image reste. Un veilleur unique sans `--type` aurait rangé le HTML
+  à la place de l'image.
+- **Coût accepté.** Une copie qui offre à la fois un texte riche et une image (des cellules de tableur, par exemple) ne garde que
+  l'image.
+- **Raison.** C'est la seule combinaison essayée qui produit une entrée unique et juste pour la copie d'image de Firefox, qui est le
+  cas courant de Nicolas.
+
+*Touché : `config/bin/dunei-presse-papiers`, fiche L2-31 (0.3).*
+
+### D284 · cliphist 0.7.0 réel : plafond de 5 Mo mesuré, type MIME déduit, heures tenues par le script
+
+2 décembre 2026 · L2-31. Constat : la fiche se fondait sur la documentation de la branche de développement de cliphist. La 0.7.0
+installée n'a ni `list -fields` ni `-max-store-size`.
+
+- **Décision.** Le plafond de taille est celui de cliphist, environ 5 Mo par copie, fixe et non réglable. Il a été mesuré sur
+  `caladan` : une capture `grim` de l'écran entier, 1920 × 1200, pèse 756 Kio, très en dessous. Le type MIME se déduit de l'aperçu
+  de la liste. L'heure de chaque copie, que cliphist ne donne pas, est notée par le script lui-même : `stocke` lance
+  `cliphist store`, puis date la nouvelle tête, sous verrou `flock`, dans `presse-papiers.horodatages.json`, à côté de la base, donc
+  en mémoire elle aussi.
+- **Raison.** La fiche promettait une borne relevée à 32 Mo et un champ d'horodatage ; l'outil réel ne les offre pas, et l'écart
+  mesuré montre que la borne par défaut suffit à une capture d'écran entière.
+
+*Touché : `config/bin/dunei-presse-papiers`, fiche L2-31 (0.3).*
+
+### D285 · Une encoche du bord gauche ; remettre sans coller ; Oublier vide la copie courante
+
+2 décembre 2026 · L2-31.
+
+- **Décision.** La surface est une encoche du bord gauche, centrée en hauteur (maquette v2, variante G2, choisie par Nicolas). Pour la
+  tracer, l'`Encoche` de la presqu'île apprend le côté « gauche » (`tracerGauche`, miroir de `tracerLateral`). Calque
+  `dunei-presse-papiers`, verre des autres surfaces, cible IPC `pressepapiers`, table `[pressepapiers]` de `tokens.toml`.
+  « Remettre » refait de la copie choisie la copie courante (`cliphist decode | wl-copy --type <mime>`) sans simuler de collage :
+  Nicolas colle avec `Ctrl+V`. « Oublier » (Suppr) retire l'entrée ; sur l'entrée de tête, il vide aussi le presse-papiers
+  (`wl-copy --clear`). La surface reste ouverte et le curseur suit `curseurApresOubli`.
+- **Rejet.** Le collage simulé : peu fiable d'une application à l'autre, et le terminal colle avec `Ctrl+Maj+V`.
+- **Raison.** Remettre la copie sans coller laisse à Nicolas le choix du moment et de l'application ; vider la copie courante à
+  l'oubli empêche que l'entrée « oubliée » reste collable.
+
+*Touché : `coque/PressePapiers/`, `coque/Presquile/Encoche.qml`, `coque/Presquile/encoche.js`, `tokens.toml`.*
+
+### D286 · Bitwarden ne marque pas ses copies : garde-fou de mémoire seule, de sortie après cinq copies et de Suppr
+
+2 décembre 2026 · L2-31. Constat : `wl-clipboard` 2.3 sait lire le marqueur `x-kde-passwordManagerHint`, que KeePassXC ou Klipper
+posent pour dire qu'une copie est sensible. Bitwarden, le gestionnaire de Nicolas, ne le pose pas, et Wayland ne dit pas de quelle
+application vient une copie.
+
+- **Décision.** Un mot de passe copié depuis Bitwarden entre dans l'historique. Nicolas accepte ce risque avec un garde-fou : la
+  mémoire seule (D282), la sortie après cinq nouvelles copies, et Suppr, qui oublie l'entrée et vide la copie courante (D285).
+- **Raison.** Aucun moyen fiable de reconnaître la source d'une copie n'existe ; un filtre devinerait. Le garde-fou rend l'oubli
+  immédiat quand il importe.
+
+*Touché : `config/bin/dunei-presse-papiers`, fiche L2-31 (0.3).*
+
+### D287 · `SUPER + SHIFT + V` ouvre l'historique
+
+2 décembre 2026 · L2-31.
+
+- **Décision.** Le raccourci est `SUPER + SHIFT + V`, dans le groupe « Applications » de `raccourcis.lua`, avec la description
+  « Presse-papiers » ; il appelle `qs ipc -c dunei call pressepapiers basculer`, et l'aide-mémoire (L2-28) l'affiche.
+- **Raison.** `SUPER + V` bascule déjà la fenêtre entre flottante et tuilée.
+
+*Touché : `config/hypr/donnees/raccourcis.lua`.*
+
+### D288 · Un curseur qui grandit sans plaque, un survol sur vrai mouvement, un contenu montré après la lecture
+
+2 décembre 2026 · L2-31.
+
+- **Décision.** La rangée courante grandit (52 px contre 44, texte de 15 contre 13, vignette de 80 × 45 contre 64 × 36) et prend sa
+  couleur, son numéro à l'accent ; les autres sont grisées ; aucune plaque. Le survol ne déplace le curseur que sur un vrai mouvement
+  du pointeur : sans cela, les rangées qui glissent sous un pointeur immobile volaient le curseur à l'ouverture. Une image à la taille
+  d'un écran se nomme « Capture L × H », avec les tailles physiques lues dans `Hyprland.monitors` (à l'échelle 1,25, la taille
+  logique de Quickshell ne correspondait pas). La surface n'affiche son contenu qu'après la lecture déclenchée par l'ouverture, pour
+  ne jamais montrer d'entrées périmées ; une seule lecture à la fois ; la hauteur de cinq rangées est réservée (surface constante,
+  D132, D134).
+- **Raison.** Chacun de ces points est le correctif d'un défaut vu à l'écran ou à l'essai réel ; la règle du curseur sans plaque
+  vient des décisions de la coque.
+
+*Touché : `coque/PressePapiers/`, `tokens.toml`.*
+
+### D289 · Dix copies au lieu de cinq ; plus de pied d'aide
+
+2 décembre 2026 · L2-31, à la recette. Nicolas a éprouvé l'historique à l'écran et trouvé le fonctionnement juste.
+
+- **Décision.** L'historique garde dix copies (`ENTREES = 10`, et la recherche des doublons porte aussi sur dix). Les touches 1 à 9
+  choisissent les neuf premières, la touche 0 la dixième ; la dixième rangée s'affiche « 0 », comme sa touche, ce qui garde la
+  colonne des numéros d'un seul chiffre de large. Le pied « Entrée Remettre », « Suppr Oublier », « Échap Fermer » et son filet sont
+  retirés : la surface ne montre plus que l'en-tête et les rangées, dont la hauteur de dix est réservée (surface constante).
+- **Raison.** Cinq copies se sont révélées trop courtes à l'usage, et les touches s'apprennent vite : le pied encombrait sans aider.
+- **Conséquence.** Le garde-fou de Bitwarden (D286) s'allonge : un mot de passe non oublié par Suppr reste désormais jusqu'à dix
+  nouvelles copies. La mémoire seule et Suppr restent inchangés. La surface mesure environ 620 px de haut sur un écran de 960.
+
+*Touché : `config/bin/dunei-presse-papiers`, `coque/PressePapiers/`, fiche L2-31 (0.5).*

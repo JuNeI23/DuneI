@@ -14,8 +14,10 @@ version = "0.1.0"
 # qui n'arrive jamais au verrou, et le trousseau « login » n'est ni créé ni ouvert (L2-25).
 # dunei-theme.path : déclencheur du démon de thème, qui lance dunei-theme-appliquer.service quand theme.json ou
 # bureau.json change (L2-26).
+# dunei-presse-papiers.service : veille de l'historique du presse-papiers, dix copies tenues en mémoire (L2-31).
 services = ["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service", "gcr-ssh-agent.socket",
-            "gnome-keyring-daemon.socket", "dunei-theme.path"]
+            "gnome-keyring-daemon.socket", "dunei-theme.path",
+            "dunei-presse-papiers.service"]
 # Unités retirées : make install les désactive, les arrête et supprime le fichier que DuneI avait copié (sans effet
 # si elles sont déjà absentes). nm-applet cède la place à la coque (L2-11) ; nm-connection-editor reste le recours.
 retires = ["nm-applet.service"]

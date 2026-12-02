@@ -47,6 +47,8 @@ ShellRoot {
     Encoche { id: essaiEncoche; largeurCorps: 96 }
     // Encoche du bord bas, miroir de celle du haut (aide-mémoire des raccourcis, L2-28).
     Encoche { id: essaiBas; cote: "bas"; largeurCorps: 364; hauteur: 320 }
+    // Encoche latérale collée au bord gauche (historique du presse-papiers, L2-31).
+    Encoche { id: essaiGauche; cote: "gauche"; largeurCorps: 364; hauteur: 320 }
     // Encoche latérale, collée au bord droit (panneau des notifications, L2-67).
     Encoche { id: essaiLaterale; cote: "droite"; largeurCorps: 364; hauteur: 320 }
 
@@ -394,6 +396,19 @@ ShellRoot {
         // tracerLateral — tracé de la forme latérale aux dimensions explicites. Entrées : l, h, e, r (voir encoche.js).
         // Sortie : le tracé SVG. Erreurs : aucune. Dépendances : encoche.js.
         function tracerLateral(l: real, h: real, e: real, r: real): string { return Forme.tracerLateral(l, h, e, r) }
+
+        // tracerGauche — tracé de la forme latérale gauche aux dimensions explicites. Entrées : l, h, e, r (voir
+        // encoche.js). Sortie : le tracé SVG. Erreurs : aucune. Dépendances : encoche.js.
+        function tracerGauche(l: real, h: real, e: real, r: real): string { return Forme.tracerGauche(l, h, e, r) }
+
+        // gauche — géométrie de l'Encoche latérale gauche sans fenêtre. Sortie : JSON {largeur, hauteur, corpsX,
+        // corpsY, corpsLargeur, corpsHauteur, trace}. Erreurs : aucune. Dépendances : Encoche.
+        function gauche(): string {
+            const e = essaiGauche
+            return JSON.stringify({ largeur: e.implicitWidth, hauteur: e.implicitHeight, corpsX: e.corps.x,
+                                    corpsY: e.corps.y, corpsLargeur: e.corps.width, corpsHauteur: e.corps.height,
+                                    trace: e.trace })
+        }
 
         // tracerBas — tracé de la forme du bord bas aux dimensions explicites. Entrées : l, h, e, r (voir encoche.js).
         // Sortie : le tracé SVG. Erreurs : aucune. Dépendances : encoche.js.

@@ -1138,8 +1138,11 @@ class SourceTest(unittest.TestCase):
         self.assertRegex(self.lire("Autorisation/Autorisation.qml"), r"if \(C\.Overlays\.verrou\) \{ attendu = f; return \}")
         shell = self.lire("shell.qml")
         self.assertRegex(shell, r"Verrou\.demarrer\(\)")
-        self.assertRegex(shell, r"function onTombe\(\) \{ Lanceur\.fermer\(\); Selecteur\.annuler\(\); "
-                                r"Deconnexion\.annuler\(\); EtatRaccourcis\.fermer\(\) \}")
+        corps = re.search(r"function onTombe\(\) \{(.*?)\n\s*\}", shell, re.S)
+        self.assertIsNotNone(corps)
+        for appel in ("Lanceur.fermer()", "Selecteur.annuler()", "Deconnexion.annuler()",
+                      "EtatRaccourcis.fermer()", "EtatPressePapiers.fermer()"):
+            self.assertIn(appel, corps.group(1))
         self.assertRegex(shell, r"Connections \{\s*target: Verrou")
 
 
