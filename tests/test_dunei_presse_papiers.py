@@ -37,7 +37,7 @@ esac
 """
 FAUX_WL_COPY = '#!/bin/sh\necho "wl-copy $@" >> "$JOURNAL"\n[ "$1" = "--clear" ] || { printf "stdin: " >> "$JOURNAL"; cat >> "$JOURNAL"; echo >> "$JOURNAL"; }\n'
 # Le veilleur texte se termine vite ; l'autre dort jusqu'à ce que le script le tue.
-FAUX_WL_PASTE = '#!/bin/sh\necho "wl-paste $@" >> "$JOURNAL"\nif [ "$2" = text ]; then sleep 0.3; exit 0; fi\necho $$ > "$FAUX/image.pid"\nexec sleep 30\n'
+FAUX_WL_PASTE = '#!/bin/sh\n[ "$1" = --list-types ] && { cat "$FAUX/types.txt"; exit; }\necho "wl-paste $@" >> "$JOURNAL"\nif [ "$2" = text ]; then sleep 0.3; exit 0; fi\necho $$ > "$FAUX/image.pid"\nexec sleep 30\n'
 
 
 class DuneiPressePapiersTest(unittest.TestCase):
@@ -209,6 +209,22 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(len(entrees), 5)
         self.assertTrue(all(isinstance(e["horodatage"], int) for e in entrees), entrees)
 
+    def stocke_texte(self, types: str) -> subprocess.CompletedProcess:
+        """Lance « stocke texte » avec les types que le faux wl-paste --list-types annonce."""
+        (self.faux / "types.txt").write_text(types)
+        return subprocess.run([str(SCRIPT), "stocke", "texte"], input="<img>", capture_output=True, text=True,
+                              env=self.env())
+
+    def test_stocke_texte_avec_image(self):
+        res = self.stocke_texte("text/html\nimage/png\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn("cliphist", self.journal.read_text())
+
+    def test_stocke_texte_seul(self):
+        res = self.stocke_texte("text/plain\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("stdin: <img>", self.journal.read_text())
+
     def test_oublier_horodatage(self):
         dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"
         dates.parent.mkdir()
@@ -259,7 +275,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(len(lignes), 2)
         for type_ in ("text", "image"):
             ligne = next(l for l in lignes if f"--type {type_}" in l)
-            self.assertEqual(ligne, f"wl-paste --type {type_} --watch {SCRIPT} stocke")
+            self.assertEqual(ligne, f"wl-paste --type {type_} --watch {SCRIPT} stocke {'texte' if type_ == 'text' else 'image'}")
         self.assertNotIn("--primary", self.journal.read_text())
 
     def test_sans_runtime(self):

@@ -206,16 +206,26 @@ def oublier(ident: str) -> int:
     return 0
 
 
-def stocke() -> int:
+def stocke(genre: str = "") -> int:
     """Range l'entrée lue sur l'entrée standard dans cliphist et note l'heure de la copie.
 
-    Entrée : l'entrée standard (le contenu copié) ; l'environnement est transmis tel quel à cliphist, qui y lit
+    Un navigateur (Firefox, « Copier l'image ») propose du HTML en plus de l'image : le veilleur texte verrait ce
+    fragment et le rangerait en doublon de l'image. Avec genre « texte », l'entrée est donc écartée (lue puis
+    jetée, code 0, sans cliphist ni verrou) dès que le presse-papiers offre un type image/*. Si
+    wl-paste --list-types échoue, on range comme d'habitude.
+
+    Entrées : genre — « texte », « image » ou vide (rangement inconditionnel) ; l'entrée standard (le contenu copié) ; l'environnement est transmis tel quel à cliphist, qui y lit
     CLIPBOARD_STATE. Sortie : le code de cliphist store. Les dates sont conservées dans
     presse-papiers.horodatages.json, réduites aux identifiants encore listés.
     La tête n'est datée que si son identifiant a changé pendant le store. Tout le corps est sous verrou().
     Erreurs : un échec d'écriture des dates est signalé sur la sortie d'erreur sans changer le code rendu.
-    Dépendances : cliphist store, lignes(), verrou().
+    Dépendances : cliphist store, wl-paste --list-types, lignes(), verrou().
     """
+    if genre == "texte":
+        types = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True)
+        if types.returncode == 0 and any(l.startswith("image/") for l in types.stdout.splitlines()):
+            sys.stdin.buffer.read()
+            return 0
     with verrou():
         avant = champs(lignes()[0])[0] if lignes() else None
         code = subprocess.run(["cliphist", *options(), "store"], stdin=sys.stdin).returncode
@@ -237,7 +247,7 @@ def veille() -> int:
     alors tué, code 1. Erreurs : celles de dossier() ; un groupe déjà disparu est toléré. Dépendances : wl-paste, ce même script (sous-commande stocke).
     """
     base = ["--watch", os.path.abspath(sys.argv[0]), "stocke"]
-    texte = subprocess.Popen(["wl-paste", "--type", "text", *base], process_group=0)
+    texte = subprocess.Popen(["wl-paste", "--type", "text", *base, "texte"], process_group=0)
 
     def tuer(*_) -> None:
         """Tue le groupe des veilleurs (déjà disparu toléré), les attend, puis sort en code 1."""
@@ -254,14 +264,15 @@ def veille() -> int:
     signal.signal(signal.SIGTERM, tuer)
     signal.signal(signal.SIGINT, tuer)
     try:
-        subprocess.Popen(["wl-paste", "--type", "image", *base], process_group=texte.pid)
+        subprocess.Popen(["wl-paste", "--type", "image", *base, "image"], process_group=texte.pid)
         os.wait()
     except PermissionError:
         pass  # le premier veilleur est déjà mort : son groupe n'existe plus, c'est une mort de veilleur
     tuer()
 
 
-COMMANDES = {"liste": (liste, 0), "remettre": (remettre, 1), "oublier": (oublier, 1), "stocke": (stocke, 0), "veille": (veille, 0)}
+COMMANDES = {"liste": (liste, (0,)), "remettre": (remettre, (1,)), "oublier": (oublier, (1,)), "stocke": (stocke, (0, 1)),
+             "veille": (veille, (0,))}
 
 
 def main(argv: list[str]) -> int:
@@ -271,7 +282,7 @@ def main(argv: list[str]) -> int:
     la sous-commande ou le nombre d'arguments est invalide, 2 et un message si XDG_RUNTIME_DIR manque.
     Erreurs : voir sortie. Dépendances : COMMANDES.
     """
-    if not argv or argv[0] not in COMMANDES or len(argv) - 1 != COMMANDES[argv[0]][1]:
+    if not argv or argv[0] not in COMMANDES or len(argv) - 1 not in COMMANDES[argv[0]][1]:
         print(USAGE, file=sys.stderr)
         return 2
     dossier()
