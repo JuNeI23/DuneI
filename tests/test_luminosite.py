@@ -100,8 +100,8 @@ class EtatLuminositeTest(EssaiCoque, unittest.TestCase):
         """Pose le faux sysfs et le faux busctl, puis lance la coque d'essai et attend le repérage des périphériques.
 
         Entrées : brut — valeur initiale de l'écran, None pour une machine sans rétroéclairage ; clavier — faux si la
-        machine n'a pas de clavier rétroéclairé ; faux — texte du faux busctl. Sortie : aucune. Erreurs : échec du test si la coque ne repère rien.
-        Dépendances : installer, lancer, attendre.
+        machine n'a pas de clavier rétroéclairé ; faux — texte du faux busctl. Sortie : aucune.
+        Erreurs : échec du test si la coque ne repère rien. Dépendances : installer, lancer, attendre.
         """
         self.installer(55)
         if brut is not None:

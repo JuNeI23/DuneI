@@ -9,13 +9,13 @@ import "encoche.js" as Forme
 
 // Volume — module « volume » de la presqu'île : la jauge du son, du micro, des sorties (variante D, L2-12) et de la
 // luminosité de l'écran (L2-29).
-// Rôle : montre la dernière annonce reçue (annonce), celle d'EtatAudio par défaut. La presqu'île devient la jauge : un remplissage d'accent part de son
-// bord gauche, découpé à la silhouette entière de l'encoche (évasements et angles du bas compris) ; sa largeur suit un
-// Ressort « reflow » de nature « deplacement », relancé à chaque changement, jamais par paliers. Le niveau se lit sur
-// le corps : l'évasement gauche est teint dès que le niveau est non nul, et l'évasement droit seulement quand le
-// remplissage est complet (corps rempli jusqu'au bord droit), jamais en dessous ; il s'y teint par un court fondu
-// d'opacité (Ressort « fondu », instantané sous mouvement réduit), non par un remplissage géométrique ; la jauge fait
-// ainsi corps avec l'encoche, sans jamais en déborder.
+// Rôle : montre la dernière annonce reçue (annonce), celle d'EtatAudio par défaut. La presqu'île devient la jauge : un
+// remplissage d'accent part de son bord gauche, découpé à la silhouette entière de l'encoche (évasements et angles du
+// bas compris) ; sa largeur suit un Ressort « reflow » de nature « deplacement », relancé à chaque changement, jamais
+// par paliers. Le niveau se lit sur le corps : l'évasement gauche est teint dès que le niveau est non nul, et
+// l'évasement droit seulement quand le remplissage est complet (corps rempli jusqu'au bord droit), jamais en dessous ;
+// il s'y teint par un court fondu d'opacité (Ressort « fondu », instantané sous mouvement réduit), non par un
+// remplissage géométrique ; la jauge fait ainsi corps avec l'encoche, sans jamais en déborder.
 // Genre « volume » : le remplissage vaut le volume de la sortie, l'icône de seuil est à gauche et le pourcentage à
 // droite. Sous sourdine, ce genre prend la disposition des autres genres : l'icône barrée et « Coupé » centrés.
 // Genre « son » (bascule de la sourdine) : la disposition est toujours centrée, avec « Coupé » et l'icône barrée quand
@@ -26,10 +26,10 @@ import "encoche.js" as Forme
 // Genre « luminosite » : la disposition du genre « volume », jamais coupée ; le remplissage vaut la luminosité perçue
 // arrondie (EtatLuminosite.percu), l'icône de seuil (soleil atténué ou plein) est à gauche et le pourcentage à droite.
 // Rebond de butée : à chaque annonce neuve dont la butée n'est pas vide (« haut » ou « bas »), rebond passe de 0 à
-// rebondAmplitude puis revient, au Ressort « window », la seule transition autorisée à dépasser sa cible. Il n'entre pas
-// dans implicitWidth : la Scene l'ajoute à sa largeur affichée, hors de son ressort de largeur et de ses phases, et
-// l'encoche s'étire donc brièvement des deux côtés, avec le remplissage qui suit le corps. Une annonce déjà rebondie
-// ne rebondit plus quand le module est remonté (retour après une demande plus prioritaire) : le module la signale par
+// rebondAmplitude puis revient, au Ressort « window », la seule transition autorisée à dépasser sa cible. Il n'entre
+// pas dans implicitWidth : la Scene l'ajoute à sa largeur affichée, hors de son ressort de largeur et de ses phases, et
+// l'encoche s'étire donc brièvement des deux côtés, avec le remplissage qui suit le corps. Une annonce déjà rebondie ne
+// rebondit plus quand le module est remonté (retour après une demande plus prioritaire) : le module la signale par
 // rebondi(annonce) et lit annonceRebondie, que tient son propriétaire. Touche tenue en butée (répétition d'environ
 // 25 Hz) : chaque annonce relance la poussée, la jauge reste élargie tant que la touche est tenue et revient au
 // relâchement. Mouvement réduit : aucun rebond. Amplitude et transition sont provisoires (jugées à l'écran).
@@ -48,16 +48,16 @@ import "encoche.js" as Forme
 //           annonce, audio ou luminosité) ; muet et niveauSon, liés par défaut à EtatAudio.muet et EtatAudio.volume,
 //           et niveauLumiere, lié à la luminosité perçue arrondie d'EtatLuminosite (jamais recopiés), que la coque
 //           d'essai lie à ses propres valeurs ; annonceRebondie, la dernière annonce déjà rebondie (null par défaut).
-// Sorties : implicitWidth, largeur (240) pour les genres de jauge, sinon le contenu et ses marges bornés entre
-//           largeur et largeurMax (320) ; rebond et ressortRebond, l'élargissement du rebond de butée (px), que la
-//           Scene ajoute à sa largeur, et son ressort ; signal rebondi(annonce), émis à chaque rebond lancé ;
-//           symboleCote et pourcent, l'icône et le texte de la disposition de côté ; implicitHeight, hauteur de la
-//           presqu'île (contrat de tout module de contenu) ; remplissage, le ressort de la part remplie (0 à 1) ; remplie et flanc, les éléments découpés
-//           du remplissage (évasement gauche et corps, évasement droit) ; jointure, le ressort de teinte de
-//           l'évasement droit ; disposition, le ressort du fondu entre les deux dispositions ; cote et centre, les
-//           deux dispositions ; symbole et etiquette, l'icône et le texte centrés de la couche coupée ; bascule, le
-//           ressort du compteur de roulement ; actif, symboleActif et etiquetteActif, la couche rétablie (icône et
-//           texte) ; tours et famille, le compteur de la sourdine et la famille d'annonce qui le cale ;
+// Sorties : implicitWidth, largeur (240) pour les genres de jauge, sinon le contenu et ses marges bornés entre largeur
+//           et largeurMax (320) ; rebond et ressortRebond, l'élargissement du rebond de butée (px), que la Scene ajoute
+//           à sa largeur, et son ressort ; signal rebondi(annonce), émis à chaque rebond lancé ; symboleCote et
+//           pourcent, l'icône et le texte de la disposition de côté ; implicitHeight, hauteur de la presqu'île (contrat
+//           de tout module de contenu) ; remplissage, le ressort de la part remplie (0 à 1) ; remplie et flanc, les
+//           éléments découpés du remplissage (évasement gauche et corps, évasement droit) ; jointure, le ressort de
+//           teinte de l'évasement droit ; disposition, le ressort du fondu entre les deux dispositions ; cote et
+//           centre, les deux dispositions ; symbole et etiquette, l'icône et le texte centrés de la couche coupée ;
+//           bascule, le ressort du compteur de roulement ; actif, symboleActif et etiquetteActif, la couche rétablie
+//           (icône et texte) ; tours et famille, le compteur de la sourdine et la famille d'annonce qui le cale ;
 //           couleurFond et couleurEncre, les teintes visées du remplissage et du contenu ; tous lus par les essais.
 // Erreurs : aucune ; sans annonce, le module montre le volume ; avant le chargement des jetons, les cotes sont nulles
 //           et les couleurs transparentes ; un nom d'icône introuvable ne peint rien.
@@ -149,8 +149,8 @@ Item {
 
     // rebondir — lance le rebond de butée si l'annonce courante en porte une et n'a pas encore rebondi : le ressort
     // vise rebondAmplitude, puis revient à 0 dès qu'il l'atteint, en gardant sa vitesse.
-    // Entrées : aucune (lit annonce.butee, par sa vérité : seules les annonces « volume » et « luminosite » la portent ;
-    // annonceRebondie ; Theme.mouvementReduit). Sortie : émet rebondi(annonce) quand le rebond part.
+    // Entrées : aucune (lit annonce.butee, par sa vérité : seules les annonces « volume » et « luminosite » la
+    // portent ; annonceRebondie ; Theme.mouvementReduit). Sortie : émet rebondi(annonce) quand le rebond part.
     // Erreurs : aucune ; sans butée, pour une annonce déjà rebondie ou en mouvement réduit, rien ne bouge.
     // Dépendances : ressortRebond, rebondAmplitude, Theme.
     function rebondir(): void {
@@ -268,8 +268,8 @@ Item {
         Silhouette { x: -volume.corps - volume.evasement }
     }
 
-    // Genre « volume », son ouvert, et genre « luminosite » : icône de seuil à gauche, pourcentage à droite. Elle garde ce contenu pendant son
-    // fondu de sortie vers la disposition centrée.
+    // Genre « volume », son ouvert, et genre « luminosite » : icône de seuil à gauche, pourcentage à droite. Elle
+    // garde ce contenu pendant son fondu de sortie vers la disposition centrée.
     Item {
         id: cote
         anchors.fill: parent
@@ -280,7 +280,8 @@ Item {
             id: symboleCote
             x: volume.marge
             anchors.verticalCenter: parent.verticalCenter
-            nom: volume.estLumiere ? Icones.iconeLuminosite(volume.niveauMontre) : Icones.iconeAudio(true, false, volume.niveauSon)
+            nom: volume.estLumiere ? Icones.iconeLuminosite(volume.niveauMontre)
+                                   : Icones.iconeAudio(true, false, volume.niveauSon)
             taille: Theme.icons?.sizes?.dense ?? 0
             couleur: encre.value
         }

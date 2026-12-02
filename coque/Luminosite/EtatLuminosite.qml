@@ -213,8 +213,11 @@ Singleton {
             sorti = true
             Qt.callLater(etat.envoyer)
         }
-        onExited: code => (sorti = true, code === 0) ? etat._enEchec = false
-                                    : etat.signalerEchec("luminosite : écriture refusée, code " + code + " : " + erreurs.text.trim())
+        onExited: code => {
+            sorti = true
+            if (code === 0) etat._enEchec = false
+            else etat.signalerEchec("luminosite : écriture refusée, code " + code + " : " + erreurs.text.trim())
+        }
         stderr: StdioCollector { id: erreurs }
     }
 

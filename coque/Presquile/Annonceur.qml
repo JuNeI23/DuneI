@@ -8,8 +8,8 @@ import "../Luminosite"
 
 // Annonceur — contrôleur unique de la jauge du son (L2-12) et de la luminosité (L2-29) dans la presqu'île.
 // Rôle : à chaque annonce d'EtatAudio ou d'EtatLuminosite (signal annoncer de chacun), la retient dans derniere, que
-// lit le module Volume, puis demande le module Volume, en priorité 2, à la presqu'île de
-// l'écran actif et relance le délai de retour (Theme.motion.delays.dismiss, 1,5 s) ; à son terme, libère la demande :
+// lit le module Volume, puis demande le module Volume, en priorité 2, à la presqu'île de l'écran actif et relance le
+// délai de retour (Theme.motion.delays.dismiss, 1,5 s) ; à son terme, libère la demande :
 // la presqu'île rend le module suivant de son arbitre, par ordre de priorité : la galerie (4) si elle est ouverte,
 // l'alerte d'énergie (3) si elle est affichée, la proposition de teinte (1) si elle attend, sinon les bureaux. Le
 // volume (2) passe sous la galerie et l'alerte, au-dessus de la proposition, qui persiste (L2-26). Une rafale
@@ -24,7 +24,8 @@ import "../Luminosite"
 //           etat et lumiere, les sources des annonces, EtatAudio et EtatLuminosite par défaut ; volume, le composant
 //           du module. Les essais remplacent ecranActif, pleinEcran, etat, lumiere et volume.
 // Sorties : cible, la presqu'île qui porte la jauge (null sinon) ; derniere, la dernière annonce reçue, audio ou
-//           luminosité (null avant la première) ; rebondie, la dernière annonce dont la jauge a rebondi ; demandes « volume » et leur libération.
+//           luminosité (null avant la première) ; rebondie, la dernière annonce dont la jauge a rebondi ; demandes
+//           « volume » et leur libération.
 // Erreurs : aucune ; sans presqu'île sur l'écran actif, ou en plein écran, une annonce ne montre rien.
 // Dépendances : quickshell ≥ 0.3 (Hyprland), Theme (motion.delays.dismiss), EtatAudio, EtatLuminosite, PleinEcran,
 //               Volume.
@@ -42,7 +43,11 @@ Scope {
     // Dernière annonce dont la jauge a rebondi : un module remonté ne rejoue pas son rebond.
     property var rebondie: null
     property Component volume: Component {
-        Volume { annonce: annonceur.derniere; annonceRebondie: annonceur.rebondie; onRebondi: a => annonceur.rebondie = a }
+        Volume {
+            annonce: annonceur.derniere
+            annonceRebondie: annonceur.rebondie
+            onRebondi: a => annonceur.rebondie = a
+        }
     }
 
     // inscrire — fait connaître une presqu'île à l'annonceur. Entrée : p, la presqu'île. Sortie : aucune.

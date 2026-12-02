@@ -22,10 +22,10 @@ import "audio.js" as Audio
 // popover et à sa destruction.
 // Sorties : sorties, entrees, listes de PwNode ; sortie, entree, défauts courants (null pendant une bascule) ;
 // presente, vrai si une sortie existe ; popoverOuvert, vrai tant qu'au moins un popover audio est ouvert ; volume,
-// niveauMicro (0 à 100), muet, micMuet, qui gardent leur dernière
-// valeur tant que le défaut est nul ; annonceCourante, dernière annonce émise ; signal annoncer(annonce), objet
-// { genre, appareil, texte, coupe, butee } (butee : « haut », « bas » ou vide) construit par audio.js (annonce). À l'instant où annoncer est émis, volume et muet
-// peuvent valoir encore leur valeur précédente (les liaisons se réévaluent après le gestionnaire du signal de
+// niveauMicro (0 à 100), muet, micMuet, qui gardent leur dernière valeur tant que le défaut est nul ;
+// annonceCourante, dernière annonce émise ; signal annoncer(annonce), objet { genre, appareil, texte, coupe, butee }
+// (butee : « haut », « bas » ou vide) construit par audio.js (annonce). À l'instant où annoncer est émis, volume et
+// muet peuvent valoir encore leur valeur précédente (les liaisons se réévaluent après le gestionnaire du signal de
 // PipeWire) : un lecteur lie EtatAudio.volume, il ne le recopie jamais dans son gestionnaire d'annoncer.
 // Erreurs : aucune ; sans défaut, les actions ne font rien.
 // Dépendances : Quickshell (Singleton), Quickshell.Services.Pipewire (Pipewire, PwObjectTracker), audio.js (estSortie,
@@ -160,7 +160,8 @@ Singleton {
     // Erreurs : aucune. Dépendances : audio.js (annonce), sortie, entree, muet, micMuet.
     function emettre(genre: string, butee): void {
         if (popoverOuvert) return
-        annonceCourante = Audio.annonce(genre, sortie, entree, sortie?.audio?.muted ?? muet, entree?.audio?.muted ?? micMuet, butee ?? "")
+        annonceCourante = Audio.annonce(genre, sortie, entree, sortie?.audio?.muted ?? muet,
+                                        entree?.audio?.muted ?? micMuet, butee ?? "")
         annoncer(annonceCourante)
     }
 
