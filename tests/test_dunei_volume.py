@@ -1,5 +1,5 @@
 """Script dunei-volume — exécuté avec un faux wpctl et un faux qs dans le PATH ; la butée n'est annoncée que si le
-volume ne bouge pas."""
+volume lu avant le réglage est déjà au bout de sa course."""
 
 import os
 import signal
@@ -65,6 +65,11 @@ class DuneiVolumeTest(unittest.TestCase):
 
     def test_butee_haut(self):
         self.run_script("haut", FAKE_AVANT="Volume: 1.00", FAKE_APRES="Volume: 1.00")
+        self.assertIn("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", self.calls())
+        self.assertEqual(self.qs_calls(), ["qs -c dunei ipc call audio buter haut"])
+
+    def test_butee_haut_au_dela(self):
+        self.run_script("haut", FAKE_AVANT="Volume: 1.20", FAKE_APRES="Volume: 1.20")
         self.assertEqual(self.qs_calls(), ["qs -c dunei ipc call audio buter haut"])
 
     def test_butee_bas(self):
@@ -72,9 +77,24 @@ class DuneiVolumeTest(unittest.TestCase):
         self.assertIn("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%-", self.calls())
         self.assertEqual(self.qs_calls(), ["qs -c dunei ipc call audio buter bas"])
 
+    def test_bout_oppose_nest_pas_butee(self):
+        self.run_script("bas", FAKE_AVANT="Volume: 1.00", FAKE_APRES="Volume: 0.95")
+        self.run_script("haut", FAKE_AVANT="Volume: 0.00", FAKE_APRES="Volume: 0.05")
+        self.assertEqual(self.qs_calls(), [])
+
+    def test_relecture_en_retard_nest_pas_butee(self):
+        """PipeWire n'a pas encore appliqué la valeur : une relecture la verrait inchangée ; le script ne relit pas."""
+        self.run_script("haut", FAKE_AVANT="Volume: 0.40", FAKE_APRES="Volume: 0.40")
+        self.assertEqual(self.qs_calls(), [])
+        self.assertEqual([c for c in self.calls() if "get-volume" in c], ["wpctl get-volume @DEFAULT_AUDIO_SINK@"])
+
     def test_sourdine_nest_pas_butee(self):
         self.run_script("bas", FAKE_AVANT="Volume: 0.40 [MUTED]", FAKE_APRES="Volume: 0.35")
         self.assertEqual(self.qs_calls(), [])
+
+    def test_sourdine_en_butee(self):
+        self.run_script("bas", FAKE_AVANT="Volume: 0.00 [MUTED]", FAKE_APRES="Volume: 0.00 [MUTED]")
+        self.assertEqual(self.qs_calls(), ["qs -c dunei ipc call audio buter bas"])
 
     def test_qs_absent(self):
         r = self.run_script("haut", FAKE_AVANT="Volume: 1.00", FAKE_APRES="Volume: 1.00", FAKE_QS_CODE="255")
