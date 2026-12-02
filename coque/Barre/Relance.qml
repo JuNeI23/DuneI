@@ -7,7 +7,9 @@ import Quickshell.Io
 // publiée par le signal lu. Une lecture initiale a lieu au démarrage et après chaque relance de la surveillance ;
 // une ligne reçue pendant une lecture en provoque une seconde juste après. Si la surveillance meurt
 // (NetworkManager relancé, outil absent), elle est relancée une seconde plus tard par une minuterie à
-// un coup, sans tourner en boucle serrée.
+// un coup, sans tourner en boucle serrée. La surveillance est lancée par « setpriv --pdeathsig TERM » : le noyau la
+// termine dès que la coque meurt, même tuée d'un SIGKILL, et aucune surveillance orpheline ne lui survit (les
+// orphelins de « nmcli monitor » laissés par les coques d'essai se réveillaient ensemble et figeaient la machine).
 // Entrées : surveille, commande du processus résident (propriété, pour qu'un test injecte une commande
 // factice) ; lecture, commande de la lecture ponctuelle ; actif, vrai par défaut, suspend tout si faux (surveillance
 // arrêtée, relance annulée, relecture en attente abandonnée ; une lecture déjà lancée va à son terme) ;
@@ -16,7 +18,7 @@ import Quickshell.Io
 // surveillance (utile aux tests).
 // Erreurs : un outil absent ou une commande qui échoue ne produit aucun lu et relance la surveillance sans fin
 // à la cadence d'une seconde ; rien n'est journalisé de plus que ce que Quickshell journalise.
-// Dépendances : Quickshell.Io (Process, SplitParser, StdioCollector).
+// Dépendances : Quickshell.Io (Process, SplitParser, StdioCollector), setpriv (util-linux).
 Item {
     id: racine
 
@@ -57,7 +59,7 @@ Item {
 
     Process {
         id: veilleur
-        command: racine.surveille
+        command: racine.surveille.length ? ["setpriv", "--pdeathsig", "TERM"].concat(racine.surveille) : []
         environment: racine.environnement
         stdout: SplitParser { onRead: texte => { racine.ligne(texte); racine.lire() } }
         onRunningChanged: if (running) racine.relances++

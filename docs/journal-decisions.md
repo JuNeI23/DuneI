@@ -5797,3 +5797,20 @@ clavier (choix de Nicolas).
   claviers. Les dimensions de la maquette deviennent la table `[raccourcis]` de `tokens.toml`, émise dans `coque-tokens.json`.
 
 *Touché : `coque/Raccourcis/Capuchon.qml`, `coque/Raccourcis/GlypheSuper.qml`, `tokens.toml`.*
+
+### D278 · La surveillance résidente meurt avec sa coque
+
+1er décembre 2026 · L2-08 (correctif).
+
+- **Décision.** `Relance.qml` lance son processus de surveillance (`nmcli monitor`) par `setpriv --pdeathsig TERM` : le noyau
+  lui envoie SIGTERM dès que la coque qui l'a lancé meurt, quelle que soit la manière, SIGKILL compris. Un test de
+  `RelanceTest` tue la coque d'essai et vérifie que la surveillance ne lui survit pas.
+- **Raison.** Les coques d'essai des tests sont arrêtées par SIGKILL ; leur `nmcli monitor` était rattaché à `systemd --user` et
+  continuait de tourner. En quatre jours, 1 610 orphelins s'étaient accumulés, par paquets de 28 à 183 selon les passages de la
+  suite. À chaque événement de NetworkManager (balayage Wi-Fi, contrôle de connectivité), tous se réveillaient ensemble : la charge
+  montait à 338, la vidéo saccadait et la frappe se figeait toutes les cinq à dix minutes. Corriger chaque harnais de test qui tue
+  `qs` aurait laissé le défaut ouvert à un vrai plantage de la coque ; le signal de mort du parent le ferme à la source, avec un
+  outil d'util-linux présent sur toute Arch.
+
+*Touché : `coque/Barre/Relance.qml`, `tests/test_barre.py`.*
+

@@ -7,6 +7,7 @@ que le thème DuneI généré.
 import json
 import os
 import re
+import signal
 import subprocess
 import time
 import tomllib
@@ -423,6 +424,28 @@ class RelanceTest(BarreIpc, unittest.TestCase):
         time.sleep(3.2)
         self.assertGreaterEqual(len(compte.read_text().split()), 2)
         self.assertGreaterEqual(int(self.appeler("relancesVpn")), 2)
+
+    def test_surveillance_meurt_avec_la_coque(self):
+        """La surveillance ne survit pas à une coque tuée d'un SIGKILL (orphelins de nmcli monitor, décembre 2026).
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec si le processus de surveillance vit encore deux secondes
+        après la mort de la coque. Dépendances : appeler (surveillerVpn), setpriv.
+        """
+        fichier = Path(self.tmp.name) / "pid"
+        self.appeler("surveillerVpn", f"echo $$ > {fichier}; exec sleep 60", "true")
+        fin = time.monotonic() + DELAI
+        while not fichier.exists() or not fichier.read_text().strip():
+            self.assertLess(time.monotonic(), fin, "la surveillance n'a pas démarré")
+            time.sleep(0.05)
+        pid = int(fichier.read_text())
+        self.proc.kill()
+        self.proc.wait(timeout=DELAI)
+        fin = time.monotonic() + 2
+        while Path(f"/proc/{pid}").exists():
+            if time.monotonic() > fin:
+                os.kill(pid, signal.SIGKILL)
+                self.fail("la surveillance a survécu à la coque")
+            time.sleep(0.05)
 
     def valeur_apres_ligne(self, surveiller, etat, avant, apres, lecture, attente, indice):
         """Vérifie qu'une ligne de surveillance déclenche une nouvelle lecture, distincte de la lecture initiale.

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.85. Historique en fin de document.
+Version 1.86. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **196 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -261,7 +261,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-05 | B | Écrit | Dithering par bruit sur tout dégradé de sheen — **fait (D85)** : bruit IGN indexé sur `gl_FragCoord`, ajouté avant quantification dans le shader du matériau |
 | L2-06 | B | Écrit | Vocabulaire de mouvement — sept transitions, interruptibles — **fait pour les popovers de la barre (D110 à D116)** : cadre de verre unique qui naît sous l'icône et passe d'un popover à l'autre, ressort `overlay` retouché, table `[popover]` ; **le reste passe à L2-58** (menus, listes déroulantes, infobulles, chevron de section dépliable) ; recette à l'écran du mode réduit et recette finale : en attente de recette |
 | L2-07 | B | Écrit | Mode mouvement réduit — **fait (D115)** : préférence unique `mouvement.json`, commande `dunei-mouvement`, suivie à chaud par la coque et par Hyprland ; validation à l'écran en attente de recette |
-| L2-08 | B | Écrit | Barre système — structure, 32 px, couleur franche du thème — **fait (D89 à D92, D94, D95)** : barre transparente sans fond ni couleur franche, 28 px (ramenée de 32 à la recette), texte sur bureau choisi d'après `bureau.json`, survol et appui sans capsule, neuf indicateurs (logo, horloge, notifications, batterie, jour/nuit, Wi-Fi, VPN, Bluetooth, paramètres), coque de session `dunei-coque.service` ; recette validée à l'écran le 2026-10-26, **VPN non couvert, à éprouver quand un VPN existera** ; masque de saisie calculé rangée par rangée, pour suivre l'interrupteur jour/nuit quand le Wi-Fi apparaît à sa droite, et survol réservé aux éléments cliquables (D100) |
+| L2-08 | B | Écrit | Barre système — structure, 32 px, couleur franche du thème — **fait (D89 à D92, D94, D95)** : barre transparente sans fond ni couleur franche, 28 px (ramenée de 32 à la recette), texte sur bureau choisi d'après `bureau.json`, survol et appui sans capsule, neuf indicateurs (logo, horloge, notifications, batterie, jour/nuit, Wi-Fi, VPN, Bluetooth, paramètres), coque de session `dunei-coque.service` ; recette validée à l'écran le 2026-10-26, **VPN non couvert, à éprouver quand un VPN existera** ; masque de saisie calculé rangée par rangée, pour suivre l'interrupteur jour/nuit quand le Wi-Fi apparaît à sa droite, et survol réservé aux éléments cliquables (D100) ; la surveillance résidente de `Relance` meurt avec sa coque (`setpriv --pdeathsig`, D278), après 1 610 `nmcli monitor` orphelins qui figeaient la machine |
 | L2-09 | B | Écrit | Barre système — horloge, chiffres tabulaires — **fait (D95)** : « lun. 26 oct. 14:32 » en français, chiffres tabulaires par `Theme.police(echelon, moyen, tabulaire)`, précision à la minute |
 | L2-10 | B | Écrit | Barre système — indicateur de bureaux virtuels — **fait (D96, D97)** : déplacé dans la presqu'île (D93, L2-46), quatre points identiques et pilule d'accent discret sur le bureau courant |
 | L2-11 | B | Écrit | Indicateur réseau et son popover ; le sort de `nm-applet`, qui passait par `session.toml` et son unité `nm-applet.service` (L1-10, D50), est décidé : il est remplacé et retiré (D40) — **fait, en attente de fusion (D103 à D105)** : popover D5 (288 px, verre de E3, réseau joint dans l'en-tête, mot de passe sans plaque, actions en texte seul, icône de la barre pleine tant qu'il est ouvert) ; fenêtre Réseau D4 en trois onglets (Wi-Fi, Filaire, VPN), cartes de réglages et sous-page par profil, validée à l'écran le 2026-11-01 ; **VPN minimal** (liste et interrupteur), le reste en L2-51 ; `nm-applet` retiré (sa ligne de `session.toml` passe en `retires`, son unité est supprimée) ; `nm-connection-editor` reste le recours |
@@ -545,6 +545,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.86 | 2026-12-01 | L2-08 : la surveillance de `Relance` meurt avec sa coque (D278), correctif des ralentissements périodiques ; prochaine étape : la suite du lot 2 |
 | 1.85 | 2026-12-01 | L2-28 fait (D271 à D277), recette à l'écran en attente ; prochaine étape : recette de L2-28 puis la suite du lot 2 |
 | 1.84 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition validée à l'écran ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 ; 196 éléments |
 | 1.83 | 2026-11-29 | L2-25 fait (D251 à D260), recette validée à l'écran ; prochaine étape : L2-26, le démon de thème |

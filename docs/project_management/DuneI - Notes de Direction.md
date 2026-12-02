@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.79. Historique en fin de document.
+Version 1.80. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -790,12 +790,18 @@ Hyprland lisant le symbole sans modificateur. Une prise du clavier demandée dan
 commit du calque exclusif : elle attend désormais que la fenêtre soit active (D274). Reste la recette de Nicolas à l'écran : saisie
 réelle au clavier, Échap, clic dehors, plein écran, ouverture pendant le panneau des notifications, `arrakis-core`.
 
-Prochaine étape : la recette à l'écran de L2-28 par Nicolas, puis la fusion de la PR ; ensuite la feature suivante du lot 2 au backlog.
+Les ralentissements périodiques de `caladan` (vidéo saccadée, frappe figée toutes les cinq à dix minutes) venaient de 1 610
+`nmcli monitor` orphelins, laissés par les coques d'essai que les tests tuent d'un SIGKILL ; tous se réveillaient à chaque
+événement de NetworkManager. `Relance.qml` lance désormais sa surveillance par `setpriv --pdeathsig TERM`, que le noyau termine avec
+la coque (D278).
+
+Prochaine étape : la feature suivante du lot 2 au backlog.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.80 | 2026-12-01 | Correctif des ralentissements périodiques : la surveillance de `Relance` meurt avec sa coque (D278) ; prochaine étape : la suite du lot 2 |
 | 1.79 | 2026-12-01 | L2-28 fait (D271 à D277), recette à l'écran en attente ; prochaine étape : recette de L2-28 |
 | 1.78 | 2026-11-30 | L2-26 fait (D261 à D270), forme de la proposition et recette validées à l'écran ; ajout de L2-86, transition jour/nuit en vague ; prochaine étape : L2-28 |
 | 1.77 | 2026-11-29 | L2-25 fait (D251 à D260) et recetté à l'écran : le trousseau, son pont et l'îlot ; prochaine étape : L2-26, le démon de thème |
