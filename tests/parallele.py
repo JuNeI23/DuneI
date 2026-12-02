@@ -20,6 +20,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from collections import defaultdict
@@ -28,6 +29,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 DUREES = RACINE / "tests" / ".durees.json"
+VIVANTS: set[int] = set()  # groupes des unités en cours, tués si le lanceur est interrompu
 PLANCHER = 30.0  # durée visée minimale d'une unité, en secondes : en deçà, fractionner coûte plus qu'il ne rapporte
 
 
@@ -46,11 +48,17 @@ def tests_par_classe(modules: list[str]) -> dict[str, list[str]]:
     classes: dict[str, list[str]] = defaultdict(list)
 
     def parcourir(s):
+        """Descend dans une suite et range chacun de ses tests.
+
+        Entrée : s, une suite de unittest. Sortie : aucune ; classes est rempli. Un nom qui ne se charge pas
+        (_FailedTest) devient une unité vide, lancée sous ce nom, pour que unittest y rapporte son erreur.
+        Erreurs : aucune. Dépendances : classes.
+        """
         for t in s:
             if isinstance(t, unittest.TestSuite):
                 parcourir(t)
-            elif type(t).__name__ in ("_FailedTest", "ModuleImportFailure"):
-                classes["tests." + t.id().split(".")[-1]] = []
+            elif type(t).__name__ == "_FailedTest":
+                classes[t.id().removeprefix("unittest.loader._FailedTest.")] = []
             else:
                 classes[t.id().rsplit(".", 1)[0]].append(t.id())
     parcourir(suite)
@@ -84,21 +92,35 @@ def passer(arguments: list[str]) -> tuple[int, str, float]:
     """Lance une unité dans son propre processus et son propre groupe de processus.
 
     Rôle : exécuter unittest sur les arguments, puis tuer le groupe entier, pour qu'aucune coque d'essai ni aucun
-    faux binaire laissé par un test ne survive à son unité.
+    faux binaire laissé par un test ne survive à son unité. La sortie va dans un fichier, non dans un tube : un
+    descendant qui la garde ouverte ne retient pas l'unité, qui finit avec son processus unittest.
     Entrées : arguments — noms de classes ou identifiants de tests pour unittest.
     Sortie : (code de retour, sortie combinée, durée en secondes).
     Erreurs : aucune ; un échec de lancement se lit dans le code de retour et la sortie.
-    Dépendances : python, unittest, os.killpg.
+    Dépendances : python, unittest, tempfile, os.killpg, VIVANTS.
     """
     debut = time.monotonic()
-    p = subprocess.Popen([sys.executable, "-m", "unittest", *arguments], cwd=RACINE, stdout=subprocess.PIPE,
-                         stderr=subprocess.STDOUT, text=True, start_new_session=True)
-    sortie, _ = p.communicate()
+    with tempfile.TemporaryFile("w+") as journal:
+        p = subprocess.Popen([sys.executable, "-m", "unittest", *arguments], cwd=RACINE, stdout=journal,
+                             stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        VIVANTS.add(p.pid)
+        p.wait()
+        tuer(p.pid)
+        journal.seek(0)
+        return p.returncode, journal.read(), time.monotonic() - debut
+
+
+def tuer(groupe: int) -> None:
+    """Tue un groupe de processus d'unité, s'il vit encore, et l'ôte des vivants.
+
+    Entrée : groupe, l'identifiant du groupe (celui du processus unittest). Sortie : aucune.
+    Erreurs : aucune ; un groupe déjà éteint est ignoré. Dépendances : os.killpg, VIVANTS.
+    """
+    VIVANTS.discard(groupe)
     try:
-        os.killpg(p.pid, signal.SIGKILL)
+        os.killpg(groupe, signal.SIGKILL)
     except ProcessLookupError:
         pass
-    return p.returncode, sortie, time.monotonic() - debut
 
 
 def main() -> int:
@@ -107,19 +129,31 @@ def main() -> int:
     Entrées : la ligne de commande (voir l'en-tête du module).
     Sortie : 0 si toutes les unités réussissent, en parallèle ou relancées seules ; 1 sinon. La sortie complète des
              unités en échec, puis un bilan qui nomme aussi les unités instables.
-    Erreurs : aucune propre ; celles des tests sont rapportées.
-    Dépendances : tests_par_classe, unites, passer.
+    Erreurs : aucune propre ; celles des tests sont rapportées. Interrompu (Ctrl-C), il tue les unités en cours et
+             rend 130.
+    Dépendances : tests_par_classe, unites, passer, tuer.
     """
     parseur = argparse.ArgumentParser(description="Suite de tests de DuneI, en parallèle.")
     parseur.add_argument("-j", type=int, default=os.cpu_count() or 1, help="processus simultanés (défaut : les cœurs)")
     parseur.add_argument("modules", nargs="*", help="modules à lancer (reseau ou tests.test_reseau)")
     args = parseur.parse_args()
     modules = [m if m.startswith("tests.") else f"tests.test_{m}" for m in args.modules]
-    durees = json.loads(DUREES.read_text()) if DUREES.exists() else {}
+    try:
+        durees = json.loads(DUREES.read_text())
+    except (OSError, ValueError):
+        durees = {}  # absent (premier passage, contrôle GitHub) ou illisible : chaque classe forme une unité
     travail = unites(tests_par_classe(modules), durees, args.j)
     debut = time.monotonic()
-    with ThreadPoolExecutor(args.j) as ex:
+    ex = ThreadPoolExecutor(args.j)
+    try:
         resultats = list(ex.map(lambda u: (u[0], *passer(u[1])), travail))
+    except KeyboardInterrupt:
+        # Les unités, dans leur propre session, ne reçoivent pas le Ctrl-C du terminal : elles sont tuées ici.
+        ex.shutdown(wait=False, cancel_futures=True)
+        for groupe in list(VIVANTS):
+            tuer(groupe)
+        return 130
+    ex.shutdown()
     mesure: dict[str, float] = defaultdict(float)
     total, echecs, instables = 0, [], []
     for (classe, arguments), (_, code, sortie, duree) in zip(travail, resultats):
@@ -132,7 +166,9 @@ def main() -> int:
                 print(f"\n===== {classe} =====\n{sortie}\n----- relancée seule -----\n{seule}", end="")
             else:
                 instables += re.findall(r"^(?:FAIL|ERROR): \S+ \(([^)]+)\)", sortie, re.M) or [classe]
-    DUREES.write_text(json.dumps({**durees, **mesure}, indent=0, sort_keys=True))
+    provisoire = DUREES.with_suffix(f".{os.getpid()}")
+    provisoire.write_text(json.dumps({**durees, **mesure}, indent=0, sort_keys=True))
+    provisoire.replace(DUREES)  # remplacement atomique : un passage simultané ne lit jamais un fichier à moitié écrit
     bilan = f"{total} tests, {len(travail)} unités sur {args.j} processus, {time.monotonic() - debut:.0f} s"
     if instables:
         print(f"\ninstables (échec en parallèle, succès seuls) : {', '.join(sorted(set(instables)))}")

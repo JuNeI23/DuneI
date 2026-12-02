@@ -5825,7 +5825,10 @@ clavier (choix de Nicolas).
   Les durées du dernier passage, gardées dans `tests/.durees.json` hors de git, ordonnent les unités de la plus longue à la plus
   courte ; une classe plus longue que la durée visée (le total réparti sur les processus, trente secondes au moins) est fractionnée
   en paquets de tests. Chaque unité a son groupe de processus, tué à sa fin, pour qu'aucune coque d'essai ni aucun faux binaire ne
-  lui survive. `make test T="reseau verrou"` restreint la suite aux modules nommés, et sert aux tests ciblés en cours de feature.
+  lui survive. La sortie d'une unité va dans un fichier temporaire et non dans un tube, pour qu'un descendant qui la garde
+  ouverte ne retienne pas la suite ; un Ctrl-C tue les unités en cours, qui ne le reçoivent pas du terminal ; le fichier de
+  durées est remplacé d'un coup, et ignoré s'il est illisible. `make test T="reseau verrou"` restreint la suite aux modules
+  nommés, et sert aux tests ciblés en cours de feature.
 - **Raison.** La suite durait 29 min 30, sur un seul cœur des douze de `caladan`, et l'essentiel de ce temps est de l'attente :
   démarrage des coques d'essai, ressorts, échéances des scripts. Le chronométrage par module l'a montré, et un premier passage
   parallèle naïf a donné à chaque module la même durée qu'en série : les modules ne se disputent pas le processeur. Par module, la
