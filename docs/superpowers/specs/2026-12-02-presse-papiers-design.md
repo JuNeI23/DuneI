@@ -1,6 +1,6 @@
 # Historique du presse-papiers (L2-31) — conception
 
-Version 0.2 — 2026-12-02
+Version 0.3 — 2026-12-02
 
 ## Intention
 
@@ -155,9 +155,30 @@ qu'aucune fenêtre de la coque n'a le focus et ne surveille rien.
 - Le format d'âge relatif au-delà d'une heure (« il y a 2 h », « hier »).
 - Le choix entre un singleton et un objet du module pour la lecture de cliphist.
 
+## Ce que la mise en œuvre a tranché
+
+- **Outil et script (D282).** Un seul script, `config/bin/dunei-presse-papiers` (`liste`, `remettre`, `oublier`,
+  `stocke [texte|image]`, `veille`), remplace le script de veille et le fichier d'options communes : les options de
+  cliphist ne vivent qu'en son sein.
+- **Taille et horodatage (D284).** cliphist 0.7.0 n'a ni `list -fields` ni `-max-store-size` : la fiche se fondait sur la
+  branche de développement. Le plafond est fixe, environ 5 Mo par copie ; une capture `grim` de l'écran 1920 × 1200 pèse
+  756 Kio. Le type MIME se déduit de l'aperçu, et le script note lui-même l'heure de chaque copie (`stocke`, sous verrou
+  `flock`, dans `presse-papiers.horodatages.json`, en mémoire).
+- **Un veilleur ou deux (D283).** Deux veilleurs. À l'essai de « Copier l'image » dans Firefox, l'image entrait deux fois
+  (un fragment HTML et le PNG) ; le veilleur texte écarte désormais toute copie qui offre aussi un type `image/*`. Coût :
+  une copie à la fois riche et image (cellules de tableur) ne garde que l'image.
+- **Curseur et survol (D288).** La rangée courante passe de 44 à 52 px, son texte de 13 à 15, sa vignette de 64 × 36 à
+  80 × 45. Le survol ne déplace le curseur que sur un vrai mouvement du pointeur.
+- **« Capture » (D288).** Les dimensions de l'écran sont les tailles physiques lues dans `Hyprland.monitors`, la taille
+  logique de Quickshell ne correspondant pas à l'échelle 1,25.
+- **Lecture (D288).** La surface n'affiche son contenu qu'après la lecture déclenchée par l'ouverture, une seule lecture
+  à la fois ; la hauteur de cinq rangées est réservée.
+- **Raccourci (D287).** Groupe « Applications » de l'aide-mémoire, description « Presse-papiers ».
+
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
 | 0.1 | 2026-12-02 | Première version : cliphist en mémoire, encoche du bord gauche (G2), remise sans collage simulé |
 | 0.2 | 2026-12-02 | Relecture du constructeur : Bitwarden sans marqueur sensible, garde-fou accepté par Nicolas ; Oublier vide la copie courante ; `clear` jamais posé ; un veilleur ou deux à éprouver |
+| 0.3 | 2026-12-02 | Ce que la mise en œuvre a tranché : script unique, cliphist 0.7.0 réel (plafond, MIME, horodatage), deux veilleurs, curseur, « Capture », lecture |

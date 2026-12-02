@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.81. Historique en fin de document.
+Version 1.82. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -797,12 +797,15 @@ la coque (D278).
 
 La suite de tests tourne désormais en parallèle (L2-87, D279 à D281) : `make test` passe de 29 min 30 à 2 min 30 environ, relances comprises. Une unité qui échoue sous la charge est relancée seule et nommée « instable » au bilan, pour être mesurée et corrigée à part. `test_barre.IconesTest.test_element_disparait_sans_contenu` échoue tant que le paquet `quickshell`, compilé contre Qt 6.12.0, n'est pas recompilé pour Qt 6.12.1 : qs l'écrit lui-même au journal, que le test veut sans avertissement.
 
-Prochaine étape : la feature suivante du lot 2 au backlog.
+L'historique du presse-papiers est en place (L2-31, D282 à D288) : `SUPER + SHIFT + V` ouvre, au bord gauche et à mi-hauteur, une encoche de verre qui montre les cinq dernières copies, texte et images, la plus récente en tête. `cliphist` tient l'historique dans `$XDG_RUNTIME_DIR`, donc en mémoire seulement et vidé au redémarrage ; un unique script, `dunei-presse-papiers`, porte toutes ses commandes, et deux veilleurs `wl-paste` y confient les copies. Entrée remet la copie choisie comme copie courante, sans simuler de collage ; Suppr l'oublie et, sur la copie de tête, vide aussi le presse-papiers. Bitwarden ne marque pas ses copies sensibles : Nicolas a accepté ce risque avec ce garde-fou (D286). La version 0.7.0 de `cliphist` n'offre ni champs de liste ni plafond de taille réglable, contrairement à la fiche : le plafond fixe de 5 Mo suffit, une capture de l'écran entier pesant 756 Kio (D284). Reste la recette de Nicolas à l'écran : copie de texte, de capture et d'image de Firefox, flèches, chiffres, Entrée, Suppr, Échap, clic dehors, collage dans kitty et Firefox, mot de passe de Bitwarden oublié, historique vide après redémarrage.
+
+Prochaine étape : la recette de L2-31 à l'écran avec Nicolas, puis L2-29, le contrôle de la luminosité, première feature du lot 2 de priorité B à rester « Écrite » dans l'ordre du backlog ; la capture d'écran (L2-30), qui suit, est l'autre candidat, et la recette de L2-28 attend toujours.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.82 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29 |
 | 1.81 | 2026-12-02 | L2-87 fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |
 | 1.80 | 2026-12-01 | Correctif des ralentissements périodiques : la surveillance de `Relance` meurt avec sa coque (D278) ; prochaine étape : la suite du lot 2 |
 | 1.79 | 2026-12-01 | L2-28 fait (D271 à D277), recette à l'écran en attente ; prochaine étape : recette de L2-28 |
