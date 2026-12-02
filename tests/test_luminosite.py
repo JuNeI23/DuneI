@@ -188,6 +188,21 @@ class EtatLuminositeTest(EssaiCoque, unittest.TestCase):
         time.sleep(0.6)
         self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(40))
 
+    def test_reperage_ne_coupe_pas_le_fondu(self):
+        # Revue finale de L2-29 : ouvrir la page Écran relance le repérage ; pendant un fondu, la valeur relue (encore
+        # en chemin) ne doit pas remplacer la cible ni poser le ressort.
+        self.preparer()
+        self.appel("regler", 100)
+        time.sleep(0.05)
+        self.appel("reperer")
+        fin = time.monotonic() + DELAI
+        while self.journal().count("luminosite : repéré") < 2 and time.monotonic() < fin:
+            time.sleep(0.02)
+        self.assertEqual(self.journal().count("luminosite : repéré"), 2)
+        self.assertEqual(self.etat()["cible"], 100)
+        time.sleep(0.8)
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), 65535)
+
     def test_regler_sans_annonce(self):
         self.preparer()
         self.appel("regler", 30)

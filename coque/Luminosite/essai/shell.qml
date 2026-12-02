@@ -59,6 +59,10 @@ ShellRoot {
         function regler(p: real): void { EtatLuminosite.regler(p) }
         function reglerClavier(niveau: int): void { EtatLuminosite.reglerClavier(niveau) }
 
+        // reperer — relance le repérage du singleton, comme l'ouverture de la page Écran. Entrées : aucune.
+        // Sortie : aucune ; journal « luminosite : repéré ». Erreurs : aucune. Dépendances : EtatLuminosite.
+        function reperer(): void { EtatLuminosite.reperer() }
+
         // changerEcrivain — remplace l'écrivain du singleton par une seule commande, pour éprouver un écrivain absent.
         // Entrée : chemin, la commande. Sortie : aucune. Erreurs : aucune. Dépendances : EtatLuminosite.
         function changerEcrivain(chemin: string): void { EtatLuminosite.ecrivain = [chemin] }

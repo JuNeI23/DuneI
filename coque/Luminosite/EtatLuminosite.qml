@@ -77,17 +77,20 @@ Singleton {
     // Erreurs : aucune (des racines absentes donnent des périphériques absents). Dépendances : reperage.
     function reperer() { reperage.running = false; reperage.running = true }
 
-    // adopter — retient les périphériques repérés et lit leurs valeurs.
+    // adopter — retient les périphériques repérés et lit leurs valeurs. Pendant un fondu ou une écriture (ressort en
+    // mouvement, écrivain actif, valeur en attente), les fichiers portent encore une valeur en chemin : les niveaux
+    // courants sont gardés, pour que l'ouverture de la page Écran ne coupe pas un fondu.
     // Entrée : texte, sortie du repérage, lignes « ecran <nom> » et « clavier <nom> ». Sortie : aucune ; journal
-    // « luminosite : repéré ». Erreurs : aucune. Dépendances : lireEntier, poserLu, fichiers.
+    // « luminosite : repéré ». Erreurs : aucune. Dépendances : lireEntier, poserLu, fichiers, ressort, ecriture.
     function adopter(texte) {
         const nom = genre => (texte.match(new RegExp("^" + genre + " (.+)$", "m")) ?? [])[1] ?? ""
+        const libre = !ecriture.running && !_attente.backlight && !_attente.leds
         ecran = nom("ecran")
         nomClavier = nom("clavier")
         maxEcran = ecran ? lireEntier(fichierMaxEcran) : 0
         maxClavier = nomClavier ? lireEntier(fichierMaxClavier) : 0
-        if (clavierPresent) clavier = lireEntier(fichierClavier)
-        if (present) poserLu(lireEntier(fichierEcran))
+        if (clavierPresent && libre) clavier = lireEntier(fichierClavier)
+        if (present && libre && !ressort.moving) poserLu(lireEntier(fichierEcran))
         console.log("luminosite : repéré, écran « " + ecran + " », clavier « " + nomClavier + " »")
     }
 
