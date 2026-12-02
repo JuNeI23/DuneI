@@ -225,6 +225,20 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("stdin: <img>", self.journal.read_text())
 
+    def test_stocke_texte_sans_types(self):
+        (self.faux / "types.txt").unlink(missing_ok=True)  # le faux --list-types échoue : cat d'un fichier absent
+        res = subprocess.run([str(SCRIPT), "stocke", "texte"], input="repli", capture_output=True, text=True,
+                             env=self.env())
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("stdin: repli", self.journal.read_text())
+
+    def test_stocke_texte_image_gros_tube(self):
+        (self.faux / "types.txt").write_text("text/html\nimage/png\n")
+        res = subprocess.run([str(SCRIPT), "stocke", "texte"], input="x" * 500 * 1024, capture_output=True,
+                             text=True, env=self.env(), timeout=20)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn("cliphist", self.journal.read_text())
+
     def test_oublier_horodatage(self):
         dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"
         dates.parent.mkdir()
@@ -286,7 +300,7 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(self.journal.read_text(), "")
 
     def test_argument_inconnu(self):
-        for args in (("danser",), (), ("liste", "x"), ("remettre",)):
+        for args in (("danser",), (), ("liste", "x"), ("remettre",), ("stocke", "x"), ("stocke", "a", "b")):
             res = self.lance(*args)
             self.assertEqual(res.returncode, 2, args)
             self.assertIn("Usage", res.stderr)

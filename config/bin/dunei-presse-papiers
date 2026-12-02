@@ -20,7 +20,7 @@ ENTREES = 5          # nombre d'entrées conservées
 DEDOUBLONNAGE = 5    # profondeur de recherche des doublons
 # cliphist 0.7.0 refuse seul les entrées de plus de 5 Mo environ, plafond fixe et non réglable (mesuré sur caladan :
 # une capture grim PNG de l'écran 1920x1200 pèse 756 Kio).
-USAGE = "Usage : dunei-presse-papiers liste | remettre <id> | oublier <id> | stocke | veille"
+USAGE = "Usage : dunei-presse-papiers liste | remettre <id> | oublier <id> | stocke [texte|image] | veille"
 APERCU_IMAGE = re.compile(r"^\[\[ binary data .* (\S+) (\d+)x(\d+) \]\]$")
 
 
@@ -214,8 +214,8 @@ def stocke(genre: str = "") -> int:
     jetée, code 0, sans cliphist ni verrou) dès que le presse-papiers offre un type image/*. Si
     wl-paste --list-types échoue, on range comme d'habitude.
 
-    Entrées : genre — « texte », « image » ou vide (rangement inconditionnel) ; l'entrée standard (le contenu copié) ; l'environnement est transmis tel quel à cliphist, qui y lit
-    CLIPBOARD_STATE. Sortie : le code de cliphist store. Les dates sont conservées dans
+    Entrées : genre — « texte », « image » ou vide (rangement inconditionnel) ; l'entrée standard (le contenu
+    copié) ; l'environnement est transmis tel quel à cliphist, qui y lit CLIPBOARD_STATE. Sortie : le code de cliphist store. Les dates sont conservées dans
     presse-papiers.horodatages.json, réduites aux identifiants encore listés.
     La tête n'est datée que si son identifiant a changé pendant le store. Tout le corps est sous verrou().
     Erreurs : un échec d'écriture des dates est signalé sur la sortie d'erreur sans changer le code rendu.
@@ -282,7 +282,8 @@ def main(argv: list[str]) -> int:
     la sous-commande ou le nombre d'arguments est invalide, 2 et un message si XDG_RUNTIME_DIR manque.
     Erreurs : voir sortie. Dépendances : COMMANDES.
     """
-    if not argv or argv[0] not in COMMANDES or len(argv) - 1 not in COMMANDES[argv[0]][1]:
+    if (not argv or argv[0] not in COMMANDES or len(argv) - 1 not in COMMANDES[argv[0]][1]
+            or (argv[0] == "stocke" and argv[1:] not in ([], ["texte"], ["image"]))):
         print(USAGE, file=sys.stderr)
         return 2
     dossier()
