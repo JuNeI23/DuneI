@@ -31,7 +31,7 @@
 
 ---
 
-### Tâche 1 : module pur `luminosite.js`
+### Task 1: module pur `luminosite.js`
 
 **Fichiers :**
 - Créer : `coque/Luminosite/luminosite.js`, `coque/Luminosite/essai/shell.qml`, lien `coque/Luminosite/essai/luminosite.js → ../luminosite.js`
@@ -54,7 +54,7 @@
 - [ ] **Étape 4 :** `make test T="luminosite"` → succès.
 - [ ] **Étape 5 :** commit « Luminosité : courbe perceptive, grille de pas et états du clavier (L2-29) ».
 
-### Tâche 2 : singleton `EtatLuminosite`
+### Task 2: singleton `EtatLuminosite`
 
 **Fichiers :**
 - Créer : `coque/Luminosite/EtatLuminosite.qml`, `coque/Luminosite/qmldir` (`singleton EtatLuminosite 1.0 EtatLuminosite.qml`), liens d'essai nécessaires
@@ -86,7 +86,7 @@
 - [ ] **Étape 4 :** `make test T="luminosite"` → succès.
 - [ ] **Étape 5 :** commit « Luminosité : état de la coque, fondu et écriture par logind (L2-29) ».
 
-### Tâche 3 : butée du volume
+### Task 3: butée du volume
 
 **Fichiers :**
 - Créer : `config/bin/dunei-volume`
@@ -107,7 +107,7 @@
 - [ ] **Étape 4 :** `make test T="dunei_volume audio shellcheck"` → succès.
 - [ ] **Étape 5 :** commit « Volume : la butée prévient la coque par dunei-volume (L2-29) ».
 
-### Tâche 4 : presqu'île, jauge de luminosité et rebond
+### Task 4: presqu'île, jauge de luminosité et rebond
 
 **Fichiers :**
 - Modifier : `coque/Presquile/Annonceur.qml`, `coque/Presquile/Volume.qml`, `coque/Barre/icones.js`, `icones/correspondances.toml` (et `make phosphor icones` pour `sun-dim`), liens d'essai de la presqu'île vers `Luminosite/`
@@ -129,7 +129,7 @@
 - [ ] **Étape 4 :** `make test T="presquile barre"` → succès.
 - [ ] **Étape 5 :** commit « Presqu'île : jauge de luminosité et rebond de butée (L2-29) ».
 
-### Tâche 5 : raccourcis
+### Task 5: raccourcis
 
 **Fichiers :**
 - Modifier : `config/hypr/donnees/raccourcis.lua:128-139`, `tests/test_hyprland_clavier.py:49-56`
@@ -140,7 +140,7 @@
 - [ ] **Étape 4 :** `make test T="hyprland_clavier raccourcis"` → succès.
 - [ ] **Étape 5 :** commit « Raccourcis : luminosité par la coque, volume par dunei-volume (L2-29) ».
 
-### Tâche 6 : page « Écran » des Paramètres
+### Task 6: page « Écran » des Paramètres
 
 **Fichiers :**
 - Créer : `coque/Luminosite/PageEcran.qml`
@@ -157,7 +157,7 @@
 - [ ] **Étape 4 :** `make test T="parametres composants"` → succès.
 - [ ] **Étape 5 :** commit « Paramètres : page Écran, luminosité et rétroéclairage du clavier (L2-29) ».
 
-### Tâche 7 : essai à l'écran, documentation, PR
+### Task 7: essai à l'écran, documentation, PR
 
 - [ ] **Étape 1 :** `make check`, `make install`, redémarrer la coque ; sur `caladan`, bureaux 1 à 4 seulement, capturer avec grim : jauge de luminosité, rebond en butée (luminosité et volume), page Écran. Juger la fluidité du fondu, touche tenue comprise ; si elle saccade, le noter et proposer l'assistant D-Bus permanent avant toute autre chose.
 - [ ] **Étape 2 :** documenter : backlog L2-29 (« fait », recette en attente) ; carnet (section des touches, ligne 1157, et nouvelle section luminosité) ; journal D290 et suivants (approche A, courbe 2,2 et plancher « 0 % », `dunei-volume`, rebond, page Écran, `iconeCliquable`), en relisant d'abord `origin/main` pour les numéros ; bible chapitre 7 (`Jauge.iconeCliquable`, rebond de butée) ; notes de direction, dernier paragraphe = prochaine étape ; fiche passée en version 1.0 si des écarts sont apparus.
