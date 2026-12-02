@@ -34,7 +34,7 @@ esac
 """
 FAUX_WL_COPY = '#!/bin/sh\necho "wl-copy $@" >> "$JOURNAL"\n[ "$1" = "--clear" ] || { printf "stdin: " >> "$JOURNAL"; cat >> "$JOURNAL"; echo >> "$JOURNAL"; }\n'
 # Le veilleur texte se termine vite ; l'autre dort jusqu'à ce que le script le tue.
-FAUX_WL_PASTE = '#!/bin/sh\necho "wl-paste $@" >> "$JOURNAL"\nif [ "$2" = text ]; then sleep 0.3; exit 0; fi\nexec sleep 30\n'
+FAUX_WL_PASTE = '#!/bin/sh\necho "wl-paste $@" >> "$JOURNAL"\nif [ "$2" = text ]; then sleep 0.3; exit 0; fi\necho $$ > "$FAUX/image.pid"\nexec sleep 30\n'
 
 
 class DuneiPressePapiersTest(unittest.TestCase):
@@ -71,10 +71,11 @@ class DuneiPressePapiersTest(unittest.TestCase):
             env["XDG_RUNTIME_DIR"] = str(self.runtime)
         return env
 
-    def lance(self, *args: str, runtime: bool = True, timeout: float = 10) -> subprocess.CompletedProcess:
+    def lance(self, *args: str, runtime: bool = True, timeout: float = 10, avant_kill=None) -> subprocess.CompletedProcess:
         """Lance le script dans son propre groupe de processus, tué en entier à la fin (aucun orphelin).
 
-        Entrées : args — arguments ; runtime — voir env ; timeout — délai en secondes.
+        Entrées : args — arguments ; runtime — voir env ; timeout — délai en secondes ;
+        avant_kill — fonction appelée une fois le script sorti, avant la mort forcée du groupe.
         Sortie : le processus terminé. Erreurs : TimeoutExpired si le script ne rend pas la main.
         Dépendances : SCRIPT.
         """
@@ -82,6 +83,8 @@ class DuneiPressePapiersTest(unittest.TestCase):
                              env=self.env(runtime), start_new_session=True)
         try:
             sortie, erreur = p.communicate(timeout=timeout)
+            if avant_kill:
+                avant_kill()
         finally:
             try:
                 os.killpg(p.pid, signal.SIGKILL)
@@ -138,6 +141,17 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertIsNone(entrees[0]["vignette"])
         self.assertFalse((self.vignettes / "12.png").exists())
 
+    def test_extension_svg(self):
+        (self.faux / "liste.txt").write_text("3\t1796062918\timage/svg+xml\t[[ binary data 1 KiB svg 10x10 ]]\n")
+        res = self.lance("liste")
+        self.assertEqual(json.loads(res.stdout)["entrees"][0]["vignette"], str(self.vignettes / "3.svg"))
+
+    def test_purge_partiel(self):
+        self.vignettes.mkdir(parents=True)
+        (self.vignettes / "12.png.part").write_text("reste")
+        self.lance("liste")
+        self.assertFalse((self.vignettes / "12.png.part").exists())
+
     def test_remettre(self):
         res = self.lance("remettre", "12")
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -169,7 +183,12 @@ class DuneiPressePapiersTest(unittest.TestCase):
 
     def test_veille(self):
         debut = time.monotonic()
-        res = self.lance("veille")
+        def image_disparu():
+            pid = int((self.faux / "image.pid").read_text())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+
+        res = self.lance("veille", avant_kill=image_disparu)
         self.assertEqual(res.returncode, 1)
         self.assertLess(time.monotonic() - debut, 8)
         lignes = [l for l in self.journal.read_text().splitlines() if l.startswith("wl-paste")]
