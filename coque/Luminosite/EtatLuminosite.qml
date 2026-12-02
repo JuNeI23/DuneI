@@ -16,8 +16,9 @@ import "../Theme"
 //          visé (entier) ; clavierPresent, clavier, niveau brut du clavier, etatsClavier, niveaux proposés ;
 //          annonceCourante et signal annoncer(annonce), objet { genre: "luminosite", appareil, texte, coupe, butee } ;
 //          monter(), baisser(), regler(p), reglerClavier(niveau) ; IPC « luminosite » (monter, baisser, niveau).
-// Erreurs : aucune ; sans périphérique, les fonctions sont sans effet ; un échec d'écriture s'écrit au journal de
-//          Quickshell et n'empêche pas l'écriture suivante.
+// Erreurs : aucune ; sans périphérique, les fonctions sont sans effet. Un échec d'écriture (écrivain introuvable,
+//          « luminosite : écriture impossible », ou refus, « luminosite : écriture refusée, code <n> : <erreur> »)
+//          s'écrit une fois par série d'échecs au journal de Quickshell et n'empêche pas l'écriture suivante.
 // Dépendances : quickshell ≥ 0.3 (Quickshell.Io : Process, StdioCollector, FileView, IpcHandler), luminosite.js,
 //              Theme (Ressort, mouvement réduit), sh, busctl et logind (méthode Session.SetBrightness).
 Singleton {
@@ -54,6 +55,9 @@ Singleton {
     property var _attente: ({})
     // Vrai pendant qu'une valeur relue est posée sur le ressort, pour qu'elle ne soit pas réécrite.
     property bool _silence: false
+    // Vrai depuis un échec d'écriture jusqu'à la prochaine réussite : une série d'échecs ne s'écrit qu'une fois au
+    // journal, au lieu d'une ligne par image du fondu.
+    property bool _enEchec: false
 
     // Le repérage attend la fin du code en cours : la coque d'essai surcharge les racines juste après la création.
     Component.onCompleted: Qt.callLater(reperer)
@@ -169,14 +173,22 @@ Singleton {
     }
 
     // envoyer — lance la prochaine écriture en attente, l'écran d'abord. Entrées : aucune. Sortie : aucune.
-    // Erreurs : un échec de lancement s'écrit au journal de Quickshell. Dépendances : ecriture, ecrivain.
+    // Erreurs : voir l'écrivain (ecriture). Dépendances : ecriture, ecrivain.
     function envoyer() {
         const classe = ["backlight", "leds"].find(c => _attente[c])
         if (!classe || ecriture.running) return
         const [nom, valeur] = _attente[classe]
         delete _attente[classe]
         ecriture.command = ecrivain.concat([classe, nom, String(valeur)])
+        ecriture.sorti = false
         ecriture.running = true
+    }
+
+    // signalerEchec — écrit un échec d'écriture au journal, une seule fois par série d'échecs.
+    // Entrée : message, le texte de l'avertissement. Sortie : aucune. Erreurs : aucune. Dépendances : _enEchec.
+    function signalerEchec(message) {
+        if (!_enEchec) console.warn(message)
+        _enEchec = true
     }
 
     // Fondu de la luminosité perçue : ressort décéléré, sans dépassement, posé d'un coup sous mouvement réduit.
@@ -186,10 +198,21 @@ Singleton {
         nature: "deplacement"
     }
 
-    // Écrivain unique : à sa sortie, la valeur en attente part (après la fin du gestionnaire en cours).
+    // Écrivain unique : à sa sortie, la valeur en attente part (après la fin du gestionnaire en cours). Un code non nul
+    // s'écrit au journal avec la sortie d'erreur de l'écrivain ; un écrivain qui ne démarre pas (introuvable : Quickshell
+    // émet alors running faux sans exited, de façon synchrone ou non) aussi. La file continue dans les deux cas.
     Process {
         id: ecriture
-        onRunningChanged: if (!running) Qt.callLater(etat.envoyer)
+        // Vrai une fois exited reçu : un processus qui s'arrête sans l'avoir émis n'a jamais démarré.
+        property bool sorti: true
+        onRunningChanged: if (!running) {
+            if (!sorti) etat.signalerEchec("luminosite : écriture impossible, écrivain « " + command[0] + " » introuvable")
+            sorti = true
+            Qt.callLater(etat.envoyer)
+        }
+        onExited: code => (sorti = true, code === 0) ? etat._enEchec = false
+                                    : etat.signalerEchec("luminosite : écriture refusée, code " + code + " : " + erreurs.text.trim())
+        stderr: StdioCollector { id: erreurs }
     }
 
     // Repérage : premier dossier de la classe backlight, premier rétroéclairage de clavier, par leur max_brightness.

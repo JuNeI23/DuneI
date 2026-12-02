@@ -72,6 +72,11 @@ echo "$1 $2 $3" >> "$d/busctl.log"
 rmdir "$d/verrou" 2>/dev/null
 """
 
+# Variante du faux busctl qui refuse son premier appel (code 1, message d'erreur), comme un refus de logind, puis se
+# comporte comme FAUX_BUSCTL.
+BUSCTL_REFUS = FAUX_BUSCTL.replace("d=$(dirname \"$0\")\n", 'd=$(dirname "$0")\n'
+    '[ -e "$d/refuse" ] || { touch "$d/refuse"; echo "Access denied" >&2; exit 1; }\n')
+
 
 def vers_brut(p: float, maxi: int = 65535, plancher: int = 2) -> int:
     """Courbe perceptive des contraintes, recopiée pour calculer les valeurs attendues sans passer par la coque.
@@ -91,11 +96,11 @@ class EtatLuminositeTest(EssaiCoque, unittest.TestCase):
     teintes = (55,)
     groupe = True
 
-    def preparer(self, brut: int | None = 14264, clavier: bool = True) -> None:
+    def preparer(self, brut: int | None = 14264, clavier: bool = True, faux: str = FAUX_BUSCTL) -> None:
         """Pose le faux sysfs et le faux busctl, puis lance la coque d'essai et attend le repérage des périphériques.
 
         Entrées : brut — valeur initiale de l'écran, None pour une machine sans rétroéclairage ; clavier — faux si la
-        machine n'a pas de clavier rétroéclairé. Sortie : aucune. Erreurs : échec du test si la coque ne repère rien.
+        machine n'a pas de clavier rétroéclairé ; faux — texte du faux busctl. Sortie : aucune. Erreurs : échec du test si la coque ne repère rien.
         Dépendances : installer, lancer, attendre.
         """
         self.installer(55)
@@ -108,7 +113,7 @@ class EtatLuminositeTest(EssaiCoque, unittest.TestCase):
             self.ecrire("leds/clavier::kbd_backlight/max_brightness", 2)
             self.ecrire("leds/clavier::kbd_backlight/brightness", 0)
         busctl = self.dir / "busctl"
-        busctl.write_text(FAUX_BUSCTL, encoding="utf-8")
+        busctl.write_text(faux, encoding="utf-8")
         busctl.chmod(0o755)
         self.lancer(self.dir)
         self.attendre("luminosite : repéré")
@@ -207,3 +212,24 @@ class EtatLuminositeTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((self.annonces(), self.ecritures()), ([], []))
         self.assertNotIn(" ERROR ", self.journal())
         self.assertNotIn(" WARN ", self.journal())
+
+    def test_echec_ecriture_journalise(self):
+        self.preparer(faux=BUSCTL_REFUS)
+        self.appel("regler", 30)
+        time.sleep(0.6)
+        self.assertIn("luminosite : écriture refusée, code 1 : Access denied", self.journal())
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(30))
+
+    def test_ecrivain_absent(self):
+        self.preparer()
+        self.appel("changerEcrivain", "/nonexistent")
+        self.appel("regler", 30)
+        time.sleep(0.3)
+        self.appel("regler", 40)
+        time.sleep(0.4)
+        self.assertEqual(self.journal().count("luminosite : écriture impossible"), 1, self.journal())
+        self.assertEqual(self.etat()["cible"], 40)
+        self.appel("changerEcrivain", str(self.dir / "busctl"))
+        self.appel("regler", 50)
+        time.sleep(0.6)
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(50))

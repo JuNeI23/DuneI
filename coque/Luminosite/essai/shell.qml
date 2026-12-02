@@ -58,5 +58,9 @@ ShellRoot {
         function baisser(): void { EtatLuminosite.baisser() }
         function regler(p: real): void { EtatLuminosite.regler(p) }
         function reglerClavier(niveau: int): void { EtatLuminosite.reglerClavier(niveau) }
+
+        // changerEcrivain — remplace l'écrivain du singleton par une seule commande, pour éprouver un écrivain absent.
+        // Entrée : chemin, la commande. Sortie : aucune. Erreurs : aucune. Dépendances : EtatLuminosite.
+        function changerEcrivain(chemin: string): void { EtatLuminosite.ecrivain = [chemin] }
     }
 }
