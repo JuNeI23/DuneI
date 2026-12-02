@@ -5,6 +5,7 @@ Ni le vrai presse-papiers ni la vraie base de cliphist ne sont jamais touchés :
 
 import json
 import os
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -30,7 +31,7 @@ case "$1" in
   list) cat "$FAUX/liste.txt" ;;
   decode) [ -e "$FAUX/decode-echec" ] && exit 1; printf 'OCTETS-%s' "$2" ;;
   store) printf 'stdin: ' >> "$JOURNAL"; cat >> "$JOURNAL"; echo >> "$JOURNAL"; echo "etat=$CLIPBOARD_STATE" >> "$JOURNAL"
-         [ -e "$FAUX/apres-store.txt" ] && cp "$FAUX/apres-store.txt" "$FAUX/liste.txt" ;;
+         [ -e "$FAUX/apres-store.txt" ] && cp "$FAUX/apres-store.txt" "$FAUX/liste.txt"; exit 0 ;;
   delete) sed 's/^/entree: /' >> "$JOURNAL" ;;
 esac
 """
@@ -173,6 +174,40 @@ class DuneiPressePapiersTest(unittest.TestCase):
         self.assertEqual(table["12"], 5)
         self.assertLess(abs(table["13"] - time.time()), 30)
         self.assertEqual([p.name for p in dates.parent.iterdir() if p.suffix == ".tmp"], [])
+
+    def test_dates_json_nul(self):
+        dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"
+        dates.parent.mkdir()
+        for texte in ("null", "[1]", '{"12": "x", "11": 4}'):
+            dates.write_text(texte)
+            res = self.lance("liste")
+            self.assertEqual(res.returncode, 0, texte)
+            self.assertEqual([e["horodatage"] for e in json.loads(res.stdout)["entrees"]],
+                             [None, 4 if "11" in texte else None], texte)
+
+    def test_stocke_refuse(self):
+        dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"
+        dates.parent.mkdir()
+        dates.write_text('{"11": 4}')
+        res = subprocess.run([str(SCRIPT), "stocke"], input="x", capture_output=True, text=True, env=self.env())
+        self.assertEqual(res.returncode, 0)
+        self.assertEqual(json.loads(dates.read_text()), {"11": 4})
+
+    @unittest.skipUnless(shutil.which("cliphist"), "cliphist absent")
+    def test_stocke_concurrent(self):
+        env = {**os.environ, "XDG_RUNTIME_DIR": str(self.runtime)}
+        procs = [subprocess.Popen([str(SCRIPT), "stocke"], stdin=subprocess.PIPE, env=env, text=True,
+                                  stderr=subprocess.PIPE) for _ in range(24)]
+        for i, p in enumerate(procs):  # toutes les entrées sont closes d'abord : un stocke verrouillé lit son tube
+            p.stdin.write(f"copie {i}")
+            p.stdin.close()
+        for p in procs:
+            self.assertEqual(p.wait(timeout=30), 0)
+            p.stderr.close()
+        res = subprocess.run([str(SCRIPT), "liste"], capture_output=True, text=True, env=env)
+        entrees = json.loads(res.stdout)["entrees"]
+        self.assertEqual(len(entrees), 5)
+        self.assertTrue(all(isinstance(e["horodatage"], int) for e in entrees), entrees)
 
     def test_oublier_horodatage(self):
         dates = self.runtime / "dunei" / "presse-papiers.horodatages.json"

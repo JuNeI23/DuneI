@@ -5,6 +5,8 @@ Sous-commandes : liste | remettre <id> | oublier <id> | stocke | veille.
 Rien n'est écrit sur le disque : la base et les vignettes vivent sous $XDG_RUNTIME_DIR/dunei/.
 """
 
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -75,9 +77,23 @@ def horodatages() -> dict[str, int]:
     Erreurs : aucune. Dépendances : dossier().
     """
     try:
-        return json.loads((dossier() / "presse-papiers.horodatages.json").read_text())
+        table = json.loads((dossier() / "presse-papiers.horodatages.json").read_text())
     except (OSError, ValueError):
         return {}
+    return {k: v for k, v in table.items() if type(v) is int} if isinstance(table, dict) else {}
+
+
+@contextlib.contextmanager
+def verrou():
+    """Prend le verrou exclusif qui sérialise les écritures de la base et des dates (stocke, oublier).
+
+    Entrée : aucune. Sortie : un gestionnaire de contexte ; le verrou est relâché à la sortie du bloc.
+    Erreurs : OSError si le dossier d'exécution est inaccessible. Dépendances : fcntl.flock, dossier().
+    """
+    dossier().mkdir(parents=True, exist_ok=True)
+    with open(dossier() / "presse-papiers.verrou", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
 
 
 def ecrit_horodatages(table: dict[str, int]) -> None:
@@ -88,7 +104,7 @@ def ecrit_horodatages(table: dict[str, int]) -> None:
     """
     fichier = dossier() / "presse-papiers.horodatages.json"
     fichier.parent.mkdir(parents=True, exist_ok=True)
-    tmp = fichier.with_name(fichier.name + ".tmp")
+    tmp = fichier.with_name(f"{fichier.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(table))
     os.replace(tmp, fichier)
 
@@ -176,16 +192,17 @@ def oublier(ident: str) -> int:
     """Retire une entrée de l'historique ; si elle était en tête, vide aussi le presse-papiers.
 
     Entrée : ident — identifiant cliphist. Sortie : code 0 (une entrée absente n'est pas une erreur).
-    Erreurs : aucune. Dépendances : lignes(), cliphist delete, wl-copy --clear, supprime_vignettes(), horodatages().
+    Erreurs : aucune. Dépendances : lignes(), cliphist delete, wl-copy --clear, supprime_vignettes(), horodatages(), verrou().
     """
-    toutes = lignes()
-    ligne = next((l for l in toutes if champs(l)[0] == ident), None)
-    if ligne is not None:
-        subprocess.run(["cliphist", *options(), "delete"], input=ligne + "\n", text=True)
-        if champs(toutes[0])[0] == ident:
-            subprocess.run(["wl-copy", "--clear"])
-    supprime_vignettes({champs(l)[0] for l in toutes} - {ident})
-    ecrit_horodatages({k: v for k, v in horodatages().items() if k != ident})
+    with verrou():
+        toutes = lignes()
+        ligne = next((l for l in toutes if champs(l)[0] == ident), None)
+        if ligne is not None:
+            subprocess.run(["cliphist", *options(), "delete"], input=ligne + "\n", text=True)
+            if champs(toutes[0])[0] == ident:
+                subprocess.run(["wl-copy", "--clear"])
+        supprime_vignettes({champs(l)[0] for l in toutes} - {ident})
+        ecrit_horodatages({k: v for k, v in horodatages().items() if k != ident})
     return 0
 
 
@@ -195,14 +212,21 @@ def stocke() -> int:
     Entrée : l'entrée standard (le contenu copié) ; l'environnement est transmis tel quel à cliphist, qui y lit
     CLIPBOARD_STATE. Sortie : le code de cliphist store. Les dates sont conservées dans
     presse-papiers.horodatages.json, réduites aux identifiants encore listés.
-    Erreurs : aucune de plus ; une base vide laisse le fichier de dates vide. Dépendances : cliphist store, lignes().
+    La tête n'est datée que si son identifiant a changé pendant le store. Tout le corps est sous verrou().
+    Erreurs : un échec d'écriture des dates est signalé sur la sortie d'erreur sans changer le code rendu.
+    Dépendances : cliphist store, lignes(), verrou().
     """
-    code = subprocess.run(["cliphist", *options(), "store"], stdin=sys.stdin).returncode
-    toutes = lignes()
-    dates = horodatages()
-    if toutes and champs(toutes[0])[0] not in dates:
-        dates[champs(toutes[0])[0]] = int(time.time())
-    ecrit_horodatages({i: dates[i] for i in (champs(l)[0] for l in toutes) if i in dates})
+    with verrou():
+        avant = champs(lignes()[0])[0] if lignes() else None
+        code = subprocess.run(["cliphist", *options(), "store"], stdin=sys.stdin).returncode
+        toutes = lignes()
+        dates = horodatages()
+        if toutes and champs(toutes[0])[0] != avant:
+            dates[champs(toutes[0])[0]] = int(time.time())
+        try:
+            ecrit_horodatages({i: dates[i] for i in (champs(l)[0] for l in toutes) if i in dates})
+        except OSError as e:
+            print(f"dunei-presse-papiers : dates non écrites ({e}).", file=sys.stderr)
     return code
 
 
