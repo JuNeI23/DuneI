@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.74. Historique en fin de document.
+Version 1.75. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1152,9 +1152,9 @@ verrouillé (`locked`) ; volume et luminosité se répètent quand on les tient.
 
 | Touche | Lot 1 | Plus tard |
 | --- | --- | --- |
-| Sourdine, volume −/+ | `wpctl`, ±5 %, plafond 100 % | Indicateur audio, L2-12 |
+| Sourdine, volume −/+ | `wpctl`, ±5 %, plafond 100 % ; depuis L2-29, volume −/+ par `dunei-volume bas`, `dunei-volume haut`, qui prévient la coque d'une butée (D295) | Indicateur audio, L2-12 ; rebond de butée, L2-29 |
 | Sourdine micro | `wpctl` sur la source par défaut ; la diode suit (L1-08) | Indicateur audio, L2-12 |
-| Luminosité −/+ | `brightnessctl -e4 -n2`, ±5 % | Indicateur et retour visuel, L2-29 |
+| Luminosité −/+ | Lot 1 : `brightnessctl -e4 -n2`, ±5 %. Depuis L2-29 : la coque (`qs -c dunei ipc call luminosite monter`, ou `baisser`), repli `brightnessctl -e2.2 -n2 set 5%+` (ou `5%-`) sans coque (D290, D291) | Fait, L2-29 : fondu, presqu'île et page « Écran » (voir « Le contrôle de la luminosité — L2-29 ») |
 
 Les touches Lecture, Suivant et Précédent ne sont pas liées : le T14s ne les a pas (D37). F7 (écran)
 et F9 à F12 restent libres.
@@ -2633,6 +2633,53 @@ La coque se redémarre par `systemctl --user restart dunei-coque.service`.
 - [x] `SUPER + /` : l'aide-mémoire montre « Presse-papiers » dans le groupe Applications
 - [x] Dix copies tiennent dans la surface, sans pied d'aide sous les rangées (D289)
 
+## Le contrôle de la luminosité — L2-29
+
+Aucun paquet à installer : `brightnessctl` (repli des touches) est déjà là depuis L1-09, et l'écriture passe par logind, appelé par
+`busctl` (paquet `systemd`). `make install` lie le nouveau script `config/bin/dunei-volume` dans `~/.local/bin` et déploie la table
+des raccourcis ; la coque se redémarre par `systemctl --user restart dunei-coque.service`.
+
+- **Les touches de luminosité.** `XF86MonBrightnessUp` et `XF86MonBrightnessDown` appellent la coque :
+  `qs -c dunei ipc call luminosite monter` (ou `baisser`) ; si la coque est absente, le repli
+  `brightnessctl -e2.2 -n2 set 5%+` (ou `5%-`) garde la même courbe, sans fondu ni affichage. Actives sous le verrou, répétées quand on
+  les tient (D290).
+- **La courbe.** Luminosité perçue d'exposant 2,2, entre un plancher matériel de 2, affiché « 0 % », et le maximum du périphérique ;
+  pas de 5 points ; une valeur hors grille s'arrondit au cran suivant dans le sens de l'appui (D291).
+- **Le fondu.** Chaque pas glisse au ressort `reflow`, environ 200 ms ; un changement fait par un autre outil (`dunei-attenuer`) est
+  relu dans sysfs au prochain appui et adopté sans annonce ; en mouvement réduit, la valeur est posée d'un coup (D292).
+- **L'écriture.** Par `busctl call org.freedesktop.login1 … SetBrightness`, environ 6 ms par écriture ; un seul processus à la fois,
+  la dernière valeur demandée l'emporte ; un échec s'écrit une fois par série au journal de Quickshell, préfixé « luminosite : ».
+- **La presqu'île.** La jauge du volume montre aussi la luminosité : soleil faible sous 50 %, soleil plein au-dessus, pourcentage à
+  droite (D293). En butée, l'encoche s'élargit de 8 px puis revient ; touche tenue en butée, l'élargissement reste (D294).
+- **Le volume.** `XF86AudioRaiseVolume` et `XF86AudioLowerVolume` appellent `dunei-volume haut` et `dunei-volume bas`. Le script
+  applique toujours `wpctl set-volume -l 1` de 5 % ; si le volume lu avant le réglage était déjà à 1,00 en montant ou à 0,00 en
+  descendant, il appelle `qs -c dunei ipc call audio buter haut|bas`, dont l'échec est ignoré. La sourdine n'est pas une butée
+  (D295). Code de sortie 2 et message d'usage pour un argument invalide.
+- **La page « Écran ».** Dans les Paramètres, groupe « Système » : la jauge de luminosité (au pas de 1, sans annonce) et le
+  rétroéclairage du clavier en contrôle segmenté, un état par niveau du périphérique (éteint, bas, haut sur `caladan`, dont le
+  maximum vaut 2). Chaque carte est masquée sans son périphérique ; la page relit les périphériques à son ouverture (D296).
+- **Par la ligne de commande.** `qs -c dunei ipc call luminosite monter`, `baisser`, ou `niveau` (la cible en pourcentage perçu).
+- **Le module.** `coque/Luminosite/` : le singleton `EtatLuminosite.qml` (repérage, ressort, écrivain, cible IPC `luminosite`), la
+  page `PageEcran.qml` et la logique pure `luminosite.js`.
+- **Limites connues.** La recherche des Paramètres propose « Luminosité » et « Rétroéclairage du clavier » même sans ce matériel
+  (L2-88). `quickshell` est à recompiler pour Qt 6.12.1. Deux tests échouent aussi sur `main`, sans lien avec la feature :
+  `test_autorisation.CadreTest.test_titre_et_bouton_du_flux` et `test_selecteur.FenetreTest.test_vignette_mipmap`.
+- **Vérifier.** `make test T="luminosite dunei_volume presquile parametres audio"`. Les essais graphiques exigent un écran libre
+  (Wayland et `qs`).
+
+**Recette du contrôle de la luminosité (L2-29)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque.
+
+- [ ] Luminosité + et − : l'écran glisse doucement d'un niveau à l'autre, sans palier brusque ; la presqu'île montre la jauge, le soleil et le pourcentage
+- [ ] Touche tenue : la luminosité défile sans à-coup, la jauge suit
+- [ ] Butée haute (100 %) et basse (« 0 % », écran encore lisible) : l'encoche s'élargit puis revient ; touche tenue en butée, l'élargissement reste
+- [ ] Volume en butée haute (100 %) et basse (0 %) : même rebond ; volume coupé à 40 %, `son −` baisse le volume sans rebond
+- [ ] Le rebond symétrique convient (la fiche proposait « vers le bord poussé ») ; les deux soleils se distinguent
+- [ ] Repli sans coque (`systemctl --user stop dunei-coque.service`) : les touches changent encore la luminosité, sans affichage ; relancer la coque ensuite
+- [ ] Après une atténuation (`dunei-attenuer`), le premier appui part de la luminosité réelle, sans saut
+- [ ] Page « Écran » des Paramètres : la jauge règle l'écran, l'icône ne réagit pas au clic ; pendant un appui sur une touche, page ouverte, la jauge suit
+- [ ] Rétroéclairage du clavier : les onglets éteint, bas, haut l'appliquent ; changé par `Fn + Espace`, la page montre le bon état à sa réouverture
+- [ ] Sous le verrou : les touches de luminosité et de volume répondent
+
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
 Rien de plus à installer : la fenêtre des popovers est dans la coque (`dunei-coque.service`), et `make install` lie
@@ -2920,6 +2967,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.75 | 2026-12-02 | Le contrôle de la luminosité (L2-29, D290 à D296) : section et recette, touches de luminosité par la coque avec repli `brightnessctl -e2.2`, volume par `dunei-volume`, page « Écran » des Paramètres ; table des touches matérielles mise à jour |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |

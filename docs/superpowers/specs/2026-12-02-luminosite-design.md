@@ -1,6 +1,6 @@
 # Contrôle de la luminosité (L2-29) — conception
 
-Version 0.2 — 2026-12-02
+Version 1.0 — 2026-12-02
 
 ## Intention
 
@@ -104,9 +104,10 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 ### Butée du volume
 
 - Les touches de volume gardent `wpctl` (le son ne dépend pas de la coque), mais passent par un petit script,
-  `dunei-volume haut|bas`, qui lit le volume avant d'agir, applique `wpctl`, relit, et seulement si la valeur n'a pas
-  bougé appelle `qs -c dunei ipc call audio buter haut|bas`. La décision de butée se prend donc là où l'on connaît
-  la valeur d'avant, sans course avec l'annonce de PipeWire (choix de Claude). `EtatAudio` émet alors une annonce
+  `dunei-volume haut|bas`, qui lit le volume avant d'agir, applique toujours `wpctl`, et, si la valeur lue avant était
+  déjà au bout de sa course (1,00 ou plus en montant, 0,00 en descendant), appelle `qs -c dunei ipc call audio buter haut|bas`.
+  Le volume n'est pas relu après le réglage, que PipeWire peut appliquer en retard. La décision de butée se prend donc
+  là où l'on connaît la valeur d'avant, sans course avec l'annonce de PipeWire (choix de Claude, D295). `EtatAudio` émet alors une annonce
   « volume » marquée butée, qui déclenche le même rebond. La sourdine n'est pas une butée : volume coupé à 40 %,
   `son −` baisse le volume comme aujourd'hui. Un échec de l'appel IPC est ignoré sans message.
 
@@ -121,7 +122,7 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 
 - Une entrée « Écran » dans le registre des Paramètres, groupe « Système ».
 - Une jauge de luminosité (composant `Jauge`, avec `iconeCliquable: false`, prévu par D144) liée au service.
-- Le rétroéclairage du clavier en contrôle segmenté à trois états (éteint, bas, haut), masqué sans rétroéclairage.
+- Le rétroéclairage du clavier en contrôle segmenté, un état par niveau selon son maximum (éteint, bas, haut sur `caladan`), masqué sans rétroéclairage.
 - Les composants viennent de la bible ; la page suit le gabarit des pages existantes (`ConteneurPage`).
 
 ## Ce qui reste au constructeur
@@ -139,3 +140,4 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 |---|---|---|
 | 0.1 | 2026-12-02 | Première version, approche A retenue par Nicolas |
 | 0.2 | 2026-12-02 | Relecture de constructeur : plancher affiché « 0 % » sur une grille de 5, script `dunei-volume` pour la butée du son, états du clavier selon son maximum |
+| 1.0 | 2026-12-02 | Construite (D290 à D296) : `dunei-volume` décide la butée sur la valeur lue avant, sans relecture ; écarts acceptés à la construction, à juger à la recette : rebond symétrique (l'encoche s'élargit de 8 px des deux côtés) au lieu de « vers le bord poussé », deux icônes de seuil (`sun-dim` sous 50 %, `sun` au-dessus) au lieu de trois, champ `butee` porté par la seule annonce « volume » |
