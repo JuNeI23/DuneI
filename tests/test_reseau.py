@@ -398,6 +398,14 @@ class EtatReseauTest(EssaiCoque, unittest.TestCase):
         """Remplace le moniteur et la lecture par des commandes factices. Entrées : lecture, commande."""
         self.ipc("etat", "injecter", commande, lecture)
 
+    def test_joint_declare(self):
+        # L2-88 : EtatReseau déclare aux Paramètres la condition « joint » tant qu'un réseau Wi-Fi est joint, quelle que
+        # soit la page montrée ; l'état réel de la machine décide, le test vérifie seulement l'accord des deux.
+        fin = time.monotonic() + DELAI
+        while (j := json.loads(self.ipc("etat", "joint")))["actif"] != j["declare"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(j["actif"], j["declare"], j)
+
     def test_lecture_publiee(self):
         sortie = (f"vpn:wg0\n802-11-wireless:wlan0\n--\nGENERAL.DEVICE:wlan0\nIP4.ADDRESS[1]:192.168.1.42/24\nIP4.GATEWAY:192.168.1.1\n"
                   f"IP4.DNS[1]:1.1.1.1\nIP6.ADDRESS[1]:fe80\\:\\:1/64\nGENERAL.HWADDR:A4\\:C3\nGENERAL.METERED:yes\n--\nWifi_TRIADES:{UUID}:802-11-wireless:wlan0:yes\n")
@@ -1240,7 +1248,7 @@ class PageWifiTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(len(self.cles(p)) - 1, 5)
         self.assertEqual(p["plus"], "Afficher les 6 autres réseaux")
         self.assertEqual(p["ys"], sorted(p["ys"]))
-        self.assertEqual((p["phrase"], p["presents"], p["recherche"]), ("Connecté à Wifi_TRIADES", ["joint"], True))
+        self.assertEqual((p["phrase"], p["recherche"]), ("Connecté à Wifi_TRIADES", True))
         self.assertEqual(p["serrures"], ["Telephone_Essai", "Livebox-A3F2", "Freebox-5C21B0", "eduroam"])
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Binding loop")
 
@@ -1370,8 +1378,8 @@ class PageWifiTest(EssaiCoque, unittest.TestCase):
         self.attendre("essai : allumer false")
         p = self.jusqua(lambda p: not p["lignes"], "liste vidée")
         self.assertEqual((p["listeVisible"], p["bas"], p["titres"], p["cartes"]), (False, [], [], 0))
-        self.assertEqual((p["phrase"], p["interrupteur"], p["presents"], p["recherche"]),
-                         ("Désactivé", {"coche": False, "actif": True}, [], False))
+        self.assertEqual((p["phrase"], p["interrupteur"], p["recherche"]),
+                         ("Désactivé", {"coche": False, "actif": True}, False))
         self.ipc("basculer")
         self.attendre("essai : allumer true")
         p = self.jusqua(lambda p: len(p["lignes"]) == 7, "liste revenue")

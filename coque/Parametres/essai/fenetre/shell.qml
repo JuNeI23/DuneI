@@ -172,14 +172,24 @@ ShellRoot {
 
         // ecran — état de la page Écran ouverte (la page au sommet du conteneur). Entrées : aucune. Sortie : JSON
         // { jauge, vrai si la jauge est visible ; iconeCliquable ; valeur, celle de la jauge ; clavier, vrai si la
-        // section Clavier est visible ; libelles, ceux des onglets ; coche, l'onglet coché }. Erreurs : page Écran
+        // section Clavier est visible ; libelles, ceux des onglets ; coche, l'onglet coché ; progressionClavier et
+        // hauteurClavier, la progression et la hauteur de l'Apparition de la carte Clavier }. Erreurs : page Écran
         // absente, TypeError au journal. Dépendances : fenetre.conteneur (courante), PageEcran.
         function ecran(): string {
             const p = fenetre.conteneur.courante
             return JSON.stringify({ jauge: p.jauge.visible, iconeCliquable: p.jauge.iconeCliquable, valeur: p.jauge.value,
                 clavier: p.carteClavier.visible, libelles: Array.from(p.onglets.contentChildren, o => o.text),
-                coche: p.onglets.currentIndex })
+                coche: p.onglets.currentIndex, progressionClavier: p.apparitionClavier.progression,
+                hauteurClavier: p.apparitionClavier.height })
         }
+
+        // reperer — relance le repérage du matériel de la page Écran, comme un branchement à chaud. Entrées : aucune.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : EtatLuminosite.reperer.
+        function reperer(): void { EtatLuminosite.reperer() }
+
+        // presents — conditions vraies déclarées aux Paramètres. Entrées : aucune. Sortie : JSON, tableau de noms.
+        // Erreurs : aucune. Dépendances : EtatParametres.presents.
+        function presents(): string { return JSON.stringify(EtatParametres.presents) }
 
         // cocherClavier — coche un onglet du rétroéclairage du clavier, comme les flèches du clavier. Entrée : rang.
         // Sortie : aucune. Erreurs : page Écran absente, TypeError au journal. Dépendances : PageEcran (onglets).

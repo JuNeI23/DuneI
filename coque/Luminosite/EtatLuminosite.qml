@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "luminosite.js" as Luminosite
 import "../Theme"
+import "../Parametres"
 
 // EtatLuminosite — source unique de la luminosité de l'écran et du rétroéclairage du clavier pour toute la coque (L2-29).
 // Rôle : repère au démarrage le premier périphérique de classe backlight et le premier rétroéclairage de clavier
@@ -19,7 +20,7 @@ import "../Theme"
 // Erreurs : aucune ; sans périphérique, les fonctions sont sans effet. Un échec d'écriture (écrivain introuvable,
 //          « luminosite : écriture impossible », ou refus, « luminosite : écriture refusée, code <n> : <erreur> »)
 //          s'écrit une fois par série d'échecs au journal de Quickshell et n'empêche pas l'écriture suivante.
-// Dépendances : quickshell ≥ 0.3 (Quickshell.Io : Process, StdioCollector, FileView, IpcHandler), luminosite.js,
+// Dépendances : EtatParametres (declarer), quickshell ≥ 0.3 (Quickshell.Io : Process, StdioCollector, FileView, IpcHandler), luminosite.js,
 //              Theme (Ressort, mouvement réduit), sh, busctl et logind (méthode Session.SetBrightness).
 Singleton {
     id: etat
@@ -62,7 +63,11 @@ Singleton {
     property real _dernierAppui: 0
 
     // Le repérage attend la fin du code en cours : la coque d'essai surcharge les racines juste après la création.
-    Component.onCompleted: Qt.callLater(reperer)
+    // Le matériel repéré est déclaré aux Paramètres, dont la recherche ne propose la luminosité et le rétroéclairage
+    // du clavier que sur une machine qui les a (L2-88).
+    Component.onCompleted: { declarer(); Qt.callLater(reperer) }
+    onPresentChanged: declarer()
+    onClavierPresentChanged: declarer()
     onRacineEcranChanged: Qt.callLater(reperer)
     onRacineLedsChanged: Qt.callLater(reperer)
 
@@ -73,6 +78,13 @@ Singleton {
         if (brut === _demande) return
         _demande = brut
         ecrire("backlight", ecran, brut)
+    }
+
+    // declarer — déclare aux Paramètres les conditions « ecran » et « clavier », vraies quand le périphérique est
+    // repéré. Entrées, sortie, erreurs : aucune. Dépendances : EtatParametres.declarer, present, clavierPresent.
+    function declarer() {
+        EtatParametres.declarer("ecran", present)
+        EtatParametres.declarer("clavier", clavierPresent)
     }
 
     // reperer — lance le repérage des périphériques. Entrées : aucune. Sortie : aucune ; voir adopter.

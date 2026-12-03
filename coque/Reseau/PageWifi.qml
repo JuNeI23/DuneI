@@ -48,7 +48,7 @@ import "../Composants/etats.js" as Etats
 // Fonctions : atteindre, ordonner, meme, tracer, basculerTous, rechercher, ouvrirProfils, ouvrirMasque, rangeeDe.
 // Erreurs : un échec de connexion s'affiche sous la rangée concernée ; un réseau qui quitte le balayage pendant que
 // l'ordre est retenu garde sa rangée, inerte, jusqu'à la mise à jour suivante.
-// Dépendances : EnTetePage, Registre, EtatParametres, ConteneurPage (Parametres) ; Jonction, RangeeReseau,
+// Dépendances : EnTetePage, Registre, ConteneurPage (Parametres) ; Jonction, RangeeReseau,
 // DepliantReseau, SousPageProfils, SousPageMasque, Ligne, nmcli.js (profilsFenetre, repartir, partager, formatDebit),
 // EtatReseau ; Carte, Courbe, Interrupteur, ZoneCurseur, Activite, Icone, Texte ; RessortVue, Ressort, Theme (reglages,
 // space, color, icons, motion, ColorSpring) ; etats.js (herite), pour les encres de la mini-courbe.
@@ -225,16 +225,8 @@ Item {
     // balayage est rendu.
     onVisibleChanged: if (!visible) { jonction.deplie = ""; jonction.erreur = "" }
     onMontreChanged: etat.rechercheFenetre = montre
-    // La recherche propose les réglages du réseau joint tant qu'il existe (EtatParametres.presents).
-    onJointChanged: presenter()
-    Component.onCompleted: { ordonner(true); presenter(); etat.rechercheFenetre = montre }
+    Component.onCompleted: { ordonner(true); etat.rechercheFenetre = montre }
     Component.onDestruction: etat.rechercheFenetre = false
-
-    // presenter — tient « joint » à jour parmi les conditions que lit la recherche. Entrées : aucune. Sortie :
-    // aucune ; écrit EtatParametres.presents. Erreurs : aucune. Dépendances : EtatParametres, joint.
-    function presenter() {
-        EtatParametres.presents = EtatParametres.presents.filter(c => c !== "joint").concat(joint ? ["joint"] : [])
-    }
 
     ListModel { id: modele }
     // Suite d'une passe d'ordonner qui n'a pas tout construit.

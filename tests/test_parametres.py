@@ -7,6 +7,7 @@ moteur de Quickshell, jamais dans un interpréteur de substitution.
 
 import json
 import os
+import shutil
 import subprocess
 import time
 import unittest
@@ -221,10 +222,53 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((p["jauge"], p["libelles"], p["clavier"]), (True, [], False))
 
     def test_recherche_retroeclairage(self):
-        # « clavier » trouve le rétroéclairage du clavier, sur la page Écran.
+        # « clavier » trouve le rétroéclairage du clavier, sur la page Écran, une fois le clavier repéré.
+        self.sysfs()
+        self.ipc("essai", "reperer")
+        self.jusqua(lambda e: "clavier" in json.loads(self.ipc("essai", "presents")), "clavier déclaré")
         self.ouvrir("vpn")
         self.ipc("essai", "saisir", "clavier")
         self.assertEqual(self.etat()["resultats"], [{"libelle": "Rétroéclairage du clavier", "origine": "Écran"}])
+
+    def test_recherche_suit_le_materiel(self):
+        # L2-88 : sans écran ni clavier réglables, la recherche ne propose ni la luminosité ni le rétroéclairage ; le
+        # matériel repéré (branchement à chaud), les deux sont déclarés aux Paramètres et proposés ; le clavier retiré,
+        # seule la luminosité reste.
+        self.ouvrir("vpn")
+        self.assertFalse({"ecran", "clavier"} & set(json.loads(self.ipc("essai", "presents"))))
+        for terme in ("luminosite", "clavier"):
+            self.ipc("essai", "saisir", terme)
+            self.assertEqual(self.etat()["resultats"], [], terme)
+        self.sysfs()
+        self.ipc("essai", "reperer")
+        self.jusqua(lambda e: {"ecran", "clavier"} <= set(json.loads(self.ipc("essai", "presents"))), "matériel déclaré")
+        self.ipc("essai", "saisir", "luminosite")
+        self.assertEqual(self.etat()["resultats"], [{"libelle": "Luminosité", "origine": "Écran"}])
+        shutil.rmtree(self.dir / "leds")
+        self.ipc("essai", "reperer")
+        self.jusqua(lambda e: "clavier" not in json.loads(self.ipc("essai", "presents")), "clavier retiré")
+        self.ipc("essai", "saisir", "clavier")
+        self.assertEqual(self.etat()["resultats"], [])
+
+    def test_carte_clavier_disparait_au_ressort(self):
+        # L2-88, D296 : le clavier retiré page ouverte, sa carte ne disparaît pas d'un saut : sa hauteur passe par des
+        # valeurs intermédiaires, puis la carte est cachée et ne prend plus de place.
+        self.sysfs()
+        self.ouvrir("ecran")
+        self.jusqua(lambda e: "ecran" in e["chargees"], "page Écran construite")
+        fin = time.monotonic() + DELAI
+        while not ((p := self.ecran())["clavier"] and p["progressionClavier"] == 1) and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual((p["clavier"], p["progressionClavier"]), (True, 1))
+        plein = p["hauteurClavier"]
+        shutil.rmtree(self.dir / "leds")
+        self.ipc("essai", "reperer")
+        vues = []
+        fin = time.monotonic() + DELAI
+        while (p := self.ecran())["clavier"] and time.monotonic() < fin:
+            vues.append(p["hauteurClavier"])
+        self.assertEqual((p["clavier"], p["hauteurClavier"]), (False, 0))
+        self.assertTrue(any(0 < h < plein for h in vues), vues)
 
     def test_attend_le_repli_du_popover(self):
         # D174 : demandée depuis un popover, la fenêtre n'est construite qu'une fois ce popover replié ; une fois

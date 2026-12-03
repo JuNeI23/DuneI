@@ -5,6 +5,7 @@ import "nmcli.js" as Nmcli
 import "Barre"
 import "Reseau"
 import "Deconnexion"
+import "Parametres"
 
 // Coque d'essai du module Reseau, sans aucune fenêtre.
 // Rôle : expose par IPC (cible « reseau ») les fonctions pures de nmcli.js, et le singleton EtatReseau (cible
@@ -59,6 +60,13 @@ ShellRoot {
         // valeur — propriété de EtatReseau, en JSON. Entrée : nom. Sortie : JSON. Erreurs : nom inconnu, « null ».
         // Dépendances : EtatReseau.
         function valeur(nom: string): string { return JSON.stringify(EtatReseau[nom] ?? null) }
+
+        // joint — la condition « joint » déclarée aux Paramètres, face à l'état qui la fonde (L2-88). Entrées : aucune.
+        // Sortie : JSON { actif, vrai si EtatReseau tient un réseau Wi-Fi joint ; declare, vrai si « joint » est parmi
+        // EtatParametres.presents }. Erreurs : aucune. Dépendances : EtatReseau, EtatParametres.
+        function joint(): string {
+            return JSON.stringify({ actif: EtatReseau.reseauActif !== null, declare: EtatParametres.presents.includes("joint") })
+        }
 
         // visibles — visibilité de Reseau et de Vpn, « reseau;vpn ». Sortie : texte. Dépendances : reseau, vpn.
         function visibles(): string { return `${reseau.visible};${vpn.visible}` }

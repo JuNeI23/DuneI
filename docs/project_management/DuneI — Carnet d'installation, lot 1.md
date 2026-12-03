@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.77. Historique en fin de document.
+Version 1.80. Historique en fin de document.
 
 Socle amorçable.
 
@@ -705,6 +705,10 @@ se met à jour avec le système (D119). La connexion reste un geste de Nicolas :
 `~/.codex/auth.json` hors de l'atelier. `~/.codex/config.toml` n'est pas relié, car Codex y note les dossiers
 auxquels il accorde sa confiance ; il garde donc ses réglages par défaut. Le crochet `rtk hook codex` doit être approuvé
 une fois dans Codex, avec `/hooks` : sans cela, Codex ne l'exécute pas et ses sorties ne sont pas condensées.
+
+**glab**, le client GitLab en ligne de commande, vient du paquet `glab` du dépôt `extra`, déclaré dans le groupe
+`outils` de `paquets.toml` ; Nicolas s'en sert pour un projet professionnel hébergé sur GitLab. La connexion reste son
+geste : `glab auth login`, qui écrit ses jetons dans `~/.config/glab-cli/`, hors de l'atelier et hors du dépôt.
 
 **Ce que fait la destination `atelier`.**
 
@@ -1590,6 +1594,23 @@ ont arrêté leurs commandes avant tout envoi, essayés sur une PR inexistante.
 La coque du lot 2 est écrite en QML sur Quickshell (D80). Ses éléments prennent leurs valeurs de design dans
 un fichier généré, jamais dans le QML (D81).
 
+**Quickshell après une montée de Qt.** Quickshell se sert d'interfaces internes de Qt, qui changent d'une version mineure
+à l'autre : compilé contre une version et lancé sous une autre, il l'écrit au journal à chaque démarrage, ce qui fait
+échouer `test_barre`, et risque de planter. Tant qu'Arch n'a pas recompilé le paquet, on le recompile sur place, sur le
+disque et non dans `/tmp`, qui tient en mémoire vive, avec quatre compilations à la fois sous un plafond de mémoire : le
+3 décembre 2026, douze compilations parallèles dans `/tmp` ont figé `caladan`.
+
+```sh
+git clone https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git ~/.cache/dunei-construction/quickshell
+cd ~/.cache/dunei-construction/quickshell
+sudo pacman -S --needed --asdeps cli11 cmake ninja vulkan-headers gcc pkgconf debugedit
+CMAKE_BUILD_PARALLEL_LEVEL=4 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 nice -n 19 makepkg -f
+sudo pacman -U quickshell-<version>-x86_64.pkg.tar.zst
+systemctl --user restart dunei-coque
+```
+
+Le paquet garde le numéro de version officiel : la prochaine publication d'Arch le remplace d'elle-même.
+
 ### Fichiers et chemins
 
 | Fichier | Source | Rôle |
@@ -2157,7 +2178,10 @@ Rien de plus à installer : l'application vit dans la coque (`dunei-coque.servic
   referme. La fenêtre n'est construite qu'à l'ouverture (57 à 59 ms en médiane jusqu'à `openwindow`, 94 à 100 ms à
   froid) et détruite à la fermeture. La règle Hyprland `fenetre-parametres` la fait flotter, centrée.
 - **S'y repérer.** À gauche, la recherche et les pages ; à droite, la page. La recherche trouve un réglage par son nom
-  ou ses mots-clés, ouvre sa page et le met en évidence. Les flèches haut et bas changent de page.
+  ou ses mots-clés, ouvre sa page et le met en évidence. Les flèches haut et bas changent de page. Elle ne propose
+  que ce qui existe à l'instant : le réseau joint et ses tuiles tant qu'un réseau Wi-Fi est joint, la luminosité et le
+  rétroéclairage du clavier seulement sur une machine qui les a. Ces conditions sont déclarées par les services de la
+  coque (`EtatParametres.declarer`), jamais par les pages, qui n'existent que montrées (L2-88, D298).
 - **Wi-Fi.** Le réseau joint (mini-courbe des débits sur sa tête ; déplié : tuiles, réglages, réglages avancés,
   « Se déconnecter », « Oublier ce réseau »), puis « Mes réseaux » (les profils enregistrés à portée, partage de
   connexion du téléphone compris) et « Autres réseaux », cinq rangées en tout puis « Afficher les N autres réseaux ».
@@ -2579,18 +2603,18 @@ Aucun paquet à installer : la feature touche la table des raccourcis, la coque,
   Les essais graphiques exigent un écran libre (Wayland et `qs`) ; ils lancent leurs faux `hyprctl` dans un groupe de processus tué en fin
   d'essai.
 
-**Recette de l'aide-mémoire (L2-28)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque.
+**Recette de l'aide-mémoire (L2-28)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque. Validée le 3 décembre 2026 ; la ligne d'`arrakis-core` attend une session sur cette machine.
 
-- [ ] `SUPER + /` au clavier ouvre l'aide-mémoire au bord bas ; le même appui le referme (il ne se rouvre pas)
-- [ ] Échap le ferme ; un clic dehors le ferme ; l'ouverture reste tenue (la prise du clavier ne se lève pas toute seule, D274)
-- [ ] Ouvert au-dessus d'une fenêtre en plein écran : il passe devant
-- [ ] Ouvert pendant que le panneau des notifications est ouvert : le panneau se ferme, l'aide-mémoire reste
+- [x] `SUPER + /` au clavier ouvre l'aide-mémoire au bord bas ; le même appui le referme (il ne se rouvre pas)
+- [x] Échap le ferme ; un clic dehors le ferme ; l'ouverture reste tenue (la prise du clavier ne se lève pas toute seule, D274)
+- [x] Ouvert au-dessus d'une fenêtre en plein écran : il passe devant
+- [x] Ouvert pendant que le panneau des notifications est ouvert : le panneau se ferme, l'aide-mémoire reste
 - [ ] Sur `arrakis-core` : `SUPER + SHIFT + :` l'ouvre (D273) ; `SUPER + /` n'y fait rien ; l'aide-mémoire montre Super, Shift et « : »
-- [ ] `SUPER + R` puis `SUPER + Tab`, aide-mémoire ouvert : l'aide-mémoire ne reste pas orphelin (sans fermeture au clic dehors)
-- [ ] La forme sort du bord bas sans s'étirer latéralement (elle sort à la largeur du contenu) : à garder, ou à faire s'étirer
-- [ ] Au-dessus d'un titre de groupe qui en suit un autre, l'écart est de 12 px (échelle d'espacement) et non 10 comme la maquette B
-- [ ] Les groupes lus sont ceux de la table ; les touches sont des capuchons, Super est le glyphe à quatre carrés ; jour et nuit lisibles
-- [ ] Les clics sur la surface fermée traversent jusqu'à l'application dessous (masque de saisie vide)
+- [x] `SUPER + R` puis `SUPER + Tab`, aide-mémoire ouvert : l'aide-mémoire ne reste pas orphelin (sans fermeture au clic dehors)
+- [x] La forme sort du bord bas sans s'étirer latéralement (elle sort à la largeur du contenu) : à garder, ou à faire s'étirer
+- [x] Au-dessus d'un titre de groupe qui en suit un autre, l'écart est de 12 px (échelle d'espacement) et non 10 comme la maquette B
+- [x] Les groupes lus sont ceux de la table ; les touches sont des capuchons, Super est le glyphe à quatre carrés ; jour et nuit lisibles
+- [x] Les clics sur la surface fermée traversent jusqu'à l'application dessous (masque de saisie vide)
 
 ## L'historique du presse-papiers — L2-31
 
@@ -2662,8 +2686,9 @@ des raccourcis ; la coque se redémarre par `systemctl --user restart dunei-coqu
 - **Par la ligne de commande.** `qs -c dunei ipc call luminosite monter`, `baisser`, ou `niveau` (la cible en pourcentage perçu).
 - **Le module.** `coque/Luminosite/` : le singleton `EtatLuminosite.qml` (repérage, ressort, écrivain, cible IPC `luminosite`), la
   page `PageEcran.qml` et la logique pure `luminosite.js`.
-- **Limites connues.** La recherche des Paramètres propose « Luminosité » et « Rétroéclairage du clavier » même sans ce matériel
-  (L2-88). `quickshell` est à recompiler pour Qt 6.12.1. Deux tests échouent aussi sur `main`, sans lien avec la feature :
+- **Matériel branché ou retiré à chaud.** Les cartes « Luminosité » et « Clavier » paraissent et disparaissent au ressort
+  `reveal` (composant `Apparition` des Paramètres), et la recherche suit (L2-88, D298).
+- **Limites connues.** Deux tests échouaient aussi sur `main` à la fusion de L2-29, sans lien avec la feature :
   `test_autorisation.CadreTest.test_titre_et_bouton_du_flux` et `test_selecteur.FenetreTest.test_vignette_mipmap`.
 - **Vérifier.** `make test T="luminosite dunei_volume presquile parametres audio"`. Les essais graphiques exigent un écran libre
   (Wayland et `qs`).
@@ -2971,6 +2996,9 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.75 | 2026-12-02 | Le contrôle de la luminosité (L2-29, D290 à D296) : section et recette, touches de luminosité par la coque avec repli `brightnessctl -e2.2`, volume par `dunei-volume`, page « Écran » des Paramètres ; table des touches matérielles mise à jour |
 | 1.76 | 2026-12-03 | Luminosité : une touche tenue ou une rafale avance de 10 points au lieu de 5 (D297) |
 | 1.77 | 2026-12-03 | Recette du contrôle de la luminosité (L2-29) validée par Nicolas |
+| 1.78 | 2026-12-03 | Recette de l'aide-mémoire (L2-28) validée par Nicolas, ligne d'`arrakis-core` en attente ; `glab` rejoint les outils |
+| 1.79 | 2026-12-03 | Recompilation de Quickshell après une montée de Qt, sur le disque et sous plafond de mémoire |
+| 1.80 | 2026-12-03 | La recherche des Paramètres suit le matériel et le réseau joint ; cartes de la page « Écran » au ressort (L2-88, D298) |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
