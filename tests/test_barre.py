@@ -16,6 +16,7 @@ from pathlib import Path
 
 from phosphor import charger
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
+from tests.test_zone_etat import BUS_PRET, MOTIF_BUS, BusPrive
 
 ESSAI = ROOT / "coque" / "Barre" / "essai"
 SYMBOLIQUES = ROOT / "generated" / "icons" / "DuneI" / "symbolic"
@@ -657,7 +658,9 @@ class BarreStructureTest(unittest.TestCase):
         cliquables = {nom for nom in INDICATEURS
                       if "cliquable: true" in (ROOT / "coque" / "Barre" / f"{nom}.qml").read_text(encoding="utf-8")}
         self.assertEqual(cliquables - poses.keys(), set(), "indicateur cliquable sans identifiant dans la barre")
-        attendus = {poses[nom] for nom in cliquables}
+        # La rangée des icônes tierces (RangeeZone, L2-15) est cliquable par ses icônes : sa région s'ajoute.
+        self.assertRegex(self.barre, r"RangeeZone\s*\{\s*id:\s*zone\b")
+        attendus = {poses[nom] for nom in cliquables} | {"zone"}
         # Une Region qui nomme un item ne suit que ses déplacements dans son parent : le masque se calcule par
         # rangée, pour suivre aussi le glissement de la rangée quand une icône apparaît (D100).
         couverts = re.findall(r"x:\s*rangee\.x\s*\+\s*(gauche|droite)\.x\s*\+\s*(\w+)\.x\b", masque.group(1))
@@ -668,7 +671,9 @@ class BarreStructureTest(unittest.TestCase):
             self.assertRegex(masque.group(1), rf"height:\s*{nom}\.height\b")
             # Invisible (matériel absent, logo sans jeton), l'indicateur garde sa largeur : le masque ne doit alors
             # rien couvrir. L'interrupteur, toujours visible, porte la région racine.
-            if nom != "jourNuit":
+            if nom == "zone":
+                self.assertRegex(masque.group(1), r"width:\s*zone\.visible\s*\?\s*zone\.largeurIcones\s*:\s*0\b")
+            elif nom != "jourNuit":
                 self.assertRegex(masque.group(1), rf"width:\s*{nom}\.visible\s*\?\s*{nom}\.width\s*:\s*0\b")
         self.assertRegex(self.barre, r"RowLayout\s*\{\s*id:\s*rangee\b")
         self.assertRegex(self.barre, r"RowLayout\s*\{\s*id:\s*gauche\b")
@@ -1381,6 +1386,332 @@ class MouvementReduitStatiqueTest(unittest.TestCase):
         self.assertTrue(self.porte_une_opacite(directe, "r"))
         self.assertTrue(self.porte_une_opacite(relais, "r"))
         self.assertFalse(self.porte_une_opacite(neutre, "r"))
+
+
+@unittest.skipUnless(BUS_PRET, MOTIF_BUS)
+class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
+    """Rangée des icônes tierces de la barre (L2-15), éprouvée sur un bus de session privé (jamais le bus réel)."""
+
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+
+    def zone(self, fonction: str, *args) -> str:
+        """Appelle une fonction de la cible « zone », qui n'existe qu'une fois la fenêtre offscreen construite.
+
+        Entrées : fonction ; args, ses arguments (booléens en true/false). Sortie : texte retourné. Erreurs : échec du
+        test au délai si la cible reste absente. Dépendances : qs.
+        """
+        texte = [str(a).lower() if isinstance(a, bool) else str(a) for a in args]
+        fin = time.monotonic() + DELAI
+        while True:
+            r = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "zone", fonction, *texte],
+                               capture_output=True, text=True, timeout=DELAI)
+            if r.returncode == 0:
+                return r.stdout.strip()
+            if time.monotonic() > fin:
+                self.fail(f"cible zone absente : {r.stderr}\n{self.journal()}")
+            time.sleep(0.1)
+
+    def etat_zone(self) -> dict:
+        """Relevé JSON de la rangée d'essai. Entrées : aucune. Sortie : dictionnaire. Erreurs : échec au délai."""
+        return json.loads(self.zone("etatZone"))
+
+    def attendre_zone(self, condition) -> dict:
+        """Attend que le relevé de la rangée vérifie une condition.
+
+        Entrée : condition — fonction du relevé vers un booléen. Sortie : le relevé qui la vérifie. Erreurs : échec du
+        test au délai, avec le dernier relevé. Dépendances : etat_zone.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            etat = self.etat_zone()
+            if condition(etat):
+                return etat
+            time.sleep(0.1)
+        self.fail(f"rangée inattendue : {etat}\n{self.journal()}")
+
+    def attendre_stable(self) -> dict:
+        """Attend que la largeur de la rangée ne bouge plus (ressorts posés). Sortie : le relevé stable."""
+        dernier = self.etat_zone()
+        stable = 0
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            time.sleep(0.15)
+            etat = self.etat_zone()
+            stable = stable + 1 if etat["largeur"] == dernier["largeur"] else 0
+            dernier = etat
+            if stable >= 3:
+                return etat
+        self.fail(f"largeur instable : {dernier}")
+
+    def test_barre_essai_sans_icone_reelle(self):
+        # Une application publie son icône sur le bus, sans que la barre d'essai ne lise SystemTray : rien ne paraît.
+        self.lancer_factice()
+        time.sleep(1.5)
+        etat = self.etat_zone()
+        self.assertEqual((etat["enfants"], etat["visibles"], etat["vide"]), (0, 0, True))
+
+    def test_rangee_avant_cloche(self):
+        self.zone("injecterZone")
+        self.lancer_factice()
+        etat = self.attendre_stable_avec(1)
+        self.assertLess(etat["xRangee"], etat["xFilet"])
+        self.assertLess(etat["xFilet"], etat["xCloche"])
+        self.assertGreater(etat["opaciteFilet"], 0.3)
+
+    def attendre_stable_avec(self, n: int) -> dict:
+        """Attend n icônes puis une largeur stable. Entrée : n. Sortie : le relevé stable. Dépendances : attendre_zone."""
+        self.attendre_zone(lambda e: e["enfants"] == n and e["visibles"] == n)
+        return self.attendre_stable()
+
+    def test_rangee_vide_sans_espace(self):
+        etat = self.etat_zone()
+        self.assertFalse(etat["visible"])
+        self.assertEqual(etat["largeur"], 0)
+        self.assertEqual(etat["opaciteFilet"], 0)
+        self.assertEqual(etat["xCloche"], etat["xClocheSans"])
+
+    def test_arrivee_animee(self):
+        self.zone("injecterZone")
+        self.lancer_factice()
+        finale = self.attendre_stable_avec(1)["largeur"]
+        self.assertGreater(finale, 0)
+        trace = self.etat_zone()["trace"]
+        self.assertTrue(any(0 < w < finale for w in trace), trace)
+        self.assertEqual(max(trace), finale)
+
+    def test_depart_anime_puis_vide(self):
+        self.zone("injecterZone")
+        f = self.lancer_factice("pixmap")
+        pleine = self.attendre_stable_avec(1)["largeur"]
+        avant = len(self.etat_zone()["trace"])
+        os.killpg(f.pid, signal.SIGKILL)
+        etat = self.attendre_zone(lambda e: e["enfants"] == 0)
+        self.assertFalse(etat["visible"])
+        self.assertEqual(etat["xCloche"], etat["xClocheSans"])
+        trace = etat["trace"][avant:]
+        self.assertTrue(any(0 < w < pleine for w in trace), trace)
+        # L'image du délégué sortant s'efface au ressort : valeurs strictement entre 0 et le repos, jamais d'un coup.
+        opacites = [o for o in etat["traceOpacite"][avant:] if o >= 0]
+        self.assertTrue(any(0 < o < 1 for o in opacites), opacites)
+        # Elle garde ses pixels déjà chargés : l'image est prête (status 1) jusqu'au bout, sa source inchangée.
+        self.assertEqual(etat["imageFin"][0], 1, etat["imageFin"])
+
+    def test_masque_suit_rangee(self):
+        # Statique : la région de la barre reprend le cadre de la rangée, à largeur nulle quand elle est invisible.
+        barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
+        self.assertRegex(barre, r"Region \{\s*x: rangee\.x \+ droite\.x \+ zone\.x\s*y: rangee\.y \+ droite\.y \+ zone\.y\s*"
+                                r"width: zone\.visible \? zone\.largeurIcones : 0\s*height: zone\.height\s*\}")
+        self.assertIn("readonly property alias rangeeZone: zone", barre)
+        self.assertIn("property var sourceZone: null", barre)
+        # Dynamique : vide, la rangée n'a ni largeur ni visibilité ; remplie, elle a un cadre non nul.
+        self.assertEqual((self.etat_zone()["visible"], self.etat_zone()["largeur"]), (False, 0))
+        self.zone("injecterZone")
+        self.lancer_factice()
+        etat = self.attendre_stable_avec(1)
+        self.assertTrue(etat["visible"])
+        self.assertGreater(etat["largeur"], 0)
+
+    def test_arrivee_ne_recree_pas(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        premier = self.attendre_stable_avec(1)["ids"][0]
+        self.lancer_factice("nom=Beta")
+        etat = self.attendre_stable_avec(2)
+        self.assertEqual(etat["ids"][0], premier)
+
+    # --- Un popover par icône dans le cadre des popovers (tâche 6) ---
+
+    def cadre(self) -> dict:
+        """Relevé JSON du cadre des popovers de la coque d'essai. Sortie : dictionnaire. Dépendances : zone."""
+        return json.loads(self.zone("etatCadre"))
+
+    def attendre_cadre(self, condition, message: str = "") -> dict:
+        """Attend que le relevé du cadre vérifie une condition.
+
+        Entrées : condition, fonction du relevé ; message, ajouté à l'échec. Sortie : le relevé qui la vérifie.
+        Erreurs : échec du test au délai, avec le dernier relevé et le journal. Dépendances : cadre.
+        """
+        fin = time.monotonic() + DELAI
+        while True:
+            e = self.cadre()
+            if condition(e):
+                return e
+            if time.monotonic() > fin:
+                self.fail(f"{message} : {e}\n{self.journal()}")
+            time.sleep(0.03)
+
+    def pose_sous(self, nom: str, ancre_x: float) -> dict:
+        """Attend que le popover nommé soit le courant et que le cadre se soit posé sous l'ancre donnée.
+
+        Entrées : nom (« son », « zone<i> ») ; ancre_x, abscisse de l'ancre dans la fenêtre. Sortie : le relevé posé.
+        Erreurs : échec au délai. Dépendances : attendre_cadre. Le cadre est posé quand son bord gauche atteint la
+        cible visée, la hauteur non nulle, sur deux relevés successifs identiques.
+        """
+        precedent = {}
+
+        def pose(e):
+            nonlocal precedent
+            ok = (e["courant"] == nom and e["affiche"] == nom and abs(e["ancreX"] - ancre_x) < 0.5
+                  and abs(e["gauche"] - e["visee"]) < 0.5 and e["hauteur"] > 0
+                  and (e["gauche"], e["hauteur"]) == (precedent.get("gauche"), precedent.get("hauteur")))
+            precedent = e
+            return ok
+        return self.attendre_cadre(pose, f"cadre non posé sous {nom}")
+
+    def assert_glissement(self, trace: list, depuis: float, vers: float):
+        """Vérifie que la trace du bord gauche passe par des valeurs strictement intermédiaires entre deux repos.
+
+        Entrées : trace, bords gauches successifs ; depuis, vers, les deux repos. Erreurs : échec du test sinon.
+        """
+        bas, haut = sorted((depuis, vers))
+        self.assertGreater(haut - bas, 1, (depuis, vers))
+        self.assertTrue(any(bas + 0.5 < g < haut - 0.5 for g in trace), trace)
+        self.assertAlmostEqual(trace[-1], vers, delta=0.5)
+
+    def test_passage_entre_tiers(self):
+        # Statique : la barre ajoute les popovers de la rangée à ceux de l'hôte, après les quatre fixes.
+        barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
+        self.assertIn("popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie].concat(zone.popovers)",
+                      barre)
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.lancer_factice("nom=Beta")
+        self.attendre_stable_avec(2)
+        icones = self.cadre()["icones"]
+        self.zone("cliquerIcone", 0)
+        a = self.pose_sous("zone0", icones[0]["x"])
+        self.zone("marquerCadre")
+        self.zone("cliquerIcone", 1)
+        b = self.pose_sous("zone1", icones[1]["x"])
+        self.assertTrue(b["deploye"])
+        self.assert_glissement(b["trace"], a["gauche"], b["gauche"])
+        # Le cadre ne s'est jamais refermé : le passage est une transformation, pas une fermeture suivie d'une ouverture.
+        self.assertEqual([i["ouvert"] for i in b["icones"]], [False, True])
+        self.assertEqual([i["popover"] for i in b["icones"]], [False, True])
+
+    def test_passage_vers_son(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        x = self.cadre()["icones"][0]["x"]
+        self.zone("cliquerIcone", 0)
+        a = self.pose_sous("zone0", x)
+        self.zone("marquerCadre")
+        self.zone("ouvrirSon", True)
+        s = self.pose_sous("son", a["xSon"])
+        self.assert_glissement(s["trace"], a["gauche"], s["gauche"])
+        self.assertEqual((s["icones"][0]["ouvert"], s["icones"][0]["popover"]), (False, False))
+        # Et retour : du son au menu tiers, même transformation.
+        self.zone("marquerCadre")
+        self.zone("cliquerIcone", 0)
+        r = self.pose_sous("zone0", x)
+        self.assert_glissement(r["trace"], s["gauche"], r["gauche"])
+        self.assertFalse(r["son"])
+
+    def test_eclair_sans_fantome(self):
+        # Un élément parti avant la première image de son arrivée : sa présence reste à 0, et son délégué, son
+        # PopoverZone et son MenuZone doivent partir quand même.
+        self.zone("eclair")
+        self.attendre_zone(lambda e: e["enfants"] == 0 and e["vide"])
+        self.attendre_cadre(lambda e: e["popovers"] == 0, "popover fantôme")
+        self.assertNotIn("TypeError", self.journal())
+
+    def test_depart_menu_ouvert(self):
+        self.zone("injecterZone")
+        f = self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.zone("cliquerIcone", 0)
+        self.pose_sous("zone0", self.cadre()["icones"][0]["x"])
+        os.killpg(f.pid, signal.SIGKILL)
+        # Dès que l'icône est marquée partante, son popover est fermé ; puis le délégué part et la liste se vide.
+        fin = time.monotonic() + DELAI
+        partants = 0
+        while (e := self.cadre())["icones"] or e["popovers"]:
+            for i in e["icones"]:
+                if i["partant"]:
+                    partants += 1
+                    self.assertEqual((i["ouvert"], i["popover"]), (False, False), e)
+            self.assertLess(time.monotonic(), fin, f"délégué resté : {e}\n{self.journal()}")
+            time.sleep(0.02)
+        # L'assertion ci-dessus doit avoir porté sur au moins un relevé du délégué partant.
+        self.assertGreater(partants, 0)
+        self.assertIsNone(e["courant"])
+        self.attendre_cadre(lambda e: not e["deploye"] and e["hauteur"] == 0, "cadre orphelin")
+        journal = self.journal()
+        for erreur in ("TypeError", "Cannot read property", "ReferenceError"):
+            self.assertNotIn(erreur, journal)
+
+    def son_immobile(self, changement, nombre: int):
+        """Vérifie que le popover du son, ouvert, ne bouge pas pendant une arrivée ou un départ d'icône tierce.
+
+        Rôle : ouvre le son, marque le cadre, déclenche le changement, puis relève le cadre jusqu'à 1,5 s après que la
+        rangée compte le nombre d'icônes attendu, ce qui couvre le fondu d'arrivée ou de départ. Tout le temps, le son
+        reste ouvert, courant, posé sous son ancre, sans reconstruction de son contenu, et le bord gauche du cadre ne
+        bouge jamais : l'ancre du son est sœur de la rangée dans la RowLayout de droite, comme dans la vraie barre, et
+        une abscisse transitoire pendant le recalcul des mises en page ferait trembler le cadre.
+        Entrées : changement, fonction sans argument qui lance ou tue un factice ; nombre, icônes attendues ensuite.
+        Sortie : aucune. Erreurs : échec du test au délai ou au premier mouvement. Dépendances : cadre, pose_sous, zone.
+        """
+        self.zone("ouvrirSon", True)
+        avant = self.pose_sous("son", self.cadre()["xSon"])
+        self.zone("marquerCadre")
+        changement()
+        fin = time.monotonic() + DELAI
+        atteint = None
+        releves = 0
+        while atteint is None or time.monotonic() < atteint + 1.5:
+            e = self.cadre()
+            releves += 1
+            self.assertEqual((e["son"], e["courant"], e["affiche"]), (True, "son", "son"), e)
+            self.assertEqual((e["contenuSon"], e["remisesSon"]), (avant["contenuSon"], avant["remisesSon"]), e)
+            self.assertAlmostEqual(e["gauche"], avant["gauche"], delta=0.5)
+            self.assertAlmostEqual(e["xSon"], avant["xSon"], delta=0.5)
+            if atteint is None and len(e["icones"]) == nombre and e["popovers"] == nombre:
+                atteint = time.monotonic()
+            self.assertLess(time.monotonic(), fin, f"changement inachevé : {e}")
+            time.sleep(0.03)
+        self.assertGreater(releves, 1)
+        # Aucun mouvement parasite du cadre : le bord gauche n'a jamais bougé, et l'ancre retenue n'a jamais changé.
+        # Une abscisse transitoire des mises en page, reprise dans la même image, ne déplace pas toujours le cadre,
+        # mais rien ne le garantit : c'est l'ancre retenue qui ne doit jamais la suivre.
+        e = self.cadre()
+        self.assertEqual((e["trace"], e["traceAncre"]), ([], []))
+        self.assertNotIn("TypeError", self.journal())
+
+    def test_arrivee_popover_ouvert(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.son_immobile(lambda: self.lancer_factice("nom=Beta"), 2)
+
+    def test_depart_popover_ouvert(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        beta = self.lancer_factice("nom=Beta")
+        self.attendre_stable_avec(2)
+        self.son_immobile(lambda: os.killpg(beta.pid, signal.SIGKILL), 1)
+
+    def test_cadre_suit_icone_decalee(self):
+        # Menu de A ouvert ; B arrive à sa droite et la rangée, calée à droite, décale A vers la gauche : le cadre et
+        # son contenu suivent A au ressort, sans saut, et se posent sous sa nouvelle place.
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.zone("cliquerIcone", 0)
+        a = self.pose_sous("zone0", self.cadre()["icones"][0]["x"])
+        self.zone("marquerCadre")
+        self.lancer_factice("nom=Beta")
+        self.attendre_stable_avec(2)
+        x = self.cadre()["icones"][0]["x"]
+        self.assertLess(x, a["ancreX"] - 1)
+        e = self.pose_sous("zone0", x)
+        self.assert_glissement(e["trace"], a["gauche"], e["gauche"])
+        # Le contenu reste aligné sur le cadre pendant tout le trajet, et au repos exactement au retrait.
+        ecarts = [abs(d - e["retrait"]) for d in e["traceContenu"]]
+        self.assertTrue(ecarts and max(ecarts) <= 1.0, e["traceContenu"])
+        self.assertAlmostEqual(e["decalage"], e["retrait"], delta=0.01)
+        self.assertEqual((e["icones"][0]["ouvert"], e["icones"][0]["popover"]), (True, True))
 
 
 if __name__ == "__main__":

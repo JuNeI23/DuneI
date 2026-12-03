@@ -18,6 +18,7 @@ import "Raccourcis"
 import "Reseau"
 import "Selecteur"
 import "Verrou"
+import "ZoneEtat"
 
 // Coque de session de DuneI — racine chargée par « qs -c dunei » (unité dunei-coque.service).
 // Rôle : pose sur chaque écran le fond d'écran, une barre système et la presqu'île, dans le même Variants (le fond
@@ -68,7 +69,7 @@ ShellRoot {
             required property var modelData
 
             Fond { modelData: ecran.modelData }
-            Barre { modelData: ecran.modelData; panneau: panneauNotifications }
+            Barre { modelData: ecran.modelData; panneau: panneauNotifications; sourceZone: EtatZone.elements }
             Presquile {
                 id: presquile
                 modelData: ecran.modelData

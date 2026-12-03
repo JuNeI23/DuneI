@@ -96,6 +96,8 @@ Singleton {
     readonly property var notifications: tokens?.notifications
     // Pastille de la cloche (L2-67) : hauteur, corps, intérieur, boule et positions sur le glyphe.
     readonly property var cloche: tokens?.cloche
+    // Image d'une application tierce (L2-15) : ombre légère, sa couleur (noir à 45 %), son décalage et son flou.
+    readonly property var tierce: tokens?.tierce
     // Panneau des notifications (L2-67) : largeur, hauteur minimale, lignes de corps, pas de la cascade.
     readonly property var panneau: tokens?.panneau
     // Voix des notifications (L2-68) : sons Arrivée et Urgence, salve et renouvellement en ms.

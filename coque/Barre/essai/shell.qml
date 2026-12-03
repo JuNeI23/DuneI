@@ -1,10 +1,13 @@
 //@ pragma IconTheme DuneI
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Networking
+import Quickshell.Services.SystemTray
 import "Theme"
+import "Composants"
 import "Barre"
 import "Reseau"
 import "Notifications"
@@ -12,7 +15,7 @@ import "Deconnexion"
 import "Barre/icones.js" as Icones
 import "Barre/forme.js" as Forme
 
-// Coque d'essai du module Barre, sans aucune fenêtre.
+// Coque d'essai du module Barre, sans aucune fenêtre visible (une seule, offscreen, pour la rangée des icônes tierces).
 // Rôle : expose par IPC (cible « barre ») les fonctions pures de icones.js, et porte un ElementBarre que le test
 // pilote, pour que tests/test_barre.py éprouve les correspondances dans un vrai Quickshell.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme. Commandes IPC : normaliserPourcent, iconeBatterie, iconeReseau,
@@ -21,7 +24,8 @@ import "Barre/forme.js" as Forme
 // mouvement, puis elementVisible qui retourne sa visibilité et policeTexte
 // qui retourne la taille et les chiffres tabulaires de son texte.
 // Sortie : le résultat de chaque appel IPC, sur la sortie de « qs ipc call ». Erreurs : celles de Theme, dans
-// le journal. Dépendances : quickshell ≥ 0.3 (Quickshell.Io), modules Theme, Composants et Barre.
+// le journal. La cible « zone » (injecterZone, etatZone, cliquerIcone, ouvrirSon, marquerCadre, etatCadre) n'existe que sous
+// offscreen ; sa fenêtre porte aussi un CadrePopovers, le popover fixe d'un faux son et ceux de la rangée (L2-15). Dépendances : quickshell ≥ 0.3 (Quickshell.Io, LazyLoader, SystemTray), modules Theme, Composants et Barre.
 // Import : liens essai/Theme, essai/Composants et essai/Barre, comme dans les autres coques d'essai.
 ShellRoot {
     // Le conteneur donne un parent à l'élément : sans lui, ShellRoot ne le rattache à rien et visible reste faux.
@@ -40,6 +44,189 @@ ShellRoot {
         Parametres { id: parametres }
         Vpn { id: vpn }
         Notifications { id: notifications; panneau: fauxPanneau; barre: fausseBarre }
+    }
+
+    // Rangée des icônes tierces de la barre, dans une fenêtre offscreen : la mise en page ne se calcule qu'avec une
+    // fenêtre. Elle reproduit la mise en page de droite de la barre : une RowLayout extérieure (un ressort de remplissage,
+    // puis la RowLayout de droite), et dans celle-ci la rangée (vide tant que l'essai n'y injecte rien, jamais
+    // SystemTray de lui-même), la cloche et l'ancre du faux son, sœurs comme dans Barre.qml, calées à droite d'un cadre
+    // de 400 px. Pendant une arrivée ou un départ, les deux mises en page se recalculent comme dans la vraie barre. Un
+    // second cadre porte la même mise en page sans la rangée, référence d'avant la fonctionnalité. La fenêtre ne paraît
+    // jamais à l'écran (offscreen).
+    LazyLoader {
+        activeAsync: Theme.ready && Qt.platform.pluginName === "offscreen"
+
+        FloatingWindow {
+            id: fenetreZone
+            implicitWidth: 1000
+            implicitHeight: 600
+
+            Item {
+                id: cadreZone
+                width: 400; height: 28
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 0
+                    Item { Layout.fillWidth: true }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        spacing: Theme.space?.scale[1] ?? 0
+                        RangeeZone { id: rangeeZone; Layout.alignment: Qt.AlignVCenter }
+                        Notifications { id: clocheZone; panneau: fauxPanneau; barre: fausseBarre }
+                        // Ancre du faux son, à droite de la cloche comme l'icône du son dans la barre.
+                        Rectangle { id: ancreSon; implicitWidth: 28; implicitHeight: 24 }
+                    }
+                }
+            }
+            Item {
+                id: cadreSans
+                y: 40; width: 400; height: 28
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 0
+                    Item { Layout.fillWidth: true }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        spacing: Theme.space?.scale[1] ?? 0
+                        Notifications { id: clocheSans; panneau: fauxPanneau; barre: fausseBarre }
+                        Item { implicitWidth: 28; implicitHeight: 24 }
+                    }
+                }
+            }
+
+            // Popover fixe qui tient la place du son : un contenu de 288 px sans bascule ronde (disque faux), comme
+            // PopoverAudio, sans rien lire de PipeWire.
+            property Item contenuSon: null
+            Overlay {
+                id: son
+                famille: "contextuel"; exclusif: true; heberge: true; ancre: ancreSon
+                Item {
+                    id: panneauSon
+                    property real fonduContenu: 1
+                    property real fonduDisque: 1
+                    property bool disque: false
+                    property int remises: 0
+                    // reinitialiser — compte les remises à neuf. Entrées, sortie : aucune. Erreurs : aucune.
+                    function reinitialiser(): void { remises++ }
+                    implicitWidth: 288
+                    implicitHeight: 200
+                    Component.onCompleted: fenetreZone.contenuSon = panneauSon
+                }
+            }
+
+            // Cadre des popovers, la partie de HotePopovers qui se charge sous offscreen : le popover fixe du son, puis
+            // ceux de la rangée, comme dans Barre.qml. La fenêtre de 1000 px tient lieu d'écran.
+            CadrePopovers {
+                id: cadrePopovers
+                anchors.fill: parent
+                largeurEcran: 1000
+                hauteurBarre: 28
+                popovers: [son].concat(rangeeZone.popovers ?? [])
+            }
+
+            // Bords gauches successifs du cadre, et décalages du contenu affiché dans le cadre (vue.x, qui vaut le
+            // retrait quand le contenu est aligné), et ancres retenues successives (ancreX, qui change même quand le
+            // cadre n'a pas le temps de bouger entre deux images), depuis le dernier marquerCadre().
+            property var traceCadre: []
+            property var traceContenu: []
+            property var traceAncre: []
+            Connections {
+                target: cadrePopovers
+                function onAncreXChanged() { fenetreZone.traceAncre.push(cadrePopovers.ancreX) }
+            }
+            Connections {
+                target: cadrePopovers.cadre
+                function onXChanged() {
+                    fenetreZone.traceCadre.push(cadrePopovers.cadre.x)
+                    if (cadrePopovers.vueAffichee) fenetreZone.traceContenu.push(cadrePopovers.vueAffichee.x)
+                }
+            }
+
+            // Largeurs successives de la rangée, une par changement, pour éprouver l'animation sans échantillonner.
+            property var trace: []
+            property var traceOpacite: []
+            property var imageFin: []
+            Connections {
+                target: rangeeZone
+                function onWidthChanged() {
+                    trace.push(rangeeZone.width)
+                    const d = rangeeZone.icones.count ? rangeeZone.icones.itemAt(0) : null
+                    traceOpacite.push(d ? d.icone.contentItem.opacity : -1)
+                    if (d) imageFin = [d.icone.image.status, String(d.icone.image.source), d.icone.image.sourceSize.width]
+                }
+            }
+
+            IpcHandler {
+                target: "zone"
+
+                // injecterZone — pose sur la rangée d'essai les éléments du bandeau système du bus de session de la
+                // coque (le bus privé du test) ; sans cet appel la rangée reste vide et aucune icône réelle ne s'y
+                // montre. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : rangeeZone, SystemTray.
+                function injecterZone(): void { rangeeZone.source = Qt.binding(() => SystemTray.items.values) }
+
+                // eclair — un élément paraît puis disparaît dans le même appel, avant que son icône n'ait commencé son
+                // arrivée (Qt.callLater) : le délégué naît et part avec une présence à 0, qui ne changera jamais.
+                // Rangée vide et non injectée seulement : la source est remplacée, sa liaison à SystemTray rompue.
+                // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : rangeeZone.
+                function eclair(): void {
+                    rangeeZone.source = [{ id: "eclair", title: "Éclair", icon: "", status: 1 }]
+                    rangeeZone.source = []
+                }
+
+                // cliquerIcone — clic sur l'icône d'indice i de la rangée, par son geste (basculer).
+                // Entrée : i. Sortie : aucune. Erreurs : indice absent, rien ne se passe. Dépendances : rangeeZone.
+                function cliquerIcone(i: int): void { rangeeZone.icones.itemAt(i)?.icone.basculer() }
+
+                // ouvrirSon — ouvre ou ferme le popover fixe du son. Entrée : v. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : son.
+                function ouvrirSon(v: bool): void { son.ouvert = v }
+
+                // marquerCadre — vide les traces des bords gauches du cadre, du contenu et de l'ancre retenue.
+                // Entrées, sortie : aucune. Erreurs : aucune.
+                function marquerCadre(): void {
+                    fenetreZone.traceCadre = []; fenetreZone.traceContenu = []; fenetreZone.traceAncre = []
+                }
+
+                // etatCadre — JSON du cadre des popovers : courant et affiche (« son », « zone<i> » ou null), deploye,
+                // bords et hauteur du cadre, bord gauche visé, ancre retenue, abscisse de l'ancre du son, icônes de la
+                // rangée ({x, ouvert, partant, popover}), état du son, identité et remises de son contenu, traces des
+                // bords gauches, des décalages du contenu et de l'ancre retenue, décalage courant du contenu et retrait. Entrées : aucune. Sortie : texte JSON. Erreurs : aucune.
+                // Dépendances : cadrePopovers, rangeeZone, son.
+                function etatCadre(): string {
+                    const c = cadrePopovers
+                    const pops = rangeeZone.popovers ?? []
+                    const nomDe = o => !o ? null : o === son ? "son" : "zone" + pops.indexOf(o)
+                    const icones = Array.from({length: rangeeZone.icones.count}, (_, i) => {
+                        const d = rangeeZone.icones.itemAt(i)
+                        return {x: d.icone.mapToItem(null, 0, 0).x, ouvert: d.icone.ouvert, partant: d.partant,
+                                popover: d.popover?.ouvert ?? null}
+                    })
+                    return JSON.stringify({courant: nomDe(c.courant), affiche: nomDe(c.affiche), deploye: c.deploye,
+                        gauche: c.cadre.x, droite: c.cadre.x + c.cadre.width, hauteur: c.cadre.height,
+                        visee: c.visee.gauche, ancreX: c.ancreX, xSon: ancreSon.mapToItem(null, 0, 0).x, icones, popovers: pops.length,
+                        son: son.ouvert, contenuSon: String(fenetreZone.contenuSon),
+                        remisesSon: fenetreZone.contenuSon?.remises ?? -1, trace: fenetreZone.traceCadre,
+                        traceContenu: fenetreZone.traceContenu, traceAncre: fenetreZone.traceAncre, decalage: c.vueAffichee?.x ?? null, retrait: c.retrait})
+                }
+
+                // etatZone — JSON de la rangée d'essai : largeur, visibilité, nombre de délégués et d'icônes visibles,
+                // abscisses de la rangée, du filet et de la cloche dans le cadre de droite, opacité du filet, abscisse
+                // de la cloche de référence, identités des délégués (stables par objet), présence maximale trace des largeurs, trace de l'opacité de la première icône et état de son image.
+                // Entrées : aucune. Sortie : texte JSON. Erreurs : aucune. Dépendances : rangeeZone, clocheZone,
+                // clocheSans.
+                function etatZone(): string {
+                    const r = rangeeZone
+                    const n = r.icones.count
+                    const delegues = Array.from({length: n}, (_, i) => r.icones.itemAt(i))
+                    return JSON.stringify({largeur: r.width, visible: r.visible, vide: r.vide, enfants: n,
+                        visibles: delegues.filter(d => d.icone.visible).length,
+                        xRangee: r.mapToItem(cadreZone, 0, 0).x, xFilet: r.filet.mapToItem(cadreZone, 0, 0).x,
+                        opaciteFilet: r.filet.opacity, xCloche: clocheZone.mapToItem(cadreZone, 0, 0).x,
+                        xClocheSans: clocheSans.mapToItem(cadreSans, 0, 0).x, largeurCloche: clocheZone.width,
+                        ids: delegues.map(d => String(d)), presenceMax: r.presenceMax, trace, traceOpacite, imageFin})
+                }
+            }
+        }
     }
 
     // Component.onCompleted — réveille le singleton Deconnexion (son IPC) sans fenêtre ni exécution réelle : le clic

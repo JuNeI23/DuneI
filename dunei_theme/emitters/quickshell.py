@@ -311,6 +311,7 @@ def emit(model: dict, teintes: list[int] | None = None) -> str:
         "trousseau": _camel_keys(raw["trousseau"]),
         "notifications": _camel_keys(raw["notifications"]),
         "cloche": _camel_keys(raw["cloche"]),
+        "tierce": _camel_keys(raw["tierce"]),
         "panneau": _camel_keys(raw["panneau"]),
         "raccourcis": _camel_keys(raw["raccourcis"]),
         "pressepapiers": _camel_keys(raw["pressepapiers"]),

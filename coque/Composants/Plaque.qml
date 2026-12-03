@@ -27,8 +27,9 @@ Item {
     visible: cible.width > 0
 
     // onCibleChanged — pose la plaque sur sa première cible valable, sans trajet. Entrées : aucune. Sortie : aucune.
-    // Erreurs : aucune. Dépendances : rx, ry, rw, rh (poser).
-    onCibleChanged: if (!posee && cible.width > 0) { posee = true; Qt.callLater(() => [rx, ry, rw, rh].forEach(r => r.poser())) }
+    // Erreurs : aucune ; une plaque détruite avant l'appel différé (menu créé puis détruit dans le même tour, L2-15)
+    // ne pose rien. Dépendances : rx, ry, rw, rh (poser).
+    onCibleChanged: if (!posee && cible.width > 0) { posee = true; Qt.callLater(() => [rx, ry, rw, rh].forEach(r => r?.poser?.())) }
 
     // La teinte (accent sous le curseur, fond neutre ailleurs) change en fondu, au ressort des états.
     ColorSpring { id: fondu; target: plaque.teinte }

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.90. Historique en fin de document.
+Version 1.92. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -807,7 +807,9 @@ La saisie IPv4 des réglages avancés d'un réseau survit aux relectures du prof
 
 La capture d'écran DuneI remplace hyprshot (L2-30, D300 à D305). `Print`, `SHIFT + Print` et `CTRL + Print` appellent le script `dunei-capture` : les deux premières ouvrent le calque de la coque (`coque/Capture/`), l'écran se fige, l'extérieur de la sélection s'assombrit sans flou au jeton `render.scrim` (D303), et une zone ou une fenêtre s'enregistre ; la troisième capture l'écran actif sans calque, et sans coque les deux premières se replient sur l'écran entier plutôt que de perdre la capture (D302). L'image est celle de l'écran figé : un `grabToImage` du `ScreencopyView` entier, rogné en pixels réels par Pillow, parce que la relecture a mesuré que Qt arrondit la taille demandée à l'échelle 1,25 (252 px devenaient 253, D300). Le fichier s'appelle `Capture_AAAA-MM-JJ_HH-MM-SS.png`, sans espace (D301), va dans `~/Documents/Images/Captures` et dans le presse-papiers, et la notification propose « Ouvrir » et « Dossier ». La liste des fenêtres vient de `hyprctl`, figée avec l'image (D304) ; `hyprshot` quitte les paquets provisoires et `xdg-utils` rejoint la base (D305). Nicolas a validé la recette à l'écran le 3 décembre 2026, sur les trois gestes, la notification et ses deux actions ; l'épreuve au pixel tient : une zone de 1448 × 544 pixels réels, comparée à l'écran entier enregistré par `grim`, ne diffère d'aucun pixel. hyprshot est désinstallé de `caladan`.
 
-Prochaine étape : choisir avec Nicolas le prochain élément ouvert du lot 2 (parmi L2-15, L2-20, L2-21, L2-32 et les suites listées au backlog).
+La zone d'état des applications tierces est écrite (L2-15, D306 à D314). La coque tient désormais le veilleur StatusNotifierItem par `Quickshell.Services.SystemTray` : les icônes de Steam et de Bitwarden, qui n'avaient nulle part où s'inscrire, forment une rangée à gauche des indicateurs, séparée de la cloche par un filet. Chaque icône reste intacte, à 82 % d'opacité au repos et avec une ombre légère tirée d'un jeton `tierce` ; une demande d'attention allume la boule de la cloche. Un clic, gauche ou droit, ouvre toujours le menu de l'application : Steam refuse `Activate`, relevé à l'épreuve, et une règle « clic gauche = activer » n'aurait rien fait. Ce menu est rendu par la coque, dans un popover DuneI à la plaque d'accent de la `Liste`, avec ses sous-menus en pile, et non par le menu natif de Qt. Chaque icône porte son popover, et `CadrePopovers`, passé à un modèle synchronisé, suit désormais une ancre déplacée par l'arrivée ou le départ d'une voisine. Les essais tournent sur un bus de session privé, face à un élément SNI factice. Le carnet consigne l'installation de Steam et de Bitwarden (`multilib`, l'option « Enable tray icon ») et la règle d'ordre : une application lancée à l'ouverture de session doit l'être après la coque. Restent au backlog (L2-89) l'ouverture d'une icône au clavier, le signe de la molette et les infobulles, avec L2-21. Nicolas a validé la recette et demandé la fusion le 3 décembre 2026.
+
+Prochaine étape : choisir avec Nicolas le prochain élément ouvert du lot 2 (parmi L2-20, L2-21, L2-32, L2-89 et les suites listées au backlog).
 
 ## Historique des versions
 
@@ -820,6 +822,8 @@ Prochaine étape : choisir avec Nicolas le prochain élément ouvert du lot 2 (p
 | 1.88 | 2026-12-03 | L2-54 fait (D299), recette validée ; prochaine étape : L2-30 |
 | 1.89 | 2026-12-03 | L2-30 fait (D300 à D305), recette à l'écran en attente ; prochaine étape : recette de L2-30 avec Nicolas, puis l'élément suivant du backlog |
 | 1.90 | 2026-12-03 | L2-30 : recette validée, épreuve au pixel tenue, hyprshot désinstallé ; prochaine étape : choix du prochain élément du lot 2 |
+| 1.92 | 2026-12-03 | Recette de L2-15 validée par Nicolas, fusion demandée ; prochaine étape : élément suivant du lot 2 |
+| 1.91 | 2026-12-03 | L2-15 fait (D306 à D314), recette à l'écran en attente ; prochaine étape : recette de L2-15 avec Nicolas, puis l'élément suivant du lot 2 |
 | 1.83 | 2026-12-02 | L2-31 : dix copies et pied d'aide retiré (D289), recette validée à l'écran |
 | 1.82 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29 |
 | 1.81 | 2026-12-02 | L2-87 fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |
