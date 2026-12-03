@@ -26,9 +26,9 @@ chemin() {
 # annoncer : copie l'image dans le presse-papiers, notifie, puis agit selon l'action choisie.
 # Entrées : $1, le fichier image. Sortie : aucune ; xdg-open ouvre le fichier (« ouvrir ») ou son dossier
 # (« dossier »), et rien ne se passe sans action. Erreurs : échec de wl-copy ou de notify-send interrompt le
-# script. Dépendances : wl-copy, notify-send, xdg-open.
+# script ; celui de wl-copy est ignoré pour que la notification suive. Dépendances : wl-copy, notify-send, xdg-open.
 annoncer() {
-	wl-copy --type image/png < "$1"
+	wl-copy --type image/png < "$1" || :
 	action=$(notify-send "Capture enregistrée" "$(basename "$1")" -i "$1" -A ouvrir=Ouvrir -A dossier=Dossier --wait)
 	case "$action" in
 	ouvrir) xdg-open "$1" ;;
@@ -37,12 +37,12 @@ annoncer() {
 }
 
 # ecran : capture l'écran qui a le focus, puis l'annonce sans retenir la touche.
-# Entrées : aucune. Sortie : aucune ; l'annonce part en arrière-plan, détachée des flux du script.
+# Entrées : aucune. Sortie : aucune ; sans écran actif, grim capture sans -o ; l'annonce part en arrière-plan, détachée des flux du script.
 # Erreurs : échec de grim ou de hyprctl. Dépendances : hyprctl, jq, grim, chemin, annoncer.
 ecran() {
 	sortie=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
 	fichier=$(chemin)
-	grim -o "$sortie" "$fichier"
+	grim ${sortie:+-o "$sortie"} "$fichier"
 	annoncer "$fichier" > /dev/null 2>&1 < /dev/null &
 }
 

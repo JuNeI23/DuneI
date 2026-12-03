@@ -17,7 +17,7 @@ SCRIPT = Path(__file__).resolve().parent.parent / "config" / "bin" / "dunei-capt
 HYPRCTL = ('[{"name":"DP-1","focused":false},{"name":"HDMI-A-1","focused":true}]')
 FAKES = {
     "grim": '#!/bin/sh\necho "grim $*" >> "$FAKE_LOG"\nfor dernier; do :; done\n: > "$dernier"\n',
-    "hyprctl": f"#!/bin/sh\necho \"hyprctl $*\" >> \"$FAKE_LOG\"\necho '{HYPRCTL}'\n",
+    "hyprctl": f"#!/bin/sh\necho \"hyprctl $*\" >> \"$FAKE_LOG\"\nif [ -n \"${{FAKE_HYPRCTL:-}}\" ]; then echo \"$FAKE_HYPRCTL\"; else echo '{HYPRCTL}'; fi\n",
     "wl-copy": '#!/bin/sh\necho "wl-copy $*" >> "$FAKE_LOG"\ncat > /dev/null\n',
     "notify-send": '#!/bin/sh\necho "notify-send $*" >> "$FAKE_LOG"\n[ -z "${FAKE_ACTION:-}" ] || echo "$FAKE_ACTION"\n',
     "xdg-open": '#!/bin/sh\necho "xdg-open $*" >> "$FAKE_LOG"\n',
@@ -132,7 +132,19 @@ class DuneiCaptureTest(unittest.TestCase):
     def test_repli_sans_coque(self):
         r = self.run_script("fenetre", FAKE_QS_CODE="1")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue([c for c in self.attendre("grim -o") if c.startswith("grim -o")])
+        appels = self.attendre("notify-send")
+        self.assertTrue([c for c in appels if c.startswith("grim -o")])
+        ordre = [c.split()[0] for c in appels if not c.startswith(("hyprctl", "qs"))]
+        self.assertEqual(ordre, ["grim", "wl-copy", "notify-send"])
+
+    def test_ecran_sans_focus(self):
+        r = self.run_script("ecran", FAKE_HYPRCTL="[]")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        appels = self.attendre("notify-send")
+        grim = [c for c in appels if c.startswith("grim")]
+        self.assertEqual(len(grim), 1)
+        self.assertRegex(grim[0], r"^grim \S+\.png$")
+        self.assertEqual([c.split()[0] for c in appels if not c.startswith("hyprctl")], ["grim", "wl-copy", "notify-send"])
 
     def test_variante_inconnue(self):
         r = self.run_script("bidule")
