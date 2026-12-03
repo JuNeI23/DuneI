@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.78. Historique en fin de document.
+Version 1.79. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1594,6 +1594,23 @@ ont arrêté leurs commandes avant tout envoi, essayés sur une PR inexistante.
 La coque du lot 2 est écrite en QML sur Quickshell (D80). Ses éléments prennent leurs valeurs de design dans
 un fichier généré, jamais dans le QML (D81).
 
+**Quickshell après une montée de Qt.** Quickshell se sert d'interfaces internes de Qt, qui changent d'une version mineure
+à l'autre : compilé contre une version et lancé sous une autre, il l'écrit au journal à chaque démarrage, ce qui fait
+échouer `test_barre`, et risque de planter. Tant qu'Arch n'a pas recompilé le paquet, on le recompile sur place, sur le
+disque et non dans `/tmp`, qui tient en mémoire vive, avec quatre compilations à la fois sous un plafond de mémoire : le
+3 décembre 2026, douze compilations parallèles dans `/tmp` ont figé `caladan`.
+
+```sh
+git clone https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git ~/.cache/dunei-construction/quickshell
+cd ~/.cache/dunei-construction/quickshell
+sudo pacman -S --needed --asdeps cli11 cmake ninja vulkan-headers gcc pkgconf debugedit
+CMAKE_BUILD_PARALLEL_LEVEL=4 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 nice -n 19 makepkg -f
+sudo pacman -U quickshell-<version>-x86_64.pkg.tar.zst
+systemctl --user restart dunei-coque
+```
+
+Le paquet garde le numéro de version officiel : la prochaine publication d'Arch le remplace d'elle-même.
+
 ### Fichiers et chemins
 
 | Fichier | Source | Rôle |
@@ -2976,6 +2993,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.76 | 2026-12-03 | Luminosité : une touche tenue ou une rafale avance de 10 points au lieu de 5 (D297) |
 | 1.77 | 2026-12-03 | Recette du contrôle de la luminosité (L2-29) validée par Nicolas |
 | 1.78 | 2026-12-03 | Recette de l'aide-mémoire (L2-28) validée par Nicolas, ligne d'`arrakis-core` en attente ; `glab` rejoint les outils |
+| 1.79 | 2026-12-03 | Recompilation de Quickshell après une montée de Qt, sur le disque et sous plafond de mémoire |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
