@@ -15,7 +15,7 @@ Menu par défaut : Ouvrir ; séparateur ; Bibliothèque ▸ (Jeux, Musique désa
 Quitter. SIGUSR1 bascule le statut entre Active et NeedsAttention.
 Sortie standard : une ligne « SNI <Méthode> <args> » ou « MENU <Méthode> <args> » par appel reçu, puis
 « inscrit <nom> » une fois déclaré au veilleur (réessayé toutes les 500 ms tant qu'il manque).
-Dépendances : PyGObject (Gio, GLib).
+Dépendances : PyGObject (Gio, GLib, GLibUnix, GLib ≥ 2.80 pour GLibUnix.signal_add).
 """
 import os
 import signal
@@ -24,7 +24,8 @@ import sys
 import gi
 
 gi.require_version("Gio", "2.0")
-from gi.repository import Gio, GLib
+gi.require_version("GLibUnix", "2.0")
+from gi.repository import Gio, GLib, GLibUnix
 
 OPTIONS = sys.argv[1:]
 NOM = next((o[4:] for o in OPTIONS if o.startswith("nom=")), "Factice")
@@ -226,5 +227,5 @@ bus.register_object("/StatusNotifierItem", Gio.DBusNodeInfo.new_for_xml(SNI_XML)
 bus.register_object("/MenuBar", Gio.DBusNodeInfo.new_for_xml(MENU_XML).interfaces[0], menu_appel, menu_prop, None)
 Gio.bus_own_name_on_connection(bus, nom_bus, Gio.BusNameOwnerFlags.NONE, None, None)
 GLib.timeout_add(500, inscrire)
-GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, basculer)
+GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, basculer)
 GLib.MainLoop().run()
