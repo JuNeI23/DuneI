@@ -1,13 +1,16 @@
-"""Tests de la capture d'écran (L2-30) : logique pure de la sélection.
+"""Tests de la capture d'écran (L2-30) : logique pure de la sélection et module de la coque.
 
 Rôle : éprouve aligner, rectangle, assezGrand, fenetres, sous et dimensions dans un vrai Quickshell, par l'IPC de la
-coque d'essai coque/Capture/essai/logique.
+coque d'essai coque/Capture/essai/logique ; l'ouverture, l'annulation, la sélection d'une zone ou d'une fenêtre et le
+rechargement du module (coque/Capture/essai/fenetre), dunei-capture et hyprctl remplacés par de faux scripts.
 Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
 Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque).
 """
 import json
 import os
+import stat
 import subprocess
+import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
@@ -120,3 +123,176 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler.
         """
         self.assertEqual(self.appeler("dimensions", {"pw": 1280, "ph": 720}), f"1280{NBSP}×{NBSP}720")
+
+
+FAUX_CAPTURE = """#!/bin/sh
+echo "$*" >> "$FAUX_JOURNAL"
+case "$1" in
+    chemin) echo "$FAUX_DOSSIER/Capture_2026-12-03_10-00-00.png" ;;
+    annoncer) ;;
+    *) exit 1 ;;
+esac
+"""
+
+FAUX_HYPRCTL = """#!/bin/sh
+echo '{"option": "decoration:rounding", "int": 12, "set": true }'
+"""
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class FenetreTest(EssaiCoque, unittest.TestCase):
+    """Le module de capture sous offscreen : ouverture, bascule, annulation, zone, fenêtre et rechargement.
+
+    La coque d'essai injecte un écran de 1536 × 960 points logiques à l'échelle 1,25 (« ESSAI-1 ») et deux fenêtres
+    (une tuilée plein bureau, une flottante). Elle n'a pas de calque (fenetree faux) : elle observe le signal
+    enregistrer et simule l'écriture du fichier. Elle est lancée dans son propre groupe de processus, tué en entier à
+    la fin de chaque essai ; les faux dunei-capture et hyprctl sont en tête du PATH.
+    """
+
+    essai = ROOT / "coque" / "Capture" / "essai" / "fenetre"
+    teintes = (55,)
+    groupe = True
+
+    def setUp(self):
+        """Pose les faux binaires, lance la coque d'essai et attend qu'elle soit prête.
+
+        Entrées : aucune. Sortie : aucune ; self.appels est le journal du faux dunei-capture.
+        Erreurs : échec si la coque ne devient pas prête. Dépendances : EssaiCoque, FAUX_CAPTURE, FAUX_HYPRCTL.
+        """
+        super().setUp()
+        self.installer(55)
+        faux = self.dir.parent / "bin"
+        faux.mkdir()
+        for nom, texte in (("dunei-capture", FAUX_CAPTURE), ("hyprctl", FAUX_HYPRCTL)):
+            (faux / nom).write_text(texte)
+            (faux / nom).chmod(stat.S_IRWXU)
+        self.appels = self.dir.parent / "appels"
+        self.chemin = f"{self.dir.parent}/Capture_2026-12-03_10-00-00.png"
+        self.environnement = {"QT_QPA_PLATFORM": "offscreen", "WAYLAND_DISPLAY": None, "DISPLAY": None,
+                              "HYPRLAND_INSTANCE_SIGNATURE": None, "DBUS_SESSION_BUS_ADDRESS": "disabled:",
+                              "PATH": f"{faux}:{os.environ['PATH']}", "FAUX_JOURNAL": str(self.appels),
+                              "FAUX_DOSSIER": str(self.dir.parent)}
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def appel(self, cible: str, fonction: str, *args) -> str:
+        """Appelle une fonction IPC de la coque d'essai.
+
+        Entrées : cible, « essai » ou « capture » ; fonction ; args, convertis en texte. Sortie : la sortie de qs, sans
+        blancs. Erreurs : CalledProcessError si l'IPC échoue. Dépendances : qs.
+        """
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", cible, fonction, *map(str, args)],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def mode(self) -> str:
+        """Mode rendu par l'IPC du module (capture etat). Sortie : « zone », « fenetre » ou « ». Erreurs : voir appel."""
+        return self.appel("capture", "etat")
+
+    def enregistrements(self) -> list:
+        """Signaux enregistrer observés par la coque d'essai. Sortie : liste de {ecran, selection, chemin}.
+        Erreurs : voir appel. Dépendances : appel.
+        """
+        return json.loads(self.appel("essai", "enregistrements"))
+
+    def journal_appels(self) -> list:
+        """Appels reçus par le faux dunei-capture, un par ligne. Sortie : la liste. Erreurs : aucune."""
+        return self.appels.read_text().splitlines() if self.appels.exists() else []
+
+    def jusqua(self, condition, message: str):
+        """Attend qu'une condition devienne vraie.
+
+        Entrées : condition, fonction sans argument ; message, ajouté à l'échec. Sortie : la première valeur vraie.
+        Erreurs : échec au délai, avec le journal de la coque. Dépendances : journal.
+        """
+        fin = time.monotonic() + DELAI
+        while not (valeur := condition()):
+            if time.monotonic() > fin:
+                self.fail(f"{message}\n{self.journal()}")
+            time.sleep(0.02)
+        return valeur
+
+    def test_ouvrir_zone(self):
+        """La touche de zone ouvre le calque en mode zone, au prix d'un seul gel."""
+        self.appel("capture", "zone")
+        self.assertEqual(self.mode(), "zone")
+        self.assertEqual(self.appel("essai", "gels"), "1")
+
+    def test_meme_touche_annule(self):
+        """Un second appui sur la même touche, calque ouvert, l'annule."""
+        self.appel("capture", "zone")
+        self.appel("capture", "zone")
+        self.assertEqual(self.mode(), "")
+
+    def test_autre_variante(self):
+        """Une autre variante, calque ouvert, change de mode sans nouveau gel."""
+        self.appel("capture", "zone")
+        self.appel("capture", "fenetre")
+        self.assertEqual(self.mode(), "fenetre")
+        self.assertEqual(self.appel("essai", "gels"), "1")
+
+    def test_echap_annule(self):
+        """Échap ferme le calque sans rien demander au script."""
+        self.appel("capture", "zone")
+        self.appel("essai", "touche", "Escape")
+        self.assertEqual(self.mode(), "")
+        time.sleep(0.3)
+        self.assertEqual(self.journal_appels(), [])
+
+    def test_clic_simple_garde_ouvert(self):
+        """Un clic sans glisser n'enregistre rien et laisse le calque ouvert."""
+        self.appel("capture", "zone")
+        self.appel("essai", "appuyer", "ESSAI-1", 100, 48)
+        self.appel("essai", "relacher")
+        time.sleep(0.3)
+        self.assertEqual(self.mode(), "zone")
+        self.assertEqual(self.journal_appels(), [])
+        self.assertEqual(self.enregistrements(), [])
+
+    def test_zone_enregistre(self):
+        """Une zone tracée demande un chemin, émet enregistrer en pixels réels, annonce le fichier et ferme."""
+        self.appel("capture", "zone")
+        self.appel("essai", "appuyer", "ESSAI-1", 100, 48)
+        self.appel("essai", "glisser", 300, 200)
+        self.appel("essai", "relacher")
+        self.jusqua(lambda: len(self.journal_appels()) == 2, "chemin puis annoncer")
+        self.assertEqual(self.journal_appels(), ["chemin", f"annoncer {self.chemin}"])
+        [e] = self.enregistrements()
+        self.assertEqual((e["ecran"], e["chemin"]), ("ESSAI-1", self.chemin))
+        self.assertEqual((e["selection"]["x"], e["selection"]["y"]), (100, 48))
+        self.assertEqual((e["selection"]["pw"], e["selection"]["ph"]), (250, 190))
+        self.assertEqual(self.mode(), "")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
+
+    def test_fenetre_survol_et_clic(self):
+        """Survol de la flottante puis clic, ou Entrée : la région de la flottante est enregistrée."""
+        attendue = {"x": 300, "y": 248, "w": 400, "h": 300, "pw": 500, "ph": 375}
+        for geste in ("cliquer", "Return"):
+            with self.subTest(geste=geste):
+                avant = len(self.enregistrements())
+                self.appel("capture", "fenetre")
+                self.appel("essai", "survoler", "ESSAI-1", 350, 300)
+                self.assertEqual(json.loads(self.appel("essai", "survol"))["adresse"], "0xb")
+                if geste == "cliquer":
+                    self.appel("essai", "cliquer")
+                else:
+                    self.appel("essai", "touche", "Return")
+                self.jusqua(lambda: len(self.enregistrements()) > avant and self.mode() == "", "enregistrement")
+                self.assertEqual(self.enregistrements()[-1]["selection"], attendue)
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
+
+    def test_fenetre_dans_le_vide(self):
+        """Hors de toute fenêtre, le clic ne fait rien et le calque reste ouvert."""
+        self.appel("capture", "fenetre")
+        self.appel("essai", "survoler", "ESSAI-1", 1200, 800)
+        self.appel("essai", "cliquer")
+        time.sleep(0.3)
+        self.assertEqual(self.mode(), "fenetre")
+        self.assertEqual(self.journal_appels(), [])
+
+    def test_rechargement_annule(self):
+        """Un rechargement à chaud de la coque, calque ouvert, le ferme."""
+        self.appel("capture", "zone")
+        self.appel("essai", "recharger")
+        self.attendre("essai : prêt", 2)
+        self.assertEqual(self.jusqua(lambda: (m := self.mode()) != "Not ready to accept queries yet." and [m],
+                                     "IPC de la coque rechargée"), [""])

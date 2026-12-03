@@ -1,0 +1,5 @@
+module Capture
+singleton EtatCapture 1.0 EtatCapture.qml
+FenetreCapture 1.0 FenetreCapture.qml
+CalqueCapture 1.0 CalqueCapture.qml
+FormeCapture 1.0 FormeCapture.qml
