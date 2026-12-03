@@ -16,7 +16,8 @@ import "../ZoneEtat"
 // l'interrupteur jour/nuit et l'entrée des réglages, seuls éléments cliquables : partout ailleurs les clics traversent
 // la barre jusqu'au bureau. Elle ne prend
 // jamais le focus clavier. Elle porte le popover du réseau, ceux du Bluetooth, du son et de l'énergie, chacun ancré sous son
-// indicateur et rendu par la fenêtre unique HotePopovers.
+// indicateur et rendu par la fenêtre unique HotePopovers, qui rend aussi le menu de chaque icône tierce (PopoverZone, porté
+// par la rangée).
 // Entrées : modelData, l'écran que lui donne le Variants de la coque ; panneau, le panneau des notifications
 // (FenetrePanneau) que sa cloche ouvre et dont elle lit l'attente, null par défaut (coques d'essai) ; sourceZone, la
 // liste JS des éléments SystemTrayItem de la zone d'état (forme de EtatZone.elements), null par défaut : la rangée
@@ -189,9 +190,10 @@ PanelWindow {
         onFerme: batterie.ouvert = false
     }
 
-    // Fenêtre unique qui porte le cadre et le contenu de ces quatre popovers (D109).
+    // Fenêtre unique qui porte le cadre et le contenu de ces quatre popovers (D109), puis de ceux des icônes tierces,
+    // un par icône, créés et détruits avec elle par la rangée (L2-15).
     HotePopovers {
         barre: barre
-        popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie]
+        popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie].concat(zone.popovers)
     }
 }

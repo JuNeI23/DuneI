@@ -1393,15 +1393,16 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
 
     environnement = {"QT_QPA_PLATFORM": "offscreen"}
 
-    def zone(self, fonction: str) -> str:
+    def zone(self, fonction: str, *args) -> str:
         """Appelle une fonction de la cible « zone », qui n'existe qu'une fois la fenêtre offscreen construite.
 
-        Entrée : fonction. Sortie : texte retourné. Erreurs : échec du test au délai si la cible reste absente.
-        Dépendances : qs.
+        Entrées : fonction ; args, ses arguments (booléens en true/false). Sortie : texte retourné. Erreurs : échec du
+        test au délai si la cible reste absente. Dépendances : qs.
         """
+        texte = [str(a).lower() if isinstance(a, bool) else str(a) for a in args]
         fin = time.monotonic() + DELAI
         while True:
-            r = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "zone", fonction],
+            r = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "zone", fonction, *texte],
                                capture_output=True, text=True, timeout=DELAI)
             if r.returncode == 0:
                 return r.stdout.strip()
@@ -1516,6 +1517,137 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
         self.lancer_factice("nom=Beta")
         etat = self.attendre_stable_avec(2)
         self.assertEqual(etat["ids"][0], premier)
+
+    # --- Un popover par icône dans le cadre des popovers (tâche 6) ---
+
+    def cadre(self) -> dict:
+        """Relevé JSON du cadre des popovers de la coque d'essai. Sortie : dictionnaire. Dépendances : zone."""
+        return json.loads(self.zone("etatCadre"))
+
+    def attendre_cadre(self, condition, message: str = "") -> dict:
+        """Attend que le relevé du cadre vérifie une condition.
+
+        Entrées : condition, fonction du relevé ; message, ajouté à l'échec. Sortie : le relevé qui la vérifie.
+        Erreurs : échec du test au délai, avec le dernier relevé et le journal. Dépendances : cadre.
+        """
+        fin = time.monotonic() + DELAI
+        while True:
+            e = self.cadre()
+            if condition(e):
+                return e
+            if time.monotonic() > fin:
+                self.fail(f"{message} : {e}\n{self.journal()}")
+            time.sleep(0.03)
+
+    def pose_sous(self, nom: str, ancre_x: float) -> dict:
+        """Attend que le popover nommé soit le courant et que le cadre se soit posé sous l'ancre donnée.
+
+        Entrées : nom (« son », « zone<i> ») ; ancre_x, abscisse de l'ancre dans la fenêtre. Sortie : le relevé posé.
+        Erreurs : échec au délai. Dépendances : attendre_cadre. Le cadre est posé quand son bord gauche atteint la
+        cible visée, la hauteur non nulle, sur deux relevés successifs identiques.
+        """
+        precedent = {}
+
+        def pose(e):
+            nonlocal precedent
+            ok = (e["courant"] == nom and e["affiche"] == nom and abs(e["ancreX"] - ancre_x) < 0.5
+                  and abs(e["gauche"] - e["visee"]) < 0.5 and e["hauteur"] > 0
+                  and (e["gauche"], e["hauteur"]) == (precedent.get("gauche"), precedent.get("hauteur")))
+            precedent = e
+            return ok
+        return self.attendre_cadre(pose, f"cadre non posé sous {nom}")
+
+    def assert_glissement(self, trace: list, depuis: float, vers: float):
+        """Vérifie que la trace du bord gauche passe par des valeurs strictement intermédiaires entre deux repos.
+
+        Entrées : trace, bords gauches successifs ; depuis, vers, les deux repos. Erreurs : échec du test sinon.
+        """
+        bas, haut = sorted((depuis, vers))
+        self.assertGreater(haut - bas, 1, (depuis, vers))
+        self.assertTrue(any(bas + 0.5 < g < haut - 0.5 for g in trace), trace)
+        self.assertAlmostEqual(trace[-1], vers, delta=0.5)
+
+    def test_passage_entre_tiers(self):
+        # Statique : la barre ajoute les popovers de la rangée à ceux de l'hôte, après les quatre fixes.
+        barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
+        self.assertIn("popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie].concat(zone.popovers)",
+                      barre)
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.lancer_factice("nom=Beta")
+        self.attendre_stable_avec(2)
+        icones = self.cadre()["icones"]
+        self.zone("cliquerIcone", 0)
+        a = self.pose_sous("zone0", icones[0]["x"])
+        self.zone("marquerCadre")
+        self.zone("cliquerIcone", 1)
+        b = self.pose_sous("zone1", icones[1]["x"])
+        self.assertTrue(b["deploye"])
+        self.assert_glissement(b["trace"], a["gauche"], b["gauche"])
+        # Le cadre ne s'est jamais refermé : le passage est une transformation, pas une fermeture suivie d'une ouverture.
+        self.assertEqual([i["ouvert"] for i in b["icones"]], [False, True])
+        self.assertEqual([i["popover"] for i in b["icones"]], [False, True])
+
+    def test_passage_vers_son(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        x = self.cadre()["icones"][0]["x"]
+        self.zone("cliquerIcone", 0)
+        a = self.pose_sous("zone0", x)
+        self.zone("marquerCadre")
+        self.zone("ouvrirSon", True)
+        s = self.pose_sous("son", a["xSon"])
+        self.assert_glissement(s["trace"], a["gauche"], s["gauche"])
+        self.assertEqual((s["icones"][0]["ouvert"], s["icones"][0]["popover"]), (False, False))
+        # Et retour : du son au menu tiers, même transformation.
+        self.zone("marquerCadre")
+        self.zone("cliquerIcone", 0)
+        r = self.pose_sous("zone0", x)
+        self.assert_glissement(r["trace"], s["gauche"], r["gauche"])
+        self.assertFalse(r["son"])
+
+    def test_depart_menu_ouvert(self):
+        self.zone("injecterZone")
+        f = self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.zone("cliquerIcone", 0)
+        self.pose_sous("zone0", self.cadre()["icones"][0]["x"])
+        os.killpg(f.pid, signal.SIGKILL)
+        # Dès que l'icône est marquée partante, son popover est fermé ; puis le délégué part et la liste se vide.
+        fin = time.monotonic() + DELAI
+        while (e := self.cadre())["icones"] or e["popovers"]:
+            for i in e["icones"]:
+                if i["partant"]:
+                    self.assertEqual((i["ouvert"], i["popover"]), (False, False), e)
+            self.assertLess(time.monotonic(), fin, f"délégué resté : {e}\n{self.journal()}")
+            time.sleep(0.02)
+        self.assertIsNone(e["courant"])
+        self.attendre_cadre(lambda e: not e["deploye"] and e["hauteur"] == 0, "cadre orphelin")
+        journal = self.journal()
+        for erreur in ("TypeError", "Cannot read property", "ReferenceError"):
+            self.assertNotIn(erreur, journal)
+
+    def test_arrivee_popover_ouvert(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.zone("ouvrirSon", True)
+        avant = self.pose_sous("son", self.cadre()["xSon"])
+        self.lancer_factice("nom=Beta")
+        self.attendre_stable_avec(2)
+        # Tout le temps de l'arrivée, le popover du son reste ouvert, courant, posé sous son icône, sans reconstruction
+        # de son contenu ; la rangée qui s'allonge n'y touche pas.
+        fin = time.monotonic() + 1.0
+        while time.monotonic() < fin:
+            e = self.cadre()
+            self.assertEqual((e["son"], e["courant"], e["affiche"]), (True, "son", "son"), e)
+            self.assertEqual((e["contenuSon"], e["remisesSon"]), (avant["contenuSon"], avant["remisesSon"]), e)
+            self.assertAlmostEqual(e["gauche"], avant["gauche"], delta=0.5)
+            self.assertEqual(e["popovers"], 2)
+            time.sleep(0.05)
+        self.assertNotIn("TypeError", self.journal())
 
 
 if __name__ == "__main__":

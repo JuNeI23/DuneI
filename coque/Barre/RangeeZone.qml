@@ -12,15 +12,20 @@ import "../ZoneEtat"
 // source, où seule la nouvelle icône est ajoutée et où un élément disparu est marqué « partant » puis retiré quand
 // sa présence est retombée à 0.
 // Entrées : source, liste JS d'éléments SystemTrayItem (forme de EtatZone.elements), vide par défaut.
-// Sorties : vide, vrai sans aucune icône ; largeurIcones, la largeur des icônes sans le filet ; presenceMax, la plus grande présence des icônes (0 à 1) ; icones, le
-// Repeater, lu par les essais ; filet, l'Item du filet.
+// Chaque délégué porte le PopoverZone de son icône (un Overlay par icône, créé et détruit avec elle) : le partage
+// du ListModel évite qu'une arrivée recrée les popovers déjà là, et le marquage « partant » ferme le menu dès le
+// départ de l'élément, avant le fondu et la destruction.
+// Sorties : popovers, la liste des PopoverZone des icônes, à ajouter à celle de HotePopovers ; vide, vrai sans aucune icône ; largeurIcones, la largeur des icônes sans le filet ; presenceMax, la plus grande présence des icônes (0 à 1) ; icones, le
+// Repeater, lu par les essais (chaque délégué expose icone et popover) ; filet, l'Item du filet.
 // Erreurs : sans jeton de thème, les cotes sont nulles et rien ne s'affiche.
-// Dépendances : Theme (space, texteBureau), IconeTierce (module ZoneEtat).
+// Dépendances : Theme (space, texteBureau), IconeTierce et PopoverZone (module ZoneEtat).
 Item {
     id: zone
 
     property var source: []
     property real presenceMax: 0
+    // Popovers des icônes, dans leur ordre ; écrit par les délégués seuls, à leur création et à leur destruction.
+    property var popovers: []
     readonly property bool vide: modele.count === 0
     readonly property alias icones: icones
     readonly property alias filet: filet
@@ -81,9 +86,22 @@ Item {
                 readonly property string vivante: item?.icon ?? ""
                 property string derniere: ""
                 onVivanteChanged: if (item) derniere = vivante
-                Component.onCompleted: derniere = vivante
                 width: (icone.taille + zone.pas) * icone.presence
                 height: zone.implicitHeight
+
+                readonly property alias popover: popover
+                // Un élément qui part ferme d'abord son menu, dès le marquage, sans attendre la fin du fondu.
+                onPartantChanged: if (partant) icone.ouvert = false
+                Component.onCompleted: {
+                    derniere = vivante
+                    zone.popovers = zone.popovers.concat([popover])
+                }
+                // Le popover quitte la liste avant sa destruction ; encore ouvert (rangée détruite d'un bloc), il se
+                // ferme d'abord, pour ne laisser ni registre ni cadre orphelin.
+                Component.onDestruction: {
+                    if (popover.ouvert) popover.ouvert = false
+                    zone.popovers = zone.popovers.filter(o => o !== popover)
+                }
 
                 IconeTierce {
                     id: icone
@@ -91,10 +109,20 @@ Item {
                     item: delegue.item
                     partant: delegue.partant
                     sourceRepli: delegue.derniere
+                    // « ouvert » s'affecte dans les deux sens, comme pour les indicateurs de la barre (voir Barre.qml).
+                    onOuvertChanged: popover.ouvert = ouvert
                     onPresenceChanged: {
                         zone.recalculer()
                         if (partant && presence < 0.01) modele.remove(delegue.index)
                     }
+                }
+
+                // Menu de l'élément, sous son icône, rendu par le cadre des popovers de la barre (HotePopovers).
+                PopoverZone {
+                    id: popover
+                    item: delegue.item
+                    ancre: icone
+                    onFerme: icone.ouvert = false
                 }
             }
         }

@@ -22,7 +22,8 @@ import "forme.js" as Forme
 // les arrête,
 // car le désactiver (enabled) changerait la couleur de sa bascule sous les yeux. Une fois qu'il ne se voit plus, il est
 // remis à neuf par reinitialiser(). Une ouverture faite avant la fin de la construction attend le contenu.
-// Entrées : popovers, les Overlay hébergés (heberge: true) de cette barre, dont le contenu offre sur sa racine
+// Entrées : popovers, les Overlay hébergés (heberge: true) de cette barre, liste qui peut changer en cours de vie
+// (un contenu n'est construit qu'une fois, même quand d'autres arrivent ou partent), dont le contenu offre sur sa racine
 // fonduContenu,
 // fonduDisque et reinitialiser(), et peut déclarer disque, faux s'il n'a pas de bascule ronde (vrai par défaut) ;
 // largeurEcran, largeur de l'écran ; hauteurBarre, hauteur de la barre, sous laquelle se
@@ -94,6 +95,21 @@ Item {
             passage = false
         }
     }
+    // Liste des popovers dynamique (zone d'état, L2-15) : un Repeater lié au tableau recréerait tous les contenus à
+    // chaque arrivée ou départ, popover ouvert compris ; le modèle n'ajoute que les nouveaux et ne retire que les partis.
+    ListModel { id: vues }
+    onPopoversChanged: synchroniser()
+    Component.onCompleted: synchroniser()
+
+    // synchroniser — aligne le modèle des contenus sur popovers : retire chaque entrée dont l'Overlay n'y est plus (ou
+    // est détruit), puis ajoute à la fin chaque Overlay nouveau. Entrées : aucune (lit popovers). Sortie : aucune.
+    // Erreurs : aucune. Dépendances : vues.
+    function synchroniser() {
+        for (let i = vues.count - 1; i >= 0; i--) if (!popovers.includes(vues.get(i).ov)) vues.remove(i)
+        const connus = Array.from({length: vues.count}, (_, i) => vues.get(i).ov)
+        for (const o of popovers) if (!connus.includes(o)) vues.append({ ov: o })
+    }
+
     Component.onDestruction: {
         if (deploye) Overlays.deployes--
         if (courant) courant.ouvert = false
@@ -162,15 +178,15 @@ Item {
             clip: true
 
             Repeater {
-                model: racine.popovers
+                model: vues
 
                 Loader {
                     id: vue
-                    required property var modelData
+                    required property var ov
                     // Un contenu qui connaît sa vraie hauteur un instant après l'ouverture le dit par pretAMontrer : le
                     // cadre
                     // attend pour viser directement sa forme, au lieu de passer par une forme vide (D118).
-                    readonly property bool pret: modelData.ouvert && status === Loader.Ready && (item?.pretAMontrer ?? true)
+                    readonly property bool pret: (ov?.ouvert ?? false) && status === Loader.Ready && (item?.pretAMontrer ?? true)
                     readonly property bool estAffichee: racine.vueAffichee === vue
                     readonly property real opaciteContenu: fondu.value
                     readonly property bool retenue: racine.vueRetenue === vue
@@ -189,15 +205,15 @@ Item {
                     y: racine.retrait
                     z: estAffichee ? 1 : 0
                     visible: montree
-                    focus: modelData.ouvert
+                    focus: ov?.ouvert ?? false
                     asynchronous: true
-                    sourceComponent: modelData.contenu
+                    sourceComponent: ov?.contenu ?? null
                     onLoaded: {
                         item.fonduContenu = Qt.binding(() => vue.opaciteContenu)
                         item.fonduDisque = Qt.binding(() => vue.opaciteDisque)
                     }
-                    onPretChanged: if (pret) racine.montrer(modelData, vue)
-                    onEffaceeChanged: if (effacee && !modelData.ouvert) item?.reinitialiser()
+                    onPretChanged: if (pret) racine.montrer(ov, vue)
+                    onEffaceeChanged: if (effacee && !(ov?.ouvert ?? false)) item?.reinitialiser()
 
                     Ressort {
                         id: fondu
