@@ -1609,6 +1609,14 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
         self.assert_glissement(r["trace"], s["gauche"], r["gauche"])
         self.assertFalse(r["son"])
 
+    def test_eclair_sans_fantome(self):
+        # Un élément parti avant la première image de son arrivée : sa présence reste à 0, et son délégué, son
+        # PopoverZone et son MenuZone doivent partir quand même.
+        self.zone("eclair")
+        self.attendre_zone(lambda e: e["enfants"] == 0 and e["vide"])
+        self.attendre_cadre(lambda e: e["popovers"] == 0, "popover fantôme")
+        self.assertNotIn("TypeError", self.journal())
+
     def test_depart_menu_ouvert(self):
         self.zone("injecterZone")
         f = self.lancer_factice("nom=Alpha")

@@ -164,6 +164,15 @@ ShellRoot {
                 // montre. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : rangeeZone, SystemTray.
                 function injecterZone(): void { rangeeZone.source = Qt.binding(() => SystemTray.items.values) }
 
+                // eclair — un élément paraît puis disparaît dans le même appel, avant que son icône n'ait commencé son
+                // arrivée (Qt.callLater) : le délégué naît et part avec une présence à 0, qui ne changera jamais.
+                // Rangée vide et non injectée seulement : la source est remplacée, sa liaison à SystemTray rompue.
+                // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : rangeeZone.
+                function eclair(): void {
+                    rangeeZone.source = [{ id: "eclair", title: "Éclair", icon: "", status: 1 }]
+                    rangeeZone.source = []
+                }
+
                 // cliquerIcone — clic sur l'icône d'indice i de la rangée, par son geste (basculer).
                 // Entrée : i. Sortie : aucune. Erreurs : indice absent, rien ne se passe. Dépendances : rangeeZone.
                 function cliquerIcone(i: int): void { rangeeZone.icones.itemAt(i)?.icone.basculer() }

@@ -62,6 +62,16 @@ Item {
         presenceMax = m
     }
 
+    // retirerEteints — retire du modèle chaque entrée partante dont l'icône est déjà éteinte (présence sous 0,01).
+    // Rôle : un élément parti entre sa création et la première image de son arrivée garde une présence à 0, qui ne
+    // change plus : sans ce retrait, son délégué, son PopoverZone et son MenuZone resteraient. Appelée par
+    // Qt.callLater, jamais pendant la boucle de synchroniser, dont elle décalerait les indices.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : modele, icones.
+    function retirerEteints() {
+        for (let i = modele.count - 1; i >= 0; i--)
+            if (modele.get(i).partant && (icones.itemAt(i)?.icone.presence ?? 0) < 0.01) modele.remove(i)
+    }
+
     onSourceChanged: synchroniser()
     Component.onCompleted: synchroniser()
 
@@ -90,8 +100,13 @@ Item {
                 height: zone.implicitHeight
 
                 readonly property alias popover: popover
-                // Un élément qui part ferme d'abord son menu, dès le marquage, sans attendre la fin du fondu.
-                onPartantChanged: if (partant) icone.ouvert = false
+                // Un élément qui part ferme d'abord son menu, dès le marquage, sans attendre la fin du fondu. Déjà éteint
+                // (parti avant la première image de son arrivée), il est retiré sans attendre une présence qui ne
+                // changera plus.
+                onPartantChanged: if (partant) {
+                    icone.ouvert = false
+                    if (icone.presence < 0.01) Qt.callLater(zone.retirerEteints)
+                }
                 Component.onCompleted: {
                     derniere = vivante
                     zone.popovers = zone.popovers.concat([popover])
