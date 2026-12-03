@@ -1,12 +1,13 @@
 #!/bin/sh
-# dunei-capture — capture d'écran de DuneI : chemin du fichier, écran entier, annonce, appel de la coque (L2-30).
-# Entrée : chemin | annoncer <fichier> | ecran | zone | fenetre.
+# dunei-capture — capture d'écran de DuneI : chemin du fichier, écran entier, rognage, annonce, appel de la coque
+# (L2-30).
+# Entrée : chemin | annoncer <fichier> | rogner <fichier> <px> <py> <pw> <ph> | ecran | zone | fenetre.
 #          zone et fenetre demandent à la coque d'ouvrir son calque de sélection ; si cet appel échoue (coque
 #          absente), le script se rabat sur l'écran entier : une capture ne doit jamais être perdue.
 # Sortie : code 0 ; code 2 et message d'usage sur la sortie d'erreur si l'argument est invalide.
 # Environnement : DUNEI_CAPTURES remplace le dossier des captures (défaut $HOME/Documents/Images/Captures).
 # Erreurs : un échec de grim ou de hyprctl interrompt le script (set -e). Dépendances : grim, hyprctl, jq, wl-copy,
-#           notify-send, xdg-open, qs.
+#           notify-send, xdg-open, qs, python3 et python-pillow (rogner).
 set -eu
 dossier=${DUNEI_CAPTURES:-$HOME/Documents/Images/Captures}
 
@@ -36,6 +37,26 @@ annoncer() {
 	esac
 }
 
+# rogner : rogne une image en place à un rectangle en pixels réels, puis l'annonce. La coque écrit l'écran figé
+# entier à sa taille réelle et confie le rognage à cette commande : rogner dans la coque passerait par une taille
+# logique entière, que Qt arrondit puis multiplie par l'échelle, d'où un pixel de trop et un rééchantillonnage pour
+# certaines largeurs à l'échelle 1,25 (relecture de L2-30). Une seule commande détachée suffit donc à la coque.
+# Entrées : $1, le fichier PNG ; $2 à $5, l'origine (px, py) et la taille (pw, ph) en pixels réels, entiers.
+# Sortie : aucune ; le fichier est remplacé par le rectangle, puis annoncé (voir annoncer).
+# Erreurs : fichier illisible ou rectangle non entier, erreur de Python et arrêt avant l'annonce.
+# Dépendances : python3, python-pillow (PIL.Image), annoncer.
+rogner() {
+	python3 - "$@" <<'PY'
+import sys
+from PIL import Image
+fichier, px, py, pw, ph = sys.argv[1], *map(int, sys.argv[2:6])
+with Image.open(fichier) as image:
+    rogne = image.crop((px, py, px + pw, py + ph))
+rogne.save(fichier, "PNG")
+PY
+	annoncer "$1"
+}
+
 # ecran : capture l'écran qui a le focus, puis l'annonce sans retenir la touche.
 # Entrées : aucune. Sortie : aucune ; sans écran actif, grim capture sans -o ; l'annonce part en arrière-plan, détachée des flux du script.
 # Erreurs : échec de grim ou de hyprctl. Dépendances : hyprctl, jq, grim, chemin, annoncer.
@@ -54,7 +75,9 @@ coque() { qs -c dunei ipc call capture "$1" || ecran; }
 case "${1:-}" in
 chemin) chemin ;;
 annoncer) annoncer "${2:?usage : dunei-capture annoncer <fichier>}" ;;
+rogner) [ $# -eq 6 ] || { echo "usage : dunei-capture rogner <fichier> <px> <py> <pw> <ph>" >&2; exit 2; }
+	shift; rogner "$@" ;;
 ecran) ecran ;;
 zone | fenetre) coque "$1" ;;
-*) echo "usage : dunei-capture chemin|annoncer <fichier>|ecran|zone|fenetre" >&2; exit 2 ;;
+*) echo "usage : dunei-capture chemin|annoncer <fichier>|rogner <fichier> <px> <py> <pw> <ph>|ecran|zone|fenetre" >&2; exit 2 ;;
 esac

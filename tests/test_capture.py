@@ -134,8 +134,17 @@ case "$1" in
 esac
 """
 
+# Faux hyprctl : deux fenêtres sur le bureau 1 de l'écran ESSAI-1, une tuilée (0xa, 800 × 600 à l'origine) et une
+# flottante posée dessus (0xb, 400 × 300 en (300, 248), soit 375 × 310 px réels à l'échelle 1,25) ; le rayon 12.
 FAUX_HYPRCTL = """#!/bin/sh
-echo '{"option": "decoration:rounding", "int": 12, "set": true }'
+case "$2" in
+    clients) echo '[{"address": "0xa", "at": [0, 0], "size": [800, 600], "floating": false, "fullscreen": 0,
+                     "focusHistoryID": 0, "workspace": {"id": 1}},
+                    {"address": "0xb", "at": [300, 248], "size": [400, 300], "floating": true, "fullscreen": 0,
+                     "focusHistoryID": 1, "workspace": {"id": 1}}]' ;;
+    monitors) echo '[{"name": "ESSAI-1", "x": 0, "y": 0, "activeWorkspace": {"id": 1}}]' ;;
+    *) echo '{"option": "decoration:rounding", "int": 12, "set": true }' ;;
+esac
 """
 
 
@@ -143,9 +152,9 @@ echo '{"option": "decoration:rounding", "int": 12, "set": true }'
 class FenetreTest(EssaiCoque, unittest.TestCase):
     """Le module de capture sous offscreen : ouverture, bascule, annulation, zone, fenêtre et rechargement.
 
-    La coque d'essai injecte un écran de 1536 × 960 points logiques à l'échelle 1,25 (« ESSAI-1 ») et deux fenêtres
-    (une tuilée plein bureau, une flottante). Elle n'a pas de calque (fenetree faux) : elle observe le signal
-    enregistrer et simule l'écriture du fichier. Elle est lancée dans son propre groupe de processus, tué en entier à
+    La coque d'essai injecte un écran de 1536 × 960 points logiques à l'échelle 1,25 (« ESSAI-1 ») ; le faux hyprctl
+    rend deux fenêtres (une tuilée, une flottante posée dessus). Elle n'a pas de calque (fenetree faux) : elle observe
+    le signal enregistrer et simule l'écriture du fichier. Elle est lancée dans son propre groupe de processus, tué en entier à
     la fin de chaque essai ; les faux dunei-capture et hyprctl sont en tête du PATH.
     """
 
@@ -248,14 +257,27 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.journal_appels(), [])
         self.assertEqual(self.enregistrements(), [])
 
-    def test_zone_enregistre(self):
-        """Une zone tracée demande un chemin, émet enregistrer en pixels réels, annonce le fichier et ferme."""
+    def tracer(self) -> None:
+        """Ouvre en zone et trace la zone de (100, 48) à (300, 200), soit 250 × 190 px réels en (125, 60).
+        Entrées : aucune. Sortie : aucune. Erreurs : voir appel. Dépendances : appel.
+        """
         self.appel("capture", "zone")
         self.appel("essai", "appuyer", "ESSAI-1", 100, 48)
         self.appel("essai", "glisser", 300, 200)
         self.appel("essai", "relacher")
-        self.jusqua(lambda: len(self.journal_appels()) == 2, "chemin puis annoncer")
-        self.assertEqual(self.journal_appels(), ["chemin", f"annoncer {self.chemin}"])
+
+    def survoler_flottante(self) -> None:
+        """Survole la flottante dès que le relevé des fenêtres est arrivé. Erreurs : voir jusqua."""
+        def survol():
+            self.appel("essai", "survoler", "ESSAI-1", 350, 300)
+            return json.loads(self.appel("essai", "survol"))
+        self.assertEqual(self.jusqua(survol, "relevé des fenêtres")["adresse"], "0xb")
+
+    def test_zone_enregistre(self):
+        """Une zone tracée demande un chemin, émet enregistrer, fait rogner en pixels réels, puis ferme."""
+        self.tracer()
+        self.jusqua(lambda: len(self.journal_appels()) == 2, "chemin puis rogner")
+        self.assertEqual(self.journal_appels(), ["chemin", f"rogner {self.chemin} 125 60 250 190"])
         [e] = self.enregistrements()
         self.assertEqual((e["ecran"], e["chemin"]), ("ESSAI-1", self.chemin))
         self.assertEqual((e["selection"]["x"], e["selection"]["y"]), (100, 48))
@@ -270,24 +292,44 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
             with self.subTest(geste=geste):
                 avant = len(self.enregistrements())
                 self.appel("capture", "fenetre")
-                self.appel("essai", "survoler", "ESSAI-1", 350, 300)
-                self.assertEqual(json.loads(self.appel("essai", "survol"))["adresse"], "0xb")
+                self.survoler_flottante()
                 if geste == "cliquer":
                     self.appel("essai", "cliquer")
                 else:
                     self.appel("essai", "touche", "Return")
                 self.jusqua(lambda: len(self.enregistrements()) > avant and self.mode() == "", "enregistrement")
                 self.assertEqual(self.enregistrements()[-1]["selection"], attendue)
+                self.jusqua(lambda: f"rogner {self.chemin} 375 310 500 375" in self.journal_appels(), "rogner")
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
 
     def test_fenetre_dans_le_vide(self):
         """Hors de toute fenêtre, le clic ne fait rien et le calque reste ouvert."""
         self.appel("capture", "fenetre")
+        self.survoler_flottante()
         self.appel("essai", "survoler", "ESSAI-1", 1200, 800)
         self.appel("essai", "cliquer")
         time.sleep(0.3)
         self.assertEqual(self.mode(), "fenetre")
         self.assertEqual(self.journal_appels(), [])
+
+    def test_annule_pendant_l_ecriture(self):
+        """Échap entre le signal enregistrer et l'image : rien n'est écrit, rognage et annonce ne partent pas."""
+        self.appel("essai", "differer", "true")
+        self.tracer()
+        self.jusqua(lambda: self.enregistrements(), "enregistrer")
+        self.appel("essai", "touche", "Escape")
+        self.appel("essai", "terminer")
+        time.sleep(0.3)
+        self.assertEqual(self.journal_appels(), ["chemin"])
+        self.assertEqual(self.mode(), "")
+
+    def test_script_absent(self):
+        """dunei-capture qui ne démarre pas : la capture s'annule, et une nouvelle touche rouvre le calque."""
+        (self.dir.parent / "bin" / "dunei-capture").chmod(stat.S_IRUSR)
+        self.tracer()
+        self.jusqua(lambda: self.mode() == "", "annulation faute de script")
+        self.appel("capture", "fenetre")
+        self.assertEqual(self.mode(), "fenetre")
 
     def test_rechargement_annule(self):
         """Un rechargement à chaud de la coque, calque ouvert, le ferme."""

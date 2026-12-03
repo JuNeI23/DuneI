@@ -146,6 +146,47 @@ class DuneiCaptureTest(unittest.TestCase):
         self.assertRegex(grim[0], r"^grim \S+\.png$")
         self.assertEqual([c.split()[0] for c in appels if not c.startswith("hyprctl")], ["grim", "wl-copy", "notify-send"])
 
+    def image(self, largeur: int, hauteur: int) -> Path:
+        """Écrit une image PNG dont chaque pixel encode sa position : (x % 256, y % 256, (x // 256) * 16 + y // 256).
+
+        Entrées : largeur, hauteur. Sortie : le chemin du fichier, dans le dossier des captures. Erreurs : aucune.
+        Dépendances : Pillow.
+        """
+        from PIL import Image
+        self.dossier.mkdir(exist_ok=True)
+        f = self.dossier / "plein.png"
+        image = Image.new("RGB", (largeur, hauteur))
+        image.putdata([(x % 256, y % 256, (x // 256) * 16 + y // 256) for y in range(hauteur) for x in range(largeur)])
+        image.save(f)
+        return f
+
+    def test_rogner(self):
+        """Le rectangle en pixels réels remplace le fichier, au pixel près, puis le fichier est annoncé."""
+        from PIL import Image
+        f = self.image(400, 300)
+        r = self.run_script("rogner", str(f), "125", "60", "250", "190")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with Image.open(f) as rogne:
+            self.assertEqual(rogne.size, (250, 190))
+            for x, y in ((0, 0), (249, 189), (17, 103)):
+                self.assertEqual(rogne.getpixel((x, y)), ((125 + x) % 256, (60 + y) % 256, ((125 + x) // 256) * 16))
+        self.assertEqual([c.split()[0] for c in self.attendre("notify-send")], ["wl-copy", "notify-send"])
+
+    def test_rogner_largeur_252(self):
+        """Une largeur de 252 pixels réels (201,6 points à l'échelle 1,25), que l'arrondi de Qt portait à 253."""
+        from PIL import Image
+        f = self.image(1920, 40)
+        self.assertEqual(self.run_script("rogner", str(f), "1667", "1", "252", "37").returncode, 0)
+        with Image.open(f) as rogne:
+            self.assertEqual(rogne.size, (252, 37))
+            self.assertEqual(rogne.getpixel((251, 36)), (1918 % 256, 37, (1918 // 256) * 16))
+
+    def test_rogner_usage(self):
+        """Un rognage sans ses quatre nombres est refusé avec le code 2, sans annonce."""
+        r = self.run_script("rogner", "/nulle/part.png", "1", "2")
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(self.calls(), [])
+
     def test_variante_inconnue(self):
         r = self.run_script("bidule")
         self.assertEqual(r.returncode, 2)

@@ -11,7 +11,9 @@ import "capture.js" as Logique
 // couleur render.scrim des jetons (scrim_opacity), sans flou, couvre tout l'écran sauf une découpe : la sélection en
 // mode zone, qui suit le pointeur sans ressort, aux angles radius.control ; la fenêtre survolée en mode fenêtre, qui
 // glisse d'une fenêtre à l'autre au ressort reflow, aux angles de decoration:rounding, et paraît ou s'efface au
-// ressort state (une plaque de voile sur la découpe s'estompe). La découpe est bordée, à l'extérieur, d'un liseré
+// ressort state (une plaque de voile sur la découpe s'estompe). Une sélection de zone qui disparaît (bascule vers le
+// mode fenêtre, simple clic) s'efface de même à sa place, puis la découpe glisse de là vers la première fenêtre
+// survolée ; le rayon passe d'un mode à l'autre au ressort state. La découpe est bordée, à l'extérieur, d'un liseré
 // d'un pixel réel à l'accent. En mode zone, les dimensions de la sélection en pixels réels s'écrivent sur le voile, en
 // texte de la coque sans plaque, au coin bas droit de la sélection, alignées sur son bord droit ; quand elles
 // sortiraient du bas de l'écran, elles rentrent dans la sélection, et ne passent jamais le bord gauche ; elles
@@ -44,13 +46,14 @@ Item {
     readonly property bool zone: mode === "zone"
     readonly property bool montre: ouvert && pret
     readonly property bool charge: montre || opacite.value > 0 || opacite.moving
-    // Découpe courante : la sélection en zone (vide sans sélection), la fenêtre au ressort en mode fenêtre.
-    readonly property rect decoupe: zone ? (selection ? Qt.rect(selection.x, selection.y, selection.w, selection.h)
-                                                      : Qt.rect(0, 0, 0, 0))
-                                         : Qt.rect(dx.value, dy.value, Math.max(0, dw.value), Math.max(0, dh.value))
-    readonly property real presenceDecoupe: zone ? (selection ? 1 : 0) : presence.value
-    readonly property real rayon: Math.max(0, Math.min(zone ? Theme.radius?.control ?? 0 : rayonFenetre,
-                                                       decoupe.width / 2, decoupe.height / 2))
+    // Vrai pendant qu'une sélection de zone est tracée : elle est montrée telle quelle, sans ressort.
+    readonly property bool tracee: zone && selection !== null
+    // Découpe courante : la sélection tracée, sinon le rectangle des ressorts (fenêtre survolée, ou dernière
+    // sélection de zone qui s'efface).
+    readonly property rect decoupe: tracee ? Qt.rect(selection.x, selection.y, selection.w, selection.h)
+                                           : Qt.rect(dx.value, dy.value, Math.max(0, dw.value), Math.max(0, dh.value))
+    readonly property real presenceDecoupe: tracee ? 1 : presence.value
+    readonly property real rayon: Math.max(0, Math.min(arrondi.value, decoupe.width / 2, decoupe.height / 2))
     readonly property real lisere: Theme.hairline(QsWindow.window?.devicePixelRatio ?? 1) ?? 0
     // Dernière sélection de zone tracée : le libellé la garde pendant qu'il s'efface.
     property var derniere: null
@@ -71,16 +74,21 @@ Item {
     focus: true
     Keys.onPressed: e => { forme.touche(e.key); e.accepted = true }
     onOuvertChanged: if (ouvert) forceActiveFocus()
-    onSelectionChanged: if (selection) derniere = selection
-    // La découpe saute sur la première fenêtre survolée, puis glisse d'une fenêtre à l'autre.
-    onSurvolChanged: {
-        if (!survol) return
-        dx.cible = survol.x; dy.cible = survol.y; dw.cible = survol.w; dh.cible = survol.h
-        if (presence.value === 0 && !presence.moving) { dx.poser(); dy.poser(); dw.poser(); dh.poser() }
+    // viser — donne aux ressorts de la découpe un rectangle à rejoindre, ou à prendre d'un coup.
+    // Entrées : r, {x, y, w, h} ; aussitot, vrai pour poser les ressorts sans mouvement. Sortie : aucune.
+    // Erreurs : aucune. Dépendances : dx, dy, dw, dh.
+    function viser(r: var, aussitot: bool) {
+        dx.cible = r.x; dy.cible = r.y; dw.cible = r.w; dh.cible = r.h
+        if (aussitot) { dx.poser(); dy.poser(); dw.poser(); dh.poser() }
     }
+    // Les ressorts suivent la sélection tracée sans mouvement : elle s'effacera à sa dernière place.
+    onSelectionChanged: if (tracee) { derniere = selection; viser(selection, true) }
+    // La découpe saute sur la première fenêtre survolée, puis glisse d'une fenêtre à l'autre.
+    onSurvolChanged: if (survol) viser(survol, presence.value === 0 && !presence.moving)
 
     Ressort { id: opacite; transition: "overlay"; nature: "fondu"; cible: forme.montre ? 1 : 0 }
-    Ressort { id: presence; transition: "state"; nature: "fondu"; cible: !forme.zone && forme.survol ? 1 : 0 }
+    Ressort { id: presence; transition: "state"; nature: "fondu"; cible: (forme.zone ? forme.selection : forme.survol) ? 1 : 0 }
+    Ressort { id: arrondi; transition: "state"; cible: forme.zone ? Theme.radius?.control ?? 0 : forme.rayonFenetre }
     Ressort {
         id: etiquette
         transition: "state"

@@ -7,14 +7,15 @@ import "Theme"
 import "Capture"
 
 // Coque d'essai du module de capture d'écran (L2-30), sous la plateforme offscreen.
-// Rôle : réveille le singleton EtatCapture (IPC « capture », chemin et annonce par dunei-capture, que le test remplace
-// par un faux script) et lui injecte un écran et deux fenêtres, puisque la plateforme offscreen n'a ni échelle réelle
-// ni Hyprland : l'écran « ESSAI-1 » de 1536 × 960 points logiques à l'échelle 1,25, une fenêtre tuilée (0xa, 800 × 600
-// à l'origine) et une flottante posée dessus (0xb, 400 × 300 en (300, 248)). Elle porte la logique de FenetreCapture
+// Rôle : réveille le singleton EtatCapture (IPC « capture », chemin et rognage par dunei-capture, relevé des fenêtres
+// par hyprctl, que le test remplace par de faux scripts) et lui injecte un écran, puisque la plateforme offscreen n'a
+// ni échelle réelle ni Hyprland : « ESSAI-1 », de 1536 × 960 points logiques à l'échelle 1,25. Les fenêtres viennent
+// du faux hyprctl du test. Elle porte la logique de FenetreCapture
 // sans ses fenêtres de calque, que la plateforme offscreen ne sait pas construire (fenetree faux), et une FormeCapture
 // dans une fenêtre jamais montrée, liée à l'état comme dans CalqueCapture : la forme, ses ressorts et son libellé s'y
 // éprouvent tels qu'en session. Faute de calque, elle répond elle-même au signal enregistrer : elle le consigne et
-// simule l'écriture réussie du fichier (EtatCapture.sauvee). tests/test_capture.py (FenetreTest) la pilote.
+// passe à EtatCapture.ecrire une fausse image dont l'écriture réussit sans rien écrire, aussitôt, ou à la demande
+// (differer, terminer) pour éprouver une annulation pendant l'écriture. tests/test_capture.py (FenetreTest) la pilote.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; PATH, qui place les faux dunei-capture et hyprctl en tête.
 // Sortie : « essai : prêt » au démarrage ; voir l'IpcHandler. Erreurs : celles de Theme, dans le journal.
 // Dépendances : quickshell ≥ 0.3 (IpcHandler, FloatingWindow, Quickshell.reload), EtatCapture, FenetreCapture,
@@ -24,18 +25,17 @@ ShellRoot {
 
     // Signaux enregistrer reçus, dans l'ordre : {ecran, selection, chemin}.
     property var enregistrements: []
+    // Vrai : l'image n'est confiée à EtatCapture qu'à l'appel de terminer ; en attente, le chemin retenu.
+    property bool differer: false
+    property string retenu: ""
+    // Fausse image de grabToImage : son écriture réussit sans rien écrire.
+    readonly property var image: ({ saveToFile: chemin => true })
 
-    // Component.onCompleted — injecte l'écran et les fenêtres d'essai, annule la capture comme le fait la coque de
-    // session au rechargement, et signale que la coque est prête.
+    // Component.onCompleted — injecte l'écran d'essai, annule la capture comme le fait la coque de session au
+    // rechargement, et signale que la coque est prête.
     // Entrées : aucune. Sortie : « essai : prêt » dans le journal. Erreurs : aucune. Dépendances : EtatCapture.
     Component.onCompleted: {
-        const client = (adresse, at, size, flottante, rang) => ({ address: adresse, at: at, size: size,
-            floating: flottante, fullscreen: 0, focusHistoryID: rang, workspace: { id: 1 } })
-        EtatCapture.substitut = {
-            ecrans: { "ESSAI-1": { largeur: 1536, hauteur: 960, echelle: 1.25,
-                                   moniteur: { x: 0, y: 0, activeWorkspace: { id: 1 } } } },
-            clients: [client("0xa", [0, 0], [800, 600], false, 0), client("0xb", [300, 248], [400, 300], true, 1)]
-        }
+        EtatCapture.substitut = { ecrans: { "ESSAI-1": { largeur: 1536, hauteur: 960, echelle: 1.25 } } }
         EtatCapture.annuler()
         console.info("essai : prêt")
     }
@@ -52,12 +52,13 @@ ShellRoot {
     Connections {
         target: EtatCapture
 
-        // onEnregistrer — consigne le signal et simule l'écriture réussie du fichier, à la place du calque.
-        // Entrées : ecran, selection, chemin (voir EtatCapture). Sortie : aucune. Erreurs : aucune.
-        // Dépendances : enregistrements, EtatCapture.sauvee.
+        // onEnregistrer — consigne le signal et confie la fausse image à EtatCapture, à la place du calque, aussitôt
+        // ou à l'appel de terminer. Entrées : ecran, selection, chemin (voir EtatCapture). Sortie : aucune.
+        // Erreurs : aucune. Dépendances : enregistrements, differer, retenu, image, EtatCapture.ecrire.
         function onEnregistrer(ecran, selection, chemin) {
             essai.enregistrements = essai.enregistrements.concat([{ ecran, selection, chemin }])
-            EtatCapture.sauvee(chemin, true)
+            if (essai.differer) essai.retenu = chemin
+            else EtatCapture.ecrire(chemin, essai.image)
         }
     }
 
@@ -120,6 +121,14 @@ ShellRoot {
         // enregistrements — signaux enregistrer reçus. Entrées : aucune. Sortie : JSON de la liste.
         // Erreurs : aucune. Dépendances : essai.enregistrements.
         function enregistrements(): string { return JSON.stringify(essai.enregistrements) }
+
+        // differer — retient l'image du prochain enregistrement jusqu'à terminer. Entrée : oui. Sortie : aucune.
+        // Erreurs : aucune. Dépendances : essai.differer.
+        function differer(oui: bool): void { essai.differer = oui }
+
+        // terminer — confie l'image retenue à EtatCapture, comme le rappel de grabToImage arrivé en retard.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : essai.retenu, EtatCapture.ecrire.
+        function terminer(): void { EtatCapture.ecrire(essai.retenu, essai.image) }
 
         // recharger — recharge la coque d'essai, comme le fait Quickshell à la modification d'un fichier surveillé.
         // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : Quickshell.reload.
