@@ -6451,3 +6451,17 @@ et laissait la forme du rebond au jugement de l'écran.
   `paquets.toml` n'est pas touché.
 
 *Touché : `docs/project_management/DuneI — Carnet d'installation, lot 1.md`.*
+
+### D315 · Pas d'infobulles au-delà de leurs emplois actuels
+
+3 décembre 2026 · L2-21, retiré avant toute conception. Le composant `Infobulle` existait déjà (délai
+`delays.tooltip` de 500 ms, fermeture au clic et au départ du pointeur) et ne servait qu'à quatre endroits : la
+recherche des popovers Réseau et Bluetooth, et les deux boutons de la proposition de teinte de la presqu'île. La
+feature consistait à le déployer sur la barre, les icônes tierces et les boutons à glyphe des Paramètres. Interrogé
+sur le moment où il s'était trouvé devant un élément sans savoir ce qu'il fait, Nicolas a répondu « jamais » : il a
+conçu chaque élément de DuneI, une bulle ne lui apprendrait rien et ajouterait du bruit, contre le silence visuel de
+la bible. Même les icônes tierces, seules à ne pas être dessinées pour DuneI, n'en reçoivent pas : le point (c) de
+L2-89 tombe avec L2-21. Le composant et ses quatre emplois restent ; la ligne de l'annexe E de la bible décrit
+toujours le composant, et non une obligation de le poser.
+
+*Documents touchés : backlog (2.00), notes de direction (1.93).*
