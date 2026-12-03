@@ -9,7 +9,8 @@ import "forme.js" as Forme
 // décrivent le cadre : il naît de l'icône, y retourne, et passe d'un popover à l'autre sans se refermer. Le verre
 // n'est jamais estompé, hors mouvement réduit.
 // Le contenu de chaque Overlay est construit une fois pour toutes, de façon asynchrone, et reste fixe sur l'écran : le
-// cadre le découvre sans le déplacer. Mouvement réduit (Theme.mouvementReduit) : le cadre paraît à sa forme finale (ses
+// cadre le découvre sans le déplacer. Seule exception : tant qu'un popover est affiché, si son ancre se déplace (icône tierce décalée
+// par une arrivée, L2-15), le cadre et son contenu la suivent ensemble au ressort « overlay ». Mouvement réduit (Theme.mouvementReduit) : le cadre paraît à sa forme finale (ses
 // ressorts, de déplacement, se posent aussitôt) et s'efface ou apparaît par un fondu court de tout le cadre, au ressort
 // `reduced` ; il garde sa forme pendant le fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé
 // que
@@ -59,8 +60,14 @@ Item {
     readonly property real retrait: Theme.space?.scale[0] ?? 0
     readonly property real marge: Theme.space?.scale[1] ?? 0
 
-    // Ancre et largeur retenues à l'affichage : le cadre garde une place valide si l'ancre bouge ensuite.
+    // Ancre et largeur retenues à l'affichage : le cadre garde une place valide si l'ancre disparaît ensuite. Tant qu'un
+    // popover est affiché, un déplacement de son ancre (une icône tierce décalée par l'arrivée d'une autre, L2-15) met
+    // l'ancre retenue à jour : le cadre et le contenu la suivent au ressort « overlay », sans redimensionner le calque.
     property real ancreX: 0
+    // Somme des abscisses de l'ancre et de ses parents, lue pour ses seules dépendances : elle change quand l'ancre
+    // bouge dans sa fenêtre, ce que mapToItem, appel impératif, ne signale pas.
+    readonly property real ancreVive: affiche?.ancre ? abscisseVive(affiche.ancre) : 0
+    onAncreViveChanged: suivreAncre()
     property real ancreL: 0
     property real largeurOuverte: 0
     readonly property real hauteurOuverte: vueAffichee?.item ? vueAffichee.item.implicitHeight + 2 * retrait : 0
@@ -115,6 +122,27 @@ Item {
         if (courant) courant.ouvert = false
     }
 
+    // abscisseVive — somme des abscisses d'un élément et de ses parents, dont la liaison qui l'appelle dépend.
+    // Entrée : item. Sortie : réel. Erreurs : aucune. Dépendances : aucune.
+    function abscisseVive(item) {
+        let x = 0
+        for (let i = item; i; i = i.parent) x += i.x
+        return x
+    }
+
+    // suivreAncre — reprend la position de l'ancre du popover affiché et y envoie le cadre et le contenu.
+    // Rôle : met à jour ancreX (le cadre vise sa nouvelle place par visee) et la place figée du contenu, que son
+    // ressort de suivi rejoint au même réglage que le cadre : le contenu reste aligné sur lui pendant le trajet.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans popover affiché ou sans ancre, ne fait rien.
+    // Dépendances : Forme.cibles, mapToItem, vueAffichee.
+    function suivreAncre() {
+        if (!affiche?.ancre || !vueAffichee) return
+        const x = affiche.ancre.mapToItem(null, 0, 0).x
+        if (x === ancreX) return
+        ancreX = x
+        vueAffichee.xFixe = Forme.cibles(true, ancreX, ancreL, largeurOuverte, 0, largeurEcran, marge).gauche
+    }
+
     // formeActuelle — forme affichée du cadre.
     // Entrées : aucune. Sortie : {gauche, droite, hauteur}. Erreurs : aucune. Dépendances : les trois ressorts.
     function formeActuelle() { return { gauche: gauche.value, droite: droite.value, hauteur: hauteur.value } }
@@ -134,6 +162,7 @@ Item {
         ancreL = ov.ancre?.width ?? 0
         largeurOuverte = vue.item.implicitWidth + 2 * retrait
         vue.xFixe = Forme.cibles(true, ancreX, ancreL, largeurOuverte, 0, largeurEcran, marge).gauche
+        vue.poserSuivi()
         if (ferme) { gauche.poser(); droite.poser() }
         // Le disque déjà retenu reste le seul plein, même si son popover est rouvert, jusqu'à ce que le dernier contenu
         // choisi soit plein. Un contenu sans bascule ronde ne recouvrira jamais l'ancien disque : rien n'est retenu, et
@@ -199,9 +228,14 @@ Item {
                     // avant la fin de la traîne invisible du fondu.
                     readonly property bool effacee: !montree || !racine.deploye
                     // Place du contenu sur l'écran, figée quand il est montré : le cadre le découvre sans le déplacer.
+                    // Elle ne bouge que si l'ancre se déplace (suivreAncre), au ressort de suivi, réglé comme le cadre.
                     property real xFixe: 0
 
-                    x: xFixe + racine.retrait - cadre.x
+                    // poserSuivi — pose le ressort de suivi sur xFixe, sans trajet (à chaque affichage).
+                    // Entrées, sortie : aucune. Erreurs : aucune. Dépendances : suivi.
+                    function poserSuivi() { suivi.poser() }
+
+                    x: suivi.value + racine.retrait - cadre.x
                     y: racine.retrait
                     z: estAffichee ? 1 : 0
                     visible: montree
@@ -214,6 +248,14 @@ Item {
                     }
                     onPretChanged: if (pret) racine.montrer(ov, vue)
                     onEffaceeChanged: if (effacee && !(ov?.ouvert ?? false)) item?.reinitialiser()
+
+                    Ressort {
+                        id: suivi
+                        transition: "overlay"
+                        sens: racine.sens
+                        seuil: racine.seuil
+                        cible: vue.xFixe
+                    }
 
                     Ressort {
                         id: fondu

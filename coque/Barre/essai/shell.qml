@@ -109,11 +109,16 @@ ShellRoot {
                 popovers: [son].concat(rangeeZone.popovers ?? [])
             }
 
-            // Bords gauches successifs du cadre, depuis le dernier marquerCadre().
+            // Bords gauches successifs du cadre, et décalages du contenu affiché dans le cadre (vue.x, qui vaut le
+            // retrait quand le contenu est aligné), depuis le dernier marquerCadre().
             property var traceCadre: []
+            property var traceContenu: []
             Connections {
                 target: cadrePopovers.cadre
-                function onXChanged() { fenetreZone.traceCadre.push(cadrePopovers.cadre.x) }
+                function onXChanged() {
+                    fenetreZone.traceCadre.push(cadrePopovers.cadre.x)
+                    if (cadrePopovers.vueAffichee) fenetreZone.traceContenu.push(cadrePopovers.vueAffichee.x)
+                }
             }
 
             // Largeurs successives de la rangée, une par changement, pour éprouver l'animation sans échantillonner.
@@ -147,12 +152,12 @@ ShellRoot {
                 function ouvrirSon(v: bool): void { son.ouvert = v }
 
                 // marquerCadre — vide la trace des bords gauches du cadre. Entrées, sortie : aucune. Erreurs : aucune.
-                function marquerCadre(): void { fenetreZone.traceCadre = [] }
+                function marquerCadre(): void { fenetreZone.traceCadre = []; fenetreZone.traceContenu = [] }
 
                 // etatCadre — JSON du cadre des popovers : courant et affiche (« son », « zone<i> » ou null), deploye,
                 // bords et hauteur du cadre, bord gauche visé, ancre retenue, abscisse de l'ancre du son, icônes de la
-                // rangée ({x, ouvert, partant, popover}), état du son, identité et remises de son contenu, trace des
-                // bords gauches. Entrées : aucune. Sortie : texte JSON. Erreurs : aucune.
+                // rangée ({x, ouvert, partant, popover}), état du son, identité et remises de son contenu, traces des
+                // bords gauches et des décalages du contenu, décalage courant du contenu et retrait. Entrées : aucune. Sortie : texte JSON. Erreurs : aucune.
                 // Dépendances : cadrePopovers, rangeeZone, son.
                 function etatCadre(): string {
                     const c = cadrePopovers
@@ -167,7 +172,8 @@ ShellRoot {
                         gauche: c.cadre.x, droite: c.cadre.x + c.cadre.width, hauteur: c.cadre.height,
                         visee: c.visee.gauche, ancreX: c.ancreX, xSon: ancreSon.x, icones, popovers: pops.length,
                         son: son.ouvert, contenuSon: String(fenetreZone.contenuSon),
-                        remisesSon: fenetreZone.contenuSon?.remises ?? -1, trace: fenetreZone.traceCadre})
+                        remisesSon: fenetreZone.contenuSon?.remises ?? -1, trace: fenetreZone.traceCadre,
+                        traceContenu: fenetreZone.traceContenu, decalage: c.vueAffichee?.x ?? null, retrait: c.retrait})
                 }
 
                 // etatZone — JSON de la rangée d'essai : largeur, visibilité, nombre de délégués et d'icônes visibles,

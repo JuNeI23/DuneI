@@ -1617,12 +1617,16 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
         os.killpg(f.pid, signal.SIGKILL)
         # Dès que l'icône est marquée partante, son popover est fermé ; puis le délégué part et la liste se vide.
         fin = time.monotonic() + DELAI
+        partants = 0
         while (e := self.cadre())["icones"] or e["popovers"]:
             for i in e["icones"]:
                 if i["partant"]:
+                    partants += 1
                     self.assertEqual((i["ouvert"], i["popover"]), (False, False), e)
             self.assertLess(time.monotonic(), fin, f"délégué resté : {e}\n{self.journal()}")
             time.sleep(0.02)
+        # L'assertion ci-dessus doit avoir porté sur au moins un relevé du délégué partant.
+        self.assertGreater(partants, 0)
         self.assertIsNone(e["courant"])
         self.attendre_cadre(lambda e: not e["deploye"] and e["hauteur"] == 0, "cadre orphelin")
         journal = self.journal()
@@ -1635,19 +1639,50 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
         self.attendre_stable_avec(1)
         self.zone("ouvrirSon", True)
         avant = self.pose_sous("son", self.cadre()["xSon"])
+        self.zone("marquerCadre")
         self.lancer_factice("nom=Beta")
-        self.attendre_stable_avec(2)
-        # Tout le temps de l'arrivée, le popover du son reste ouvert, courant, posé sous son icône, sans reconstruction
-        # de son contenu ; la rangée qui s'allonge n'y touche pas.
-        fin = time.monotonic() + 1.0
-        while time.monotonic() < fin:
+        # Dès le lancement et tout le temps de l'arrivée, le popover du son reste ouvert, courant, posé sous son icône
+        # (qui ne bouge pas), sans reconstruction de son contenu ; la rangée qui s'allonge n'y touche pas.
+        # La boucle court jusqu'à 1,5 s après la première apparition de B, ce qui couvre son fondu d'arrivée.
+        fin = time.monotonic() + DELAI
+        arrivee = None
+        releves = 0
+        while arrivee is None or time.monotonic() < arrivee + 1.5:
             e = self.cadre()
+            releves += 1
             self.assertEqual((e["son"], e["courant"], e["affiche"]), (True, "son", "son"), e)
             self.assertEqual((e["contenuSon"], e["remisesSon"]), (avant["contenuSon"], avant["remisesSon"]), e)
             self.assertAlmostEqual(e["gauche"], avant["gauche"], delta=0.5)
-            self.assertEqual(e["popovers"], 2)
-            time.sleep(0.05)
+            if arrivee is None and len(e["icones"]) == 2:
+                arrivee = time.monotonic()
+                self.assertEqual(e["popovers"], 2)
+            self.assertLess(time.monotonic(), fin, f"arrivée inachevée : {e}")
+            time.sleep(0.03)
+        self.assertGreater(releves, 1)
+        # Aucun mouvement parasite du cadre : le bord gauche n'a jamais bougé.
+        self.assertEqual(self.cadre()["trace"], [])
         self.assertNotIn("TypeError", self.journal())
+
+    def test_cadre_suit_icone_decalee(self):
+        # Menu de A ouvert ; B arrive à sa droite et la rangée, calée à droite, décale A vers la gauche : le cadre et
+        # son contenu suivent A au ressort, sans saut, et se posent sous sa nouvelle place.
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.zone("cliquerIcone", 0)
+        a = self.pose_sous("zone0", self.cadre()["icones"][0]["x"])
+        self.zone("marquerCadre")
+        self.lancer_factice("nom=Beta")
+        self.attendre_stable_avec(2)
+        x = self.cadre()["icones"][0]["x"]
+        self.assertLess(x, a["ancreX"] - 1)
+        e = self.pose_sous("zone0", x)
+        self.assert_glissement(e["trace"], a["gauche"], e["gauche"])
+        # Le contenu reste aligné sur le cadre pendant tout le trajet, et au repos exactement au retrait.
+        ecarts = [abs(d - e["retrait"]) for d in e["traceContenu"]]
+        self.assertTrue(ecarts and max(ecarts) <= 1.0, e["traceContenu"])
+        self.assertAlmostEqual(e["decalage"], e["retrait"], delta=0.01)
+        self.assertEqual((e["icones"][0]["ouvert"], e["icones"][0]["popover"]), (True, True))
 
 
 if __name__ == "__main__":
