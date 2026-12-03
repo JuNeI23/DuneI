@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.83. Historique en fin de document.
+Version 1.84. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2744,6 +2744,50 @@ Aucun paquet nouveau n'est nécessaire au rognage ; `paquets.toml` change ainsi 
 - [x] Aucune animation de calque d'Hyprland ne joue ; le libellé reste lisible près des bords
 - [x] Coque arrêtée, `Print` capture l'écran entier au lieu d'échouer
 
+## La zone d'état des applications tierces — L2-15
+
+La coque tient le veilleur StatusNotifierItem et montre dans la barre les icônes des applications qui en publient une, avec leur
+menu (D306 à D314). Aucun paquet ne s'ajoute à `paquets.toml` ; l'épreuve et la recette se font sur Steam et Bitwarden, installés
+sur `caladan`.
+
+- **Dépôt `multilib`.** Steam est un paquet 32 bits : décommenter dans `/etc/pacman.conf` les deux lignes `[multilib]` et
+  `Include = /etc/pacman.d/mirrorlist`, puis `sudo pacman -Syu`. (Sur une machine à la configuration primitive, voir la mise en
+  garde sur les dépôts plus haut, à l'installation d'`arrakis-core`.)
+- **Paquets.** `sudo pacman -S --needed bitwarden steam lib32-vulkan-radeon lib32-mesa`. Les deux paquets `lib32-` suivent le pilote
+  graphique de `caladan` (AMD) ; une autre machine prend ceux de son pilote.
+- **Bitwarden.** L'icône de la zone d'état n'existe que si l'option « Enable tray icon » est cochée (App settings, all accounts) ;
+  elle est désactivée par défaut. Sans elle, Bitwarden ne publie rien et la rangée reste vide.
+- **Règle d'ordre de démarrage.** Toute application lancée automatiquement à l'ouverture de session doit l'être **après** la
+  coque. Si libappindicator (Steam) ne trouve aucun veilleur au lancement, il bascule sur XEmbed, invisible sous Wayland, et
+  l'icône n'apparaîtra pas, même une fois la coque levée. Aucune application n'est lancée automatiquement aujourd'hui ; la règle
+  s'applique à la première qui le sera.
+- **Après `make install`.** Redémarrer la coque : `systemctl --user restart dunei-coque.service`. Le jeton `tierce` (ombre de
+  l'image) n'existe dans `~/.config/dunei/coque-tokens.json` qu'après `make install` ou un passage du démon de thème ; c'est pourquoi `make install` précède
+  le redémarrage de la coque. Les applications déjà ouvertes se réinscrivent seules quand le veilleur revient.
+- **Le comportement.** Un clic, gauche ou droit, sur une icône ouvre le menu de l'application dans un popover ; la molette est
+  transmise à l'application. Le menu se pilote au clavier (flèches, Entrée, Échap), ses sous-menus s'empilent dans le même
+  popover. Une demande d'attention allume la boule de la cloche sur l'icône.
+- **Si une icône manque.** `busctl --user list | grep StatusNotifierWatcher` doit nommer `qs` ; sinon, un autre veilleur tient le
+  nom et la coque ne le prend pas. `busctl --user tree org.kde.StatusNotifierWatcher` liste les
+  éléments inscrits. Une icône de Steam lancé avant la coque ne reparaît qu'en relançant Steam.
+- **Vérifier.** `python3 -m unittest tests.test_zone_etat tests.test_barre`. Les essais tournent sur un bus de session privé
+  (`dbus-run-session`), face à un élément SNI factice : ils ne touchent ni au veilleur de la coque réelle ni aux vraies
+  applications.
+
+**Recette de la zone d'état (L2-15)** : en attente de Nicolas, à l'écran, après `make install` et le redémarrage de la coque.
+
+- [ ] Steam lancé, fenêtre fermée : son icône est dans la barre, avant la cloche, séparée d'elle par un filet ; Bitwarden, option cochée, la rejoint
+- [ ] L'icône est intacte (aucune recoloration), à 82 % au repos, pleine au survol ; son ombre la détache du fond, au jour comme à la nuit
+- [ ] Un clic gauche, puis un clic droit, ouvrent le menu de Steam ; les quatre groupes, les cinq jeux récents et « Exit Steam » sont là
+- [ ] Le menu de Bitwarden s'ouvre ; « Show / Hide » montre ou cache la fenêtre ; « Lock vault » et « Exit » répondent
+- [ ] Le curseur (plaque d'accent) suit la souris et les flèches, ne s'arrête jamais sur une ligne grisée ; Entrée active, Échap ferme
+- [ ] Un sous-menu s'empile en glissant, « ‹ parent » ramène en arrière, Échap remonte d'un niveau
+- [ ] Passer de l'icône de Steam à celle de Bitwarden déforme le cadre sans le fermer ; l'arrivée ou le départ d'une icône ouverte le fait suivre sa nouvelle place
+- [ ] La molette sur une icône est transmise à l'application ; relever son sens
+- [ ] Quitter une application retire son icône en fondu, et le filet avec la dernière
+- [ ] Redémarrer la coque : les deux applications se réinscrivent seules
+- [ ] Un clic droit réel sur l'icône (le `TapHandler` n'a pu être éprouvé sans fenêtre) ouvre bien le menu
+
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
 Rien de plus à installer : la fenêtre des popovers est dans la coque (`dunei-coque.service`), et `make install` lie
@@ -3040,6 +3084,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.81 | 2026-12-03 | La capture d'écran DuneI (L2-30, D300 à D305) : script, module de la coque et paquets ; recette à l'écran en attente |
 | 1.82 | 2026-12-03 | Capture : `sudo pacman -Rns hyprshot` ; échecs notifiés, repli d'une coque figée, bureau spécial et pointeur relevé (relecture finale) |
 | 1.83 | 2026-12-03 | Capture (L2-30) : recette validée à l'écran, épreuve au pixel tenue |
+| 1.84 | 2026-12-03 | La zone d'état des applications tierces (L2-15, D306 à D314) : `multilib`, Steam, Bitwarden et son option, règle d'ordre de démarrage ; recette à l'écran en attente |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |

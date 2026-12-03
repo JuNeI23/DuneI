@@ -1,6 +1,6 @@
 # Zone d'état des applications tierces (L2-15) — conception
 
-Version 0.3 — 2026-12-03
+Version 0.4 — 2026-12-03
 
 ## Intention
 
@@ -210,6 +210,29 @@ Backlog (L2-15), journal (décisions de cette fiche), carnet (installation de St
 de Bitwarden, règle d'ordre de démarrage), bible (popover de la zone d'état, rendu d'une icône tierce dans la
 barre), notes de direction.
 
+## Écarts acceptés à la construction
+
+Relevés pendant l'exécution du plan et acceptés à la relecture ; la conception ci-dessus reste celle de la fiche, sauf sur ces
+points (D309, D311, D312) :
+
+- **Popover porté par le délégué de la rangée.** Le `PopoverZone` de chaque icône est instancié par le délégué de `RangeeZone`,
+  non par un `Instantiator` sur le modèle d'`EtatZone` : il naît et meurt avec son icône, sans pont supplémentaire.
+- **Hauteur de ligne de 28 px.** Le plan prévoyait 32 px ; la fiche et la maquette validée l'emportent.
+- **Jeton `tierce`.** L'ombre de l'image tierce (noir à 45 %, décalage vertical de 1 px, flou de 1,5 px) est le jeton `[tierce]`
+  de `tokens.toml`, le même au jour et à la nuit, généré dans `coque-tokens.json` et lu par `Theme.tierce`. Aucune valeur ne s'écrit
+  ailleurs.
+- **Composant `ImageTierce`.** Le bloc « image intacte et ombre » est un composant partagé par `IconeTierce` (barre) et `MenuZone`
+  (en-tête du menu), au lieu d'être recopié.
+- **Suivi de l'ancre par `CadrePopovers`.** La fiche disait que le cadre ne retient l'ancre que lorsque l'`Overlay` courant
+  change. Une icône qui arrive ou part décale ses voisines : tant qu'un popover est affiché, le cadre et son contenu suivent
+  l'ancre qui bouge, au ressort `overlay`, sans redimensionner le calque. `CadrePopovers` passe à un `ListModel` synchronisé.
+- **Boule d'attention pleine.** La boule de la pastille ne suit pas l'opacité de 82 % de l'icône. Le départ d'une icône se fait
+  en fondu, et le filet quitte la région de saisie.
+- **Molette accumulée.** Le reste d'un delta inférieur à un cran est cumulé ; `scroll` n'est appelé qu'avec un entier non nul.
+
+Restent à l'écran, ou différés (backlog L2-89) : l'ouverture d'une icône tierce au clavier (la propriété `auClavier` n'est jamais
+câblée), le signe de la molette et les infobulles avec L2-21.
+
 ## Laissé au constructeur
 
 - Le découpage entre `ElementBarre` réutilisé et un dérivé `IconeTierce`.
@@ -222,3 +245,4 @@ barre), notes de direction.
 | 0.1 | 2026-12-03 | Première version, après épreuve sur Steam et Bitwarden. |
 | 0.2 | 2026-12-03 | Relecture de constructeur : un Overlay par icône pour le passage du cadre, rangée avant la cloche, épreuve de l'attention en pixmap, fermeture des popovers. |
 | 0.3 | 2026-12-03 | Choix de la maquette : opacité et ombre de l'icône tierce, filet de séparation, pastille de la cloche, plaque d'accent des lignes. |
+| 0.4 | 2026-12-03 | Écarts acceptés à la construction : popover porté par le délégué, lignes de 28 px, jeton `tierce`, composant `ImageTierce`, suivi de l'ancre par `CadrePopovers`. |

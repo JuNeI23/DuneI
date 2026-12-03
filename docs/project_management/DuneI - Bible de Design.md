@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.61. Historique en fin de document.
+Document normatif. Version 0.62. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -306,6 +306,7 @@ Ils agissent ensemble ; isolément, aucun ne fait grand-chose.
 - **Un passage est une transformation de la même surface.** D'un popover à l'autre, le cadre ne se ferme pas : il se déforme vers la forme du nouveau, ses trois bords (gauche, droit, hauteur) au même ressort, `overlay`. Le contenu reste fixe sur l'écran, le cadre le découvre ; le nouveau contenu paraît quand le cadre a fait 65 % de son trajet, et le disque de l'en-tête ne s'éteint jamais.
 - **Une seule fenêtre.** Les popovers exclusifs d'une barre se partagent une fenêtre de calque permanente, par écran, au namespace `dunei-popovers`, à la règle de flou des autres calques ; elle mesure une ligne au repos et laisse tout passer sans popover ouvert (D109, D110).
 - **Table `[popover]` de `motion.toml`.** `icon_travel_px` (descente de l'icône, 3 px), `rest_threshold_px` (écart sous lequel un bord se pose, 0,5 px) et `passage_content_at` (part du trajet à franchir avant le nouveau contenu, 0,65). Aucune de ces valeurs ne s'écrit ailleurs (D112).
+- **Le popover de la zone d'état est celui d'une icône tierce (D307, D311, D312).** Il s'ouvre sous l'icône, au clic gauche ou droit, et part de l'icône qui le porte : passer d'une application à l'autre est la transformation du cadre, et le cadre suit son icône quand une arrivée ou un départ la décale. L'en-tête montre l'icône de l'application (20 px, intacte, avec son ombre) et son nom en graisse moyenne ; au niveau d'un sous-menu, il devient « ‹ » suivi du libellé parent et ramène en arrière. Les sous-menus s'empilent dans le même cadre, la page glissant au ressort `navigate` (fondu court en mouvement réduit), et le cadre garde sa largeur. Les lignes sont celles de la `Liste`, hautes de 28 px, au curseur d'accent unique ; une ligne désactivée est grisée et ne prend jamais le curseur ; un menu sans action montre une ligne grisée « Aucune action ».
 
 ### Presqu'île
 
@@ -482,6 +483,8 @@ Bicolores et teintées. Dossiers, disques, périphériques, paquets, types de fi
 #### 3. Marques tierces
 
 Icônes d'applications installées. **Intouchables**, conformément à la liste d'invariants. On ne les redessine pas, on ne les recolore pas, on ne les uniformise pas.
+
+**Dans la barre (D309, D310).** Une icône tierce de la zone d'état s'y montre en 16 px, intacte, avec une ombre légère (noir à 45 %, décalage vertical de 1 px, flou de 1,5 px, jeton `tierce`) qui la détache du fond. Aucune couleur d'état ne l'atteint : l'état se dit par l'opacité, 82 % au repos, pleine au survol, à l'appui et menu ouvert, au ressort `state`. Une demande d'attention se signale par la boule de la cloche, pleine, à l'encre de la barre. La rangée est séparée de la cloche par un filet de 1 × 14 px à 35 % d'opacité ; rangée vide, ni icône ni filet.
 
 ### Construction
 
@@ -987,6 +990,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.62 | 2026-12-03 | Zone d'état (L2-15) : popover d'une icône tierce, avec pile, en-tête et curseur, au chapitre des popovers de la barre ; rendu d'une icône tierce dans la barre, à la section « Marques tierces » (D307, D309 à D312) |
 | 0.61 | 2026-12-03 | Capture d'écran (L2-30) : exception motivée aux overlays d'attention (voile sans flou) et ligne « Capture d'écran » de l'annexe E (D300, D303, D304) |
 | 0.60 | 2026-12-02 | Chapitre 7 : la jauge à icône muette (`Jauge.iconeCliquable`, D296) et le rebond de butée de la presqu'île, élargissement symétrique de 8 px au ressort `window` (D294) ; annexe E, ligne « Jauge » (L2-29) |
 | 0.59 | 2026-12-02 | Historique du presse-papiers : dix rangées, la dixième notée 0, pied d'aide retiré (L2-31, D289) |

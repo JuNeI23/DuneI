@@ -6289,3 +6289,160 @@ et laissait la forme du rebond au jugement de l'écran.
   est déclaré avec la raison de sa présence. Cela solde D79.
 
 *Touché : `config/hypr/donnees/roles.lua`, `paquets.toml`, `tests/test_paquets.py`.*
+
+### D306 · La coque tient le veilleur StatusNotifierItem par `Quickshell.Services.SystemTray`
+
+3 décembre 2026 · L2-15.
+
+- **Constat.** Personne ne tenait `org.kde.StatusNotifierWatcher` sur le bus de session : Steam et Bitwarden n'avaient nulle part où
+  inscrire leur icône. L'épreuve du 3 décembre, faite avec une coque de sonde, a montré que `Quickshell.Services.SystemTray`
+  (Quickshell 0.3.2) prend ce rôle dès que la coque lit `SystemTray.items`, et que Steam comme Bitwarden se réinscrivent seuls
+  quand le veilleur disparaît puis revient.
+- **Décision.** Le module `coque/ZoneEtat/` porte `EtatZone`, le modèle des icônes à afficher, tiré de `SystemTray.items`. Seule la
+  coque principale le lit : `Barre.sourceZone` vaut `null` par défaut (rangée vide) et `coque/shell.qml` lui passe
+  `EtatZone.elements`, de sorte qu'aucun essai de barre ne touche à `SystemTray`. Le nom d'une icône est `title`, sinon
+  `tooltipTitle`, sinon `id` ; les éléments passifs restent affichés ; un élément sans menu s'active au clic.
+- **Raison.** Aucun paquet ni démon de plus, et le même processus que le reste de la coque. Garder la lecture dans la seule coque
+  principale évite que deux coques, la réelle et une coque d'essai, se disputent le nom du veilleur. Le protocole XEmbed et
+  `xembedsniproxy` restent écartés : aucune application de Nicolas n'en dépend, et ce mandataire fait planter Quickshell
+  (bogue #1129).
+
+*Touché : `coque/ZoneEtat/EtatZone.qml`, `coque/ZoneEtat/zone.js`, `coque/Barre/Barre.qml`, `coque/shell.qml`.*
+
+### D307 · Le menu d'une icône tierce est rendu par la coque, dans un popover DuneI, et ses sous-menus s'empilent
+
+3 décembre 2026 · L2-15.
+
+- **Décision.** Le menu DBusMenu de l'application est lu par `QsMenuOpener` et dessiné par les composants de la bible (`Liste`,
+  `Rangee`, `Separateur`, `Case`, `Radio`) dans un popover du cadre unique des popovers. Un sous-menu remplace le menu dans le
+  même cadre : la page glisse au ressort `navigate`, l'en-tête devient « ‹ » suivi du libellé parent, Échap remonte d'un niveau.
+  Deux `QsMenuOpener` au plus, la racine et le sommet. Un menu vide ou n'ayant que des séparateurs montre « Aucune action ».
+- **Écartés.** Le menu natif de Qt (`QsMenuAnchor`) : il serait le seul élément de la coque hors de la bible tant que le thème de
+  plateforme (L2-49) n'est pas réglé. La cascade, une fenêtre de calque par niveau : placement aux bords et fermeture en chaîne à
+  entretenir. Le dépliage sur place : la hauteur du popover varierait pendant le mouvement, contre la règle de surface constante
+  (D132, D134).
+- **Raison.** Tout le reste de la coque est dessiné par DuneI, et Nicolas veut tout contrôler. La pile garde une seule surface de
+  largeur constante, que le cadre redimensionne par transformation et non par redimensionnement du calque. `QsMenuOpener` charge
+  l'arbre entier d'un coup : un sous-menu s'ouvre sans nouvel aller-retour vers l'application. Une relecture complète
+  (`updateLayout()`) suit chaque clic sur une case ou un bouton radio, car une mise à jour partielle remet `buttonType` à `None`
+  (bogue #1438).
+
+*Touché : `coque/ZoneEtat/MenuZone.qml`, `coque/ZoneEtat/PopoverZone.qml`, `tests/test_zone_etat.py`.*
+
+### D308 · Un clic gauche ou droit sur une icône tierce ouvre toujours le menu
+
+3 décembre 2026 · L2-15.
+
+- **Constat.** À l'épreuve, Steam refuse `Activate` (« No such method ») et Quickshell avale l'erreur sans rien dire à QML : la
+  règle « clic gauche = activer » produirait précisément un clic qui ne fait rien. Bitwarden, lui, répond à `Activate`.
+- **Décision.** Les deux boutons ouvrent le menu, sans exception. Pour Bitwarden, « Show / Hide » est la première ligne du menu.
+  La molette est transmise par `scroll(delta, false)` ; le reste d'un delta inférieur à un cran, fréquent au pavé tactile, est
+  accumulé, et `scroll` n'est appelé qu'avec un entier non nul. Seul un élément sans menu s'active.
+- **Écartés.** « Activer, avec une table d'exceptions » : une table à entretenir, et une nouvelle application qui refuse
+  l'activation ne ferait rien tant qu'on ne l'y ajoute pas. « Activation au clic du milieu » : un geste que personne ne découvre.
+- **Raison.** Un comportement prévisible et sans table, comme les icônes de la barre de menus de macOS. Le signe de la molette
+  reste à confirmer à l'écran.
+
+*Touché : `coque/ZoneEtat/IconeTierce.qml`, `coque/ZoneEtat/zone.js`.*
+
+### D309 · Une icône tierce n'est jamais recolorée : opacité de 82 % au repos, ombre légère par le jeton `tierce`
+
+3 décembre 2026 · L2-15.
+
+- **Décision.** L'image de l'application est rendue en 16 px, intacte (aucune `colorization`, source égale à l'image de
+  l'élément). La couleur d'état, qui porte le survol des glyphes, ne pouvant la toucher, l'état se dit par l'opacité : 82 % au
+  repos, pleine au survol, à l'appui et menu ouvert, au ressort `state`. Menu ouvert, l'icône descend de `icon_travel_px`
+  comme les glyphes. Une ombre légère la détache du fond d'écran ; ses valeurs sont le jeton `[tierce]` de `tokens.toml`
+  (noir à 45 %, décalage vertical de 1 px, flou de 1,5 px), le même aux deux moments, généré dans `coque-tokens.json`. Le bloc
+  d'image et son ombre vivent dans un seul composant, `ImageTierce`, que la barre (`IconeTierce`) et l'en-tête du menu
+  (`MenuZone`) partagent.
+- **Raison.** La bible déclare les marques tierces intouchables. L'ombre noire, indépendante du thème, rend lisible une icône
+  claire (celle de Steam) sur un fond clair. Un jeton évite toute couleur écrite en dur (mémoire « Couleurs par jetons ») et
+  `test_coque_qml` l'exige ; un composant partagé évite le recopiage du bloc, relevé à la relecture de la tâche 5.
+- **Écartés.** Une icône recolorée à l'encre de la barre : elle perdrait la marque de l'application. Un voile ou un fond derrière
+  l'icône : une plaque autour d'une image, contraire à la sobriété des popovers.
+
+*Touché : `coque/ZoneEtat/ImageTierce.qml`, `coque/ZoneEtat/IconeTierce.qml`, `tokens.toml`, `dunei_theme/emitters/quickshell.py`,
+`generated/coque-tokens.json`.*
+
+### D310 · Un filet sépare la rangée des icônes tierces de la cloche ; l'attention est la boule de la cloche
+
+3 décembre 2026 · L2-15.
+
+- **Décision.** La rangée des icônes tierces ouvre la partie droite de la barre, avant la cloche. Un filet vertical de 1 × 14 px,
+  à l'encre de la barre (`Theme.texteBureau`) à 35 % d'opacité, la sépare de la cloche, à 4 px de chaque voisin en plus du pas des
+  indicateurs. Rangée vide : ni icône ni filet ; il paraît et disparaît en fondu avec la première et la dernière icône. Une
+  icône qui arrive grandit de zéro à sa largeur en fondu, au ressort `state` ; une icône qui part fait l'inverse, ce qui oblige à
+  garder l'icône dans le modèle le temps du fondu. Le filet est hors de la région de saisie, qui couvre les icônes seules. Une
+  demande d'attention (`NeedsAttention`) se signale par la boule de la pastille de la cloche (`Theme.cloche.boule`, 8 px, en
+  (10, −2) depuis le coin de l'image), à l'encre de la barre, avec le fondu et l'échelle de `PastilleCloche`. La boule est pleine :
+  elle ne suit pas l'opacité de 82 % de l'icône.
+- **Raison.** Les deux variantes, le filet et la pastille, ont été choisies par Nicolas sur la maquette. Réutiliser la boule de la
+  cloche donne une seule façon de dire « quelque chose attend » dans la barre ; l'icône d'attention elle-même ne sert pas de
+  signal, car son adresse `image://qspixmap/…` ne change pas d'un état à l'autre. Le masque de saisie limité aux icônes laisse
+  passer les clics qui tombent sur le filet.
+
+*Touché : `coque/Barre/RangeeZone.qml`, `coque/Barre/Barre.qml`, `coque/ZoneEtat/IconeTierce.qml`, `tests/test_barre.py`.*
+
+### D311 · Le curseur des lignes du menu est la plaque d'accent de la `Liste`, sur des lignes de 28 px
+
+3 décembre 2026 · L2-15.
+
+- **Décision.** Les lignes du menu sont les composants `Liste` et `Rangee` de la bible, hautes de 28 px (la fiche et la maquette
+  validée l'emportent sur les 32 px du plan). Le curseur est la plaque d'accent de la `Liste`, qui glisse d'une ligne à l'autre,
+  et l'élément sous le curseur est le seul à en porter la marque (règle D191). Une ligne désactivée est grisée et ne prend jamais
+  le curseur, au clavier comme à la souris, même quand aucune ligne n'est active. L'en-tête du menu montre l'icône de
+  l'application (20 px, avec l'ombre de D309) et son nom en graisse moyenne ; au niveau d'un sous-menu, il devient « ‹ » et le
+  libellé parent, et ramène en arrière au clic.
+- **Raison.** Variante C1 de la maquette, choisie par Nicolas. Elle respecte la règle « un seul curseur par vue » et le
+  gabarit du popover sobre (compact, actions en texte).
+
+*Touché : `coque/ZoneEtat/MenuZone.qml`.*
+
+### D312 · Un `PopoverZone` par icône, porté par le délégué de la rangée ; le cadre des popovers suit une ancre qui se déplace
+
+3 décembre 2026 · L2-15.
+
+- **Constat.** `CadrePopovers` ne retenait l'ancre que lorsque l'`Overlay` courant changeait : un popover unique qui changerait
+  d'ancre serait resté sous l'ancienne icône. Et une icône qui arrive ou part décale ses voisines : le cadre d'un menu ouvert
+  restait en place pendant que son icône glissait.
+- **Décision.** Chaque icône tierce possède son `PopoverZone` (un `Overlay` hébergé, `famille: "contextuel"`, exclusif),
+  instancié par le délégué de la rangée plutôt que par un `Instantiator` : le popover naît et meurt avec son icône, et se ferme
+  d'abord si l'icône part ouverte. La liste `popovers` de `HotePopovers` devient dynamique, et `CadrePopovers` passe à un
+  `ListModel` synchronisé. Tant qu'un popover est affiché, le cadre et son contenu suivent l'ancre qui bouge, au ressort
+  `overlay`, sans jamais redimensionner le calque (règle de surface constante, D132). Ce suivi vaut aussi pour les popovers fixes.
+- **Raison.** Un `Overlay` par icône s'appuie sur la transformation du cadre déjà décrite par la bible (« un passage est une
+  transformation de la même surface ») au lieu de la modifier. Le délégué porte le popover sans pont supplémentaire. Le suivi
+  de l'ancre réalise la règle « animer chaque état » : un saut brut du cadre est un défaut.
+- **Écartés.** Un popover unique réancré : il demanderait de réécrire la transformation du cadre. Un `Instantiator` sur le modèle
+  d'`EtatZone`, prévu par la fiche v0.3 : accepté à la relecture de la tâche 6 d'être remplacé par le délégué.
+
+*Touché : `coque/ZoneEtat/PopoverZone.qml`, `coque/Barre/RangeeZone.qml`, `coque/Barre/CadrePopovers.qml`, `tests/test_barre.py`.*
+
+### D313 · Les essais de la zone d'état tournent sur un bus de session privé, face à un élément SNI factice
+
+3 décembre 2026 · L2-15.
+
+- **Décision.** `tests/sni_factice.py` publie, sous `Gio`, un élément SNI factice (icône nommée, titre vide et nom en infobulle,
+  menu à deux niveaux, séparateur, ligne désactivée, case à cocher, demande d'attention, activation refusée). Les essais le
+  lancent, avec la coque d'essai, sous `dbus-run-session` : le veilleur n'est tenu que sur ce bus. Les tests tuent le groupe
+  de processus du factice (mémoire « Faux binaires orphelins »), et `BusPrive.tearDown` ferme ses flux.
+- **Raison.** Un essai ne doit jamais prendre le nom du veilleur de la coque réelle ni voir les vraies applications. Ce banc
+  éprouve le chemin de production, jusqu'au menu lu par `QsMenuOpener`.
+
+*Touché : `tests/sni_factice.py`, `tests/test_zone_etat.py`.*
+
+### D314 · Steam, Bitwarden et le dépôt `multilib` sont installés pour l'épreuve et la recette
+
+3 décembre 2026 · L2-15.
+
+- **Décision.** Le dépôt `multilib` est activé dans `/etc/pacman.conf` de `caladan`, et on y installe `steam`, `bitwarden`,
+  `lib32-vulkan-radeon` et `lib32-mesa`. L'option « Enable tray icon » de Bitwarden (App settings, all accounts) reste
+  désactivée par défaut, et Nicolas l'active pour la recette. Une application lancée automatiquement à l'ouverture de session doit
+  l'être après la coque : libappindicator, sans veilleur au lancement, bascule sur XEmbed, invisible sous Wayland. Aucune
+  application n'est lancée automatiquement aujourd'hui.
+- **Raison.** Steam et Bitwarden sont les deux applications de Nicolas qui vivent dans la zone d'état ; l'épreuve et la recette
+  se font sur elles, non sur des factices seuls. Leur installation reste une opération de machine, consignée au carnet, et
+  `paquets.toml` n'est pas touché.
+
+*Touché : `docs/project_management/DuneI — Carnet d'installation, lot 1.md`.*
