@@ -59,7 +59,13 @@ bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 nom_bus = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
 
 
-def s(v): return GLib.Variant("s", v)
+def s(v):
+    """Enveloppe une chaîne dans un Variant de type « s ».
+
+    Entrée : v, chaîne. Sortie : le GLib.Variant correspondant. Erreurs : TypeError si v n'est pas une chaîne.
+    Dépendances : GLib.Variant.
+    """
+    return GLib.Variant("s", v)
 
 
 def arbre():
@@ -84,14 +90,22 @@ def arbre():
 
 
 def variant(noeud):
-    """Encode un nœud de l'arbre en Variant dbusmenu (ia{sv}av). Entrée : noeud. Sortie : le Variant.
-    Erreurs : aucune. Dépendances : GLib.Variant."""
+    """Encode un nœud de l'arbre du menu, et ses enfants, en Variant dbusmenu.
+
+    Entrée : noeud, triplet (identifiant, propriétés, enfants) tel que rendu par arbre.
+    Sortie : un GLib.Variant de type (ia{sv}av), récursif sur les enfants.
+    Erreurs : TypeError si une propriété n'est pas un Variant. Dépendances : GLib.Variant.
+    """
     i, props, enfants = noeud
     return GLib.Variant("(ia{sv}av)", (i, props, [variant(e) for e in enfants]))
 
 
 def trouver(noeud, ident):
-    """Cherche un nœud par identifiant. Entrées : noeud racine, ident. Sortie : le nœud, ou None. Erreurs : aucune."""
+    """Cherche un nœud de l'arbre du menu par son identifiant, en profondeur.
+
+    Entrées : noeud, racine de la recherche ; ident, identifiant cherché.
+    Sortie : le nœud trouvé, ou None s'il est absent. Erreurs : aucune. Dépendances : aucune.
+    """
     if noeud[0] == ident:
         return noeud
     for e in noeud[2]:
@@ -113,18 +127,27 @@ def sni_appel(c, emetteur, chemin, iface, methode, params, inv):
     inv.return_value(None)
 
 
+def pixmap(actif, pixel):
+    """Construit un pixmap d'icône SNI de 16 x 16 pixels d'une seule couleur.
+
+    Entrées : actif, vrai pour fournir un pixmap (faux : liste vide) ; pixel, quatre octets ARGB.
+    Sortie : un GLib.Variant de type a(iiay). Erreurs : ValueError si un octet sort de 0 à 255.
+    Dépendances : GLib.Variant.
+    """
+    return GLib.Variant("a(iiay)", [(16, 16, bytes(pixel * 256))] if actif else [])
+
+
 def sni_prop(c, emetteur, chemin, iface, prop):
     """Donne une propriété de StatusNotifierItem selon les options. Entrée : prop, son nom.
     Sortie : le Variant. Erreurs : KeyError si la propriété est inconnue. Dépendances : GLib.Variant."""
     px = "pixmap" in OPTIONS
-    pixmap = lambda octets: GLib.Variant("a(iiay)", [(16, 16, bytes(octets * 256))] if px else [])
     return {"Category": s("ApplicationStatus"), "Id": s("dunei-factice"),
             "Title": s("" if "titre-vide" in OPTIONS else NOM), "Status": s(etat["statut"]),
             "IconName": s("" if px else "applications-games"),
             "AttentionIconName": s("" if px else "dialog-warning"),
             "ItemIsMenu": GLib.Variant("b", False),
             "Menu": GLib.Variant("o", "/MenuBar"),
-            "AttentionIconPixmap": pixmap([255, 255, 0, 0]), "IconPixmap": pixmap([255, 0, 128, 255]),
+            "AttentionIconPixmap": pixmap(px, [255, 255, 0, 0]), "IconPixmap": pixmap(px, [255, 0, 128, 255]),
             "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], NOM, "élément d'essai"))}[prop]
 
 
@@ -150,6 +173,12 @@ def menu_appel(c, emetteur, chemin, iface, methode, params, inv):
             bus.emit_signal(None, "/MenuBar", "com.canonical.dbusmenu", "LayoutUpdated",
                             GLib.Variant("(ui)", (etat["rev"], 0)))
         inv.return_value(None)
+
+
+def menu_prop(c, emetteur, chemin, iface, prop):
+    """Donne une propriété de l'interface dbusmenu (Version, Status). Entrée : prop, son nom.
+    Sortie : le Variant. Erreurs : KeyError si la propriété est inconnue. Dépendances : GLib.Variant."""
+    return {"Version": GLib.Variant("u", 3), "Status": s("normal")}[prop]
 
 
 def inscrire():
@@ -178,8 +207,7 @@ def basculer():
 if "sans-menu" in OPTIONS:
     SNI_XML = SNI_XML.replace('<property name="Menu" type="o" access="read"/>', "")
 bus.register_object("/StatusNotifierItem", Gio.DBusNodeInfo.new_for_xml(SNI_XML).interfaces[0], sni_appel, sni_prop, None)
-bus.register_object("/MenuBar", Gio.DBusNodeInfo.new_for_xml(MENU_XML).interfaces[0], menu_appel,
-                    lambda *a: {"Version": GLib.Variant("u", 3), "Status": s("normal")}[a[4]], None)
+bus.register_object("/MenuBar", Gio.DBusNodeInfo.new_for_xml(MENU_XML).interfaces[0], menu_appel, menu_prop, None)
 Gio.bus_own_name_on_connection(bus, nom_bus, Gio.BusNameOwnerFlags.NONE, None, None)
 GLib.timeout_add(500, inscrire)
 GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, basculer)

@@ -86,6 +86,11 @@ class ZoneEtatBase(BusPrive, EssaiCoque):
     groupe = True
 
     def setUp(self):
+        """Pose les tokens, lance la coque d'essai sur le bus privé et attend « zone : prêt ».
+
+        Entrées, sortie : aucune. Erreurs : échec du test si la coque s'arrête ou n'annonce pas qu'elle est prête.
+        Dépendances : installer, lancer, attendre.
+        """
         super().setUp()
         self.installer(55)
         self.lancer(self.dir)
