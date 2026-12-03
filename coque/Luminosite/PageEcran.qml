@@ -10,8 +10,9 @@ import "../Reseau"
 // « Aucun écran réglable » sur une machine sans rétroéclairage), puis la carte « Luminosité », une rangée qui porte la
 // Jauge de la luminosité perçue (0 à 100 %, au pas de 1, icône non cliquable : la luminosité n'a pas de sourdine, D144)
 // et sa valeur, puis la carte « Clavier », la rangée « Rétroéclairage » et son contrôle segmenté (Onglets), un Onglet
-// par état proposé par EtatLuminosite.etatsClavier. Les deux cartes sont masquées sans le périphérique qu'elles
-// règlent, sans erreur. La jauge règle l'écran par EtatLuminosite.regler, sans annonce dans la presqu'île ; un onglet
+// par état proposé par EtatLuminosite.etatsClavier. Chaque carte, avec son titre, est portée par une Apparition : elle
+// est cachée sans le périphérique qu'elle règle, sans erreur, et paraît ou disparaît au ressort quand il est repéré
+// ou retiré (L2-88). La jauge règle l'écran par EtatLuminosite.regler, sans annonce dans la presqu'île ; un onglet
 // coché, à la souris comme aux flèches, écrit le niveau par EtatLuminosite.reglerClavier.
 // La jauge suit la luminosité perçue animée (percu) du service, donc glisse avec l'écran quand une touche change la
 // luminosité, page ouverte ; dès que l'utilisateur la tient (appui, ou pas au clavier), elle garde sa propre valeur
@@ -21,9 +22,9 @@ import "../Reseau"
 // Contrat de page (voir ConteneurPage) : conteneur, atteindre, implicitHeight.
 // Entrées : conteneur, le ConteneurPage, posé par lui.
 // Sorties : phrase, l'état de l'écran ; tenue, vrai tant que la jauge garde la valeur de l'utilisateur ; enTete, jauge,
-// onglets, carteLuminosite et carteClavier, lus par les essais. Fonctions : atteindre, libelle, deplacer, relacher.
+// onglets, carteLuminosite, carteClavier, apparitionLuminosite et apparitionClavier, lus par les essais. Fonctions : atteindre, libelle, deplacer, relacher.
 // Erreurs : aucune ; sans écran ni clavier réglables, les cartes sont masquées et rien n'est écrit.
-// Dépendances : EnTetePage, TitreSection, Registre (Parametres) ; Groupe, Ligne (Reseau) ; Jauge, Onglets, Onglet,
+// Dépendances : EnTetePage, TitreSection, Apparition, Registre (Parametres) ; Groupe, Ligne (Reseau) ; Jauge, Onglets, Onglet,
 // ZoneCurseur, Texte (Composants) ; Theme ; EtatLuminosite.
 Item {
     id: page
@@ -39,6 +40,8 @@ Item {
     readonly property alias onglets: onglets
     readonly property alias carteLuminosite: carteLuminosite
     readonly property alias carteClavier: carteClavier
+    readonly property alias apparitionLuminosite: apparitionLuminosite
+    readonly property alias apparitionClavier: apparitionClavier
 
     implicitHeight: colonne.implicitHeight
     Component.onCompleted: EtatLuminosite.reperer()
@@ -85,83 +88,93 @@ Item {
             etat: page.phrase
         }
 
-        TitreSection { visible: EtatLuminosite.present; text: qsTr("Luminosité") }
-        Groupe {
-            id: carteLuminosite
-            objectName: "luminosite"
+        Apparition {
+            id: apparitionLuminosite
             width: parent.width
-            visible: EtatLuminosite.present
+            montre: EtatLuminosite.present
 
-            Ligne {
-                width: carteLuminosite.width
-                filet: false
-                libelle: qsTr("Luminosité")
-                Row {
-                    spacing: Theme.space?.scale[2] ?? 0
-                    // Contrôle isolé : sa zone porte la plaque du curseur, au survol comme au focus clavier (L2-73).
-                    ZoneCurseur {
-                        anchors.verticalCenter: parent.verticalCenter
-                        Jauge {
-                            id: jauge
-                            objectName: "jaugeLuminosite"
-                            from: 0; to: 100; stepSize: 1
-                            icone: "display-brightness-high"
-                            iconeCliquable: false
-                            onMoved: page.deplacer(value)
-                            onPressedChanged: page.relacher()
-                            Binding on value {
-                                when: !page.tenue
-                                value: EtatLuminosite.percu
-                                restoreMode: Binding.RestoreNone
+            TitreSection { text: qsTr("Luminosité") }
+            Groupe {
+                id: carteLuminosite
+                objectName: "luminosite"
+                width: parent.width
+
+                Ligne {
+                    width: carteLuminosite.width
+                    filet: false
+                    libelle: qsTr("Luminosité")
+                    Row {
+                        spacing: Theme.space?.scale[2] ?? 0
+                        // Contrôle isolé : sa zone porte la plaque du curseur, au survol comme au focus clavier (L2-73).
+                        ZoneCurseur {
+                            anchors.verticalCenter: parent.verticalCenter
+                            Jauge {
+                                id: jauge
+                                objectName: "jaugeLuminosite"
+                                from: 0; to: 100; stepSize: 1
+                                icone: "display-brightness-high"
+                                iconeCliquable: false
+                                onMoved: page.deplacer(value)
+                                onPressedChanged: page.relacher()
+                                Binding on value {
+                                    when: !page.tenue
+                                    value: EtatLuminosite.percu
+                                    restoreMode: Binding.RestoreNone
+                                }
                             }
                         }
-                    }
-                    // Largeur de « 100 % » : la jauge ne bouge pas quand la valeur change de nombre de chiffres.
-                    Texte {
-                        id: valeur
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: largeur.width
-                        horizontalAlignment: Text.AlignRight
-                        tabulaire: true
-                        color: Theme.color?.textSecondary ?? "transparent"
-                        text: Math.round(jauge.value) + " %"
-                        TextMetrics { id: largeur; font: valeur.font; text: "100 %" }
+                        // Largeur de « 100 % » : la jauge ne bouge pas quand la valeur change de nombre de chiffres.
+                        Texte {
+                            id: valeur
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: largeur.width
+                            horizontalAlignment: Text.AlignRight
+                            tabulaire: true
+                            color: Theme.color?.textSecondary ?? "transparent"
+                            text: Math.round(jauge.value) + " %"
+                            TextMetrics { id: largeur; font: valeur.font; text: "100 %" }
+                        }
                     }
                 }
             }
         }
 
-        TitreSection { visible: EtatLuminosite.clavierPresent; text: qsTr("Clavier") }
-        Groupe {
-            id: carteClavier
-            objectName: "clavier"
+        Apparition {
+            id: apparitionClavier
             width: parent.width
-            visible: EtatLuminosite.clavierPresent
+            montre: EtatLuminosite.clavierPresent
 
-            Ligne {
-                width: carteClavier.width
-                filet: false
-                libelle: qsTr("Rétroéclairage")
-                // Pendant la construction, la barre coche d'elle-même son premier segment : ce n'est pas un choix et
-                // il ne doit rien écrire ; « arme » ne passe à vrai qu'une fois les segments posés.
-                Onglets {
-                    id: onglets
-                    property bool arme: false
-                    Component.onCompleted: Qt.callLater(() => arme = true)
-                    Binding on currentIndex {
-                        value: EtatLuminosite.etatsClavier.indexOf(EtatLuminosite.clavier)
-                        restoreMode: Binding.RestoreNone
-                    }
-                    onCurrentIndexChanged: {
-                        const niveau = EtatLuminosite.etatsClavier[currentIndex]
-                        if (arme && niveau !== undefined && niveau !== EtatLuminosite.clavier)
-                            EtatLuminosite.reglerClavier(niveau)
-                    }
-                    Repeater {
-                        model: EtatLuminosite.etatsClavier
-                        delegate: Onglet {
-                            required property int index
-                            text: page.libelle(index, EtatLuminosite.etatsClavier.length)
+            TitreSection { text: qsTr("Clavier") }
+            Groupe {
+                id: carteClavier
+                objectName: "clavier"
+                width: parent.width
+
+                Ligne {
+                    width: carteClavier.width
+                    filet: false
+                    libelle: qsTr("Rétroéclairage")
+                    // Pendant la construction, la barre coche d'elle-même son premier segment : ce n'est pas un choix et
+                    // il ne doit rien écrire ; « arme » ne passe à vrai qu'une fois les segments posés.
+                    Onglets {
+                        id: onglets
+                        property bool arme: false
+                        Component.onCompleted: Qt.callLater(() => arme = true)
+                        Binding on currentIndex {
+                            value: EtatLuminosite.etatsClavier.indexOf(EtatLuminosite.clavier)
+                            restoreMode: Binding.RestoreNone
+                        }
+                        onCurrentIndexChanged: {
+                            const niveau = EtatLuminosite.etatsClavier[currentIndex]
+                            if (arme && niveau !== undefined && niveau !== EtatLuminosite.clavier)
+                                EtatLuminosite.reglerClavier(niveau)
+                        }
+                        Repeater {
+                            model: EtatLuminosite.etatsClavier
+                            delegate: Onglet {
+                                required property int index
+                                text: page.libelle(index, EtatLuminosite.etatsClavier.length)
+                            }
                         }
                     }
                 }

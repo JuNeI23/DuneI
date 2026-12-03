@@ -21,7 +21,8 @@ import Quickshell
 // ancres dans sa fonction atteindre. Page Notifications (L2-67) : PageNotifications du module Notifications, groupe
 // « Système » ; son index déclare « ne pas déranger » et les applications retirées. Page Écran (L2-29) : PageEcran du
 // module Luminosite, groupe « Système », teinte 4, la seule qu'aucune autre page ne porte ; son index déclare la
-// luminosité et le rétroéclairage du clavier.
+// luminosité et le rétroéclairage du clavier, proposés seulement quand le matériel est repéré (exige « ecran » et
+// « clavier », L2-88). Les conditions sont déclarées par les services, voir EtatParametres.declarer.
 Singleton {
     property var pages: [
         { id: "wifi", groupe: "Réseau", libelle: "Wi-Fi", glyphe: "network-wireless-signal-excellent", teinte: 3,
@@ -51,8 +52,8 @@ Singleton {
           ] },
         { id: "ecran", groupe: "Système", libelle: "Écran", glyphe: "video-display", teinte: 4,
           composant: Qt.resolvedUrl("../Luminosite/PageEcran.qml"), index: [
-            { page: "ecran", chemin: ["ecran", "luminosite"], libelle: "Luminosité", motsCles: ["écran", "clarté", "rétroéclairage de l'écran"], exige: "" },
-            { page: "ecran", chemin: ["ecran", "clavier"], libelle: "Rétroéclairage du clavier", motsCles: ["touches", "éclairage"], exige: "" }
+            { page: "ecran", chemin: ["ecran", "luminosite"], libelle: "Luminosité", motsCles: ["écran", "clarté", "rétroéclairage de l'écran"], exige: "ecran" },
+            { page: "ecran", chemin: ["ecran", "clavier"], libelle: "Rétroéclairage du clavier", motsCles: ["touches", "éclairage"], exige: "clavier" }
           ] }
     ]
     readonly property var index: [].concat(...pages.map(p => p.index))

@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import "nmcli.js" as Nmcli
 import "../Barre"
+import "../Parametres"
 import "../Barre/icones.js" as Icones
 
 // EtatReseau — source unique de l'état du réseau pour toute la coque.
@@ -31,9 +32,15 @@ import "../Barre/icones.js" as Icones
 // seulement tant qu'un demandeur existe).
 // Erreurs : sans nmcli ou sans NetworkManager, les valeurs nmcli restent vides et le moniteur est relancé toutes les
 // secondes (voir Relance) ; la sortie d'une lecture partielle est lue au mieux.
-// Dépendances : Relance, MemoireFactures, nmcli.js, icones.js, Quickshell.Networking, Quickshell.Io.
+// Les Paramètres reçoivent la condition « joint », vraie tant qu'un réseau Wi-Fi est joint : la recherche ne propose
+// qu'alors le réseau joint, son adresse, son routeur et sa durée de connexion (L2-88).
+// Dépendances : Relance, MemoireFactures, nmcli.js, icones.js, Quickshell.Networking, Quickshell.Io,
+// EtatParametres (declarer).
 Singleton {
     id: etat
+
+    Component.onCompleted: EtatParametres.declarer("joint", reseauActif !== null)
+    onReseauActifChanged: EtatParametres.declarer("joint", reseauActif !== null)
 
     property alias surveille: relance.surveille
     property alias lecture: relance.lecture

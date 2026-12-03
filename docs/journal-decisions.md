@@ -6138,3 +6138,26 @@ et laissait la forme du rebond au jugement de l'écran.
 - **Raison.** Le pas fin sert au réglage précis, la touche tenue au trajet long ; seule la cadence des appuis distingue les deux.
 
 *Touché : `coque/Luminosite/luminosite.js`, `coque/Luminosite/EtatLuminosite.qml`, `tests/test_luminosite.py`.*
+
+### D298 · Les services déclarent aux Paramètres les conditions que la recherche réclame
+
+3 décembre 2026 · L2-88.
+
+- **Constat.** `EtatParametres.presents`, la liste des conditions que lit la recherche des Paramètres, n'était tenue que par la
+  page Wi-Fi, pour « joint ». Or une page n'existe qu'une fois montrée : avant toute visite de la page Wi-Fi, la recherche ne
+  trouvait ni le réseau joint, ni son adresse, ni son routeur. La page « Écran » (L2-29) ne déclarait rien : la recherche
+  proposait la luminosité et le rétroéclairage du clavier même sur une machine qui n'en a pas.
+- **Décision.** `EtatParametres` tient un objet `conditions` et offre `declarer(condition, vrai)` ; `presents` en dérive, en
+  lecture seule. Les services, toujours vivants, déclarent leurs conditions : `EtatLuminosite` déclare « ecran » et « clavier »
+  au repérage, `EtatReseau` déclare « joint » tant qu'un réseau Wi-Fi est joint. Les entrées « Luminosité » et « Rétroéclairage
+  du clavier » du registre réclament « ecran » et « clavier » par `exige`. La page Wi-Fi ne déclare plus rien. Les cartes de la
+  page « Écran », titre compris, sont portées par un composant `Apparition` des Paramètres, qui déplie leur hauteur et leur
+  opacité au ressort `reveal` quand le matériel paraît ou disparaît, et se pose sans animation à l'ouverture de la page.
+- **Écartés.** Faire lire aux Paramètres l'état de chaque service, qui lierait le module à tous les autres ; laisser les pages
+  déclarer, qui ne vaut que pour une page déjà construite.
+- **Raison.** Les Paramètres restent ignorants des services : un service neuf déclare ses propres conditions, sans toucher à la
+  coquille. La recherche ne propose que ce que la page peut montrer.
+
+*Touché : `coque/Parametres/EtatParametres.qml`, `coque/Parametres/Apparition.qml`, `coque/Parametres/Registre.qml`,
+`coque/Luminosite/EtatLuminosite.qml`, `coque/Luminosite/PageEcran.qml`, `coque/Reseau/EtatReseau.qml`,
+`coque/Reseau/PageWifi.qml`, coques d'essai, `tests/test_parametres.py`, `tests/test_reseau.py`.*

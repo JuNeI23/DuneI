@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.92. Historique en fin de document.
+Version 1.93. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **197 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -341,7 +341,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-85 | B | Retiré | Verrouillage, pastille sur la date des petits écrans — **retiré (D238)** : la pastille et le nom disparaissent de l'écran verrouillé (voie B, D236), le défaut tombe avec eux |
 | L2-86 | B | Écrit | Transition jour/nuit en vague — accepté par Nicolas le 30 novembre 2026 comme feature à part, à la suite de L2-26 : capture figée de l'écran (`ScreencopyView`) dans un calque plein écran, bascule du thème dessous, puis un shader qui efface l'image le long d'un front ; repérage (rices et documentation) et maquette à faire avant tout code, coût de processeur à relever (D80) |
 | L2-87 | C | Écrit | Suite de tests en parallèle — **fait (D279 à D281)** : `make test` passe par `tests/parallele.py`, une classe de test par processus sur tous les cœurs, la classe la plus longue fractionnée d'après les durées du dernier passage (`tests/.durees.json`, hors de git) ; une unité en échec est relancée seule, et nommée instable si elle passe ; `make test T="reseau verrou"` restreint aux modules nommés. De 29 min 30 à 2 min 30 environ |
-| L2-88 | C | Écrit | Paramètres, présence du matériel dans la recherche (suite de L2-29) — `EtatParametres.presents` n'est alimenté par aucun service : la recherche propose « Luminosité » et « Rétroéclairage du clavier » même sur une machine sans écran ni clavier rétroéclairés, alors que les cartes de la page « Écran » y sont masquées. À faire : que `EtatLuminosite` (et les autres services concernés) déclarent leur matériel présent, et que les entrées d'index le réclament par `exige` ; en passant, faire paraître et disparaître au ressort les cartes masquées quand le matériel change à chaud (D296) |
+| L2-88 | C | Fait | Paramètres, présence du matériel dans la recherche (suite de L2-29) — **fait (D298)** : les services déclarent leurs conditions aux Paramètres (`EtatParametres.declarer`) : `EtatLuminosite` déclare « ecran » et « clavier », `EtatReseau` déclare « joint » ; les entrées de la page « Écran » les réclament par `exige`. La page Wi-Fi, qui déclarait « joint » seulement une fois construite, ne déclare plus rien : la recherche trouvait le réseau joint seulement après une visite de cette page. Les cartes de la page « Écran » paraissent et disparaissent au ressort `reveal` (composant `Apparition`), ce que D296 laissait en attente |
 
 ### Lot 3 — la bascule
 
@@ -550,6 +550,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 1.90 | 2026-12-02 | L2-29 fait (D290 à D296), recette à l'écran en attente ; L2-52 précisé, la luminosité rejoindra le popover du thème ; ajout de L2-88, présence du matériel dans la recherche des Paramètres ; 197 éléments |
 | 1.91 | 2026-12-03 | L2-29 : recette validée ; accélération de la touche tenue (D297) |
 | 1.92 | 2026-12-03 | L2-28 : recette validée à l'écran, sauf sur `arrakis-core` |
+| 1.93 | 2026-12-03 | L2-88 fait (D298), recette à l'écran en attente |
 | 1.89 | 2026-12-02 | L2-31 fait : dix copies, pied d'aide retiré (D289), recette validée à l'écran |
 | 1.88 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29, la suite du lot 2 |
 | 1.87 | 2026-12-02 | Ajout de L2-87, fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |

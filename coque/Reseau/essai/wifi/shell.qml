@@ -80,7 +80,7 @@ ShellRoot {
                 // transitions de déplacement jouées ; cartes, le nombre de plaques de section ; listeVisible ; bas, les
                 // rangées de fin visibles (objectName) ; compte, le nombre de réseaux enregistrés affiché ; phrase,
                 // la phrase d'état de l'en-tête ; interrupteur {coche, actif} ; jointOuvert ; recherche, la demande
-                // de balayage ; presents (EtatParametres) ; niveau, retour et sousPage (pile du conteneur) ; profils,
+                // de balayage ; niveau, retour et sousPage (pile du conteneur) ; profils,
                 // les noms montrés par la sous-page des réseaux enregistrés ; evidence, objectName de l'élément mis
                 // en évidence ; memoire, les noms retenus facturés}. Erreurs : aucune ; avant la construction de la
                 // page, {existe: false}.
@@ -114,7 +114,7 @@ ShellRoot {
                         compte: objet("compte")?.text ?? "", phrase: p.enTete.etat,
                         interrupteur: { coche: objet("radio").checked, actif: objet("radio").enabled },
                         jointOuvert: p.jointOuvert, recherche: EtatFaux.rechercheFenetre,
-                        presents: EtatParametres.presents, niveau: conteneur.niveau, retour: conteneur.retour,
+                        niveau: conteneur.niveau, retour: conteneur.retour,
                         sousPage: sous?.titre ?? "",
                         profils: sous ? tous(sous, o => String(o.objectName).startsWith("depliant:") && o.visible).map(o => o.rangee.nom) : [],
                         evidence: conteneur.enEvidence?.objectName ?? "", memoire: EtatFaux.facturesVues
