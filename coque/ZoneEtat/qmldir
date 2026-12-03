@@ -1,3 +1,5 @@
 module ZoneEtat
 singleton EtatZone 1.0 EtatZone.qml
 IconeTierce 1.0 IconeTierce.qml
+MenuZone 1.0 MenuZone.qml
+PopoverZone 1.0 PopoverZone.qml

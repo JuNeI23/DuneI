@@ -10,6 +10,7 @@ Options cumulables :
   sans-menu     aucun menu déclaré (propriété Menu absente de l'interface).
   menu-vide     menu sans aucune ligne.
   refuse        Activate renvoie une erreur D-Bus.
+  lent          GetLayout ne répond qu'après 300 ms, comme une application lente à donner son menu.
 Menu par défaut : Ouvrir ; séparateur ; Bibliothèque ▸ (Jeux, Musique désactivée) ; Rester connecté (case cochée) ;
 Quitter. SIGUSR1 bascule le statut entre Active et NeedsAttention.
 Sortie standard : une ligne « SNI <Méthode> <args> » ou « MENU <Méthode> <args> » par appel reçu, puis
@@ -154,14 +155,18 @@ def sni_prop(c, emetteur, chemin, iface, prop):
 def menu_appel(c, emetteur, chemin, iface, methode, params, inv):
     """Reçoit un appel de l'interface dbusmenu : le journalise et y répond.
 
-    Entrées : arguments de rappel Gio. Sortie : aucune ; répond à inv. Un clic sur la case (identifiant 4) la
-    bascule et émet LayoutUpdated. Erreurs : aucune. Dépendances : arbre, variant, trouver.
+    Entrées : arguments de rappel Gio. Sortie : aucune ; répond à inv, après 300 ms pour GetLayout avec l'option
+    « lent ». Un clic sur la case (identifiant 4) la bascule et émet LayoutUpdated. Erreurs : aucune.
+    Dépendances : arbre, variant, trouver, repondre_tard.
     """
     p = params.unpack()
     print("MENU", methode, p, flush=True)
     if methode == "GetLayout":
-        inv.return_value(GLib.Variant.new_tuple(GLib.Variant("u", etat["rev"]),
-                                                variant(trouver(arbre(), p[0]) or arbre())))
+        reponse = GLib.Variant.new_tuple(GLib.Variant("u", etat["rev"]), variant(trouver(arbre(), p[0]) or arbre()))
+        if "lent" in OPTIONS:
+            GLib.timeout_add(300, repondre_tard, inv, reponse)
+        else:
+            inv.return_value(reponse)
     elif methode == "GetGroupProperties":
         inv.return_value(GLib.Variant("(a(ia{sv}))", ([],)))
     elif methode == "AboutToShow":
@@ -173,6 +178,17 @@ def menu_appel(c, emetteur, chemin, iface, methode, params, inv):
             bus.emit_signal(None, "/MenuBar", "com.canonical.dbusmenu", "LayoutUpdated",
                             GLib.Variant("(ui)", (etat["rev"], 0)))
         inv.return_value(None)
+
+
+def repondre_tard(inv, reponse):
+    """Répond à un appel dbusmenu différé (option « lent »).
+
+    Entrées : inv, l'invocation Gio en attente ; reponse, le Variant à rendre. Sortie : False, pour que le minuteur
+    GLib ne se répète pas. Erreurs : aucune ; une invocation dont l'appelant est parti est ignorée par Gio.
+    Dépendances : Gio.DBusMethodInvocation.
+    """
+    inv.return_value(reponse)
+    return False
 
 
 def menu_prop(c, emetteur, chemin, iface, prop):

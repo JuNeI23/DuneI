@@ -5,6 +5,7 @@ Ignoré sans session Wayland ou sans Quickshell, comme les autres tests de coque
 """
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -338,6 +339,226 @@ class IconeTierceTest(BusPrive, EssaiCoque, unittest.TestCase):
         self.lancer_factice()
         e = self.etat()
         self.assertEqual((e["largeur"], e["hauteur"]), (16, 16))
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
+    """PopoverZone et MenuZone hébergés par un CadrePopovers dans une fenêtre offscreen, contre le factice.
+
+    Menu par défaut du factice : Ouvrir ; séparateur ; Bibliothèque ▸ (Jeux, Musique désactivée) ; Rester connecté
+    (case cochée) ; Quitter. Les clics, les touches et le pointeur sont de vrais événements de la fenêtre d'essai.
+    """
+
+    essai = ESSAI / "menu"
+    teintes = (55,)
+    groupe = True
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+
+    def setUp(self):
+        """Pose les tokens et lance la coque « menu » sur le bus privé ; aucun factice n'est encore lancé.
+
+        Entrées, sortie : aucune. Erreurs : échec du test si la coque s'arrête. Dépendances : installer, lancer.
+        """
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("menu : prêt")
+
+    def menu(self, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC de la cible « menu ». Sortie : la sortie standard. Erreurs : CalledProcessError.
+        Dépendances : qs."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "menu", fonction, *args],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self, condition=lambda e: True) -> dict:
+        """État du popover, une fois la condition vérifiée.
+
+        Entrée : condition — fonction de l'état vers un booléen. Sortie : l'état. Erreurs : échec du test au délai,
+        avec le dernier état et le journal. Dépendances : menu.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            e = json.loads(self.menu("etat"))
+            if condition(e):
+                return e
+            time.sleep(0.05)
+        self.fail(f"état inattendu : {e}\n{self.journal()}")
+
+    def ouvrir(self, *options: str) -> tuple:
+        """Lance le factice, ouvre son popover et attend les lignes du menu.
+
+        Entrée : options du factice. Sortie : (factice, état). Erreurs : échec au délai. Dépendances : etat.
+        """
+        f = self.lancer_factice(*options)
+        self.etat(lambda e: e["present"])
+        self.menu("ouvrir", "true")
+        return f, self.etat(lambda e: e.get("construit") and e["ouvert"] and e["lignes"][0]["texte"] != "")
+
+    def textes(self, e: dict) -> list:
+        """Libellés des lignes d'un état, « - » pour un séparateur. Sortie : liste de chaînes."""
+        return ["-" if l["separateur"] else l["texte"] for l in e["lignes"]]
+
+    def attendre_factice(self, f, texte: str) -> str:
+        """Attend une ligne du journal du factice. Entrées : f, le factice ; texte. Sortie : tout ce qu'il a écrit
+        jusque-là. Erreurs : échec au délai, sans jamais bloquer sur un factice muet. Dépendances : select."""
+        # Lecture brute du descripteur : le tampon de l'objet texte cacherait à select des lignes déjà reçues.
+        fin = time.monotonic() + DELAI
+        lu = ""
+        while time.monotonic() < fin and texte not in lu:
+            if select.select([f.stdout], [], [], 0.1)[0]:
+                lu += os.read(f.stdout.fileno(), 65536).decode(errors="replace")
+        self.assertIn(texte, lu)
+        return lu
+
+    def test_lignes(self):
+        _, e = self.ouvrir()
+        self.assertEqual(self.textes(e), ["Ouvrir", "-", "Bibliothèque", "Rester connecté", "Quitter"])
+        lignes = {l["texte"]: l for l in e["lignes"]}
+        self.assertTrue(lignes["Bibliothèque"]["enfants"])
+        self.assertEqual((lignes["Rester connecté"]["type"], lignes["Rester connecté"]["coche"]), ("case", True))
+        self.assertEqual(lignes["Ouvrir"]["type"], "simple")
+        self.assertEqual((e["niveaux"], e["enTete"]), (1, {"retour": False, "texte": "Factice"}))
+        self.assertFalse(e["aucuneAction"])
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
+
+    def test_ligne_desactivee(self):
+        self.ouvrir()
+        self.menu("cliquer", "Bibliothèque")
+        e = self.etat(lambda e: e["niveaux"] == 2 and len(e["lignes"]) == 2)
+        musique = next(l for l in e["lignes"] if l["texte"] == "Musique")
+        self.assertFalse(musique["actif"])
+        # Ni le pointeur ni le clavier ne donnent le curseur à la ligne désactivée.
+        self.menu("survolerLigne", "Jeux")
+        self.assertEqual(self.etat(lambda e: e["curseur"] == "Jeux")["courant"], "Jeux")
+        self.menu("survolerLigne", "Musique")
+        time.sleep(0.2)
+        # Comme dans un menu de macOS, le curseur quitte Jeux sans se poser sur Musique.
+        e = self.etat()
+        self.assertEqual(e["courant"], "Jeux")
+        self.assertNotEqual(e["curseur"], "Musique")
+        self.menu("touche", "bas")
+        time.sleep(0.1)
+        self.assertEqual(self.etat()["courant"], "Jeux")
+
+    def test_clic_ferme(self):
+        f, _ = self.ouvrir()
+        self.menu("cliquer", "Ouvrir")
+        self.assertIn("MENU Event (1, 'clicked'", self.attendre_factice(f, "MENU Event (1, 'clicked'"))
+        self.etat(lambda e: not e["ouvert"])
+        self.assertIn("menu : ferme", self.journal())
+
+    def test_case_suit_etat(self):
+        f, _ = self.ouvrir()
+        self.menu("cliquer", "Rester connecté")
+        self.attendre_factice(f, "MENU Event (4, 'clicked'")
+        e = self.etat(lambda e: not next(l for l in e["lignes"] if l["texte"] == "Rester connecté")["coche"])
+        case = next(l for l in e["lignes"] if l["texte"] == "Rester connecté")
+        self.assertTrue(e["ouvert"])
+        self.assertEqual(case["type"], "case")
+        self.menu("cliquer", "Rester connecté")
+        e = self.etat(lambda e: next(l for l in e["lignes"] if l["texte"] == "Rester connecté")["coche"])
+        self.assertEqual(next(l for l in e["lignes"] if l["texte"] == "Rester connecté")["type"], "case")
+        self.assertTrue(e["ouvert"])
+
+    def test_pousser_remonter(self):
+        self.ouvrir()
+        self.menu("cliquer", "Bibliothèque")
+        e = self.etat(lambda e: e["niveaux"] == 2 and len(e["lignes"]) == 2)
+        self.assertEqual(self.textes(e), ["Jeux", "Musique"])
+        self.assertEqual(e["enTete"], {"retour": True, "texte": "Bibliothèque"})
+        self.assertTrue(e["ouvert"])
+        self.menu("touche", "echap")
+        self.assertEqual(self.etat(lambda e: e["niveaux"] == 1)["enTete"]["texte"], "Factice")
+        self.assertTrue(self.etat()["ouvert"])
+        self.menu("touche", "echap")
+        self.etat(lambda e: not e["ouvert"])
+
+    def test_en_tete_remonte(self):
+        self.ouvrir()
+        self.menu("cliquer", "Bibliothèque")
+        self.etat(lambda e: e["niveaux"] == 2)
+        self.menu("cliquerEnTete")
+        self.assertTrue(self.etat(lambda e: e["niveaux"] == 1)["ouvert"])
+
+    def test_clavier(self):
+        self.ouvrir()
+        self.assertEqual(self.etat()["courant"], "Ouvrir")
+        self.menu("touche", "bas")
+        self.assertEqual(self.etat(lambda e: e["courant"] != "Ouvrir")["courant"], "Bibliothèque")
+        self.menu("touche", "bas")
+        self.assertEqual(self.etat(lambda e: e["courant"] != "Bibliothèque")["courant"], "Rester connecté")
+        self.menu("touche", "haut")
+        self.assertEqual(self.etat(lambda e: e["courant"] == "Bibliothèque")["curseur"], "Bibliothèque")
+        self.menu("touche", "entree")
+        e = self.etat(lambda e: e["niveaux"] == 2 and len(e["lignes"]) == 2)
+        self.assertEqual(e["courant"], "Jeux")
+        self.menu("touche", "gauche")
+        self.etat(lambda e: e["niveaux"] == 1)
+        self.menu("touche", "bas")
+        self.etat(lambda e: e["courant"] == "Bibliothèque")
+        self.menu("touche", "droite")
+        self.assertEqual(self.etat(lambda e: e["niveaux"] == 2)["enTete"]["texte"], "Bibliothèque")
+        self.assertTrue(self.etat()["ouvert"])
+
+    def test_menu_vide(self):
+        self.lancer_factice("menu-vide")
+        self.etat(lambda e: e["present"])
+        self.menu("ouvrir", "true")
+        e = self.etat(lambda e: e.get("construit") and e["aucuneAction"])
+        self.assertEqual(len(e["lignes"]), 1)
+        self.assertEqual((e["lignes"][0]["texte"], e["lignes"][0]["actif"]), ("Aucune action", False))
+
+    def test_menu_hauteur_suit_chargement(self):
+        self.lancer_factice("lent")
+        self.etat(lambda e: e["present"])
+        self.etat(lambda e: e.get("construit"))
+        self.menu("marquer")
+        self.menu("ouvrir", "true")
+        attente = self.etat(lambda e: e["ouvert"])["hauteur"]
+        self.assertGreater(attente, 0)
+        e = self.etat(lambda e: e["lignes"][0]["texte"] == "Ouvrir")
+        self.assertGreater(e["hauteur"], attente)
+        self.assertTrue(e["hauteurs"], e)
+        self.assertNotIn(0, e["hauteurs"])
+        self.assertEqual(e["hauteurs"][-1], e["hauteur"])
+        self.assertTrue(all(h >= attente for h in e["hauteurs"]), e["hauteurs"])
+
+    def test_glissement_pile(self):
+        self.ouvrir()
+        self.menu("suivre", "Bibliothèque", "12")
+        self.etat(lambda e: e["niveaux"] == 2)
+        self.etat(lambda e: e["x"] == 0)
+        r = json.loads(self.menu("releves"))
+        xs = [p["x"] for p in r]
+        self.assertTrue(any(0 < x < 280 for x in xs), xs)
+        self.assertTrue(any(-280 < p["xSortante"] < 0 for p in r), r)
+        # Mouvement réduit : la page ne bouge pas, elle paraît en fondu court.
+        self.menu("touche", "echap")
+        self.etat(lambda e: e["niveaux"] == 1 and e["x"] == 0)
+        self.menu("reduit", "true")
+        self.menu("suivre", "Bibliothèque", "6")
+        self.etat(lambda e: e["niveaux"] == 2)
+        time.sleep(0.3)
+        r = json.loads(self.menu("releves"))
+        self.assertTrue(all(p["x"] == 0 and p["xSortante"] == 0 for p in r), r)
+        self.assertTrue(any(0 < p["opacite"] < 1 for p in r), r)
+
+    def test_retenu_clavier(self):
+        self.ouvrir()
+        self.menu("survolerLigne", "Ouvrir")
+        self.menu("touche", "bas")
+        self.assertTrue(self.etat(lambda e: e["retenu"])["retenu"])
+        self.menu("sortir")
+        time.sleep(2.2)
+        self.assertTrue(self.etat()["ouvert"])
+
+    def test_depart_ferme_sans_clavier(self):
+        # Contrôle de test_retenu_clavier : sans navigation au clavier, le départ du pointeur ferme (D108).
+        self.ouvrir()
+        self.menu("survolerLigne", "Ouvrir")
+        self.assertFalse(self.etat()["retenu"])
+        self.menu("sortir")
+        self.etat(lambda e: not e["ouvert"])
 
 
 if __name__ == "__main__":
