@@ -31,7 +31,7 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(list(self.out), [
             "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
             "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
-            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "panneau", "raccourcis", "pressepapiers", "son", "verrou"])
+            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
 
@@ -146,6 +146,10 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(self.out["cloche"], {"hauteur": 13, "corps": 9.5, "interieur": 3, "boule": 8,
                                               "pastilleX": 9, "pastilleY": -5, "bouleX": 10, "bouleY": -2})
         self.assertEqual(self.out["panneau"], {"largeur": 364, "hauteurMin": 320, "lignes": 2, "cascade": 60})
+
+    def test_tierce(self):
+        """Vérifie les jetons de l'ombre d'une image tierce (L2-15) : noir à 45 %, 1 px vers le bas, flou de 1,5 px."""
+        self.assertEqual(self.out["tierce"], {"ombre": "#73000000", "ombreY": 1, "ombreFlou": 1.5})
 
     def test_raccourcis(self):
         """Vérifie les jetons de l'aide-mémoire des raccourcis (L2-28), émis en camelCase sous raccourcis."""

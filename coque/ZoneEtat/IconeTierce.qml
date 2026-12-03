@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Templates as T
 import "../Theme"
 import "zone.js" as Zone
@@ -11,7 +10,8 @@ import "zone.js" as Zone
 // l'opacité (0,82 au repos, 1 au survol, à l'appui et menu ouvert, au ressort « state »). Menu ouvert, l'icône
 // descend de Theme.motion.popover.icon_travel_px au ressort « overlay », comme les glyphes d'ElementBarre (sa descente
 // et son seuil de repos sont repris tels quels ; le mouvement réduit supprime la descente). Une ombre légère (1 px
-// vers le bas, flou de 1,5 px, noir à 45 %), posée par un MultiEffect sans aucune colorisation, détache l'image du fond.
+// vers le bas, flou de 1,5 px, noir à 45 %, jetons Theme.tierce), posée par ImageTierce sans aucune colorisation,
+// détache l'image du fond.
 // La boule n'est pas atténuée : seule l'image porte l'opacité d'état. Demande d'attention : la boule de la pastille de la cloche (Theme.cloche.boule, en bouleX, bouleY depuis le coin
 // haut gauche de l'image), à l'encre de la barre (Theme.texteBureau), avec le mouvement de PastilleCloche : fondu et
 // échelle au ressort « state », le mouvement réduit ne garde que le fondu. PastilleCloche n'est pas réutilisée : sa
@@ -25,7 +25,7 @@ import "zone.js" as Zone
 // Erreurs : sans élément (item nul), l'icône est invisible et ne répond à rien ; avant les jetons, les cotes sont
 // nulles.
 // Dépendances : Theme (icons, cloche, texteBureau, motion, mouvementReduit), Ressort, zone.js (clicOuvreMenu,
-// attention), QtQuick.Effects (MultiEffect).
+// attention), ImageTierce (image intacte et ombre).
 T.AbstractButton {
     id: icone
 
@@ -43,8 +43,8 @@ T.AbstractButton {
     readonly property real presence: apparition.value
     readonly property alias pastille: boule
     readonly property alias opacite: opaciteRessort
-    readonly property alias image: image
-    readonly property alias ombre: ombreImage
+    readonly property alias image: imageTierce.image
+    readonly property alias ombre: imageTierce.ombre
     readonly property alias cadre: cadreImage
     readonly property int taille: Theme.icons?.sizes.dense ?? 0
 
@@ -124,27 +124,13 @@ T.AbstractButton {
             width: icone.taille
             height: icone.taille
 
-            Image {
-                id: image
+            // Image intacte et son ombre ; seule elle porte l'opacité d'état, la boule reste pleine.
+            ImageTierce {
+                id: imageTierce
                 anchors.fill: parent
-                visible: false
-                source: icone.item ? icone.item.icon : icone.sourceRepli
-                sourceSize: Qt.size(icone.taille * Math.ceil(Screen.devicePixelRatio),
-                                    icone.taille * Math.ceil(Screen.devicePixelRatio))
-                fillMode: Image.PreserveAspectFit
-            }
-
-            // Ombre seule : aucune colorisation, l'image reste telle que l'application l'a dessinée.
-            MultiEffect {
-                id: ombreImage
                 opacity: opaciteRessort.value
-                anchors.fill: image
-                source: image
-                shadowEnabled: true
-                shadowColor: Qt.rgba(0, 0, 0, 0.45)
-                shadowVerticalOffset: 1
-                shadowHorizontalOffset: 0
-                shadowBlur: 1.5 / blurMax
+                taille: icone.taille
+                source: icone.item ? icone.item.icon : icone.sourceRepli
             }
 
             // Boule d'attention : fondu et échelle au ressort « state », comme celle de la cloche.

@@ -580,6 +580,12 @@ pastille_y = -5
 boule_x = 10                  # position de la boule depuis le coin haut gauche du glyphe
 boule_y = -2
 
+[tierce]                      # image d'une application tierce, zone d'état (L2-15) ; px logiques, mêmes aux deux moments
+ombre = "#73000000"           # ombre légère qui détache l'image du fond d'écran : noir à 45 %, au jour comme à la nuit,
+                              # pour qu'une icône claire (Steam) se lise aussi sur un fond clair
+ombre_y = 1                   # décalage vertical de l'ombre, vers le bas
+ombre_flou = 1.5              # rayon du flou de l'ombre
+
 [panneau]                     # panneau des notifications, presqu'île latérale (L2-67) ; px logiques sauf mention
 largeur = 364                 # largeur du corps : celle d'une carte et de ses marges intérieures
 hauteur_min = 320             # hauteur du corps quand rien n'attend

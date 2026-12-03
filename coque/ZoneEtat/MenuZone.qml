@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import "../Theme"
@@ -8,9 +7,8 @@ import "zone.js" as Zone
 
 // MenuZone — menu DBusMenu d'une application tierce, rendu par la coque dans le popover de son icône (L2-15).
 // Rôle : contenu du PopoverZone, hébergé par CadrePopovers. En tête, l'icône de l'application (icons.sizes.default,
-// 20 px, intacte, avec l'ombre légère de la barre : 1 px vers le bas, flou de 1,5 px, noir à 45 %, par un MultiEffect
-// sans colorisation) et son nom (Zone.nom) en graisse moyenne ; au niveau 2 et au-delà, l'en-tête devient le chevron de
-// retour suivi du libellé parent, et un clic sur lui remonte. Les lignes sont une Liste de Rangee, au curseur de la
+// 20 px, intacte, avec l'ombre légère de la barre, par ImageTierce) et son nom (Zone.nom) en graisse moyenne ; au
+// niveau 2 et au-delà, l'en-tête devient le chevron de retour suivi du libellé parent, et un clic sur lui remonte. Les lignes sont une Liste de Rangee, au curseur de la
 // plaque d'accent de la Liste (variante C1) : séparateur (filet Separateur), ligne simple, case (Case) ou bouton radio
 // (Radio) en fin de ligne, chevron d'une ligne à enfants, icône fournie par l'application en tête (Image, intacte).
 // Une ligne désactivée est grisée et ne prend pas le curseur ; les séparateurs en tête, en fin ou doublés sont omis.
@@ -37,8 +35,8 @@ import "zone.js" as Zone
 // glissement, fondu, apparition, les ressorts, lus par les essais. Contrat de CadrePopovers : fonduContenu,
 // fonduDisque, disque (faux) et reinitialiser().
 // Erreurs : aucune ; sans élément ou sans menu, la ligne d'attente reste vide ; remonter() rend faux à la racine.
-// Dépendances : quickshell ≥ 0.3 (QsMenuOpener, QsMenuButtonType, DBusMenuItem.updateLayout), QtQuick.Effects
-// (MultiEffect), Theme (density, space, icons, color, mouvementReduit), Ressort, Liste, Rangee, Separateur, Case,
+// Dépendances : quickshell ≥ 0.3 (QsMenuOpener, QsMenuButtonType, DBusMenuItem.updateLayout), ImageTierce,
+// Theme (density, space, icons, color, mouvementReduit), Ressort, Liste, Rangee, Separateur, Case,
 // Radio, Icone, Texte, VueCurseur, zone.js (nom).
 // Cotes : largeur 70 * space.scale[0] (280, soit 288 avec le retrait du cadre, D105) ; lignes de
 // density.controlHeight (28 px, fiche « Le menu ») ; séparateur de space.scale[1] (8) ; contenu à space.scale[2] (12)
@@ -50,8 +48,14 @@ FocusScope {
     property bool ouvert: false
     property bool auClavier: false
 
-    // Arbitre du curseur du popover : une seule rangée porte le curseur à la fois (L2-73).
-    property VueCurseur dnVue: VueCurseur {}
+    // Arbitre du curseur du popover : une seule rangée porte le curseur à la fois (L2-73). Une rangée désactivée
+    // (séparateur, ligne grisée, « Aucune action ») ne le prend jamais, même quand la Liste le donne à sa rangée
+    // courante au clavier faute de ligne active.
+    property VueCurseur dnVue: VueCurseur {
+        // prendre — donne le curseur à un élément actif ; un élément désactivé est refusé et le curseur reste libre.
+        // Entrée : item, l'élément. Sortie : aucune. Erreurs : aucune. Dépendances : porteur.
+        function prendre(item: Item) { porteur = item && item.enabled ? item : null }
+    }
     // Fondus que l'hôte des popovers pose, de 0 à 1 ; sans hôte, ils restent à 1.
     property real fonduContenu: 1
     property real fonduDisque: 1
@@ -277,30 +281,10 @@ FocusScope {
                 anchors.bottomMargin: Theme.space?.scale[0] ?? 0
                 spacing: Theme.space?.scale[1] ?? 0
 
-                Item {
+                ImageTierce {
                     visible: !page.enTete.retour
-                    implicitWidth: Theme.icons?.sizes.default ?? 0
-                    implicitHeight: implicitWidth
-
-                    Image {
-                        id: image
-                        anchors.fill: parent
-                        visible: false
-                        source: menu.item?.icon ?? ""
-                        sourceSize: Qt.size(parent.width * Math.ceil(Screen.devicePixelRatio),
-                                            parent.height * Math.ceil(Screen.devicePixelRatio))
-                        fillMode: Image.PreserveAspectFit
-                    }
-                    // Ombre seule : aucune colorisation, l'image reste telle que l'application l'a dessinée.
-                    MultiEffect {
-                        anchors.fill: image
-                        source: image
-                        shadowEnabled: true
-                        shadowColor: Qt.rgba(0, 0, 0, 0.45)
-                        shadowVerticalOffset: 1
-                        shadowHorizontalOffset: 0
-                        shadowBlur: 1.5 / blurMax
-                    }
+                    taille: Theme.icons?.sizes.default ?? 0
+                    source: menu.item?.icon ?? ""
                 }
                 // Chevron de retour : celui des lignes à enfants, retourné.
                 Icone {
@@ -426,9 +410,14 @@ FocusScope {
         }
     }
 
+    // Conteneur des pages : il coupe le glissement sur les côtés, mais garde la hauteur de la plus haute des deux
+    // pages pendant un passage ; c'est le cadre, qui se transforme progressivement, qui coupe le bas de la page qui
+    // sort, jamais ce conteneur, qui suivrait d'un coup la hauteur du nouveau niveau.
     Item {
-        anchors.fill: parent
-        anchors.topMargin: Theme.space?.scale[1] ?? 0
+        objectName: "pages"
+        y: Theme.space?.scale[1] ?? 0
+        width: parent.width
+        height: Math.max(vueCourante.implicitHeight, vueSortante.actif ? vueSortante.implicitHeight : 0)
         clip: true
         opacity: menu.fonduContenu
 

@@ -1867,6 +1867,11 @@
     "bouleX": 10,
     "bouleY": -2
   },
+  "tierce": {
+    "ombre": "#73000000",
+    "ombreY": 1,
+    "ombreFlou": 1.5
+  },
   "panneau": {
     "largeur": 364,
     "hauteurMin": 320,

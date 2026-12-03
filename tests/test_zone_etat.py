@@ -53,17 +53,22 @@ class BusPrive:
         self.factices = []
 
     def tearDown(self):
-        """Tue chaque factice par groupe de processus, puis arrête la coque. Entrées, sortie : aucune.
+        """Tue chaque factice par groupe de processus, ferme sa sortie, puis arrête la coque, même après une erreur.
+
+        Entrées, sortie : aucune.
 
         Erreurs : aucune. Dépendances : os.killpg ; mémoire « Faux binaires orphelins ».
         """
-        for f in self.factices:
-            try:
-                os.killpg(f.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            f.wait(timeout=DELAI)
-        super().tearDown()
+        try:
+            for f in self.factices:
+                try:
+                    os.killpg(f.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                f.wait(timeout=DELAI)
+                f.stdout.close()
+        finally:
+            super().tearDown()
 
     def lancer_factice(self, *options: str) -> subprocess.Popen:
         """Lance un élément SNI factice sur le bus privé, dans son propre groupe de processus.
@@ -507,6 +512,30 @@ class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
         e = self.etat(lambda e: e.get("construit") and e["aucuneAction"])
         self.assertEqual(len(e["lignes"]), 1)
         self.assertEqual((e["lignes"][0]["texte"], e["lignes"][0]["actif"]), ("Aucune action", False))
+
+    def test_menu_vide_sans_curseur(self):
+        # Aucune ligne active : ni les flèches ni Entrée ne donnent le curseur à la ligne « Aucune action ».
+        self.lancer_factice("menu-vide")
+        self.etat(lambda e: e["present"])
+        self.menu("ouvrir", "true")
+        self.etat(lambda e: e.get("construit") and e["aucuneAction"])
+        for touche in ("bas", "haut", "entree", "droite"):
+            self.menu("touche", touche)
+        time.sleep(0.2)
+        e = self.etat()
+        self.assertIsNone(e["curseur"])
+        self.assertTrue(e["ouvert"])
+
+    def test_sortante_coupee_par_le_cadre(self):
+        # Poussée de 5 lignes vers 2 : le conteneur des pages garde la hauteur de la page qui sort, et c'est le cadre,
+        # qui raccourcit progressivement, qui la coupe ; jamais une coupe nette à la hauteur du nouveau niveau.
+        self.ouvrir()
+        self.menu("suivre", "Bibliothèque", "12")
+        self.etat(lambda e: e["niveaux"] == 2 and e["x"] == 0)
+        r = [p for p in json.loads(self.menu("releves")) if p["sortanteActive"]]
+        self.assertTrue(r)
+        self.assertTrue(all(p["conteneur"] >= p["hauteurSortante"] for p in r), r)
+        self.assertTrue(any(p["cadre"] < r[0]["hauteurSortante"] for p in r) or len({p["cadre"] for p in r}) > 1, r)
 
     def test_menu_hauteur_suit_chargement(self):
         self.lancer_factice("lent")

@@ -24,7 +24,8 @@ ShellRoot {
 
     // Hauteurs successives du menu depuis le dernier appel à marquer().
     property var hauteurs: []
-    // Échantillons {x, opacite, xSortante, opaciteSortante} de la page courante, une image chacun, depuis suivre().
+    // Échantillons des deux pages, une image chacun, depuis suivre() : {x, opacite, xSortante, opaciteSortante,
+    // sortanteActive, hauteurSortante, conteneur (hauteur du conteneur des pages), cadre (hauteur du cadre)}.
     property var echantillons: []
 
     LazyLoader {
@@ -55,6 +56,7 @@ ShellRoot {
             }
 
             Loader {
+                id: hote
                 anchors.fill: parent
                 // Un Loader est une portée de focus : sans cela, le cadre n'aurait jamais le focus actif de la fenêtre.
                 focus: true
@@ -76,7 +78,9 @@ ShellRoot {
                 onTriggered: {
                     const m = popover.menu
                     essai.echantillons = essai.echantillons.concat([{ x: m.courante.x, opacite: m.courante.opacity,
-                        xSortante: m.sortante.x, opaciteSortante: m.sortante.opacity }])
+                        xSortante: m.sortante.x, opaciteSortante: m.sortante.opacity, sortanteActive: m.sortante.actif,
+                        hauteurSortante: m.sortante.implicitHeight, conteneur: m.courante.parent.height,
+                        cadre: hote.item.cadre.height }])
                     reste--
                 }
             }
@@ -159,7 +163,7 @@ ShellRoot {
                 }
 
                 // releves — échantillons du dernier suivi, en JSON. Entrées : aucune. Sortie : tableau d'objets
-                // {x, opacite, xSortante, opaciteSortante}. Erreurs : aucune.
+                // décrits par essai.echantillons. Erreurs : aucune.
                 function releves(): string { return JSON.stringify(essai.echantillons) }
             }
         }
