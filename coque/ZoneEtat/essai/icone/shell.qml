@@ -25,7 +25,7 @@ ShellRoot {
         target: "icone"
 
         // etat — décrit l'icône tierce. Entrées : aucune. Sortie : JSON {present, opacite, cible, source, icone,
-        // colorisation, ouvert, presence, descente, largeur, hauteur, boule: {opacite, largeur, x, y, couleur,
+        // colorisation, ouvert, presence, descente, largeur, hauteur, boule: {opacite, effective, largeur, x, y, couleur,
         // encre}} ; « {} » sans élément. Erreurs : aucune. Dépendances : icone, Theme.
         function etat(): string {
             if (!icone.item) return "{}"
@@ -35,7 +35,7 @@ ShellRoot {
                 colorisation: icone.ombre.colorization, ouvert: icone.ouvert, presence: icone.presence,
                 descente: icone.contentItem.mapToItem(icone, 0, 0).y, largeur: icone.cadre.width,
                 hauteur: icone.cadre.height,
-                boule: {opacite: b.opacity, largeur: b.width, x: b.x, y: b.y, couleur: String(b.color),
+                boule: {opacite: b.opacity, effective: b.opacity * icone.cadre.opacity * icone.contentItem.opacity, largeur: b.width, x: b.x, y: b.y, couleur: String(b.color),
                         encre: String(Theme.texteBureau)}})
         }
 

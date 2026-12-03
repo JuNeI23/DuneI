@@ -12,7 +12,7 @@ import "zone.js" as Zone
 // descend de Theme.motion.popover.icon_travel_px au ressort « overlay », comme les glyphes d'ElementBarre (sa descente
 // et son seuil de repos sont repris tels quels ; le mouvement réduit supprime la descente). Une ombre légère (1 px
 // vers le bas, flou de 1,5 px, noir à 45 %), posée par un MultiEffect sans aucune colorisation, détache l'image du fond.
-// Demande d'attention : la boule de la pastille de la cloche (Theme.cloche.boule, en bouleX, bouleY depuis le coin
+// La boule n'est pas atténuée : seule l'image porte l'opacité d'état. Demande d'attention : la boule de la pastille de la cloche (Theme.cloche.boule, en bouleX, bouleY depuis le coin
 // haut gauche de l'image), à l'encre de la barre (Theme.texteBureau), avec le mouvement de PastilleCloche : fondu et
 // échelle au ressort « state », le mouvement réduit ne garde que le fondu. PastilleCloche n'est pas réutilisée : sa
 // boule est à la couleur d'erreur et son API n'offre pas d'en changer sans la déformer ; seul son mouvement est repris.
@@ -34,6 +34,8 @@ T.AbstractButton {
     property bool partant: false
     // Vrai une fois l'icône créée : la présence part de 0 à la création pour paraître en fondu.
     property bool _arrivee: false
+    // Angle de molette reçu et pas encore envoyé, en 120es de cran.
+    property real _reste: 0
 
     readonly property real presence: apparition.value
     readonly property alias pastille: boule
@@ -62,10 +64,15 @@ T.AbstractButton {
 
     // defiler — transmet un cran de molette à l'élément.
     // Entrée : angle, l'angleDelta.y de la molette (120 par cran, positif vers le haut). Sortie : aucune.
-    // Erreurs : sans élément, ne fait rien. Dépendances : item (scroll, delta entier : un défilement fin ne compte
-    // qu'à partir d'un cran).
+    // Erreurs : sans élément, ne fait rien. Dépendances : item (scroll, delta entier). L'angle s'accumule dans
+    // _reste : un pavé tactile ou une molette haute résolution n'envoient un cran qu'une fois 120 atteints, jamais 0.
     function defiler(angle) {
-        if (item) item.scroll(angle / 120, false)
+        if (!item) return
+        _reste += angle
+        const crans = Math.trunc(_reste / 120)
+        if (crans === 0) return
+        _reste -= crans * 120
+        item.scroll(crans, false)
     }
 
     onClicked: basculer()
@@ -103,7 +110,7 @@ T.AbstractButton {
 
     contentItem: Item {
         transform: Translate { y: abaisse.value }
-        opacity: opaciteRessort.value * apparition.value
+        opacity: apparition.value
 
         Item {
             id: cadreImage
@@ -124,6 +131,7 @@ T.AbstractButton {
             // Ombre seule : aucune colorisation, l'image reste telle que l'application l'a dessinée.
             MultiEffect {
                 id: ombreImage
+                opacity: opaciteRessort.value
                 anchors.fill: image
                 source: image
                 shadowEnabled: true

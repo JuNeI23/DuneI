@@ -279,6 +279,28 @@ class IconeTierceTest(BusPrive, EssaiCoque, unittest.TestCase):
         self.icone("defiler", "120")
         self.attendre_factice(f, "SNI Scroll")
 
+    def test_molette_accumule(self):
+        # Trois événements de pavé tactile (40) font un cran ; puis un cran franc : deux lignes en tout, jamais de 0.
+        f = self.lancer_factice()
+        self.etat()
+        for _ in range(3):
+            self.icone("defiler", "40")
+        self.icone("defiler", "120")
+        lignes = self.attendre_factice(f, "SNI Scroll", 2)
+        self.assertEqual(lignes.count("SNI Scroll"), 2, lignes)
+        self.assertNotIn("SNI Scroll (0,", lignes)
+
+    def test_molette_fine_seule_muette(self):
+        # Un événement de 40 seul n'envoie rien : le Scroll suivant est celui du cran franc, et il vaut 1 (40 + 120
+        # accumulés font un seul cran, le reste de 40 attend).
+        f = self.lancer_factice()
+        self.etat()
+        self.icone("defiler", "40")
+        self.icone("defiler", "120")
+        lignes = self.attendre_factice(f, "SNI Scroll")
+        self.assertEqual(lignes.count("SNI Scroll"), 1, lignes)
+        self.assertIn("SNI Scroll (1,", lignes)
+
     def test_pastille_attention(self):
         f = self.lancer_factice()
         b = self.etat()["boule"]
@@ -286,7 +308,10 @@ class IconeTierceTest(BusPrive, EssaiCoque, unittest.TestCase):
         self.assertEqual(b["couleur"], b["encre"])
         self.assertEqual(b["opacite"], 0)
         f.send_signal(signal.SIGUSR1)
-        self.assertEqual(self.etat(lambda e: e["boule"]["opacite"] == 1)["boule"]["opacite"], 1)
+        e = self.etat(lambda e: e["boule"]["opacite"] == 1)
+        self.etat(lambda e: abs(e["opacite"] - 0.82) < 0.01)
+        # Au repos (opacité d'état 0,82), la boule reste pleine : ses ancêtres ne l'atténuent pas.
+        self.assertAlmostEqual(e["boule"]["effective"], 1, places=2)
         f.send_signal(signal.SIGUSR1)
         self.etat(lambda e: e["boule"]["opacite"] == 0)
 
