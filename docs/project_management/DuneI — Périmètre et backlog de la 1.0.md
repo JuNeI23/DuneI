@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.94. Historique en fin de document.
+Version 1.96. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **197 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -283,7 +283,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-27 | B | Écrit | Application du fond d'écran — **fait (D121 à D123)** : calque `dunei-fond` de la coque (module `Fond`), sans démon ; commande `dunei-fond <image>` ou `--aucun`, dossier `~/Documents/Images/Wallpapers` créé par `make install` ; montée interruptible au ressort `spectacle`, pose sans animation au démarrage ; `bureau.json` porte `image`, et `fond` est calculé sur la bande de la barre (écart à D90). Sans image, le bureau reste l'aplat `surface-base` (D51). Écran externe, écran pivoté et extinction pendant une montée non éprouvés |
 | L2-28 | B | Mixte | Raccourcis clavier globaux et leur affichage — **fait (D271 à D277), recette validée à l'écran le 3 décembre 2026**, sauf sur `arrakis-core` : `SUPER + /` (`SUPER + SHIFT + code:60` sur `arrakis-core`) ouvre une encoche de verre au bord bas qui montre les raccourcis lus en direct dans `hyprctl binds -j`, rangés par groupe en quatre colonnes, touches en capuchons ; chaque entrée de la table porte un groupe obligatoire ; la prise du clavier attend la fenêtre active (D274) |
 | L2-29 | B | Fait | Contrôle de la luminosité — **fait (D290 à D297), recette validée le 3 décembre 2026** ; une touche tenue ou une rafale (appuis à moins de 300 ms) avance de 10 points au lieu de 5 : les touches de luminosité appellent la coque (`qs -c dunei ipc call luminosite monter`, ou `baisser`), avec un repli `brightnessctl -e2.2 -n2` si elle est absente ; le singleton `EtatLuminosite` écrit par logind (`SetBrightness`, par `busctl`), un seul écrivain à la fois, la dernière valeur l'emportant ; courbe perceptive d'exposant 2,2, plancher affiché « 0 % », grille de 5 ; fondu au ressort `reflow`, changement extérieur (`dunei-attenuer`) adopté sans annonce ; la presqu'île annonce la luminosité avec la jauge du volume (deux icônes, seuil à 50) ; rebond de butée, l'encoche s'élargit de 8 px puis revient, pour la luminosité comme pour le volume, dont la butée est décidée par `dunei-volume` sur la valeur lue avant le réglage ; page « Écran » des Paramètres : jauge de luminosité (`Jauge.iconeCliquable`, D144 soldée) et rétroéclairage du clavier en contrôle segmenté selon son maximum ; pas de popover, la luminosité rejoindra celui du thème (L2-52) |
-| L2-30 | B | Écrit | Capture d'écran ; `Print` (zone), `SHIFT + Print` (fenêtre) et `CTRL + Print` (écran) lancent le rôle `capture`, tenu de façon provisoire par hyprshot : les captures sont enregistrées dans `~/Documents/Images/Captures` ; pour remplacer l'outil, changer ses trois variantes dans `roles.lua` et retirer le paquet de `[provisoire]` (D79) |
+| L2-30 | B | Fait | Capture d'écran — **fait (D300 à D305), recette validée à l'écran le 3 décembre 2026** : `Print` (zone), `SHIFT + Print` (fenêtre) et `CTRL + Print` (écran) lancent le script `dunei-capture`, qui ouvre le calque de la coque (`coque/Capture/`) ou, sans coque, se replie sur l'écran entier ; l'image figée est rognée en pixels réels par Pillow (D300), copiée dans le presse-papiers et annoncée par une notification à deux actions, dans `~/Documents/Images/Captures` (D301, D302) ; hyprshot quitte `[provisoire]` (D305) |
 | L2-31 | B | Fait | Presse-papiers et historique — **hors du lanceur** : il garde son propre raccourci et sa propre surface (fiche du lanceur) — **fait (D282 à D289), recette validée à l'écran le 2026-12-02** : `SUPER + SHIFT + V` ouvre une encoche de verre au bord gauche, centrée en hauteur, qui montre les dix dernières copies (D289), texte et images, la plus récente en tête ; `cliphist` tient l'historique en mémoire (`$XDG_RUNTIME_DIR`, rien sur le disque), porté par le seul script `dunei-presse-papiers` ; deux veilleurs `wl-paste`, le texte écartant les copies qui offrent aussi une image ; Entrée remet la copie choisie comme copie courante sans coller, Suppr l'oublie et, en tête, vide le presse-papiers (garde-fou accepté pour Bitwarden, qui ne marque pas ses copies) |
 | L2-32 | B | Écrit | Navigation clavier complète, boutons compris |
 | L2-33 | B | Écrit | Barre de défilement superposée — 8 px, 12 au survol |
@@ -552,6 +552,8 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 1.92 | 2026-12-03 | L2-28 : recette validée à l'écran, sauf sur `arrakis-core` |
 | 1.93 | 2026-12-03 | L2-88 fait (D298), recette validée à l'écran |
 | 1.94 | 2026-12-03 | L2-54 fait (D299), recette validée à l'écran |
+| 1.95 | 2026-12-03 | L2-30 fait (D300 à D305), recette à l'écran en attente |
+| 1.96 | 2026-12-03 | L2-30 : recette validée à l'écran |
 | 1.89 | 2026-12-02 | L2-31 fait : dix copies, pied d'aide retiré (D289), recette validée à l'écran |
 | 1.88 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29, la suite du lot 2 |
 | 1.87 | 2026-12-02 | Ajout de L2-87, fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |

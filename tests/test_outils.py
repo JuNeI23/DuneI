@@ -16,6 +16,7 @@ NAMESPACE = re.compile(r'WlrLayershell\.namespace\s*:\s*"([^"]+)"')
 # Calques volontairement hors du verre, chacun avec sa raison : rien à flouter sous eux.
 HORS_VERRE: dict[str, str] = {
     "dunei-rideau": "calque opaque d'une configuration Quickshell autonome, qui ne lit pas les jetons : rien à flouter",
+    "dunei-capture": "calque transparent posé en permanence, dont le voile est sans flou par exception motivée (il faut voir ce qu'on capture, L2-30, D303)",
 }
 
 

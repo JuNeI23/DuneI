@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import "Autorisation"
 import "Barre"
+import "Capture"
 import "Deconnexion"
 import "Fond"
 import "Galerie"
@@ -42,13 +43,17 @@ import "Verrou"
 // dunei-verrou), singleton du module Verrou réveillé de même, qui pose son bloc si la coque démarre pendant un verrou,
 // et dont la chute ferme ici lanceur, sélecteur et menu de déconnexion (L2-22) ; l'aide-mémoire des raccourcis (IPC
 // « raccourcis basculer », SUPER + /), singleton EtatRaccourcis du module Raccourcis réveillé de même, qui lit
-// hyprctl dès le démarrage, et sa fenêtre (FenetreRaccourcis), au bord bas de l'écran actif (L2-28). Le raccourci
-// global vit dans la coque de session et non dans le singleton : le protocole des raccourcis globaux de Hyprland refuse deux clients sur la même paire
-// appid:nom, et une coque d'essai qui charge le singleton ferait tomber l'une des deux.
+// hyprctl dès le démarrage, et sa fenêtre (FenetreRaccourcis), au bord bas de l'écran actif (L2-28) ; l'historique
+// du presse-papiers (IPC « pressepapiers », SUPER + SHIFT + V, L2-31) ; la capture d'écran (IPC « capture », appelée
+// par dunei-capture sur Print et SHIFT + Print, L2-30), singleton EtatCapture du module Capture réveillé de même, et
+// ses calques (FenetreCapture), un par écran, posés transparents et traversés par les clics hors d'une capture. Le
+// raccourci global du sélecteur vit dans la coque de session et non dans le singleton : le protocole des raccourcis
+// globaux de Hyprland refuse deux clients sur la même paire appid:nom, et une coque d'essai qui charge le singleton ferait tomber l'une des deux.
 // Erreurs : tokens absents ou invalides → fond, barre et presqu'île transparents, erreur de Theme dans le journal de
 // Quickshell.
 // Dépendances : quickshell ≥ 0.3 (GlobalShortcut de Quickshell.Hyprland), modules Barre (Barre), Fond (Fond),
-// Galerie (Ouvreuse), Lanceur (Lanceur), Raccourcis (EtatRaccourcis, FenetreRaccourcis), Notifications (Centre,
+// Galerie (Ouvreuse), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), PressePapiers (EtatPressePapiers,
+// FenetrePressePapiers), Raccourcis (EtatRaccourcis, FenetreRaccourcis), Notifications (Centre,
 // FenetreNotifications, FenetrePanneau, MemoireAttente), Parametres (FenetreParametres), Presquile (Presquile, Annonceur, AnnonceurAlerte,
 // AnnonceurTeinte), Reseau (NotificationsReseau), Selecteur (Selecteur), Deconnexion (Deconnexion), Autorisation (Autorisation) et Verrou
 // (Verrou). Le Centre possède
@@ -86,21 +91,22 @@ ShellRoot {
     AnnonceurTeinte { id: teinte }
     FenetreParametres {}
     // L'agent d'authentification s'enregistre ici, et seulement ici : les coques d'essai ne le font jamais (L2-24).
-    // Les singletons Lanceur, Selecteur, Deconnexion, EtatRaccourcis et EtatPressePapiers ne naissent qu'au premier
-    // accès : ces références publient leurs IPC « lanceur », « selecteur », « deconnexion », « raccourcis » et
-    // « pressepapiers » dès le démarrage.
+    // Les singletons Lanceur, Selecteur, Deconnexion, EtatRaccourcis, EtatPressePapiers et EtatCapture ne naissent
+    // qu'au premier accès : ces références publient leurs IPC « lanceur », « selecteur », « deconnexion »,
+    // « raccourcis », « pressepapiers » et « capture » dès le démarrage ; au rechargement, elles referment aussi ce
+    // qui était ouvert.
     Component.onCompleted: {
         Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); Autorisation.demarrer(); Verrou.demarrer()
-        EtatRaccourcis.fermer(); EtatPressePapiers.fermer()
+        EtatRaccourcis.fermer(); EtatPressePapiers.fermer(); EtatCapture.annuler()
     }
     Connections {
         target: Verrou
         // onTombe — le bloc part : ce qui pourrait rester ouvert sous lui se ferme. Entrées : aucune. Sortie : aucune.
         // Erreurs : aucune. Dépendances : Lanceur.fermer, Selecteur.annuler, Deconnexion.annuler,
-        // EtatRaccourcis.fermer, EtatPressePapiers.fermer.
+        // EtatRaccourcis.fermer, EtatPressePapiers.fermer, EtatCapture.annuler.
         function onTombe() {
             Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler()
-            EtatRaccourcis.fermer(); EtatPressePapiers.fermer()
+            EtatRaccourcis.fermer(); EtatPressePapiers.fermer(); EtatCapture.annuler()
         }
     }
     // SUPER + Tab : Hyprland appelle ce raccourci global à chaque Tab, sans lancer de processus.
@@ -121,4 +127,5 @@ ShellRoot {
     FenetrePanneau { id: panneauNotifications; centre: centre }
     FenetreRaccourcis {}
     FenetrePressePapiers {}
+    FenetreCapture {}
 }

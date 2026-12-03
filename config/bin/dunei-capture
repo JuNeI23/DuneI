@@ -1,0 +1,95 @@
+#!/bin/sh
+# dunei-capture — capture d'écran de DuneI : chemin du fichier, écran entier, rognage, annonce, appel de la coque
+# (L2-30).
+# Entrée : chemin | annoncer <fichier> | rogner <source> <fichier> <px> <py> <pw> <ph> | ecran | zone | fenetre.
+#          zone et fenetre demandent à la coque d'ouvrir son calque de sélection ; si cet appel échoue (coque
+#          absente, ou figée au-delà de deux secondes), le script se rabat sur l'écran entier : une capture ne doit
+#          jamais être perdue.
+# Sortie : code 0 ; code 2 et message d'usage sur la sortie d'erreur si l'argument est invalide ; code 1 si le
+#          rognage échoue.
+# Environnement : DUNEI_CAPTURES remplace le dossier des captures (défaut $HOME/Documents/Images/Captures).
+# Erreurs : un échec de grim ou de hyprctl interrompt le script (set -e). Dépendances : grim, hyprctl, jq, wl-copy,
+#           notify-send, xdg-open, qs, timeout (coreutils), python3 et python-pillow (rogner).
+set -eu
+dossier=${DUNEI_CAPTURES:-$HOME/Documents/Images/Captures}
+
+# chemin : crée le dossier des captures et choisit le nom d'un fichier neuf.
+# Entrées : aucune. Sortie : le chemin absolu Capture_AAAA-MM-JJ_HH-MM-SS.png sur la sortie standard, suffixé
+# _2, _3… si le nom est déjà pris dans la même seconde. Erreurs : échec de mkdir si le dossier est inaccessible.
+# Dépendances : mkdir, date.
+chemin() {
+	mkdir -p "$dossier"
+	base="$dossier/Capture_$(date +%Y-%m-%d_%H-%M-%S)"
+	fichier="$base.png"
+	n=2
+	while [ -e "$fichier" ]; do fichier="${base}_$n.png"; n=$((n + 1)); done
+	echo "$fichier"
+}
+
+# annoncer : copie l'image dans le presse-papiers, notifie, puis agit selon l'action choisie.
+# Entrées : $1, le fichier image. Sortie : aucune ; xdg-open ouvre le fichier (« ouvrir ») ou son dossier
+# (« dossier »), et rien ne se passe sans action. Erreurs : échec de wl-copy ou de notify-send interrompt le
+# script ; celui de wl-copy est ignoré pour que la notification suive. Dépendances : wl-copy, notify-send, xdg-open.
+annoncer() {
+	wl-copy --type image/png < "$1" || :
+	action=$(notify-send "Capture enregistrée" "$(basename "$1")" -i "$1" -A ouvrir=Ouvrir -A dossier=Dossier --wait)
+	case "$action" in
+	ouvrir) xdg-open "$1" ;;
+	dossier) xdg-open "$(dirname "$1")" ;;
+	esac
+}
+
+# rogner : rogne l'image de l'écran entier à un rectangle en pixels réels, l'écrit sous le nom final, retire l'image
+# entière, puis annonce le fichier. La coque écrit l'écran figé entier, à sa taille réelle, dans un fichier
+# temporaire voisin, et confie le rognage à cette commande : rogner dans la coque passerait par une taille
+# logique entière, que Qt arrondit puis multiplie par l'échelle, d'où un pixel de trop et un rééchantillonnage pour
+# certaines largeurs à l'échelle 1,25 (relecture de L2-30). Une seule commande détachée suffit donc à la coque.
+# Entrées : $1, l'image entière (temporaire) ; $2, le fichier final ; $3 à $6, l'origine (px, py) et la taille
+# (pw, ph) en pixels réels, entiers.
+# Sortie : aucune ; le rectangle, rendu opaque (RGB) comme une image de grim, est écrit dans le fichier final, l'image
+# entière est retirée, et le fichier final est annoncé (voir annoncer).
+# Erreurs : image illisible ou rectangle non entier : l'erreur de Python part sur la sortie d'erreur (le journal de
+# la coque) ; l'image entière, si elle existe, est gardée sous le nom final, pour que la capture ne soit jamais
+# perdue, une notification « Capture échouée » le dit, et le script sort en échec sans copie.
+# Dépendances : python3, python-pillow (PIL.Image), mv, rm, notify-send, annoncer.
+rogner() {
+	python3 - "$@" <<'PY' || { mv -f "$1" "$2" 2> /dev/null || :; echec "$(basename "$2") : le rognage a échoué, l'écran entier est gardé"; exit 1; }
+import sys
+from PIL import Image
+source, fichier, px, py, pw, ph = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:7])
+with Image.open(source) as image:
+    image.crop((px, py, px + pw, py + ph)).convert("RGB").save(fichier, "PNG")
+PY
+	rm -f "$1"
+	annoncer "$2"
+}
+
+# echec : annonce qu'une capture a échoué, pour qu'elle ne soit jamais perdue en silence.
+# Entrées : $1, le message. Sortie : aucune. Erreurs : aucune ; un échec de notify-send est ignoré.
+# Dépendances : notify-send.
+echec() { notify-send -u critical "Capture échouée" "$1" || :; }
+
+# ecran : capture l'écran qui a le focus, puis l'annonce sans retenir la touche.
+# Entrées : aucune. Sortie : aucune ; sans écran actif, grim capture sans -o ; l'annonce part en arrière-plan, détachée des flux du script.
+# Erreurs : échec de grim ou de hyprctl. Dépendances : hyprctl, jq, grim, chemin, annoncer.
+ecran() {
+	sortie=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
+	fichier=$(chemin)
+	grim ${sortie:+-o "$sortie"} "$fichier"
+	annoncer "$fichier" > /dev/null 2>&1 < /dev/null &
+}
+
+# coque : demande à la coque d'ouvrir son calque de sélection, ou se rabat sur l'écran entier.
+# Entrées : $1, la variante (zone ou fenetre). Sortie : aucune. Erreurs : aucune ; l'échec de qs, ou une coque figée
+# qui ne répond pas en deux secondes, déclenche le repli. Dépendances : timeout, qs, ecran.
+coque() { timeout 2 qs -c dunei ipc call capture "$1" || ecran; }
+
+case "${1:-}" in
+chemin) chemin ;;
+annoncer) annoncer "${2:?usage : dunei-capture annoncer <fichier>}" ;;
+rogner) [ $# -eq 7 ] || { echo "usage : dunei-capture rogner <source> <fichier> <px> <py> <pw> <ph>" >&2; exit 2; }
+	shift; rogner "$@" ;;
+ecran) ecran ;;
+zone | fenetre) coque "$1" ;;
+*) echo "usage : dunei-capture chemin|annoncer <fichier>|rogner <source> <fichier> <px> <py> <pw> <ph>|ecran|zone|fenetre" >&2; exit 2 ;;
+esac
