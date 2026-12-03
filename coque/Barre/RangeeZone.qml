@@ -12,7 +12,7 @@ import "../ZoneEtat"
 // source, où seule la nouvelle icône est ajoutée et où un élément disparu est marqué « partant » puis retiré quand
 // sa présence est retombée à 0.
 // Entrées : source, liste JS d'éléments SystemTrayItem (forme de EtatZone.elements), vide par défaut.
-// Sorties : vide, vrai sans aucune icône ; presenceMax, la plus grande présence des icônes (0 à 1) ; icones, le
+// Sorties : vide, vrai sans aucune icône ; largeurIcones, la largeur des icônes sans le filet ; presenceMax, la plus grande présence des icônes (0 à 1) ; icones, le
 // Repeater, lu par les essais ; filet, l'Item du filet.
 // Erreurs : sans jeton de thème, les cotes sont nulles et rien ne s'affiche.
 // Dépendances : Theme (space, texteBureau), IconeTierce (module ZoneEtat).
@@ -24,6 +24,8 @@ Item {
     readonly property bool vide: modele.count === 0
     readonly property alias icones: icones
     readonly property alias filet: filet
+    // Largeur des seules icônes, filet exclu : c'est elle que couvre le masque de saisie de la barre.
+    readonly property real largeurIcones: ligne.implicitWidth - emplacementFilet.width
 
     // Marge du filet de chaque côté, en pixels logiques, en plus du pas des indicateurs.
     readonly property int margeFilet: 4
@@ -75,6 +77,11 @@ Item {
                 required property var item
                 required property bool partant
                 readonly property alias icone: icone
+                // Image de l'élément tant qu'il vit : un départ la garde quand Quickshell détruit l'élément.
+                readonly property string vivante: item?.icon ?? ""
+                property string derniere: ""
+                onVivanteChanged: if (item) derniere = vivante
+                Component.onCompleted: derniere = vivante
                 width: (icone.taille + zone.pas) * icone.presence
                 height: zone.implicitHeight
 
@@ -83,6 +90,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     item: delegue.item
                     partant: delegue.partant
+                    sourceRepli: delegue.derniere
                     onPresenceChanged: {
                         zone.recalculer()
                         if (partant && presence < 0.01) modele.remove(delegue.index)

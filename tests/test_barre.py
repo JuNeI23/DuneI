@@ -671,7 +671,9 @@ class BarreStructureTest(unittest.TestCase):
             self.assertRegex(masque.group(1), rf"height:\s*{nom}\.height\b")
             # Invisible (matériel absent, logo sans jeton), l'indicateur garde sa largeur : le masque ne doit alors
             # rien couvrir. L'interrupteur, toujours visible, porte la région racine.
-            if nom != "jourNuit":
+            if nom == "zone":
+                self.assertRegex(masque.group(1), r"width:\s*zone\.visible\s*\?\s*zone\.largeurIcones\s*:\s*0\b")
+            elif nom != "jourNuit":
                 self.assertRegex(masque.group(1), rf"width:\s*{nom}\.visible\s*\?\s*{nom}\.width\s*:\s*0\b")
         self.assertRegex(self.barre, r"RowLayout\s*\{\s*id:\s*rangee\b")
         self.assertRegex(self.barre, r"RowLayout\s*\{\s*id:\s*gauche\b")
@@ -1477,18 +1479,26 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
 
     def test_depart_anime_puis_vide(self):
         self.zone("injecterZone")
-        f = self.lancer_factice()
-        self.attendre_stable_avec(1)
+        f = self.lancer_factice("pixmap")
+        pleine = self.attendre_stable_avec(1)["largeur"]
+        avant = len(self.etat_zone()["trace"])
         os.killpg(f.pid, signal.SIGKILL)
         etat = self.attendre_zone(lambda e: e["enfants"] == 0)
         self.assertFalse(etat["visible"])
         self.assertEqual(etat["xCloche"], etat["xClocheSans"])
+        trace = etat["trace"][avant:]
+        self.assertTrue(any(0 < w < pleine for w in trace), trace)
+        # L'image du délégué sortant s'efface au ressort : valeurs strictement entre 0 et le repos, jamais d'un coup.
+        opacites = [o for o in etat["traceOpacite"][avant:] if o >= 0]
+        self.assertTrue(any(0 < o < 1 for o in opacites), opacites)
+        # Elle garde ses pixels déjà chargés : l'image est prête (status 1) jusqu'au bout, sa source inchangée.
+        self.assertEqual(etat["imageFin"][0], 1, etat["imageFin"])
 
     def test_masque_suit_rangee(self):
         # Statique : la région de la barre reprend le cadre de la rangée, à largeur nulle quand elle est invisible.
         barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
         self.assertRegex(barre, r"Region \{\s*x: rangee\.x \+ droite\.x \+ zone\.x\s*y: rangee\.y \+ droite\.y \+ zone\.y\s*"
-                                r"width: zone\.visible \? zone\.width : 0\s*height: zone\.height\s*\}")
+                                r"width: zone\.visible \? zone\.largeurIcones : 0\s*height: zone\.height\s*\}")
         self.assertIn("readonly property alias rangeeZone: zone", barre)
         self.assertIn("property var sourceZone: null", barre)
         # Dynamique : vide, la rangée n'a ni largeur ni visibilité ; remplie, elle a un cadre non nul.

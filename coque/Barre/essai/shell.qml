@@ -77,9 +77,16 @@ ShellRoot {
 
             // Largeurs successives de la rangée, une par changement, pour éprouver l'animation sans échantillonner.
             property var trace: []
+            property var traceOpacite: []
+            property var imageFin: []
             Connections {
                 target: rangeeZone
-                function onWidthChanged() { trace.push(rangeeZone.width) }
+                function onWidthChanged() {
+                    trace.push(rangeeZone.width)
+                    const d = rangeeZone.icones.count ? rangeeZone.icones.itemAt(0) : null
+                    traceOpacite.push(d ? d.icone.contentItem.opacity : -1)
+                    if (d) imageFin = [d.icone.image.status, String(d.icone.image.source), d.icone.image.sourceSize.width]
+                }
             }
 
             IpcHandler {
@@ -92,7 +99,7 @@ ShellRoot {
 
                 // etatZone — JSON de la rangée d'essai : largeur, visibilité, nombre de délégués et d'icônes visibles,
                 // abscisses de la rangée, du filet et de la cloche dans le cadre de droite, opacité du filet, abscisse
-                // de la cloche de référence, identités des délégués (stables par objet), présence maximale et trace des largeurs.
+                // de la cloche de référence, identités des délégués (stables par objet), présence maximale trace des largeurs, trace de l'opacité de la première icône et état de son image.
                 // Entrées : aucune. Sortie : texte JSON. Erreurs : aucune. Dépendances : rangeeZone, clocheZone,
                 // clocheSans.
                 function etatZone(): string {
@@ -104,7 +111,7 @@ ShellRoot {
                         xRangee: r.mapToItem(cadreZone, 0, 0).x, xFilet: r.filet.mapToItem(cadreZone, 0, 0).x,
                         opaciteFilet: r.filet.opacity, xCloche: clocheZone.mapToItem(cadreZone, 0, 0).x,
                         xClocheSans: clocheSans.mapToItem(cadreSans, 0, 0).x, largeurCloche: clocheZone.width,
-                        ids: delegues.map(d => String(d)), presenceMax: r.presenceMax, trace})
+                        ids: delegues.map(d => String(d)), presenceMax: r.presenceMax, trace, traceOpacite, imageFin})
                 }
             }
         }

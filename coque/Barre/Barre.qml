@@ -22,7 +22,7 @@ import "../ZoneEtat"
 // liste JS des éléments SystemTrayItem de la zone d'état (forme de EtatZone.elements), null par défaut : la rangée
 // des icônes tierces est alors vide et la barre ne touche jamais SystemTray (seule la coque principale la renseigne).
 // Sorties : une fenêtre de calque au namespace « dunei-barre » (floutée par les règles de calque générées) ;
-// rangeeZone, la rangée des icônes tierces (RangeeZone), posée avant la cloche et couverte par le masque.
+// rangeeZone, la rangée des icônes tierces (RangeeZone), posée avant la cloche et couverte par le masque (icônes seules, filet exclu : ses pixels laissent passer les clics).
 // Erreurs : sans jeton de thème, les éléments restent invisibles (voir chacun) ; la fenêtre reste posée.
 // Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell), QtQuick.Layouts, indicateurs du module
 // Barre (Logo, Horloge, Notifications, Batterie, JourNuit, Reseau, Vpn, Bluetooth, Audio, Parametres), PopoverReseau
@@ -84,7 +84,7 @@ PanelWindow {
         Region {
             x: rangee.x + droite.x + zone.x
             y: rangee.y + droite.y + zone.y
-            width: zone.visible ? zone.width : 0
+            width: zone.visible ? zone.largeurIcones : 0
             height: zone.height
         }
         Region {

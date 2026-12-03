@@ -16,7 +16,7 @@ import "zone.js" as Zone
 // haut gauche de l'image), à l'encre de la barre (Theme.texteBureau), avec le mouvement de PastilleCloche : fondu et
 // échelle au ressort « state », le mouvement réduit ne garde que le fondu. PastilleCloche n'est pas réutilisée : sa
 // boule est à la couleur d'erreur et son API n'offre pas d'en changer sans la déformer ; seul son mouvement est repris.
-// Entrées : item, le SystemTrayItem ; ouvert, vrai tant que le menu de l'élément est ouvert, écrit dans les deux
+// Entrées : item, le SystemTrayItem ; sourceRepli, la dernière image connue, gardée à l'image tant que l'élément est nul pendant un départ ; ouvert, vrai tant que le menu de l'élément est ouvert, écrit dans les deux
 // sens comme pour les indicateurs de la barre ; partant, vrai quand l'élément s'en va (la présence retombe à 0).
 // Sorties : presence, 0 à 1 au ressort « state » à l'arrivée (la rangée en tire sa largeur) ; pastille, l'Item de
 // la boule d'attention ; clicked, secondaire (clic droit) et defiler(angle) pour les essais, qui ne peuvent pas
@@ -32,6 +32,9 @@ T.AbstractButton {
     property var item: null
     property bool ouvert: false
     property bool partant: false
+    // Dernière image connue de l'élément, tenue par la rangée : un élément détruit en partant ne la fournit plus, et
+    // l'image reste peinte le temps que la présence retombe.
+    property string sourceRepli: ""
     // Vrai une fois l'icône créée : la présence part de 0 à la création pour paraître en fondu.
     property bool _arrivee: false
     // Angle de molette reçu et pas encore envoyé, en 120es de cran.
@@ -49,7 +52,7 @@ T.AbstractButton {
 
     focusPolicy: Qt.NoFocus
     hoverEnabled: true
-    visible: !!item
+    visible: !!item || partant
     implicitWidth: taille
     implicitHeight: 24
 
@@ -125,7 +128,7 @@ T.AbstractButton {
                 id: image
                 anchors.fill: parent
                 visible: false
-                source: icone.item?.icon ?? ""
+                source: icone.item ? icone.item.icon : icone.sourceRepli
                 sourceSize: Qt.size(icone.taille * Math.ceil(Screen.devicePixelRatio),
                                     icone.taille * Math.ceil(Screen.devicePixelRatio))
                 fillMode: Image.PreserveAspectFit
