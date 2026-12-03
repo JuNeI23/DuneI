@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.85. Historique en fin de document.
+Version 1.86. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -787,8 +787,8 @@ L'aide-mémoire des raccourcis est en place (L2-28, D271 à D277) : `SUPER + /` 
 raccourcis globaux lus en direct dans `hyprctl binds -j`, rangés par groupe en quatre colonnes, touches en capuchons (Super en quatre
 carrés dessinés). Chaque entrée de la table porte un groupe obligatoire ; sur `arrakis-core`, la touche est `SUPER + SHIFT + code:60`,
 Hyprland lisant le symbole sans modificateur. Une prise du clavier demandée dans le tour de l'ouverture était levée par Hyprland au
-commit du calque exclusif : elle attend désormais que la fenêtre soit active (D274). Reste la recette de Nicolas à l'écran : saisie
-réelle au clavier, Échap, clic dehors, plein écran, ouverture pendant le panneau des notifications, `arrakis-core`.
+commit du calque exclusif : elle attend désormais que la fenêtre soit active (D274). Nicolas a validé la recette à l'écran le
+3 décembre 2026 ; seule la touche d'`arrakis-core` attend une session sur cette machine.
 
 Les ralentissements périodiques de `caladan` (vidéo saccadée, frappe figée toutes les cinq à dix minutes) venaient de 1 610
 `nmcli monitor` orphelins, laissés par les coques d'essai que les tests tuent d'un SIGKILL ; tous se réveillaient à chaque
@@ -801,7 +801,7 @@ L'historique du presse-papiers est en place (L2-31, D282 à D288) : `SUPER + SHI
 
 Le contrôle de la luminosité est en place (L2-29, D290 à D296). La coque devient maîtresse de la luminosité : les touches l'appellent par IPC, avec un repli sur `brightnessctl` quand elle est absente, et elle écrit par logind (`SetBrightness`, environ 6 ms), un seul écrivain à la fois. La courbe passe d'un exposant 4, dont le dernier pas couvrait près d'un cinquième de la luminosité, à un exposant 2,2 sur une grille de 5, plancher affiché « 0 % » ; chaque pas glisse au ressort `reflow`. La presqu'île montre la luminosité dans la jauge du volume, avec deux soleils, et signale une butée par un bref élargissement de l'encoche, symétrique alors que la fiche le voulait « vers le bord poussé ». Le volume rebondit de même, grâce au script `dunei-volume`, qui décide la butée sur la valeur lue avant le réglage pour éviter une course avec PipeWire. Les Paramètres gagnent une page « Écran » : la jauge de luminosité, dont l'icône muette solde la promesse de D144, et le rétroéclairage du clavier en contrôle segmenté. Nicolas a écarté un popover propre : la luminosité rejoindra celui du thème (L2-52). Reste une limite inscrite au backlog (L2-88) : la recherche des Paramètres propose ces réglages même sans le matériel. Le fondu, le rebond et les icônes n'ont pas encore été vus à l'écran : la veille avait éteint l'écran pendant la vérification de la coque redémarrée, qui s'est limitée à l'IPC.
 
-Prochaine étape : L2-29, le contrôle de la luminosité, est fusionné et sa recette validée (D290 à D297). Vient la recette à l'écran de L2-28, qui attend toujours ; ensuite L2-30, la capture d'écran, prochaine feature du lot 2 de priorité B encore « Écrite ».
+Prochaine étape : avant L2-30, la capture d'écran, solder les restes du lot 2 : recompiler Quickshell pour Qt 6.12.1, qui fait échouer `test_barre`, puis L2-88, présence du matériel dans la recherche des Paramètres, et L2-54, saisie IPv4 protégée des relectures.
 
 ## Historique des versions
 
@@ -809,6 +809,7 @@ Prochaine étape : L2-29, le contrôle de la luminosité, est fusionné et sa re
 | --- | --- | --- |
 | 1.84 | 2026-12-02 | L2-29 fait (D290 à D296), recette à l'écran en attente ; prochaine étape : recettes de L2-29 et de L2-28, puis L2-30 |
 | 1.85 | 2026-12-03 | L2-29 fusionné, recette validée ; prochaine étape : recette de L2-28, puis L2-30 |
+| 1.86 | 2026-12-03 | L2-28 : recette validée, sauf sur `arrakis-core` ; prochaine étape : restes du lot 2 (Quickshell, L2-88, L2-54), puis L2-30 |
 | 1.83 | 2026-12-02 | L2-31 : dix copies et pied d'aide retiré (D289), recette validée à l'écran |
 | 1.82 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29 |
 | 1.81 | 2026-12-02 | L2-87 fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |

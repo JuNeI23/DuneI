@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.77. Historique en fin de document.
+Version 1.78. Historique en fin de document.
 
 Socle amorçable.
 
@@ -705,6 +705,10 @@ se met à jour avec le système (D119). La connexion reste un geste de Nicolas :
 `~/.codex/auth.json` hors de l'atelier. `~/.codex/config.toml` n'est pas relié, car Codex y note les dossiers
 auxquels il accorde sa confiance ; il garde donc ses réglages par défaut. Le crochet `rtk hook codex` doit être approuvé
 une fois dans Codex, avec `/hooks` : sans cela, Codex ne l'exécute pas et ses sorties ne sont pas condensées.
+
+**glab**, le client GitLab en ligne de commande, vient du paquet `glab` du dépôt `extra`, déclaré dans le groupe
+`outils` de `paquets.toml` ; Nicolas s'en sert pour un projet professionnel hébergé sur GitLab. La connexion reste son
+geste : `glab auth login`, qui écrit ses jetons dans `~/.config/glab-cli/`, hors de l'atelier et hors du dépôt.
 
 **Ce que fait la destination `atelier`.**
 
@@ -2579,18 +2583,18 @@ Aucun paquet à installer : la feature touche la table des raccourcis, la coque,
   Les essais graphiques exigent un écran libre (Wayland et `qs`) ; ils lancent leurs faux `hyprctl` dans un groupe de processus tué en fin
   d'essai.
 
-**Recette de l'aide-mémoire (L2-28)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque.
+**Recette de l'aide-mémoire (L2-28)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque. Validée le 3 décembre 2026 ; la ligne d'`arrakis-core` attend une session sur cette machine.
 
-- [ ] `SUPER + /` au clavier ouvre l'aide-mémoire au bord bas ; le même appui le referme (il ne se rouvre pas)
-- [ ] Échap le ferme ; un clic dehors le ferme ; l'ouverture reste tenue (la prise du clavier ne se lève pas toute seule, D274)
-- [ ] Ouvert au-dessus d'une fenêtre en plein écran : il passe devant
-- [ ] Ouvert pendant que le panneau des notifications est ouvert : le panneau se ferme, l'aide-mémoire reste
+- [x] `SUPER + /` au clavier ouvre l'aide-mémoire au bord bas ; le même appui le referme (il ne se rouvre pas)
+- [x] Échap le ferme ; un clic dehors le ferme ; l'ouverture reste tenue (la prise du clavier ne se lève pas toute seule, D274)
+- [x] Ouvert au-dessus d'une fenêtre en plein écran : il passe devant
+- [x] Ouvert pendant que le panneau des notifications est ouvert : le panneau se ferme, l'aide-mémoire reste
 - [ ] Sur `arrakis-core` : `SUPER + SHIFT + :` l'ouvre (D273) ; `SUPER + /` n'y fait rien ; l'aide-mémoire montre Super, Shift et « : »
-- [ ] `SUPER + R` puis `SUPER + Tab`, aide-mémoire ouvert : l'aide-mémoire ne reste pas orphelin (sans fermeture au clic dehors)
-- [ ] La forme sort du bord bas sans s'étirer latéralement (elle sort à la largeur du contenu) : à garder, ou à faire s'étirer
-- [ ] Au-dessus d'un titre de groupe qui en suit un autre, l'écart est de 12 px (échelle d'espacement) et non 10 comme la maquette B
-- [ ] Les groupes lus sont ceux de la table ; les touches sont des capuchons, Super est le glyphe à quatre carrés ; jour et nuit lisibles
-- [ ] Les clics sur la surface fermée traversent jusqu'à l'application dessous (masque de saisie vide)
+- [x] `SUPER + R` puis `SUPER + Tab`, aide-mémoire ouvert : l'aide-mémoire ne reste pas orphelin (sans fermeture au clic dehors)
+- [x] La forme sort du bord bas sans s'étirer latéralement (elle sort à la largeur du contenu) : à garder, ou à faire s'étirer
+- [x] Au-dessus d'un titre de groupe qui en suit un autre, l'écart est de 12 px (échelle d'espacement) et non 10 comme la maquette B
+- [x] Les groupes lus sont ceux de la table ; les touches sont des capuchons, Super est le glyphe à quatre carrés ; jour et nuit lisibles
+- [x] Les clics sur la surface fermée traversent jusqu'à l'application dessous (masque de saisie vide)
 
 ## L'historique du presse-papiers — L2-31
 
@@ -2971,6 +2975,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.75 | 2026-12-02 | Le contrôle de la luminosité (L2-29, D290 à D296) : section et recette, touches de luminosité par la coque avec repli `brightnessctl -e2.2`, volume par `dunei-volume`, page « Écran » des Paramètres ; table des touches matérielles mise à jour |
 | 1.76 | 2026-12-03 | Luminosité : une touche tenue ou une rafale avance de 10 points au lieu de 5 (D297) |
 | 1.77 | 2026-12-03 | Recette du contrôle de la luminosité (L2-29) validée par Nicolas |
+| 1.78 | 2026-12-03 | Recette de l'aide-mémoire (L2-28) validée par Nicolas, ligne d'`arrakis-core` en attente ; `glab` rejoint les outils |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
