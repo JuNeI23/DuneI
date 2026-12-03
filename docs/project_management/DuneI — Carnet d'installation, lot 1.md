@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.82. Historique en fin de document.
+Version 1.83. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2732,17 +2732,17 @@ Aucun paquet nouveau n'est nécessaire au rognage ; `paquets.toml` change ainsi 
 - **Vérifier.** `python3 -m unittest tests.test_dunei_capture tests.test_capture tests.test_hyprland_clavier tests.test_paquets`. Les essais
   graphiques tournent sous la plateforme offscreen ; le calque lui-même n'est éprouvé qu'à l'écran.
 
-**Recette de la capture d'écran (L2-30)** : recette à l'écran en attente, à mener avec Nicolas après `make install` et le redémarrage de la coque.
+**Recette de la capture d'écran (L2-30)** : validée par Nicolas le 3 décembre 2026, après `make install` et le redémarrage de la coque. L'épreuve au pixel a comparé une zone de 1448 × 544 pixels réels à l'écran entier enregistré par `grim` : aucun pixel ne diffère.
 
-- [ ] `CTRL + Print` : un fichier `Capture_…png` dans `~/Documents/Images/Captures`, l'image dans le presse-papiers, la notification et ses deux actions
-- [ ] `Print` : l'écran se fige et s'assombrit sans flou ; tracer une zone en tous sens, y compris vers le haut et la gauche, la borne à l'écran ; la taille en pixels réels s'affiche
-- [ ] L'image d'une zone est identique au pixel à `grim -g` sur la même région, à l'échelle 1,25, pour une origine et une taille impaires
-- [ ] `SHIFT + Print` : la fenêtre sous le pointeur est découpée dès l'entrée, la découpe glisse d'une fenêtre à l'autre, un clic ou Entrée enregistre
-- [ ] `SHIFT + Print` avec l'accueil ouvert (`SUPER + S`) : la fenêtre de l'accueil est choisie, pas celle qu'il recouvre ; une fenêtre en plein écran est découpée sans arrondi
-- [ ] Échap, clic droit et un second appui sur la même touche annulent sans rien enregistrer ; une autre variante bascule de mode sans rouvrir de gel
-- [ ] Un second `Print` juste après une capture ne contient ni l'ancien voile ni l'ancien liseré
-- [ ] Aucune animation de calque d'Hyprland ne joue ; le libellé reste lisible près des bords
-- [ ] Coque arrêtée, `Print` capture l'écran entier au lieu d'échouer
+- [x] `CTRL + Print` : un fichier `Capture_…png` dans `~/Documents/Images/Captures`, l'image dans le presse-papiers, la notification et ses deux actions
+- [x] `Print` : l'écran se fige et s'assombrit sans flou ; tracer une zone en tous sens, y compris vers le haut et la gauche, la borne à l'écran ; la taille en pixels réels s'affiche
+- [x] L'image d'une zone est identique au pixel à `grim -g` sur la même région, à l'échelle 1,25, pour une origine et une taille impaires
+- [x] `SHIFT + Print` : la fenêtre sous le pointeur est découpée dès l'entrée, la découpe glisse d'une fenêtre à l'autre, un clic ou Entrée enregistre
+- [x] `SHIFT + Print` avec l'accueil ouvert (`SUPER + S`) : la fenêtre de l'accueil est choisie, pas celle qu'il recouvre ; une fenêtre en plein écran est découpée sans arrondi
+- [x] Échap, clic droit et un second appui sur la même touche annulent sans rien enregistrer ; une autre variante bascule de mode sans rouvrir de gel
+- [x] Un second `Print` juste après une capture ne contient ni l'ancien voile ni l'ancien liseré
+- [x] Aucune animation de calque d'Hyprland ne joue ; le libellé reste lisible près des bords
+- [x] Coque arrêtée, `Print` capture l'écran entier au lieu d'échouer
 
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
@@ -3039,6 +3039,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.80 | 2026-12-03 | La recherche des Paramètres suit le matériel et le réseau joint ; cartes de la page « Écran » au ressort (L2-88, D298) |
 | 1.81 | 2026-12-03 | La capture d'écran DuneI (L2-30, D300 à D305) : script, module de la coque et paquets ; recette à l'écran en attente |
 | 1.82 | 2026-12-03 | Capture : `sudo pacman -Rns hyprshot` ; échecs notifiés, repli d'une coque figée, bureau spécial et pointeur relevé (relecture finale) |
+| 1.83 | 2026-12-03 | Capture (L2-30) : recette validée à l'écran, épreuve au pixel tenue |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
