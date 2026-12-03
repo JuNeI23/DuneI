@@ -1,9 +1,11 @@
 //@ pragma IconTheme DuneI
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Networking
+import Quickshell.Services.SystemTray
 import "Theme"
 import "Barre"
 import "Reseau"
@@ -12,7 +14,7 @@ import "Deconnexion"
 import "Barre/icones.js" as Icones
 import "Barre/forme.js" as Forme
 
-// Coque d'essai du module Barre, sans aucune fenêtre.
+// Coque d'essai du module Barre, sans aucune fenêtre visible (une seule, offscreen, pour la rangée des icônes tierces).
 // Rôle : expose par IPC (cible « barre ») les fonctions pures de icones.js, et porte un ElementBarre que le test
 // pilote, pour que tests/test_barre.py éprouve les correspondances dans un vrai Quickshell.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme. Commandes IPC : normaliserPourcent, iconeBatterie, iconeReseau,
@@ -21,7 +23,7 @@ import "Barre/forme.js" as Forme
 // mouvement, puis elementVisible qui retourne sa visibilité et policeTexte
 // qui retourne la taille et les chiffres tabulaires de son texte.
 // Sortie : le résultat de chaque appel IPC, sur la sortie de « qs ipc call ». Erreurs : celles de Theme, dans
-// le journal. Dépendances : quickshell ≥ 0.3 (Quickshell.Io), modules Theme, Composants et Barre.
+// le journal. La cible « zone » (injecterZone, etatZone) n'existe que sous offscreen. Dépendances : quickshell ≥ 0.3 (Quickshell.Io, LazyLoader, SystemTray), modules Theme, Composants et Barre.
 // Import : liens essai/Theme, essai/Composants et essai/Barre, comme dans les autres coques d'essai.
 ShellRoot {
     // Le conteneur donne un parent à l'élément : sans lui, ShellRoot ne le rattache à rien et visible reste faux.
@@ -40,6 +42,72 @@ ShellRoot {
         Parametres { id: parametres }
         Vpn { id: vpn }
         Notifications { id: notifications; panneau: fauxPanneau; barre: fausseBarre }
+    }
+
+    // Rangée des icônes tierces de la barre, dans une fenêtre offscreen : la mise en page ne se calcule qu'avec une
+    // fenêtre. Elle reproduit le groupe de droite de la barre : la rangée (vide tant que l'essai n'y injecte rien,
+    // jamais SystemTray de lui-même), puis la cloche, calés à droite d'un cadre de 400 px ; un second cadre porte la
+    // cloche seule, référence d'avant la fonctionnalité. La fenêtre ne paraît jamais à l'écran (offscreen).
+    LazyLoader {
+        activeAsync: Theme.ready && Qt.platform.pluginName === "offscreen"
+
+        FloatingWindow {
+            implicitWidth: 400
+            implicitHeight: 80
+
+            Item {
+                id: cadreZone
+                width: 400; height: 28
+                RowLayout {
+                    anchors.right: parent.right
+                    spacing: Theme.space?.scale[1] ?? 0
+                    RangeeZone { id: rangeeZone; Layout.alignment: Qt.AlignVCenter }
+                    Notifications { id: clocheZone; panneau: fauxPanneau; barre: fausseBarre }
+                }
+            }
+            Item {
+                id: cadreSans
+                y: 40; width: 400; height: 28
+                RowLayout {
+                    anchors.right: parent.right
+                    spacing: Theme.space?.scale[1] ?? 0
+                    Notifications { id: clocheSans; panneau: fauxPanneau; barre: fausseBarre }
+                }
+            }
+
+            // Largeurs successives de la rangée, une par changement, pour éprouver l'animation sans échantillonner.
+            property var trace: []
+            Connections {
+                target: rangeeZone
+                function onWidthChanged() { trace.push(rangeeZone.width) }
+            }
+
+            IpcHandler {
+                target: "zone"
+
+                // injecterZone — pose sur la rangée d'essai les éléments du bandeau système du bus de session de la
+                // coque (le bus privé du test) ; sans cet appel la rangée reste vide et aucune icône réelle ne s'y
+                // montre. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : rangeeZone, SystemTray.
+                function injecterZone(): void { rangeeZone.source = Qt.binding(() => SystemTray.items.values) }
+
+                // etatZone — JSON de la rangée d'essai : largeur, visibilité, nombre de délégués et d'icônes visibles,
+                // abscisses de la rangée, du filet et de la cloche dans le cadre de droite, opacité du filet, abscisse
+                // de la cloche de référence, identités des délégués (stables par objet), présence maximale et trace des largeurs.
+                // Entrées : aucune. Sortie : texte JSON. Erreurs : aucune. Dépendances : rangeeZone, clocheZone,
+                // clocheSans.
+                function etatZone(): string {
+                    const r = rangeeZone
+                    const n = r.icones.count
+                    const delegues = Array.from({length: n}, (_, i) => r.icones.itemAt(i))
+                    return JSON.stringify({largeur: r.width, visible: r.visible, vide: r.vide, enfants: n,
+                        visibles: delegues.filter(d => d.icone.visible).length,
+                        xRangee: r.mapToItem(cadreZone, 0, 0).x, xFilet: r.filet.mapToItem(cadreZone, 0, 0).x,
+                        opaciteFilet: r.filet.opacity, xCloche: clocheZone.mapToItem(cadreZone, 0, 0).x,
+                        xClocheSans: clocheSans.mapToItem(cadreSans, 0, 0).x, largeurCloche: clocheZone.width,
+                        ids: delegues.map(d => String(d)), presenceMax: r.presenceMax, trace})
+                }
+            }
+        }
     }
 
     // Component.onCompleted — réveille le singleton Deconnexion (son IPC) sans fenêtre ni exécution réelle : le clic

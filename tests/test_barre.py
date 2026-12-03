@@ -16,6 +16,7 @@ from pathlib import Path
 
 from phosphor import charger
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
+from tests.test_zone_etat import BusPrive
 
 ESSAI = ROOT / "coque" / "Barre" / "essai"
 SYMBOLIQUES = ROOT / "generated" / "icons" / "DuneI" / "symbolic"
@@ -657,7 +658,9 @@ class BarreStructureTest(unittest.TestCase):
         cliquables = {nom for nom in INDICATEURS
                       if "cliquable: true" in (ROOT / "coque" / "Barre" / f"{nom}.qml").read_text(encoding="utf-8")}
         self.assertEqual(cliquables - poses.keys(), set(), "indicateur cliquable sans identifiant dans la barre")
-        attendus = {poses[nom] for nom in cliquables}
+        # La rangée des icônes tierces (RangeeZone, L2-15) est cliquable par ses icônes : sa région s'ajoute.
+        self.assertRegex(self.barre, r"RangeeZone\s*\{\s*id:\s*zone\b")
+        attendus = {poses[nom] for nom in cliquables} | {"zone"}
         # Une Region qui nomme un item ne suit que ses déplacements dans son parent : le masque se calcule par
         # rangée, pour suivre aussi le glissement de la rangée quand une icône apparaît (D100).
         couverts = re.findall(r"x:\s*rangee\.x\s*\+\s*(gauche|droite)\.x\s*\+\s*(\w+)\.x\b", masque.group(1))
@@ -1381,6 +1384,128 @@ class MouvementReduitStatiqueTest(unittest.TestCase):
         self.assertTrue(self.porte_une_opacite(directe, "r"))
         self.assertTrue(self.porte_une_opacite(relais, "r"))
         self.assertFalse(self.porte_une_opacite(neutre, "r"))
+
+
+class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
+    """Rangée des icônes tierces de la barre (L2-15), éprouvée sur un bus de session privé (jamais le bus réel)."""
+
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+
+    def zone(self, fonction: str) -> str:
+        """Appelle une fonction de la cible « zone », qui n'existe qu'une fois la fenêtre offscreen construite.
+
+        Entrée : fonction. Sortie : texte retourné. Erreurs : échec du test au délai si la cible reste absente.
+        Dépendances : qs.
+        """
+        fin = time.monotonic() + DELAI
+        while True:
+            r = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "zone", fonction],
+                               capture_output=True, text=True, timeout=DELAI)
+            if r.returncode == 0:
+                return r.stdout.strip()
+            if time.monotonic() > fin:
+                self.fail(f"cible zone absente : {r.stderr}\n{self.journal()}")
+            time.sleep(0.1)
+
+    def etat_zone(self) -> dict:
+        """Relevé JSON de la rangée d'essai. Entrées : aucune. Sortie : dictionnaire. Erreurs : échec au délai."""
+        return json.loads(self.zone("etatZone"))
+
+    def attendre_zone(self, condition) -> dict:
+        """Attend que le relevé de la rangée vérifie une condition.
+
+        Entrée : condition — fonction du relevé vers un booléen. Sortie : le relevé qui la vérifie. Erreurs : échec du
+        test au délai, avec le dernier relevé. Dépendances : etat_zone.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            etat = self.etat_zone()
+            if condition(etat):
+                return etat
+            time.sleep(0.1)
+        self.fail(f"rangée inattendue : {etat}\n{self.journal()}")
+
+    def attendre_stable(self) -> dict:
+        """Attend que la largeur de la rangée ne bouge plus (ressorts posés). Sortie : le relevé stable."""
+        dernier = self.etat_zone()
+        stable = 0
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            time.sleep(0.15)
+            etat = self.etat_zone()
+            stable = stable + 1 if etat["largeur"] == dernier["largeur"] else 0
+            dernier = etat
+            if stable >= 3:
+                return etat
+        self.fail(f"largeur instable : {dernier}")
+
+    def test_barre_essai_sans_icone_reelle(self):
+        # Une application publie son icône sur le bus, sans que la barre d'essai ne lise SystemTray : rien ne paraît.
+        self.lancer_factice()
+        time.sleep(1.5)
+        etat = self.etat_zone()
+        self.assertEqual((etat["enfants"], etat["visibles"], etat["vide"]), (0, 0, True))
+
+    def test_rangee_avant_cloche(self):
+        self.zone("injecterZone")
+        self.lancer_factice()
+        etat = self.attendre_stable_avec(1)
+        self.assertLess(etat["xRangee"], etat["xFilet"])
+        self.assertLess(etat["xFilet"], etat["xCloche"])
+        self.assertGreater(etat["opaciteFilet"], 0.3)
+
+    def attendre_stable_avec(self, n: int) -> dict:
+        """Attend n icônes puis une largeur stable. Entrée : n. Sortie : le relevé stable. Dépendances : attendre_zone."""
+        self.attendre_zone(lambda e: e["enfants"] == n and e["visibles"] == n)
+        return self.attendre_stable()
+
+    def test_rangee_vide_sans_espace(self):
+        etat = self.etat_zone()
+        self.assertFalse(etat["visible"])
+        self.assertEqual(etat["largeur"], 0)
+        self.assertEqual(etat["opaciteFilet"], 0)
+        self.assertEqual(etat["xCloche"], etat["xClocheSans"])
+
+    def test_arrivee_animee(self):
+        self.zone("injecterZone")
+        self.lancer_factice()
+        finale = self.attendre_stable_avec(1)["largeur"]
+        self.assertGreater(finale, 0)
+        trace = self.etat_zone()["trace"]
+        self.assertTrue(any(0 < w < finale for w in trace), trace)
+        self.assertEqual(max(trace), finale)
+
+    def test_depart_anime_puis_vide(self):
+        self.zone("injecterZone")
+        f = self.lancer_factice()
+        self.attendre_stable_avec(1)
+        os.killpg(f.pid, signal.SIGKILL)
+        etat = self.attendre_zone(lambda e: e["enfants"] == 0)
+        self.assertFalse(etat["visible"])
+        self.assertEqual(etat["xCloche"], etat["xClocheSans"])
+
+    def test_masque_suit_rangee(self):
+        # Statique : la région de la barre reprend le cadre de la rangée, à largeur nulle quand elle est invisible.
+        barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
+        self.assertRegex(barre, r"Region \{\s*x: rangee\.x \+ droite\.x \+ zone\.x\s*y: rangee\.y \+ droite\.y \+ zone\.y\s*"
+                                r"width: zone\.visible \? zone\.width : 0\s*height: zone\.height\s*\}")
+        self.assertIn("readonly property alias rangeeZone: zone", barre)
+        self.assertIn("property var sourceZone: null", barre)
+        # Dynamique : vide, la rangée n'a ni largeur ni visibilité ; remplie, elle a un cadre non nul.
+        self.assertEqual((self.etat_zone()["visible"], self.etat_zone()["largeur"]), (False, 0))
+        self.zone("injecterZone")
+        self.lancer_factice()
+        etat = self.attendre_stable_avec(1)
+        self.assertTrue(etat["visible"])
+        self.assertGreater(etat["largeur"], 0)
+
+    def test_arrivee_ne_recree_pas(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        premier = self.attendre_stable_avec(1)["ids"][0]
+        self.lancer_factice("nom=Beta")
+        etat = self.attendre_stable_avec(2)
+        self.assertEqual(etat["ids"][0], premier)
 
 
 if __name__ == "__main__":

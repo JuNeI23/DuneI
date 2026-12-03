@@ -53,7 +53,10 @@ T.AbstractButton {
     implicitWidth: taille
     implicitHeight: 24
 
-    Component.onCompleted: _arrivee = true
+    // Component.onCompleted — déclenche l'arrivée un tour de boucle plus tard : l'ordre d'achèvement des composants
+    // n'est pas garanti (dans un délégué de Repeater, l'icône s'achève avant son ressort, qui prendrait alors la cible 1
+    // pour sa position de départ et sauterait). Entrées, sortie : aucune. Erreurs : aucune. Dépendances : Qt.callLater.
+    Component.onCompleted: Qt.callLater(() => _arrivee = true)
 
     // basculer — réaction à un clic, gauche ou droit : ouvre ou ferme le menu de l'élément, ou l'active s'il n'en a pas.
     // Entrées : aucune. Sortie : aucune. Erreurs : sans élément, ne fait rien. Dépendances : item, zone.js.
