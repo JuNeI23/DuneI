@@ -1634,35 +1634,55 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
         for erreur in ("TypeError", "Cannot read property", "ReferenceError"):
             self.assertNotIn(erreur, journal)
 
-    def test_arrivee_popover_ouvert(self):
-        self.zone("injecterZone")
-        self.lancer_factice("nom=Alpha")
-        self.attendre_stable_avec(1)
+    def son_immobile(self, changement, nombre: int):
+        """Vérifie que le popover du son, ouvert, ne bouge pas pendant une arrivée ou un départ d'icône tierce.
+
+        Rôle : ouvre le son, marque le cadre, déclenche le changement, puis relève le cadre jusqu'à 1,5 s après que la
+        rangée compte le nombre d'icônes attendu, ce qui couvre le fondu d'arrivée ou de départ. Tout le temps, le son
+        reste ouvert, courant, posé sous son ancre, sans reconstruction de son contenu, et le bord gauche du cadre ne
+        bouge jamais : l'ancre du son est sœur de la rangée dans la RowLayout de droite, comme dans la vraie barre, et
+        une abscisse transitoire pendant le recalcul des mises en page ferait trembler le cadre.
+        Entrées : changement, fonction sans argument qui lance ou tue un factice ; nombre, icônes attendues ensuite.
+        Sortie : aucune. Erreurs : échec du test au délai ou au premier mouvement. Dépendances : cadre, pose_sous, zone.
+        """
         self.zone("ouvrirSon", True)
         avant = self.pose_sous("son", self.cadre()["xSon"])
         self.zone("marquerCadre")
-        self.lancer_factice("nom=Beta")
-        # Dès le lancement et tout le temps de l'arrivée, le popover du son reste ouvert, courant, posé sous son icône
-        # (qui ne bouge pas), sans reconstruction de son contenu ; la rangée qui s'allonge n'y touche pas.
-        # La boucle court jusqu'à 1,5 s après la première apparition de B, ce qui couvre son fondu d'arrivée.
+        changement()
         fin = time.monotonic() + DELAI
-        arrivee = None
+        atteint = None
         releves = 0
-        while arrivee is None or time.monotonic() < arrivee + 1.5:
+        while atteint is None or time.monotonic() < atteint + 1.5:
             e = self.cadre()
             releves += 1
             self.assertEqual((e["son"], e["courant"], e["affiche"]), (True, "son", "son"), e)
             self.assertEqual((e["contenuSon"], e["remisesSon"]), (avant["contenuSon"], avant["remisesSon"]), e)
             self.assertAlmostEqual(e["gauche"], avant["gauche"], delta=0.5)
-            if arrivee is None and len(e["icones"]) == 2:
-                arrivee = time.monotonic()
-                self.assertEqual(e["popovers"], 2)
-            self.assertLess(time.monotonic(), fin, f"arrivée inachevée : {e}")
+            self.assertAlmostEqual(e["xSon"], avant["xSon"], delta=0.5)
+            if atteint is None and len(e["icones"]) == nombre and e["popovers"] == nombre:
+                atteint = time.monotonic()
+            self.assertLess(time.monotonic(), fin, f"changement inachevé : {e}")
             time.sleep(0.03)
         self.assertGreater(releves, 1)
-        # Aucun mouvement parasite du cadre : le bord gauche n'a jamais bougé.
-        self.assertEqual(self.cadre()["trace"], [])
+        # Aucun mouvement parasite du cadre : le bord gauche n'a jamais bougé, et l'ancre retenue n'a jamais changé.
+        # Une abscisse transitoire des mises en page, reprise dans la même image, ne déplace pas toujours le cadre,
+        # mais rien ne le garantit : c'est l'ancre retenue qui ne doit jamais la suivre.
+        e = self.cadre()
+        self.assertEqual((e["trace"], e["traceAncre"]), ([], []))
         self.assertNotIn("TypeError", self.journal())
+
+    def test_arrivee_popover_ouvert(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        self.attendre_stable_avec(1)
+        self.son_immobile(lambda: self.lancer_factice("nom=Beta"), 2)
+
+    def test_depart_popover_ouvert(self):
+        self.zone("injecterZone")
+        self.lancer_factice("nom=Alpha")
+        beta = self.lancer_factice("nom=Beta")
+        self.attendre_stable_avec(2)
+        self.son_immobile(lambda: os.killpg(beta.pid, signal.SIGKILL), 1)
 
     def test_cadre_suit_icone_decalee(self):
         # Menu de A ouvert ; B arrive à sa droite et la rangée, calée à droite, décale A vers la gauche : le cadre et

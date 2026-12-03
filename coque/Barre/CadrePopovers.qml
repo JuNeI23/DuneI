@@ -65,9 +65,13 @@ Item {
     // l'ancre retenue à jour : le cadre et le contenu la suivent au ressort « overlay », sans redimensionner le calque.
     property real ancreX: 0
     // Somme des abscisses de l'ancre et de ses parents, lue pour ses seules dépendances : elle change quand l'ancre
-    // bouge dans sa fenêtre, ce que mapToItem, appel impératif, ne signale pas.
+    // bouge dans sa fenêtre, ce que mapToItem, appel impératif, ne signale pas. La lecture est remise à la fin du tour
+    // (Qt.callLater, qui fusionne les appels) : pendant une arrivée ou un départ, la RowLayout de droite et celle qui
+    // la contient se recalculent l'une après l'autre, et l'ancre d'un popover fixe (le son, la batterie) passe par des
+    // abscisses transitoires, à quelques pixels de sa place, qui feraient trembler le cadre ; seule la place finale,
+    // une fois les deux mises en page posées, est suivie.
     readonly property real ancreVive: affiche?.ancre ? abscisseVive(affiche.ancre) : 0
-    onAncreViveChanged: suivreAncre()
+    onAncreViveChanged: Qt.callLater(suivreAncre)
     property real ancreL: 0
     property real largeurOuverte: 0
     readonly property real hauteurOuverte: vueAffichee?.item ? vueAffichee.item.implicitHeight + 2 * retrait : 0

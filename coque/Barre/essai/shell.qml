@@ -47,9 +47,12 @@ ShellRoot {
     }
 
     // Rangée des icônes tierces de la barre, dans une fenêtre offscreen : la mise en page ne se calcule qu'avec une
-    // fenêtre. Elle reproduit le groupe de droite de la barre : la rangée (vide tant que l'essai n'y injecte rien,
-    // jamais SystemTray de lui-même), puis la cloche, calés à droite d'un cadre de 400 px ; un second cadre porte la
-    // cloche seule, référence d'avant la fonctionnalité. La fenêtre ne paraît jamais à l'écran (offscreen).
+    // fenêtre. Elle reproduit la mise en page de droite de la barre : une RowLayout extérieure (un ressort de remplissage,
+    // puis la RowLayout de droite), et dans celle-ci la rangée (vide tant que l'essai n'y injecte rien, jamais
+    // SystemTray de lui-même), la cloche et l'ancre du faux son, sœurs comme dans Barre.qml, calées à droite d'un cadre
+    // de 400 px. Pendant une arrivée ou un départ, les deux mises en page se recalculent comme dans la vraie barre. Un
+    // second cadre porte la même mise en page sans la rangée, référence d'avant la fonctionnalité. La fenêtre ne paraît
+    // jamais à l'écran (offscreen).
     LazyLoader {
         activeAsync: Theme.ready && Qt.platform.pluginName === "offscreen"
 
@@ -62,25 +65,37 @@ ShellRoot {
                 id: cadreZone
                 width: 400; height: 28
                 RowLayout {
-                    anchors.right: parent.right
-                    spacing: Theme.space?.scale[1] ?? 0
-                    RangeeZone { id: rangeeZone; Layout.alignment: Qt.AlignVCenter }
-                    Notifications { id: clocheZone; panneau: fauxPanneau; barre: fausseBarre }
+                    anchors.fill: parent
+                    spacing: 0
+                    Item { Layout.fillWidth: true }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        spacing: Theme.space?.scale[1] ?? 0
+                        RangeeZone { id: rangeeZone; Layout.alignment: Qt.AlignVCenter }
+                        Notifications { id: clocheZone; panneau: fauxPanneau; barre: fausseBarre }
+                        // Ancre du faux son, à droite de la cloche comme l'icône du son dans la barre.
+                        Rectangle { id: ancreSon; implicitWidth: 28; implicitHeight: 24 }
+                    }
                 }
             }
             Item {
                 id: cadreSans
                 y: 40; width: 400; height: 28
                 RowLayout {
-                    anchors.right: parent.right
-                    spacing: Theme.space?.scale[1] ?? 0
-                    Notifications { id: clocheSans; panneau: fauxPanneau; barre: fausseBarre }
+                    anchors.fill: parent
+                    spacing: 0
+                    Item { Layout.fillWidth: true }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        spacing: Theme.space?.scale[1] ?? 0
+                        Notifications { id: clocheSans; panneau: fauxPanneau; barre: fausseBarre }
+                        Item { implicitWidth: 28; implicitHeight: 24 }
+                    }
                 }
             }
 
-            // Ancre et popover fixes qui tiennent la place du son : un contenu de 288 px sans bascule ronde (disque faux),
-            // comme PopoverAudio, sans rien lire de PipeWire.
-            Rectangle { id: ancreSon; x: 700; y: 2; width: 28; height: 24 }
+            // Popover fixe qui tient la place du son : un contenu de 288 px sans bascule ronde (disque faux), comme
+            // PopoverAudio, sans rien lire de PipeWire.
             property Item contenuSon: null
             Overlay {
                 id: son
@@ -110,9 +125,15 @@ ShellRoot {
             }
 
             // Bords gauches successifs du cadre, et décalages du contenu affiché dans le cadre (vue.x, qui vaut le
-            // retrait quand le contenu est aligné), depuis le dernier marquerCadre().
+            // retrait quand le contenu est aligné), et ancres retenues successives (ancreX, qui change même quand le
+            // cadre n'a pas le temps de bouger entre deux images), depuis le dernier marquerCadre().
             property var traceCadre: []
             property var traceContenu: []
+            property var traceAncre: []
+            Connections {
+                target: cadrePopovers
+                function onAncreXChanged() { fenetreZone.traceAncre.push(cadrePopovers.ancreX) }
+            }
             Connections {
                 target: cadrePopovers.cadre
                 function onXChanged() {
@@ -151,13 +172,16 @@ ShellRoot {
                 // Dépendances : son.
                 function ouvrirSon(v: bool): void { son.ouvert = v }
 
-                // marquerCadre — vide la trace des bords gauches du cadre. Entrées, sortie : aucune. Erreurs : aucune.
-                function marquerCadre(): void { fenetreZone.traceCadre = []; fenetreZone.traceContenu = [] }
+                // marquerCadre — vide les traces des bords gauches du cadre, du contenu et de l'ancre retenue.
+                // Entrées, sortie : aucune. Erreurs : aucune.
+                function marquerCadre(): void {
+                    fenetreZone.traceCadre = []; fenetreZone.traceContenu = []; fenetreZone.traceAncre = []
+                }
 
                 // etatCadre — JSON du cadre des popovers : courant et affiche (« son », « zone<i> » ou null), deploye,
                 // bords et hauteur du cadre, bord gauche visé, ancre retenue, abscisse de l'ancre du son, icônes de la
                 // rangée ({x, ouvert, partant, popover}), état du son, identité et remises de son contenu, traces des
-                // bords gauches et des décalages du contenu, décalage courant du contenu et retrait. Entrées : aucune. Sortie : texte JSON. Erreurs : aucune.
+                // bords gauches, des décalages du contenu et de l'ancre retenue, décalage courant du contenu et retrait. Entrées : aucune. Sortie : texte JSON. Erreurs : aucune.
                 // Dépendances : cadrePopovers, rangeeZone, son.
                 function etatCadre(): string {
                     const c = cadrePopovers
@@ -170,10 +194,10 @@ ShellRoot {
                     })
                     return JSON.stringify({courant: nomDe(c.courant), affiche: nomDe(c.affiche), deploye: c.deploye,
                         gauche: c.cadre.x, droite: c.cadre.x + c.cadre.width, hauteur: c.cadre.height,
-                        visee: c.visee.gauche, ancreX: c.ancreX, xSon: ancreSon.x, icones, popovers: pops.length,
+                        visee: c.visee.gauche, ancreX: c.ancreX, xSon: ancreSon.mapToItem(null, 0, 0).x, icones, popovers: pops.length,
                         son: son.ouvert, contenuSon: String(fenetreZone.contenuSon),
                         remisesSon: fenetreZone.contenuSon?.remises ?? -1, trace: fenetreZone.traceCadre,
-                        traceContenu: fenetreZone.traceContenu, decalage: c.vueAffichee?.x ?? null, retrait: c.retrait})
+                        traceContenu: fenetreZone.traceContenu, traceAncre: fenetreZone.traceAncre, decalage: c.vueAffichee?.x ?? null, retrait: c.retrait})
                 }
 
                 // etatZone — JSON de la rangée d'essai : largeur, visibilité, nombre de délégués et d'icônes visibles,
