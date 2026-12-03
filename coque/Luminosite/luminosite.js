@@ -12,9 +12,11 @@ const TOLERANCE = 0.01
 const PAS = 5
 // Pas d'une touche tenue : deux fois le pas de la grille, pour parcourir l'échelle en deux fois moins d'appuis.
 const PAS_RAFALE = 10
-// Écart maximal entre deux appuis, en millisecondes, pour qu'ils comptent comme une touche tenue : la répétition de
-// Hyprland en envoie un toutes les 40 ms (25 par seconde), un double appui volontaire en laisse plus de 100.
-const RAFALE = 90
+// Écart maximal entre deux appuis, en millisecondes, pour qu'ils comptent comme une touche tenue ou une rafale. Les
+// touches de luminosité d'un portable passent souvent par le bus vidéo ACPI, qui envoie chaque appui déjà relâché :
+// Hyprland ne peut pas les répéter, et c'est le micrologiciel qui renvoie un appui tant que la touche est tenue, toutes
+// les 240 ms environ sur caladan (mesure du 3 décembre 2026). Un réglage fin, appui par appui, en laisse davantage.
+const RAFALE = 300
 
 // versBrut — convertit une luminosité perçue en valeur brute du matériel.
 // Entrées : p, pourcentage perçu (réel, borné à [0, 100]) ; max, valeur brute maximale du périphérique ;

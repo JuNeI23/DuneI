@@ -141,4 +141,4 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 | 0.1 | 2026-12-02 | Première version, approche A retenue par Nicolas |
 | 0.2 | 2026-12-02 | Relecture de constructeur : plancher affiché « 0 % » sur une grille de 5, script `dunei-volume` pour la butée du son, états du clavier selon son maximum |
 | 1.0 | 2026-12-02 | Construite (D290 à D296) : `dunei-volume` décide la butée sur la valeur lue avant, sans relecture ; écarts acceptés à la construction, à juger à la recette : rebond symétrique (l'encoche s'élargit de 8 px des deux côtés) au lieu de « vers le bord poussé », deux icônes de seuil (`sun-dim` sous 50 %, `sun` au-dessus) au lieu de trois, champ `butee` porté par la seule annonce « volume » |
-| 1.1 | 2026-12-03 | Recette : une touche tenue avance de 10 points au lieu de 5, pour parcourir l'échelle plus vite (D297) |
+| 1.1 | 2026-12-03 | Recette : une touche tenue ou une rafale (appuis à moins de 300 ms d'écart) avance de 10 points au lieu de 5, pour parcourir l'échelle plus vite (D297) |

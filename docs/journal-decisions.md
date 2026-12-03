@@ -6119,17 +6119,20 @@ et laissait la forme du rebond au jugement de l'écran.
 *Touché : `coque/Parametres/Registre.qml`, `coque/Luminosite/PageEcran.qml`, `coque/Composants/Jauge.qml`, `icones/correspondances.toml`,
 `tests/test_parametres.py`, `tests/test_coque_composants.py`.*
 
-### D297 · Une touche de luminosité tenue avance de 10 points au lieu de 5
+### D297 · Une touche de luminosité tenue, ou tapée en rafale, avance de 10 points au lieu de 5
 
 3 décembre 2026 · L2-29, recette.
 
-- **Constat.** À la recette, Nicolas trouve trop long le trajet du maximum au minimum, même touche tenue. La mesure montre que la
-  coque suit : vingt appels envoyés au rythme de la répétition atteignent l'écran moins de 0,6 s après le dernier. Le frein est la
-  répétition du clavier de Hyprland (600 ms avant la première répétition, puis 25 par seconde) multipliée par vingt pas de 5 points.
-- **Décision.** `EtatLuminosite` retient l'instant de chaque appui ; un appui qui suit le précédent de moins de 90 ms (`RAFALE`,
-  `luminosite.js`) compte comme une touche tenue et avance de 10 points (`PAS_RAFALE`) au lieu de 5. Le premier appui d'une touche
-  tenue, et tout appui isolé, gardent le pas fin de 5. La grille reste celle des multiples de 5 : une valeur hors grille s'y
-  arrondit d'abord, quelle que soit la taille du pas. Le trajet complet passe d'environ 1,4 s à environ 1 s.
+- **Constat.** À la recette, Nicolas met 4 s à aller d'un bout à l'autre de l'échelle, touche tenue. La coque n'est pas en cause :
+  vingt appels rapprochés atteignent l'écran moins de 0,6 s après le dernier. Les touches de luminosité de `caladan` passent par le
+  bus vidéo ACPI (`video-bus`), qui envoie chaque appui déjà relâché : la répétition de Hyprland ne s'y applique pas, et c'est le
+  micrologiciel qui renvoie un appui toutes les 240 ms environ tant que la touche est tenue (sonde du 3 décembre 2026). Vingt pas de
+  5 points à ce rythme font près de 5 s. Un premier seuil de 90 ms, calé sur la répétition du clavier, ne se déclenchait jamais.
+- **Décision.** `EtatLuminosite` retient l'instant de chaque appui ; un appui qui suit le précédent de moins de 300 ms (`RAFALE`,
+  `luminosite.js`) avance de 10 points (`PAS_RAFALE`) au lieu de 5, qu'il vienne d'une touche tenue ou d'une rafale tapée (Nicolas
+  juge bonne la vitesse d'une rafale de 3 à 5 appuis par seconde). Le premier appui, et tout appui isolé, gardent le pas fin de 5.
+  La grille reste celle des multiples de 5 : une valeur hors grille s'y arrondit d'abord, quelle que soit la taille du pas. Touche
+  tenue, le trajet complet passe d'environ 4,8 s à environ 2,4 s.
 - **Écartés.** Raccourcir le délai de répétition de Hyprland, qui vaut aussi pour la frappe ; raccourcir le fondu d'un pas isolé,
   que Nicolas juge bon tel quel.
 - **Raison.** Le pas fin sert au réglage précis, la touche tenue au trajet long ; seule la cadence des appuis distingue les deux.
