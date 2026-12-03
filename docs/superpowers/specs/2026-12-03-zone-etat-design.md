@@ -1,6 +1,6 @@
 # Zone d'état des applications tierces (L2-15) — conception
 
-Version 0.2 — 2026-12-03
+Version 0.3 — 2026-12-03
 
 ## Intention
 
@@ -120,11 +120,14 @@ Un module neuf (mémoire « Module de coque neuf » : liens `essai/` partout où
   Steam fenêtre fermée). Un élément sans menu (`hasMenu` faux) reste affiché : un clic l'active alors
   (`activate()`), seul cas où l'activation sert. Ordre : celui de l'arrivée.
 - **`IconeTierce`** — une icône de la rangée : l'image de l'application en `Theme.icons.sizes.dense` (16 px),
-  intacte, posée sur l'`ElementBarre` existant ou sur un dérivé qui en garde survol, appui et état « ouvert »
-  (descente de `icon_travel_px`) sans recolorer l'image. La couleur d'état, qui sur un glyphe porte le survol, ne peut
-  pas toucher une image tierce : le survol, l'appui et l'état ouvert se lisent par la descente et par une légère
-  opacité au repos, à fixer à l'écran avec Nicolas. Pastille d'accent sous l'icône en cas d'attention, au ressort de
-  la pastille de la cloche. Molette : `scroll(delta, false)`.
+  intacte, jamais recolorée. La couleur d'état, qui porte le survol des glyphes, ne peut pas toucher une image
+  tierce ; choix de Nicolas à la maquette (variante R2) : **opacité 82 % au repos, pleine au survol, à l'appui et
+  menu ouvert**, au ressort `state` ; menu ouvert, l'icône descend de `icon_travel_px` (3 px) au ressort `overlay`,
+  comme les glyphes. Une **ombre légère** détache l'image du fond d'écran : décalage vertical 1 px, flou 1,5 px, noir
+  à 45 %. **Demande d'attention** : la pastille de la cloche, sous sa forme sans nombre (une application tierce n'en
+  donne pas) : la boule de `Theme.cloche.boule` (8 px), posée en (`bouleX`, `bouleY`) = (10, −2) depuis le coin haut
+  gauche de l'image, à l'encre de la barre (`Theme.texteBureau`), avec le mouvement de `PastilleCloche` (fondu et
+  échelle au ressort `state`). Molette : `scroll(delta, false)`.
 - **`PopoverZone`** — un `Overlay` hébergé (`heberge: true`, `famille: "contextuel"`, `exclusif: true`) **par icône
   tierce**, créé avec elle (Instantiator sur le modèle d'`EtatZone`) et ajouté à la liste `popovers` de
   `HotePopovers`, qui devient dynamique. Un seul popover est ouvert à la fois, et le passage du menu de Steam à celui
@@ -139,9 +142,12 @@ Un module neuf (mémoire « Module de coque neuf » : liens `essai/` partout où
 
 ### Le menu
 
-- **En-tête** : l'icône et le nom de l'application, selon la règle d'en-tête des popovers de la barre.
-- **Lignes** : composants de la bible (`Liste`, `Rangee`, `Separateur`, `Case`, `Radio`), selon les règles
-  actuelles du curseur (mémoire « Curseur sans plaque orange ») et du popover sobre (compact, actions en texte). Une
+- **En-tête** : l'icône de l'application (20 px, intacte, avec la même ombre légère que dans la barre : au jour,
+  elle détache les icônes claires comme celle de Steam) et son nom en graisse moyenne, selon la règle d'en-tête des
+  popovers de la barre.
+- **Lignes** : composants de la bible (`Liste`, `Rangee`, `Separateur`, `Case`, `Radio`), au gabarit du popover
+  sobre (compact, actions en texte, lignes de 28 px). Curseur : **la plaque d'accent de la `Liste`** (variante C1,
+  choisie par Nicolas à la maquette), qui glisse d'une ligne à l'autre. Une
   ligne désactivée est grisée et ne prend pas le curseur. L'icône de ligne (`icon`) s'affiche quand l'application en
   fournit une.
 - **Clic sur une ligne** : `entry.triggered()`, puis fermeture du popover. Une case ou un bouton radio ne ferme pas
@@ -164,9 +170,10 @@ Un module neuf (mémoire « Module de coque neuf » : liens `essai/` partout où
 ### La barre
 
 - La rangée des icônes tierces ouvre la partie droite de la barre : elle se pose **avant la cloche**, premier des
-  indicateurs système (ordre actuel : cloche, batterie, jour/nuit, réseau, VPN, Bluetooth, audio, réglages), séparée
-  d'elle par un espace plus large que le pas des indicateurs (`Theme.space`), sans filet. Rangée vide : ni icône ni
-  espace. Les icônes tierces se trouvent ainsi à gauche de tous les indicateurs système, comme Nicolas l'a validé.
+  indicateurs système (ordre actuel : cloche, batterie, jour/nuit, réseau, VPN, Bluetooth, audio, réglages). Un
+  **filet vertical** la sépare de la cloche (choix de Nicolas à la maquette) : 1 × 14 px, à l'encre de la barre
+  (`Theme.texteBureau`) à 35 % d'opacité, à 4 px de chaque voisin en plus du pas des indicateurs. Rangée vide : ni
+  icône ni filet ; le filet paraît et disparaît en fondu avec la première et la dernière icône. Les icônes tierces se trouvent ainsi à gauche de tous les indicateurs système, comme Nicolas l'a validé.
 - Une icône qui arrive grandit de zéro à sa largeur et paraît en fondu, au ressort `state` ; une icône qui part fait
   l'inverse. Les indicateurs voisins glissent avec la rangée (mémoire « Repeater lié à un nombre » : modèle
   synchronisé, pour animer une arrivée sans recréer les autres).
@@ -193,7 +200,8 @@ la règle ; aucune application n'est lancée automatiquement aujourd'hui.
 
 ### Maquette
 
-Avant le code, une maquette HTML de la rangée et des deux menus réels (Steam, Bitwarden), au jour et à la nuit, avec
+Validée par Nicolas le 3 décembre 2026 : `.superpowers/preview/zone-etat/index.html` (variantes R2 et C1, ombre
+légère, filet à 35 %, pastille de la cloche). Avant le code, une maquette HTML de la rangée et des deux menus réels (Steam, Bitwarden), au jour et à la nuit, avec
 un niveau de sous-menu factice, validée par Nicolas à l'écran (aperçus dans `.superpowers/preview/`, Firefox isolé).
 
 ### Documentation
@@ -204,8 +212,6 @@ barre), notes de direction.
 
 ## Laissé au constructeur
 
-- La façon exacte de lire l'état de survol sur une image tierce (opacité au repos, descente), à fixer à la
-  maquette.
 - Le découpage entre `ElementBarre` réutilisé et un dérivé `IconeTierce`.
 - La règle d'en-tête exacte, reprise des popovers existants.
 
@@ -215,3 +221,4 @@ barre), notes de direction.
 |---|---|---|
 | 0.1 | 2026-12-03 | Première version, après épreuve sur Steam et Bitwarden. |
 | 0.2 | 2026-12-03 | Relecture de constructeur : un Overlay par icône pour le passage du cadre, rangée avant la cloche, épreuve de l'attention en pixmap, fermeture des popovers. |
+| 0.3 | 2026-12-03 | Choix de la maquette : opacité et ombre de l'icône tierce, filet de séparation, pastille de la cloche, plaque d'accent des lignes. |
