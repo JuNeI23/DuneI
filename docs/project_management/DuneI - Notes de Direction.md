@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.87. Historique en fin de document.
+Version 1.88. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -803,7 +803,9 @@ Le contrôle de la luminosité est en place (L2-29, D290 à D296). La coque devi
 
 Les restes du lot 2 se soldent avant L2-30. La recette de l'aide-mémoire des raccourcis (L2-28) est validée, sauf la touche d'`arrakis-core`. Quickshell, compilé contre Qt 6.12.0, est recompilé sur place pour Qt 6.12.1 : `test_barre` repasse, ainsi que `test_autorisation` et `test_selecteur`, rouges à la fusion de L2-29, et le carnet décrit la procédure, à suivre sur le disque et sous plafond de mémoire, une première compilation dans `/tmp` ayant figé `caladan`. La recherche des Paramètres suit désormais le matériel et le réseau (L2-88, D298) : les services déclarent leurs conditions, et la page Wi-Fi, qui seule déclarait le réseau joint une fois visitée, ne le fait plus. Les cartes de la page « Écran » paraissent et disparaissent au ressort. Nicolas a validé la recette à l'écran le 3 décembre 2026.
 
-Prochaine étape : L2-54, saisie IPv4 protégée des relectures ; ensuite L2-30, la capture d'écran.
+La saisie IPv4 des réglages avancés d'un réseau survit aux relectures du profil (L2-54, D299). Une relecture suit toute écriture, même celle d'un interrupteur : elle effaçait la passerelle en cours de saisie après la validation de l'adresse, et ramenait sur Automatique un Fixe choisi mais pas encore écrit. Désormais, un champ changé par Nicolas garde son texte tant qu'une lecture ne lui rend pas ce même réglage, et Fixe tient jusqu'au clic sur Automatique. À sa demande, une adresse refusée par nmcli reste dans son champ, à corriger, l'erreur dessous. La recette à l'écran est en attente.
+
+Prochaine étape : recette de L2-54 ; ensuite L2-30, la capture d'écran.
 
 ## Historique des versions
 
@@ -813,6 +815,7 @@ Prochaine étape : L2-54, saisie IPv4 protégée des relectures ; ensuite L2-30,
 | 1.85 | 2026-12-03 | L2-29 fusionné, recette validée ; prochaine étape : recette de L2-28, puis L2-30 |
 | 1.86 | 2026-12-03 | L2-28 : recette validée, sauf sur `arrakis-core` ; prochaine étape : restes du lot 2 (Quickshell, L2-88, L2-54), puis L2-30 |
 | 1.87 | 2026-12-03 | Quickshell recompilé ; L2-88 fait (D298) ; recette validée ; prochaine étape : L2-54, puis L2-30 |
+| 1.88 | 2026-12-03 | L2-54 fait (D299), recette à l'écran en attente ; prochaine étape : sa recette, puis L2-30 |
 | 1.83 | 2026-12-02 | L2-31 : dix copies et pied d'aide retiré (D289), recette validée à l'écran |
 | 1.82 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29 |
 | 1.81 | 2026-12-02 | L2-87 fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |

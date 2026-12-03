@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.93. Historique en fin de document.
+Version 1.94. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **197 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -307,7 +307,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-51 | C | Écrit | VPN complet de la page VPN de l'application Paramètres (auparavant l'onglet VPN de la fenêtre Réseau, D165) — la page VPN minimale (liste et interrupteur par connexion, `nmcli connection up` ou `down` par uuid) est fait ; reste : import d'un fichier (`.conf` WireGuard, `.ovpn` OpenVPN) par `nmcli connection import`, sélecteur de fichiers par le portail FileChooser (`xdg-desktop-portal-gtk` à ajouter) ou champ de saisie avec dépôt, identifiants (gardés dans le profil ou confiés à un agent de secrets de la coque), sous-page d'un VPN (réglages, adresses), lecture du greffon (OpenVPN) pour l'aide de la rangée, paquets `networkmanager-vpn-plugin-openvpn` et `wireguard-tools` ; reporté à la demande de Nicolas (2026-11-01) faute d'accès VPN pour tester |
 | L2-52 | C | Écrit | Popover thème et luminosité — idée de Nicolas (2026-11-01) : un popover dédié, ancré à la barre, qui réunit le thème (famille et moment : jour, nuit) et la luminosité ; à peser avec L2-29 (contrôle de la luminosité, fait : touches, presqu'île et page « Écran » des Paramètres existent ; Nicolas a décidé que la luminosité n'aurait pas de popover propre et que celui-ci la reprendrait, en s'appuyant sur `EtatLuminosite`, D296), et avec L2-50 (retrait du jour thématisé), qui fixe d'abord ce que « moment » veut dire ; suit le motif du popover de réglage rapide (bible, D105) |
 | L2-53 | B | Écrit | Recherche partagée — la relance du balayage Wi-Fi (« nmcli device wifi rescan », l'indicateur d'activité et sa borne `motion.delays.scan`), aujourd'hui écrite deux fois, dans le popover réseau et dans la page Wi-Fi de la fenêtre, passe dans `Jonction`, déjà partagée entre eux (relecture finale de L2-11) |
-| L2-54 | B | Écrit | Saisie IPv4 protégée des relectures — `AvancesReseau.restaurer()` (ex-`FicheProfil`, D155) remet chaque contrôle sur les réglages lus et peut écraser l'adresse, la passerelle ou les DNS en cours de saisie quand une relecture arrive ; la saisie non validée doit survivre (relecture finale de L2-11) |
+| L2-54 | B | Fait | Saisie IPv4 protégée des relectures — **fait (D299), recette à l'écran en attente** : `AvancesReseau.restaurer()` ne recale plus un champ IPv4 que l'utilisateur a changé, tant qu'une lecture ne lui rend pas ce même réglage ; Fixe choisi et pas encore écrit survit aux relectures ; une adresse refusée par nmcli reste dans son champ, l'erreur dessous (relecture finale de L2-11) |
 | L2-55 | B | Écrit | Rangées du popover réseau au clavier — les rangées du popover (réseaux, actions) doivent suivre la bible, « Clavier » : tabulation, flèches, Entrée et Espace, contour de focus venu du clavier seulement (relecture finale de L2-11) |
 | L2-56 | B | Écrit | Animations de passage d'un popover de la barre à l'autre — demande de Nicolas à la recette de L2-14 (2026-11-03) : l'exclusion (D108) ferme l'un et ouvre l'autre sans transition | — **fait (D110, D111, D114)** : fenêtre hôte unique, passage par transformation de la même surface, disque d'en-tête tenu ; geste validé par Nicolas en mouvement normal, recette finale en attente
 | L2-57 | B | Écrit | Suites du popover Bluetooth (relecture finale de L2-14) — suivi des appareils par l'ObjectModel plutôt que par un tableau reconstruit à chaque balise ; recherche partagée entre écrans (un compteur de demandes) ; voisins gelés sous le pointeur pendant la recherche ; suivi des connexions purgé à l'oubli d'un appareil ; couleur d'erreur à confronter à la bible ; `Activite` lève « Cannot read property 'phase' of null » quand sa ligne est détruite en pleine animation (journal de la coque, 2026-11-03) ; exécutable d'appairage : adresse en minuscules (chemin D-Bus introuvable), signaux INT et TERM sans nettoyage, processus survivant au rechargement de la coque (lancer en groupe), écouteurs LE Audio seuls forcés en `bredr`, micro (`audio-input-*`) jamais « connecté » faute de `bluez_output` ; tests de ces cas |
@@ -551,6 +551,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 1.91 | 2026-12-03 | L2-29 : recette validée ; accélération de la touche tenue (D297) |
 | 1.92 | 2026-12-03 | L2-28 : recette validée à l'écran, sauf sur `arrakis-core` |
 | 1.93 | 2026-12-03 | L2-88 fait (D298), recette validée à l'écran |
+| 1.94 | 2026-12-03 | L2-54 fait (D299), recette à l'écran en attente |
 | 1.89 | 2026-12-02 | L2-31 fait : dix copies, pied d'aide retiré (D289), recette validée à l'écran |
 | 1.88 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29, la suite du lot 2 |
 | 1.87 | 2026-12-02 | Ajout de L2-87, fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |

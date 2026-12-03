@@ -2347,6 +2347,50 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual(sum("modify" in a for a in self.appels()), 1, self.appels())
 
+    def relu(self, uuid: str = "wifi-1") -> dict:
+        """Relit le profil d'un dépliant, comme après une écriture faite ailleurs, et attend que la lecture soit rendue.
+
+        Entrée : uuid, le profil (wifi-1 par défaut). Sortie : l'état, la relecture rendue. Erreurs : échec du test au
+        délai. Dépendances : ipc, appels, jusqua.
+        """
+        lectures = lambda: sum(a.endswith(f"connection show {uuid}") and a.startswith("-t -f") for a in self.appels())
+        avant = lectures()
+        self.ipc("essai", "relireDepliant", uuid)
+        fin = time.monotonic() + DELAI
+        while lectures() == avant:
+            self.assertLess(time.monotonic(), fin, self.appels())
+            time.sleep(0.05)
+        time.sleep(0.3)
+        return self.etat()
+
+    def test_saisie_survit_a_la_relecture(self):
+        # L2-54 (D299) : une relecture provoquée ailleurs n'efface pas une saisie non validée, et la configuration
+        # Fixe choisie mais pas encore écrite survit ; un champ resté intact suit toujours la lecture.
+        self.ouvrir()
+        self.ipc("essai", "cliquer", "fixe")
+        self.ipc("essai", "taper", "adresse", "192.168.1.50/24")
+        self.ipc("essai", "taper", "dns", "9.9.9.9")
+        f = self.relu()["fiche"]
+        self.assertTrue(f["fixe"])
+        self.assertEqual((f["champs"]["adresse"], f["champs"]["dns"]), ("192.168.1.50/24", "9.9.9.9"))
+        self.assertFalse(any("modify" in a for a in self.appels()), self.appels())
+        # Automatique abandonne le choix : la relecture rend alors la configuration lue.
+        self.ipc("essai", "cliquer", "automatique")
+        self.assertFalse(self.relu()["fiche"]["fixe"])
+
+    def test_refus_garde_la_saisie(self):
+        # L2-54 (D299) : une adresse refusée par nmcli reste dans son champ, à corriger, l'erreur dessous, et Fixe
+        # reste choisi ; elle survit aussi à la relecture suivante.
+        self.ouvrir()
+        self.ipc("essai", "cliquer", "fixe")
+        self.refus.touch()
+        self.ipc("essai", "saisir", "adresse", "192.168.1.500/24")
+        f = self.jusqua(lambda e: "adresse" in e["fiche"]["erreurs"], "erreur sous l'adresse")["fiche"]
+        self.assertEqual((f["fixe"], f["champs"]["adresse"]), (True, "192.168.1.500/24"))
+        self.refus.unlink()
+        f = self.relu()["fiche"]
+        self.assertEqual((f["fixe"], f["champs"]["adresse"]), (True, "192.168.1.500/24"))
+
     def test_secret(self):
         # Réécrit pour le dépliant (L2-65) : l'œil lit le secret une seule fois (le révéler, le masquer, le révéler
         # de nouveau ne relit rien) ; replier le dépliant l'efface ; il ne paraît jamais au journal, même à la
