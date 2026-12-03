@@ -6411,6 +6411,10 @@ et laissait la forme du rebond au jugement de l'écran.
   d'abord si l'icône part ouverte. La liste `popovers` de `HotePopovers` devient dynamique, et `CadrePopovers` passe à un
   `ListModel` synchronisé. Tant qu'un popover est affiché, le cadre et son contenu suivent l'ancre qui bouge, au ressort
   `overlay`, sans jamais redimensionner le calque (règle de surface constante, D132). Ce suivi vaut aussi pour les popovers fixes.
+  L'ancre n'est relue qu'à la fin du tour (`Qt.callLater`) : dans la barre, l'ancre d'un popover fixe est sœur de la rangée
+  dans la `RowLayout` de droite, imbriquée dans celle de la barre, et pendant une arrivée ou un départ les deux mises en page
+  se recalculent l'une après l'autre ; l'ancre passe alors par des abscisses transitoires, à quelques pixels de sa place, que
+  le cadre ne doit jamais suivre (relecture finale, `test_depart_popover_ouvert`).
 - **Raison.** Un `Overlay` par icône s'appuie sur la transformation du cadre déjà décrite par la bible (« un passage est une
   transformation de la même surface ») au lieu de la modifier. Le délégué porte le popover sans pont supplémentaire. Le suivi
   de l'ancre réalise la règle « animer chaque état » : un saut brut du cadre est un défaut.
@@ -6425,7 +6429,8 @@ et laissait la forme du rebond au jugement de l'écran.
 
 - **Décision.** `tests/sni_factice.py` publie, sous `Gio`, un élément SNI factice (icône nommée, titre vide et nom en infobulle,
   menu à deux niveaux, séparateur, ligne désactivée, case à cocher, demande d'attention, activation refusée). Les essais le
-  lancent, avec la coque d'essai, sous `dbus-run-session` : le veilleur n'est tenu que sur ce bus. Les tests tuent le groupe
+  lancent, avec la coque d'essai, sur un bus de session privé : un `dbus-daemon --session --fork` par classe de tests
+  (`BusPrive.setUpClass`), tué à sa fin ; le veilleur n'est tenu que sur ce bus. Les tests tuent le groupe
   de processus du factice (mémoire « Faux binaires orphelins »), et `BusPrive.tearDown` ferme ses flux.
 - **Raison.** Un essai ne doit jamais prendre le nom du veilleur de la coque réelle ni voir les vraies applications. Ce banc
   éprouve le chemin de production, jusqu'au menu lu par `QsMenuOpener`.

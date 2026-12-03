@@ -1,6 +1,6 @@
 # Zone d'état des applications tierces (L2-15) — conception
 
-Version 0.4 — 2026-12-03
+Version 0.5 — 2026-12-03
 
 ## Intention
 
@@ -22,7 +22,8 @@ thème de plateforme (L2-49) n'est pas réglé.
 - Le menu montre libellés, icônes, séparateurs, lignes désactivées, cases à cocher et boutons radio ; ses sous-menus
   s'ouvrent en pile dans le même popover.
 - Le menu se pilote au clavier : flèches, Entrée, Échap.
-- Une demande d'attention se signale par une pastille d'accent sous l'icône.
+- Une demande d'attention se signale par la boule de la pastille de la cloche, en haut à droite de l'icône, à l'encre
+  de la barre (voir « Demande d'attention » plus bas).
 - Chaque changement visible s'anime (mémoire « Animer chaque état ») : arrivée et départ d'une icône, ouverture du
   menu, passage d'un niveau de menu à l'autre, pastille d'attention.
 
@@ -191,8 +192,9 @@ la règle ; aucune application n'est lancée automatiquement aujourd'hui.
 - Un élément SNI factice en Python (`Gio`, déjà présent) rejoint `tests/` : icône nommée, titre vide et nom dans
   l'infobulle, menu à deux niveaux, séparateur, ligne désactivée, case à cocher, demande d'attention, activation
   refusée. Les tests tuent son groupe de processus (mémoire « Faux binaires orphelins »).
-- Le veilleur se tient sur un bus de session propre à l'essai (`dbus-run-session`), pour ne jamais prendre le nom
-  du veilleur de la coque réelle ni voir les vraies applications.
+- Le veilleur se tient sur un bus de session propre à l'essai, un `dbus-daemon --session --fork` lancé pour chaque
+  classe de tests (`BusPrive.setUpClass`) et tué à sa fin, pour ne jamais prendre le nom du veilleur de la coque
+  réelle ni voir les vraies applications.
 - Essais de coque (`skipUnless` Wayland et qs) : arrivée et départ d'une icône, ouverture du menu, contenu des
   lignes, pile, clavier, case qui suit son état, masque de saisie.
 - Recette à l'écran sur Steam et Bitwarden, avec captures de la barre et des deux menus comparées à la maquette
@@ -246,3 +248,4 @@ câblée), le signe de la molette et les infobulles avec L2-21.
 | 0.2 | 2026-12-03 | Relecture de constructeur : un Overlay par icône pour le passage du cadre, rangée avant la cloche, épreuve de l'attention en pixmap, fermeture des popovers. |
 | 0.3 | 2026-12-03 | Choix de la maquette : opacité et ombre de l'icône tierce, filet de séparation, pastille de la cloche, plaque d'accent des lignes. |
 | 0.4 | 2026-12-03 | Écarts acceptés à la construction : popover porté par le délégué, lignes de 28 px, jeton `tierce`, composant `ImageTierce`, suivi de l'ancre par `CadrePopovers`. |
+| 0.5 | 2026-12-03 | Relecture finale : la demande d'attention est la boule de la cloche, non une pastille d'accent ; le bus privé des essais est un `dbus-daemon` par classe, non `dbus-run-session`. |

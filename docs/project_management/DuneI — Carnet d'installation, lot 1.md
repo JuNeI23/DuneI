@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.84. Historique en fin de document.
+Version 1.85. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2771,8 +2771,8 @@ sur `caladan`.
   nom et la coque ne le prend pas. `busctl --user tree org.kde.StatusNotifierWatcher` liste les
   éléments inscrits. Une icône de Steam lancé avant la coque ne reparaît qu'en relançant Steam.
 - **Vérifier.** `python3 -m unittest tests.test_zone_etat tests.test_barre`. Les essais tournent sur un bus de session privé
-  (`dbus-run-session`), face à un élément SNI factice : ils ne touchent ni au veilleur de la coque réelle ni aux vraies
-  applications.
+  (un `dbus-daemon --session --fork` lancé par chaque classe de tests et tué à sa fin), face à un élément SNI factice : ils
+  ne touchent ni au veilleur de la coque réelle ni aux vraies applications. Sans `dbus-daemon`, ces classes sont sautées.
 
 **Recette de la zone d'état (L2-15)** : en attente de Nicolas, à l'écran, après `make install` et le redémarrage de la coque.
 
@@ -2781,10 +2781,12 @@ sur `caladan`.
 - [ ] Un clic gauche, puis un clic droit, ouvrent le menu de Steam ; les quatre groupes, les cinq jeux récents et « Exit Steam » sont là
 - [ ] Le menu de Bitwarden s'ouvre ; « Show / Hide » montre ou cache la fenêtre ; « Lock vault » et « Exit » répondent
 - [ ] Le curseur (plaque d'accent) suit la souris et les flèches, ne s'arrête jamais sur une ligne grisée ; Entrée active, Échap ferme
+- [ ] Après une ouverture à la souris, le clavier (flèches, Entrée, Échap) n'agit qu'une fois le popover cliqué, comme pour les autres popovers (prise du clavier OnDemand)
 - [ ] Un sous-menu s'empile en glissant, « ‹ parent » ramène en arrière, Échap remonte d'un niveau
 - [ ] Passer de l'icône de Steam à celle de Bitwarden déforme le cadre sans le fermer ; l'arrivée ou le départ d'une icône ouverte le fait suivre sa nouvelle place
 - [ ] La molette sur une icône est transmise à l'application ; relever son sens
 - [ ] Quitter une application retire son icône en fondu, et le filet avec la dernière
+- [ ] Popover du son ouvert, lancer puis quitter Bitwarden : le cadre du son ne bouge pas, ni à l'arrivée ni au départ de l'icône
 - [ ] Redémarrer la coque : les deux applications se réinscrivent seules
 - [ ] Un clic droit réel sur l'icône (le `TapHandler` n'a pu être éprouvé sans fenêtre) ouvre bien le menu
 
@@ -3085,6 +3087,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.82 | 2026-12-03 | Capture : `sudo pacman -Rns hyprshot` ; échecs notifiés, repli d'une coque figée, bureau spécial et pointeur relevé (relecture finale) |
 | 1.83 | 2026-12-03 | Capture (L2-30) : recette validée à l'écran, épreuve au pixel tenue |
 | 1.84 | 2026-12-03 | La zone d'état des applications tierces (L2-15, D306 à D314) : `multilib`, Steam, Bitwarden et son option, règle d'ordre de démarrage ; recette à l'écran en attente |
+| 1.85 | 2026-12-03 | Zone d'état (L2-15) : le bus privé des essais est un `dbus-daemon` par classe ; recette complétée (cadre du son immobile pendant l'arrivée et le départ de Bitwarden, clavier après une ouverture à la souris) |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
