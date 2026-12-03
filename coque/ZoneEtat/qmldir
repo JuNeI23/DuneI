@@ -1,2 +1,3 @@
 module ZoneEtat
 singleton EtatZone 1.0 EtatZone.qml
+IconeTierce 1.0 IconeTierce.qml

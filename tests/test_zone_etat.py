@@ -197,5 +197,123 @@ class EtatZoneTest(ZoneEtatBase, unittest.TestCase):
         self.assertFalse(self.attendre_liste(lambda l: len(l) == 1)[0]["menu"])
 
 
+class IconeTierceTest(BusPrive, EssaiCoque, unittest.TestCase):
+    """IconeTierce : image intacte, clic, molette, pastille d'attention, opacité et taille, contre le factice."""
+
+    essai = ESSAI / "icone"
+    teintes = (55,)
+    groupe = True
+
+    def setUp(self):
+        """Pose les tokens, lance la coque « icone » sur le bus privé et attend « icone : prêt ».
+
+        Entrées, sortie : aucune. Erreurs : échec du test si la coque s'arrête. Dépendances : installer, lancer.
+        """
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("icone : prêt")
+
+    def icone(self, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC de la cible « icone ». Sortie : la sortie standard. Erreurs :
+        CalledProcessError. Dépendances : qs."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "icone", fonction, *args],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self, condition=lambda e: True) -> dict:
+        """État de l'icône, une fois la condition vérifiée.
+
+        Entrée : condition — fonction de l'état vers un booléen. Sortie : l'état. Erreurs : échec du test au délai,
+        avec le dernier état et le journal. Dépendances : icone.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            e = json.loads(self.icone("etat"))
+            if e.get("present") and condition(e):
+                return e
+            time.sleep(0.1)
+        self.fail(f"état inattendu : {e}\n{self.journal()}")
+
+    def attendre_factice(self, f, texte: str, fois: int = 1) -> str:
+        """Attend une ligne du journal du factice.
+
+        Entrées : f, le factice ; texte ; fois. Sortie : tout ce que le factice a écrit jusque-là. Erreurs : échec au
+        délai.
+        """
+        fin = time.monotonic() + DELAI
+        lues = []
+        while time.monotonic() < fin and sum(texte in l for l in lues) < fois:
+            lues.append(f.stdout.readline())
+        self.assertGreaterEqual(sum(texte in l for l in lues), fois, "".join(lues))
+        return "".join(lues)
+
+    def test_image_intacte(self):
+        self.lancer_factice("pixmap")
+        e = self.etat()
+        self.assertEqual(e["source"], e["icone"])
+        self.assertEqual(e["colorisation"], 0)
+        source = (ROOT / "coque" / "ZoneEtat" / "IconeTierce.qml").read_text()
+        self.assertNotIn("colorizationColor", source)
+        self.assertNotIn("colorization:", source)
+
+    def test_clic_ouvre(self):
+        f = self.lancer_factice()
+        self.etat()
+        self.icone("cliquer", "gauche")
+        self.assertTrue(self.etat(lambda e: e["ouvert"])["ouvert"])
+        self.icone("cliquer", "droit")
+        self.assertFalse(self.etat(lambda e: not e["ouvert"])["ouvert"])
+        self.icone("defiler", "120")
+        self.assertNotIn("SNI Activate", self.attendre_factice(f, "SNI Scroll"))
+
+    def test_sans_menu_active(self):
+        f = self.lancer_factice("sans-menu")
+        self.etat()
+        self.icone("cliquer", "gauche")
+        self.attendre_factice(f, "SNI Activate")
+        self.assertFalse(self.etat()["ouvert"])
+
+    def test_molette(self):
+        f = self.lancer_factice()
+        self.etat()
+        self.icone("defiler", "120")
+        self.attendre_factice(f, "SNI Scroll")
+
+    def test_pastille_attention(self):
+        f = self.lancer_factice()
+        b = self.etat()["boule"]
+        self.assertEqual((b["largeur"], b["x"], b["y"]), (8, 10, -2))
+        self.assertEqual(b["couleur"], b["encre"])
+        self.assertEqual(b["opacite"], 0)
+        f.send_signal(signal.SIGUSR1)
+        self.assertEqual(self.etat(lambda e: e["boule"]["opacite"] == 1)["boule"]["opacite"], 1)
+        f.send_signal(signal.SIGUSR1)
+        self.etat(lambda e: e["boule"]["opacite"] == 0)
+
+    def test_opacite_repos_survol(self):
+        self.lancer_factice()
+        e = self.etat(lambda e: e["presence"] == 1)
+        self.assertAlmostEqual(e["cible"], 0.82)
+        self.assertAlmostEqual(self.etat(lambda e: abs(e["opacite"] - 0.82) < 0.01)["opacite"], 0.82, places=2)
+        self.icone("ouvrir", "true")
+        e = self.etat(lambda e: e["opacite"] > 0.99)
+        self.assertEqual(e["cible"], 1)
+        # Le survol et l'appui se lisent dans la source : un survol ne se simule pas sans fenêtre.
+        source = (ROOT / "coque" / "ZoneEtat" / "IconeTierce.qml").read_text()
+        self.assertIn("icone.hovered || icone.down || icone.ouvert", source)
+
+    def test_descente_menu_ouvert(self):
+        self.lancer_factice()
+        repos = self.etat()["descente"]
+        self.icone("ouvrir", "true")
+        e = self.etat(lambda e: abs(e["descente"] - repos - 3) < 0.05)
+        self.assertAlmostEqual(e["descente"] - repos, 3, delta=0.05)
+
+    def test_taille_dense(self):
+        self.lancer_factice()
+        e = self.etat()
+        self.assertEqual((e["largeur"], e["hauteur"]), (16, 16))
+
+
 if __name__ == "__main__":
     unittest.main()
