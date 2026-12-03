@@ -6180,3 +6180,103 @@ et laissait la forme du rebond au jugement de l'écran.
   qu'à la validation réussie, comme avant.
 
 *Touché : `coque/Reseau/AvancesReseau.qml`, `coque/Reseau/essai/parametres/shell.qml`, `tests/test_reseau.py`.*
+
+### D300 · L'image d'une capture est l'écran figé entier, rogné ensuite en pixels réels par Pillow
+
+3 décembre 2026 · L2-30.
+
+- **Constat.** La première méthode, éprouvée le 3 décembre sur `caladan` à l'échelle 1,25, découpait l'image dans le calque
+  même : un `Item` découpé de la taille de la sélection, puis `grabToImage` à la taille logique de la sélection. La relecture a
+  mesuré que `grabToImage(rappel, Qt.size(l, h))` arrondit la `QSize` : toute largeur ou hauteur en pixels réels congrue à 2
+  modulo 5 sortait un pixel trop large à l'échelle 1,25 (252 devenait 253). La capture n'était donc plus exacte au pixel, ce
+  que la fiche interdit.
+- **Décision.** Le calque photographie le `ScreencopyView` figé tout entier, à la taille logique de l'écran. Hyprland
+  n'accepte que les échelles qui donnent une taille logique entière : cette taille est exacte, et le rendu à l'échelle de Qt
+  tombe pile sur la taille physique. L'image part dans un fichier temporaire, `<chemin>.plein.png`, puis
+  `dunei-capture rogner <source> <fichier> <px> <py> <pw> <ph>` rogne le rectangle en pixels réels avec Pillow, écrit le
+  fichier final, retire le temporaire, copie l'image et annonce. Si Pillow échoue, les deux fichiers sont retirés, l'erreur part
+  sur la sortie d'erreur, et rien n'est annoncé.
+- **Écartés.** Rogner avec ImageMagick, comme end-4 : deux dépendances de plus, alors que `python-pillow` est déjà dans la base
+  (chaîne de thème) ; corriger l'arrondi en demandant une taille voisine, qui dépendrait d'un comportement de Qt non garanti ;
+  demander une capture à `grim -g` après coup, qui ne montrerait plus l'image figée mais l'écran du moment.
+- **Raison.** La grille de l'écran est celle des pixels réels ; seul un rognage fait sur l'image déjà rendue, en entiers, ne
+  peut pas l'arrondir. Le fichier plein écran reste éphémère et ne survit jamais à la commande.
+
+*Touché : `config/bin/dunei-capture`, `coque/Capture/CalqueCapture.qml`, `coque/Capture/EtatCapture.qml`, `coque/Capture/capture.js`,
+`tests/test_dunei_capture.py`, `tests/test_capture.py`.*
+
+### D301 · Le nom d'une capture ne contient aucun espace, et deux captures d'une même seconde ne s'écrasent pas
+
+3 décembre 2026 · L2-30.
+
+- **Constat.** hyprshot nommait ses fichiers avec une date et des espaces, qui obligent à protéger chaque chemin dans une
+  commande ou une notification.
+- **Décision.** Le nom est `Capture_AAAA-MM-JJ_HH-MM-SS.png`, dans `~/Documents/Images/Captures`, que `dunei-capture chemin`
+  crée au besoin. Si le nom est déjà pris dans la même seconde, le fichier reçoit le suffixe `_2`, puis `_3`, au lieu d'écraser
+  le premier. Le dossier se change par `DUNEI_CAPTURES`, pour les essais.
+- **Raison.** Un nom sans espace se trie par ordre alphabétique comme par date, et se manipule sans guillemets. Nicolas l'a
+  demandé à la relecture de la fiche. Ne rien écraser vaut mieux que de perdre une capture pour une seconde partagée.
+
+*Touché : `config/bin/dunei-capture`, `tests/test_dunei_capture.py`.*
+
+### D302 · Sans coque, `Print` et `SHIFT + Print` se replient sur l'écran entier
+
+3 décembre 2026 · L2-30.
+
+- **Constat.** Zone et fenêtre demandent à la coque d'ouvrir son calque par IPC. Si la coque est tombée ou en cours de
+  redémarrage, l'appel échoue, et une capture réclamée par Nicolas se perdrait sans bruit.
+- **Décision.** Quand l'appel IPC échoue, `dunei-capture` capture l'écran actif entier avec `grim`, au même dossier, avec la
+  même copie et la même annonce. Le repli n'appelle pas `slurp`, pour ne montrer aucune sélection hors charte. `CTRL + Print`
+  fonctionne de la même façon dans tous les cas, sans calque. Sans écran actif lisible, `grim` capture sans `-o`.
+- **Raison.** Une capture ne doit jamais être perdue parce que la coque est tombée. L'écran entier est le seul résultat sûr
+  quand personne ne peut dire quelle zone était voulue.
+
+*Touché : `config/bin/dunei-capture`, `tests/test_dunei_capture.py`.*
+
+### D303 · Le voile de la capture prend le jeton `Theme.render.scrim`
+
+3 décembre 2026 · L2-30.
+
+- **Constat.** La fiche voulait le voile en « surface à l'opacité `scrim_opacity` ». Or l'émetteur compose déjà le jeton
+  `render.scrim`, du noir à 0,55, qui est cette opacité : c'est la couleur du voile des autres overlays d'attention.
+- **Décision.** Le voile, et la plaque estompée sur la découpe d'une fenêtre qui paraît, utilisent `Theme.render.scrim`. Aucune
+  couleur n'est recalculée dans le module. Le voile ne floute pas : il faut voir ce qu'on capture. C'est l'exception motivée de
+  la bible, qui range le calque parmi les overlays d'attention sans le flou. Le libellé des dimensions s'écrit en
+  `bureau.texteClair`, le texte des fonds sombres, puisque le voile assombrit l'écran quel que soit le thème.
+- **Écartés.** « Surface à `scrim_opacity` » : au jour, cette surface est claire, et ne donnerait pas un écran « assombri » ;
+  `textPrimary` pour le libellé, illisible sur le voile le jour.
+- **Raison.** Le noir à 0,55 convient mieux au mot « assombri », et réutiliser le jeton évite une couleur inventée (mémoire
+  « Couleurs par jetons »).
+
+*Touché : `coque/Capture/FormeCapture.qml`, `tests/test_outils.py` (le calque `dunei-capture` hors du verre), `docs/project_management/DuneI - Bible de Design.md`.*
+
+### D304 · Les fenêtres du mode fenêtre se lisent par `hyprctl` à l'ouverture, puis restent figées
+
+3 décembre 2026 · L2-30.
+
+- **Constat.** La fiche prévoyait `Hyprland.refreshToplevels()` puis la lecture de `lastIpcObject`. Cette actualisation est
+  asynchrone et ne signale pas sa fin : lu aussitôt, `lastIpcObject` rendrait le relevé précédent, peut-être vieux de plusieurs
+  minutes.
+- **Décision.** `EtatCapture.ouvrir()` lance `hyprctl -j clients` et `hyprctl -j monitors`. Dès que les deux réponses sont
+  arrivées, quelques millisecondes après le gel, la liste des fenêtres de chaque écran est calculée et ne change plus jusqu'à la
+  fermeture, comme l'image. Les clients cachés (`hidden`) et non affichés (`mapped: false`) sont écartés. La dernière
+  position du pointeur est rejouée à l'arrivée du relevé, pour que la fenêtre sous un pointeur immobile soit découpée sans
+  mouvement. Avant l'arrivée, aucune fenêtre n'est survolée.
+- **Raison.** La liste doit correspondre à l'image figée ; seule une lecture dont on connaît l'arrivée le garantit. Ce relevé
+  éprouve aussi, dans les essais, le chemin de production : le faux `hyprctl` des tests y répond comme le vrai.
+
+*Touché : `coque/Capture/EtatCapture.qml`, `coque/Capture/capture.js`, `tests/test_capture.py`.*
+
+### D305 · hyprshot quitte les paquets provisoires ; la capture déclare ses dépendances
+
+3 décembre 2026 · L2-30.
+
+- **Décision.** `hyprshot` sort de `[provisoire]` de `paquets.toml`, et les trois variantes du rôle `capture` de `roles.lua`
+  appellent `dunei-capture zone`, `fenetre` et `ecran`. La variable `dossier_captures` disparaît du fichier : le dossier est
+  celui du script. Aucun paquet n'est ajouté pour le rognage : `python-pillow` est déjà dans la base, et sa raison cite
+  désormais la capture. `wl-clipboard` et `libnotify` y étaient ; `xdg-utils` (`xdg-open`, actions de la notification) rejoint le
+  groupe `session`. `grim` reste dans `outils`, avec sa raison complétée : il sert à l'écran entier.
+- **Raison.** Le rôle `capture` n'a plus rien de provisoire : la capture est celle de DuneI, et chaque paquet qu'elle réclame
+  est déclaré avec la raison de sa présence. Cela solde D79.
+
+*Touché : `config/hypr/donnees/roles.lua`, `paquets.toml`, `tests/test_paquets.py`.*

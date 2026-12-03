@@ -1,6 +1,6 @@
 # Capture d'écran DuneI (L2-30) — conception
 
-Version 0.3 — 2026-12-03
+Version 0.4 — 2026-12-03
 
 ## Intention
 
@@ -64,11 +64,11 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
   sur l'écran entier, sans sélection, est mon choix (`slurp` reste installé pour mes vérifications, mais le
   repli ne s'en sert pas, pour ne pas montrer une sélection hors charte).
 - Paquets : `hyprshot` retiré de `[provisoire]` et de la liste ; `grim` et `slurp` restent en base (outils de
-  vérification du design, et repli pour `grim`).
+  vérification du design, et repli pour `grim`) ; `xdg-utils` rejoint le groupe `session` (D305).
 
 ### Module `coque/Capture/`
 
-- Un singleton d'état (`EtatCapture`) porte l'IPC `capture` (`zone`, `fenetre`, `ecran`, `annuler`), la
+- Un singleton d'état (`EtatCapture`) porte l'IPC `capture` (`zone`, `fenetre`, `annuler`, `etat` ; l'écran entier est traité par le script seul), la
   variante en cours, l'écriture du fichier, la copie et la notification. Il naît au premier appel, comme
   `EtatPressePapiers`, et `shell.qml` l'annule au rechargement avec les autres surfaces.
 - Une fenêtre de calque par écran (`Variants` sur `Quickshell.screens`), couche `Overlay`, `ExclusionMode.Ignore`,
@@ -76,8 +76,9 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
   masque d'entrée vide pendant ce fondu.
 - Chaque fenêtre porte un `ScreencopyView` de son écran, `live: false`, `paintCursor: false`. Le calque ne se
   montre qu'une fois `hasContent` vrai : on ne voit jamais de cadre vide.
-- **Voile** : l'extérieur de la sélection est assombri au jeton `scrim_opacity`, sans flou (il faut voir ce qu'on
-  capture). L'intérieur reste l'image figée, nette. La découpe suit la sélection et ses angles arrondis.
+- **Voile** : l'extérieur de la sélection est assombri au jeton `Theme.render.scrim`, du noir à l'opacité
+  `scrim_opacity` (0,55), sans flou (il faut voir ce qu'on capture). Ce jeton, déjà composé par l'émetteur, rend
+  mieux le mot « assombri » qu'une surface à cette opacité, claire le jour (D303). L'intérieur reste l'image figée, nette. La découpe suit la sélection et ses angles arrondis.
 - **Liseré** : la sélection est bordée d'un liseré à l'accent, dans l'épaisseur des liserés de la bible. En mode
   zone, angles au rayon des contrôles ; en mode fenêtre, au rayon des fenêtres Hyprland, pour épouser la
   fenêtre.
@@ -93,8 +94,10 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
   pointeur sans ressort pendant le glisser ; relâcher enregistre. Une sélection de moins de quelques pixels
   (simple clic) n'enregistre rien et laisse le calque ouvert. La sélection ne franchit pas le bord de l'écran où
   elle a commencé.
-- **Fenêtre.** Les fenêtres du bureau visible de chaque écran sont lues à l'ouverture
-  (`Hyprland.refreshToplevels()`, puis `lastIpcObject.at` et `size`), puis la liste est figée comme l'image.
+- **Fenêtre.** Les fenêtres de chaque écran sont lues à l'ouverture par `hyprctl -j clients` et
+  `hyprctl -j monitors`, puis la liste est figée comme l'image. `Hyprland.refreshToplevels()` ne signale pas sa
+  fin : `lastIpcObject` aurait rendu le relevé précédent. Les fenêtres cachées (`hidden`) et non affichées
+  (`mapped: false`) sont écartées (D304).
   Ordre de test : plein écran, flottantes, puis les autres. La fenêtre sous le pointeur est découpée dans le
   voile ; la découpe glisse au ressort d'une fenêtre à l'autre. Un clic enregistre la fenêtre survolée,
   Entrée aussi. Comme avec hyprshot, on enregistre la **région** de la fenêtre dans l'écran figé, pas son
@@ -113,18 +116,24 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
 - L'image vient du `ScreencopyView` figé lui-même, jamais du calque entier : voile, liseré et libellé ne
   peuvent pas y entrer. Les calques de la coque visibles au gel (barre, presqu'île, notification) y entrent,
   comme avec hyprshot ; seul le calque de capture en est absent, puisqu'il n'existe pas encore au gel.
-- **Méthode éprouvée sur `caladan` le 3 décembre 2026, à l'échelle 1,25** : un `Item` découpé (`clip`) de la
-  taille de la sélection, en coordonnées logiques, contient le `ScreencopyView` décalé de l'origine de la
-  sélection ; `grabToImage(rappel, Qt.size(largeur, hauteur))` reçoit la **taille logique**, et Qt la multiplie
-  lui-même par l'échelle. Comparée à `grim`, l'image est identique au pixel, écart nul, y compris pour une
-  origine physique (127, 333) et une taille impaire (251 × 199) qui tombent entre deux pixels logiques. Piège
-  relevé : passer la taille physique (`sourceSize`) donne une image agrandie de 25 % (2400 × 1500 au lieu de
+- **Méthode retenue (D300).** Le calque photographie le `ScreencopyView` figé tout entier, à la **taille logique
+  de l'écran**, par `grabToImage`. Cette taille est exacte, car Hyprland n'accepte que les échelles qui donnent
+  une taille logique entière. L'image va dans un fichier temporaire, `<chemin>.plein.png`, que
+  `dunei-capture rogner <source> <fichier> <px> <py> <pw> <ph>` rogne en pixels réels avec Pillow, puis retire
+  avant de copier et d'annoncer. `python-pillow` est déjà dans la base : aucune dépendance nouvelle.
+- **Pourquoi pas le rognage dans le calque.** La première méthode, éprouvée le 3 décembre 2026 à l'échelle 1,25
+  sur `caladan`, découpait un `Item` à la taille de la sélection puis appelait
+  `grabToImage(rappel, Qt.size(largeur, hauteur))`. Elle donnait une image identique au pixel à `grim` pour une
+  origine de (127, 333) et une taille de 251 × 199, mais la relecture a mesuré que Qt arrondit alors la `QSize` :
+  toute largeur ou hauteur en pixels réels congrue à 2 modulo 5 sortait un pixel trop large (252 devenait 253).
+  Piège voisin : passer la taille physique (`sourceSize`) donne une image agrandie de 25 % (2400 × 1500 au lieu de
   1920 × 1200).
 - La sélection est tenue **en pixels réels** : chaque bord est arrondi à un pixel physique entier
   (`× échelle`), puis reconverti en coordonnées logiques pour l'affichage. Ainsi le rognage tombe sur la grille
   de l'écran et l'image n'est pas rééchantillonnée.
 - Nom du fichier : `Capture_AAAA-MM-JJ_HH-MM-SS.png`, dans `~/Documents/Images/Captures`, créé au besoin.
-  Sans espace, à la demande de Nicolas, et triable.
+  Sans espace, à la demande de Nicolas, et triable ; un second fichier de la même seconde reçoit le suffixe `_2`
+  (D301).
 - Copie : `wl-copy --type image/png < fichier`.
 - Notification : envoyée à la cloche par `notify-send`, titre « Capture enregistrée », corps le nom du fichier,
   image le fichier lui-même, actions « Ouvrir » (`xdg-open` du fichier) et « Dossier » (`xdg-open` du dossier).
@@ -158,3 +167,4 @@ des surfaces de la coque), journal (décisions de la mise en œuvre), notes de d
 | 0.1 | 2026-12-03 | Première rédaction, approche B retenue par Nicolas, annonce par la cloche |
 | 0.2 | 2026-12-03 | Relecture du constructeur : méthode d'enregistrement éprouvée au pixel sur `caladan` ; région de la fenêtre et calques visibles, comme hyprshot |
 | 0.3 | 2026-12-03 | Nom de fichier sans espace (`Capture_AAAA-MM-JJ_HH-MM-SS.png`) ; fiche approuvée par Nicolas |
+| 0.4 | 2026-12-03 | Mise en œuvre : image figée entière rognée en pixels réels par Pillow (D300) ; voile au jeton `render.scrim` (D303) ; fenêtres lues par `hyprctl` puis figées (D304) |

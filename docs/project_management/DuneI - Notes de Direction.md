@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.88. Historique en fin de document.
+Version 1.89. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -350,7 +350,7 @@ choix. Le dépôt est cloné sur la machine et le développement s'y fait : le l
 l'atelier privé parce que ses images appartiennent à leurs auteurs, `Print` capture désormais une zone,
 `SHIFT + Print` une fenêtre choisie au clic et `CTRL + Print` l'écran actif. L'image est copiée dans le
 presse-papiers et, depuis le 29 novembre 2026, enregistrée dans `~/Documents/Images/Captures`. L'outil,
-hyprshot, tient provisoirement le rôle `capture` à trois variantes, que la capture DuneI (L2-30) reprendra (D79).
+hyprshot, tenait provisoirement le rôle `capture` à trois variantes, que la capture DuneI (L2-30) a reprises (D79, D305).
 **Technologie de la coque — 22 octobre 2026.** Le lot 2 s'ouvre sur son choix fondateur : la coque est
 écrite en QML sur Quickshell (D80). Le repérage a comparé dix candidats, dont trois voies Rust ; Quickshell
 est le seul à fournir d'origine le polkit, les vignettes de fenêtres, le verrouillage et les shaders. Une
@@ -805,7 +805,9 @@ Les restes du lot 2 se soldent avant L2-30. La recette de l'aide-mémoire des ra
 
 La saisie IPv4 des réglages avancés d'un réseau survit aux relectures du profil (L2-54, D299). Une relecture suit toute écriture, même celle d'un interrupteur : elle effaçait la passerelle en cours de saisie après la validation de l'adresse, et ramenait sur Automatique un Fixe choisi mais pas encore écrit. Désormais, un champ changé par Nicolas garde son texte tant qu'une lecture ne lui rend pas ce même réglage, et Fixe tient jusqu'au clic sur Automatique. À sa demande, une adresse refusée par nmcli reste dans son champ, à corriger, l'erreur dessous. Nicolas a validé la recette à l'écran le 3 décembre 2026.
 
-Prochaine étape : L2-30, la capture d'écran.
+La capture d'écran DuneI remplace hyprshot (L2-30, D300 à D305). `Print`, `SHIFT + Print` et `CTRL + Print` appellent le script `dunei-capture` : les deux premières ouvrent le calque de la coque (`coque/Capture/`), l'écran se fige, l'extérieur de la sélection s'assombrit sans flou au jeton `render.scrim` (D303), et une zone ou une fenêtre s'enregistre ; la troisième capture l'écran actif sans calque, et sans coque les deux premières se replient sur l'écran entier plutôt que de perdre la capture (D302). L'image est celle de l'écran figé : un `grabToImage` du `ScreencopyView` entier, rogné en pixels réels par Pillow, parce que la relecture a mesuré que Qt arrondit la taille demandée à l'échelle 1,25 (252 px devenaient 253, D300). Le fichier s'appelle `Capture_AAAA-MM-JJ_HH-MM-SS.png`, sans espace (D301), va dans `~/Documents/Images/Captures` et dans le presse-papiers, et la notification propose « Ouvrir » et « Dossier ». La liste des fenêtres vient de `hyprctl`, figée avec l'image (D304) ; `hyprshot` quitte les paquets provisoires et `xdg-utils` rejoint la base (D305). Les essais passent hors écran ; le calque, lui, n'a jamais été vu : la recette à l'écran est en attente, avec l'épreuve au pixel contre `grim -g` à l'échelle 1,25.
+
+Prochaine étape : la recette à l'écran de L2-30 avec Nicolas, puis l'élément suivant du backlog.
 
 ## Historique des versions
 
@@ -816,6 +818,7 @@ Prochaine étape : L2-30, la capture d'écran.
 | 1.86 | 2026-12-03 | L2-28 : recette validée, sauf sur `arrakis-core` ; prochaine étape : restes du lot 2 (Quickshell, L2-88, L2-54), puis L2-30 |
 | 1.87 | 2026-12-03 | Quickshell recompilé ; L2-88 fait (D298) ; recette validée ; prochaine étape : L2-54, puis L2-30 |
 | 1.88 | 2026-12-03 | L2-54 fait (D299), recette validée ; prochaine étape : L2-30 |
+| 1.89 | 2026-12-03 | L2-30 fait (D300 à D305), recette à l'écran en attente ; prochaine étape : recette de L2-30 avec Nicolas, puis l'élément suivant du backlog |
 | 1.83 | 2026-12-02 | L2-31 : dix copies et pied d'aide retiré (D289), recette validée à l'écran |
 | 1.82 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29 |
 | 1.81 | 2026-12-02 | L2-87 fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |
