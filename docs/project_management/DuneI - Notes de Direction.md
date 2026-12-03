@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.84. Historique en fin de document.
+Version 1.85. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -801,13 +801,14 @@ L'historique du presse-papiers est en place (L2-31, D282 à D288) : `SUPER + SHI
 
 Le contrôle de la luminosité est en place (L2-29, D290 à D296). La coque devient maîtresse de la luminosité : les touches l'appellent par IPC, avec un repli sur `brightnessctl` quand elle est absente, et elle écrit par logind (`SetBrightness`, environ 6 ms), un seul écrivain à la fois. La courbe passe d'un exposant 4, dont le dernier pas couvrait près d'un cinquième de la luminosité, à un exposant 2,2 sur une grille de 5, plancher affiché « 0 % » ; chaque pas glisse au ressort `reflow`. La presqu'île montre la luminosité dans la jauge du volume, avec deux soleils, et signale une butée par un bref élargissement de l'encoche, symétrique alors que la fiche le voulait « vers le bord poussé ». Le volume rebondit de même, grâce au script `dunei-volume`, qui décide la butée sur la valeur lue avant le réglage pour éviter une course avec PipeWire. Les Paramètres gagnent une page « Écran » : la jauge de luminosité, dont l'icône muette solde la promesse de D144, et le rétroéclairage du clavier en contrôle segmenté. Nicolas a écarté un popover propre : la luminosité rejoindra celui du thème (L2-52). Reste une limite inscrite au backlog (L2-88) : la recherche des Paramètres propose ces réglages même sans le matériel. Le fondu, le rebond et les icônes n'ont pas encore été vus à l'écran : la veille avait éteint l'écran pendant la vérification de la coque redémarrée, qui s'est limitée à l'IPC.
 
-Prochaine étape : la recette à l'écran de L2-29 par Nicolas (fondu, touche tenue, butées de la luminosité et du volume, repli sans coque, page « Écran », rétroéclairage du clavier, sous le verrou), puis celle de L2-28, qui attend toujours ; ensuite L2-30, la capture d'écran, prochaine feature du lot 2 de priorité B encore « Écrite ».
+Prochaine étape : L2-29, le contrôle de la luminosité, est fusionné et sa recette validée (D290 à D297). Vient la recette à l'écran de L2-28, qui attend toujours ; ensuite L2-30, la capture d'écran, prochaine feature du lot 2 de priorité B encore « Écrite ».
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
 | 1.84 | 2026-12-02 | L2-29 fait (D290 à D296), recette à l'écran en attente ; prochaine étape : recettes de L2-29 et de L2-28, puis L2-30 |
+| 1.85 | 2026-12-03 | L2-29 fusionné, recette validée ; prochaine étape : recette de L2-28, puis L2-30 |
 | 1.83 | 2026-12-02 | L2-31 : dix copies et pied d'aide retiré (D289), recette validée à l'écran |
 | 1.82 | 2026-12-02 | L2-31 fait (D282 à D288), recette à l'écran en attente ; prochaine étape : recette de L2-31 puis L2-29 |
 | 1.81 | 2026-12-02 | L2-87 fait (D279 à D281) : suite de tests en parallèle ; prochaine étape : la suite du lot 2 |

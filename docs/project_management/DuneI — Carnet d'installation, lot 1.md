@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.76. Historique en fin de document.
+Version 1.77. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2668,18 +2668,18 @@ des raccourcis ; la coque se redémarre par `systemctl --user restart dunei-coqu
 - **Vérifier.** `make test T="luminosite dunei_volume presquile parametres audio"`. Les essais graphiques exigent un écran libre
   (Wayland et `qs`).
 
-**Recette du contrôle de la luminosité (L2-29)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque.
+**Recette du contrôle de la luminosité (L2-29)**, à l'écran par Nicolas, après `make install` et le redémarrage de la coque. Validée le 3 décembre 2026 (« tout est très bien »), après l'accélération de la touche tenue (D297).
 
-- [ ] Luminosité + et − : l'écran glisse doucement d'un niveau à l'autre, sans palier brusque ; la presqu'île montre la jauge, le soleil et le pourcentage
-- [ ] Touche tenue : la luminosité défile sans à-coup, la jauge suit
-- [ ] Butée haute (100 %) et basse (« 0 % », écran encore lisible) : l'encoche s'élargit puis revient ; touche tenue en butée, l'élargissement reste
-- [ ] Volume en butée haute (100 %) et basse (0 %) : même rebond ; volume coupé à 40 %, `son −` baisse le volume sans rebond
-- [ ] Le rebond symétrique convient (la fiche proposait « vers le bord poussé ») ; les deux soleils se distinguent
-- [ ] Repli sans coque (`systemctl --user stop dunei-coque.service`) : les touches changent encore la luminosité, sans affichage ; relancer la coque ensuite
-- [ ] Après une atténuation (`dunei-attenuer`), le premier appui part de la luminosité réelle, sans saut
-- [ ] Page « Écran » des Paramètres : la jauge règle l'écran, l'icône ne réagit pas au clic ; pendant un appui sur une touche, page ouverte, la jauge suit
-- [ ] Rétroéclairage du clavier : les onglets éteint, bas, haut l'appliquent ; changé par `Fn + Espace`, la page montre le bon état à sa réouverture
-- [ ] Sous le verrou : les touches de luminosité et de volume répondent
+- [x] Luminosité + et − : l'écran glisse doucement d'un niveau à l'autre, sans palier brusque ; la presqu'île montre la jauge, le soleil et le pourcentage
+- [x] Touche tenue : la luminosité défile sans à-coup, la jauge suit
+- [x] Butée haute (100 %) et basse (« 0 % », écran encore lisible) : l'encoche s'élargit puis revient ; touche tenue en butée, l'élargissement reste
+- [x] Volume en butée haute (100 %) et basse (0 %) : même rebond ; volume coupé à 40 %, `son −` baisse le volume sans rebond
+- [x] Le rebond symétrique convient (la fiche proposait « vers le bord poussé ») ; les deux soleils se distinguent
+- [x] Repli sans coque (`systemctl --user stop dunei-coque.service`) : les touches changent encore la luminosité, sans affichage ; relancer la coque ensuite
+- [x] Après une atténuation (`dunei-attenuer`), le premier appui part de la luminosité réelle, sans saut
+- [x] Page « Écran » des Paramètres : la jauge règle l'écran, l'icône ne réagit pas au clic ; pendant un appui sur une touche, page ouverte, la jauge suit
+- [x] Rétroéclairage du clavier : les onglets éteint, bas, haut l'appliquent ; changé par `Fn + Espace`, la page montre le bon état à sa réouverture
+- [x] Sous le verrou : les touches de luminosité et de volume répondent
 
 ## Le mouvement des popovers — L2-06, L2-07, L2-47, L2-56
 
@@ -2970,6 +2970,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | --- | --- | --- |
 | 1.75 | 2026-12-02 | Le contrôle de la luminosité (L2-29, D290 à D296) : section et recette, touches de luminosité par la coque avec repli `brightnessctl -e2.2`, volume par `dunei-volume`, page « Écran » des Paramètres ; table des touches matérielles mise à jour |
 | 1.76 | 2026-12-03 | Luminosité : une touche tenue ou une rafale avance de 10 points au lieu de 5 (D297) |
+| 1.77 | 2026-12-03 | Recette du contrôle de la luminosité (L2-29) validée par Nicolas |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
