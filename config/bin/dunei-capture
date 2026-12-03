@@ -1,0 +1,60 @@
+#!/bin/sh
+# dunei-capture — capture d'écran de DuneI : chemin du fichier, écran entier, annonce, appel de la coque (L2-30).
+# Entrée : chemin | annoncer <fichier> | ecran | zone | fenetre.
+#          zone et fenetre demandent à la coque d'ouvrir son calque de sélection ; si cet appel échoue (coque
+#          absente), le script se rabat sur l'écran entier : une capture ne doit jamais être perdue.
+# Sortie : code 0 ; code 2 et message d'usage sur la sortie d'erreur si l'argument est invalide.
+# Environnement : DUNEI_CAPTURES remplace le dossier des captures (défaut $HOME/Documents/Images/Captures).
+# Erreurs : un échec de grim ou de hyprctl interrompt le script (set -e). Dépendances : grim, hyprctl, jq, wl-copy,
+#           notify-send, xdg-open, qs.
+set -eu
+dossier=${DUNEI_CAPTURES:-$HOME/Documents/Images/Captures}
+
+# chemin : crée le dossier des captures et choisit le nom d'un fichier neuf.
+# Entrées : aucune. Sortie : le chemin absolu Capture_AAAA-MM-JJ_HH-MM-SS.png sur la sortie standard, suffixé
+# _2, _3… si le nom est déjà pris dans la même seconde. Erreurs : échec de mkdir si le dossier est inaccessible.
+# Dépendances : mkdir, date.
+chemin() {
+	mkdir -p "$dossier"
+	base="$dossier/Capture_$(date +%Y-%m-%d_%H-%M-%S)"
+	fichier="$base.png"
+	n=2
+	while [ -e "$fichier" ]; do fichier="${base}_$n.png"; n=$((n + 1)); done
+	echo "$fichier"
+}
+
+# annoncer : copie l'image dans le presse-papiers, notifie, puis agit selon l'action choisie.
+# Entrées : $1, le fichier image. Sortie : aucune ; xdg-open ouvre le fichier (« ouvrir ») ou son dossier
+# (« dossier »), et rien ne se passe sans action. Erreurs : échec de wl-copy ou de notify-send interrompt le
+# script. Dépendances : wl-copy, notify-send, xdg-open.
+annoncer() {
+	wl-copy --type image/png < "$1"
+	action=$(notify-send "Capture enregistrée" "$(basename "$1")" -i "$1" -A ouvrir=Ouvrir -A dossier=Dossier --wait)
+	case "$action" in
+	ouvrir) xdg-open "$1" ;;
+	dossier) xdg-open "$(dirname "$1")" ;;
+	esac
+}
+
+# ecran : capture l'écran qui a le focus, puis l'annonce sans retenir la touche.
+# Entrées : aucune. Sortie : aucune ; l'annonce part en arrière-plan, détachée des flux du script.
+# Erreurs : échec de grim ou de hyprctl. Dépendances : hyprctl, jq, grim, chemin, annoncer.
+ecran() {
+	sortie=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
+	fichier=$(chemin)
+	grim -o "$sortie" "$fichier"
+	annoncer "$fichier" > /dev/null 2>&1 < /dev/null &
+}
+
+# coque : demande à la coque d'ouvrir son calque de sélection, ou se rabat sur l'écran entier.
+# Entrées : $1, la variante (zone ou fenetre). Sortie : aucune. Erreurs : aucune, l'échec de qs déclenche le repli.
+# Dépendances : qs, ecran.
+coque() { qs -c dunei ipc call capture "$1" || ecran; }
+
+case "${1:-}" in
+chemin) chemin ;;
+annoncer) annoncer "${2:?usage : dunei-capture annoncer <fichier>}" ;;
+ecran) ecran ;;
+zone | fenetre) coque "$1" ;;
+*) echo "usage : dunei-capture chemin|annoncer <fichier>|ecran|zone|fenetre" >&2; exit 2 ;;
+esac

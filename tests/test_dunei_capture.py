@@ -1,0 +1,144 @@
+"""Script dunei-capture — exécuté avec de faux grim, hyprctl, wl-copy, notify-send, xdg-open, qs et date dans le PATH ;
+aucun vrai outil n'est jamais atteint, et le dossier de captures est toujours un dossier temporaire."""
+
+import os
+import re
+import signal
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent.parent / "config" / "bin" / "dunei-capture"
+
+# Faux outils : chaque appel est consigné dans $FAKE_LOG ; notify-send imprime $FAKE_ACTION (l'action choisie) ;
+# qs sort avec $FAKE_QS_CODE (0 par défaut) ; date rend $FAKE_DATE si elle est définie, sinon la vraie date.
+HYPRCTL = ('[{"name":"DP-1","focused":false},{"name":"HDMI-A-1","focused":true}]')
+FAKES = {
+    "grim": '#!/bin/sh\necho "grim $*" >> "$FAKE_LOG"\nfor dernier; do :; done\n: > "$dernier"\n',
+    "hyprctl": f"#!/bin/sh\necho \"hyprctl $*\" >> \"$FAKE_LOG\"\necho '{HYPRCTL}'\n",
+    "wl-copy": '#!/bin/sh\necho "wl-copy $*" >> "$FAKE_LOG"\ncat > /dev/null\n',
+    "notify-send": '#!/bin/sh\necho "notify-send $*" >> "$FAKE_LOG"\n[ -z "${FAKE_ACTION:-}" ] || echo "$FAKE_ACTION"\n',
+    "xdg-open": '#!/bin/sh\necho "xdg-open $*" >> "$FAKE_LOG"\n',
+    "qs": '#!/bin/sh\necho "qs $*" >> "$FAKE_LOG"\nexit "${FAKE_QS_CODE:-0}"\n',
+    "date": '#!/bin/sh\nif [ -n "${FAKE_DATE:-}" ]; then echo "$FAKE_DATE"; else exec /usr/bin/date "$@"; fi\n',
+}
+
+
+class DuneiCaptureTest(unittest.TestCase):
+    """Chemin des captures, écran entier, annonce et repli sans coque."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = Path(self.tmp.name)
+        (t / "bin").mkdir()
+        for name, body in FAKES.items():
+            (t / "bin" / name).write_text(body, encoding="utf-8")
+            (t / "bin" / name).chmod(0o755)
+        self.log = t / "log"
+        self.dossier = t / "Captures"
+        self.env = {**os.environ, "PATH": f"{t / 'bin'}:/usr/bin:/bin", "FAKE_LOG": str(self.log),
+                    "DUNEI_CAPTURES": str(self.dossier)}
+        self.groupes: list[int] = []
+
+    def tearDown(self):
+        for pgid in self.groupes:
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        self.tmp.cleanup()
+
+    def run_script(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+        """Lance le script dans son propre groupe de processus, tué à la fin du test, y compris l'annonce en arrière-plan."""
+        p = subprocess.Popen([str(SCRIPT), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env={**self.env, **env}, start_new_session=True)
+        self.groupes.append(p.pid)
+        out, err = p.communicate(timeout=10)
+        return subprocess.CompletedProcess(p.args, p.returncode, out, err)
+
+    def calls(self) -> list[str]:
+        """Appels consignés, dans l'ordre."""
+        return self.log.read_text().splitlines() if self.log.exists() else []
+
+    def attendre(self, prefixe: str) -> list[str]:
+        """Attend, au plus cinq secondes, qu'un appel commençant par le préfixe soit consigné ; rend le journal."""
+        fin = time.monotonic() + 5
+        while time.monotonic() < fin:
+            if any(c.startswith(prefixe) for c in self.calls()):
+                break
+            time.sleep(0.02)
+        return self.calls()
+
+    def test_chemin_format(self):
+        r = self.run_script("chemin")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        motif = rf"^{re.escape(str(self.dossier))}/Capture_\d{{4}}-\d\d-\d\d_\d\d-\d\d-\d\d\.png$"
+        self.assertRegex(r.stdout.strip(), motif)
+        self.assertTrue(self.dossier.is_dir())
+
+    def test_chemin_unique(self):
+        env = {"FAKE_DATE": "2026-12-03_10-11-12"}
+        self.dossier.mkdir()
+        (self.dossier / "Capture_2026-12-03_10-11-12.png").touch()
+        r = self.run_script("chemin", **env)
+        self.assertEqual(r.stdout.strip(), str(self.dossier / "Capture_2026-12-03_10-11-12_2.png"))
+
+    def test_ecran(self):
+        r = self.run_script("ecran")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        appels = self.attendre("notify-send")
+        grim = [c for c in appels if c.startswith("grim")]
+        self.assertEqual(len(grim), 1)
+        m = re.fullmatch(r"grim -o HDMI-A-1 (\S+\.png)", grim[0])
+        self.assertIsNotNone(m, grim)
+        chemin = m.group(1)
+        ordre = [c.split()[0] for c in appels if not c.startswith("hyprctl")]
+        self.assertEqual(ordre, ["grim", "wl-copy", "notify-send"])
+        self.assertIn("wl-copy --type image/png", appels)
+        notif = next(c for c in appels if c.startswith("notify-send"))
+        for attendu in ("Capture enregistrée", f"-i {chemin}", "-A ouvrir=Ouvrir", "-A dossier=Dossier", "--wait"):
+            self.assertIn(attendu, notif)
+
+    def test_annoncer_ouvrir(self):
+        f = self.dossier / "a.png"
+        self.dossier.mkdir()
+        f.touch()
+        self.run_script("annoncer", str(f), FAKE_ACTION="ouvrir")
+        self.assertIn(f"xdg-open {f}", self.calls())
+
+    def test_annoncer_dossier(self):
+        f = self.dossier / "a.png"
+        self.dossier.mkdir()
+        f.touch()
+        self.run_script("annoncer", str(f), FAKE_ACTION="dossier")
+        self.assertIn(f"xdg-open {self.dossier}", self.calls())
+
+    def test_annoncer_sans_action(self):
+        f = self.dossier / "a.png"
+        self.dossier.mkdir()
+        f.touch()
+        r = self.run_script("annoncer", str(f))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse([c for c in self.calls() if c.startswith("xdg-open")])
+
+    def test_zone_par_la_coque(self):
+        r = self.run_script("zone")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("qs -c dunei ipc call capture zone", self.calls())
+        self.assertFalse([c for c in self.calls() if c.startswith("grim")])
+
+    def test_repli_sans_coque(self):
+        r = self.run_script("fenetre", FAKE_QS_CODE="1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue([c for c in self.attendre("grim -o") if c.startswith("grim -o")])
+
+    def test_variante_inconnue(self):
+        r = self.run_script("bidule")
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stderr.strip())
+
+
+if __name__ == "__main__":
+    unittest.main()
