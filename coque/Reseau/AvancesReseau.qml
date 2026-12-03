@@ -18,17 +18,21 @@ import "nmcli.js" as Nmcli
 // (cote nulle), alignées sur la grille du dépliant.
 // Chaque réglage s'applique à sa validation (clic, Entrée ou sortie d'un champ), sans bouton global « Enregistrer » :
 // la valeur affichée change aussitôt, puis le profil est relu ; un refus de nmcli affiche sa sortie d'erreur sous le
-// réglage et restaure les valeurs lues. Passer en Fixe n'écrit rien tant que l'adresse manque : NetworkManager refuse
-// la méthode manuelle sans adresse.
-// Logique du profil : lecture, écriture et erreurs sont celles du ProfilReseau du dépliant (profil), partagé avec les
-// réglages courants : rien n'est relu à l'ouverture de la section. Le contenu recale ses champs à sa création et
-// chaque fois que le profil émet restaure.
+// réglage et restaure les valeurs lues, sauf la saisie IPv4 refusée, qui reste à corriger. Passer en Fixe n'écrit rien
+// tant que l'adresse manque : NetworkManager refuse la méthode manuelle sans adresse. Logique du profil : lecture,
+// écriture et erreurs sont celles du ProfilReseau du dépliant (profil), partagé avec les réglages courants : rien n'est
+// relu à l'ouverture de la section. Le contenu recale ses champs à sa création et chaque fois que le profil émet
+// restaure. Une saisie protégée des relectures (L2-54, D299) : un champ que l'utilisateur a changé garde son texte tant
+// qu'une lecture ne lui rend pas ce même réglage, si bien qu'une relecture provoquée ailleurs ne l'efface pas et qu'un
+// refus de nmcli laisse la saisie refusée à corriger, l'erreur dessous ; de même, la configuration Fixe choisie mais
+// pas encore écrite survit aux relectures, jusqu'au clic sur Automatique.
 // Entrées : profil, requis, le ProfilReseau du dépliant ; rangee, la rangée du profil (actif, appareil) ; etat, la
 // source de l'état, EtatReseau par défaut (appareil, ip4, ip6, passerelle, dns, mac, et les mesures des tuiles) ;
 // filaire, vrai pour un profil filaire ; mesures, vrai pour montrer les tuiles (connexion active et actuelle).
-// Sorties : fixe, vrai si la section IPv4 montre la configuration fixe ; copie, « * » tant que « Copié » tient la place
-// de « Tout copier », vide sinon ; finCopie, le minuteur de ce retour ; detail, libellé → valeur du détail de la
-// connexion active, vide pour un autre profil et pour un profil actif dont l'appareil n'est pas celui que lit
+// Sorties : fixe, vrai si la section IPv4 montre la configuration fixe ; choixFixe, vrai pour un Fixe choisi et pas
+// encore écrit ; poses, les valeurs que restaurer a posées dans les champs IPv4 ; copie, « * » tant que « Copié » tient
+// la place de « Tout copier », vide sinon ; finCopie, le minuteur de ce retour ; detail, libellé → valeur du détail de
+// la connexion active, vide pour un autre profil et pour un profil actif dont l'appareil n'est pas celui que lit
 // EtatReseau ; lu, valeurs et erreurs, ceux du profil ; tuiles, les TuilesConnexion.
 // Erreurs : celles du ProfilReseau, sous le réglage concerné.
 // Dépendances : Quickshell (clipboardText), ProfilReseau, TuilesConnexion, Ligne, Onglets, Onglet, Champ, Valeur,
@@ -46,6 +50,10 @@ ColumnLayout {
     property bool mesures: false
     property bool fixe: false
     property string copie: ""
+    // Fixe choisi par l'utilisateur et pas encore écrit (le profil lu reste automatique).
+    property bool choixFixe: false
+    // Dernière valeur posée par restaurer dans chaque champ IPv4, pour reconnaître une saisie de l'utilisateur.
+    property var poses: ({adresse: "", passerelle: "", dns: ""})
     readonly property bool lu: profil.lu
     readonly property var valeurs: profil.valeurs
     readonly property var erreurs: profil.erreurs
@@ -76,23 +84,32 @@ ColumnLayout {
     }
 
     // restaurer — recale les champs IPv4 sur les réglages lus, à la création et quand le profil les rend (après une
-    // lecture ou un refus). Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans profil lu, ne fait rien.
-    // Dépendances : profil.profil, onglets, adresse, passerelle, dns.
+    // lecture ou un refus), sans écraser une saisie (L2-54) : un champ est recalé si son texte est celui que restaurer y
+    // avait posé, ou s'il dit déjà le réglage lu (écriture réussie, à la mise en forme près) ; Fixe reste choisi tant
+    // que choixFixe tient. Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans profil lu, ne fait rien.
+    // Dépendances : profil.profil, Nmcli.liste, onglets, adresse, passerelle, dns, poses, choixFixe.
     function restaurer() {
         const p = profil.profil
         if (!p) return
-        fixe = p.methode === "manual"
+        if (p.methode === "manual") choixFixe = false
+        fixe = p.methode === "manual" || choixFixe
         onglets.currentIndex = fixe ? 1 : 0
-        adresse.text = p.adresse
-        passerelle.text = p.passerelle
-        dns.text = p.dns.join(", ")
+        const lus = {adresse: p.adresse, passerelle: p.passerelle, dns: p.dns.join(", ")}
+        const champs = {adresse: adresse, passerelle: passerelle, dns: dns}
+        const sens = (k, t) => k === "dns" ? Nmcli.liste(t).join(",") : t.trim()
+        for (const k in champs) {
+            const t = champs[k].text
+            if (t === poses[k] || sens(k, t) === sens(k, lus[k])) champs[k].text = lus[k]
+        }
+        poses = lus
     }
 
     // methode — choisit la configuration IPv4. Fixe montre les champs et attend l'adresse ; Automatique écrit
     // aussitôt la méthode si le profil était fixe. Entrée : f, vrai pour Fixe. Sortie : aucune.
-    // Erreurs : celles de profil.appliquer. Dépendances : profil, onglets, adresse.
+    // Erreurs : celles de profil.appliquer. Dépendances : profil, onglets, adresse, choixFixe.
     function methode(f) {
         fixe = f
+        choixFixe = f && profil.profil?.methode !== "manual"
         onglets.currentIndex = f ? 1 : 0
         if (f && profil.profil?.methode !== "manual") adresse.forceActiveFocus()
         else if (!f && profil.profil?.methode === "manual") profil.appliquer("methode", {methode: "auto"})

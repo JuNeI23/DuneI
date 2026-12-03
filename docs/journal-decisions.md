@@ -6161,3 +6161,22 @@ et laissait la forme du rebond au jugement de l'écran.
 *Touché : `coque/Parametres/EtatParametres.qml`, `coque/Parametres/Apparition.qml`, `coque/Parametres/Registre.qml`,
 `coque/Luminosite/EtatLuminosite.qml`, `coque/Luminosite/PageEcran.qml`, `coque/Reseau/EtatReseau.qml`,
 `coque/Reseau/PageWifi.qml`, coques d'essai, `tests/test_parametres.py`, `tests/test_reseau.py`.*
+
+### D299 · La saisie IPv4 survit aux relectures du profil ; une adresse refusée reste à corriger
+
+3 décembre 2026 · L2-54.
+
+- **Constat.** `AvancesReseau.restaurer()` remettait l'adresse, la passerelle, les DNS et l'onglet Automatique ou Fixe sur les
+  réglages lus à chaque relecture du profil. Or une relecture suit toute écriture, même celle d'un interrupteur des réglages
+  courants : l'adresse validée par Tab relisait le profil et effaçait les premiers caractères tapés dans la passerelle ; Fixe,
+  choisi mais pas encore écrit faute d'adresse, retombait sur Automatique ; un refus de nmcli effaçait l'adresse fautive.
+- **Décision.** Chaque champ retient la valeur que `restaurer` y a posée (`poses`). Une relecture ne recale un champ que si son
+  texte est encore cette valeur, ou s'il dit déjà le réglage lu, à la mise en forme près (écriture réussie) ; sinon la saisie
+  reste. `choixFixe` garde Fixe tant que le profil lu est automatique, jusqu'au clic sur Automatique ou à l'écriture réussie
+  de la méthode manuelle. Nicolas a choisi qu'une adresse refusée reste dans son champ, l'erreur dessous, Fixe toujours choisi.
+- **Écartés.** Revenir sur la valeur lue après un refus, comme avant : la faute de frappe était à retaper en entier ; protéger
+  seulement le champ qui a le focus, ce qui laisserait perdre une saisie abandonnée par un clic ailleurs.
+- **Raison.** Une relecture rend l'état du profil, elle ne juge pas une saisie en cours. Le profil enregistré ne change
+  qu'à la validation réussie, comme avant.
+
+*Touché : `coque/Reseau/AvancesReseau.qml`, `coque/Reseau/essai/parametres/shell.qml`, `tests/test_reseau.py`.*

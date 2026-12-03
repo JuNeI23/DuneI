@@ -168,7 +168,7 @@ ShellRoot {
         // defilement ([contentY, contentHeight, height]), toutCopier (largeur du bouton, 0 sans lui), nouvelle (la
         // fiche du réseau masqué : {visible, securise, valide, erreur}, vide sans elle), fiche : les réglages avancés
         // dépliés (essai.fiche) {uuid, lu, fixe, erreurs, titre (nom du réseau de leur dépliant), libelles (libellés
-        // des Ligne montrées)}}.
+        // des Ligne montrées), champs (texte des champs adresse, passerelle et dns)}}.
         // Entrées : aucune. Sortie : texte JSON. Erreurs : aucune ; fenêtre fermée, rangees, detail et fiche vides.
         function etat(): string {
             const c = fenetre.conteneur
@@ -186,6 +186,8 @@ ShellRoot {
                 nouvelle: !n ? {} : {visible: n.visible, securise: n.securise, valide: n.valide, erreur: n.erreur},
                 fiche: !f ? {} : {
                     uuid: f.profil.uuid, lu: f.lu, fixe: f.fixe, erreurs: f.erreurs,
+                    champs: {adresse: essai.nomme("adresse").text, passerelle: essai.nomme("passerelle").text,
+                             dns: essai.nomme("dns").text},
                     titre: f.rangee?.nom ?? "",
                     libelles: essai.tous(f, o => typeof o.libelle === "string" && o.libelle !== "" && o.visible).map(o => o.libelle),
                 },
@@ -281,6 +283,10 @@ ShellRoot {
         // relireDepliant — relit le profil d'un dépliant ouvert, comme après une modification. Entrée : uuid.
         // Sortie : aucune. Erreurs : dépliant fermé, TypeError au journal.
         function relireDepliant(uuid: string): void { essai.depliant(uuid).corps.profil.lire() }
+
+        // taper — remplit un champ de la fiche (adresse, passerelle, dns) sans le valider, comme une saisie en cours.
+        // Entrées : nom, texte. Sortie : aucune. Erreurs : nom inconnu, TypeError au journal.
+        function taper(nom: string, texte: string): void { essai.nomme(nom).text = texte }
 
         // saisir — remplit un champ de la fiche (adresse, passerelle, dns) et le valide, comme Entrée.
         // Entrées : nom, texte. Sortie : aucune.
