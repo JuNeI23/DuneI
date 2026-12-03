@@ -16,14 +16,16 @@ import "zone.js" as Zone
 // haut gauche de l'image), à l'encre de la barre (Theme.texteBureau), avec le mouvement de PastilleCloche : fondu et
 // échelle au ressort « state », le mouvement réduit ne garde que le fondu. PastilleCloche n'est pas réutilisée : sa
 // boule est à la couleur d'erreur et son API n'offre pas d'en changer sans la déformer ; seul son mouvement est repris.
-// Entrées : item, le SystemTrayItem ; sourceRepli, la dernière image connue, gardée à l'image tant que l'élément est nul pendant un départ ; ouvert, vrai tant que le menu de l'élément est ouvert, écrit dans les deux
-// sens comme pour les indicateurs de la barre ; partant, vrai quand l'élément s'en va (la présence retombe à 0).
+// Entrées : item, le SystemTrayItem ; ouvert, vrai tant que le menu de l'élément est ouvert, écrit dans les deux sens
+// comme pour les indicateurs de la barre ; partant, vrai quand l'élément s'en va (la présence retombe à 0) ;
+// sourceRepli, la dernière image connue, tenue par la rangée et peinte tant que l'élément est nul pendant un départ.
 // Sorties : presence, 0 à 1 au ressort « state » à l'arrivée (la rangée en tire sa largeur) ; pastille, l'Item de
 // la boule d'attention ; clicked, secondaire (clic droit) et defiler(angle) pour les essais, qui ne peuvent pas
 // simuler un geste sans fenêtre ; opacite, le ressort d'opacité, image, l'Image, ombre, le MultiEffect, cadre,
 // l'Item de l'image, lus par les essais.
-// Erreurs : sans élément (item nul), l'icône est invisible et ne répond à rien ; avant les jetons, les cotes sont
-// nulles.
+// Erreurs : sans élément (item nul), l'icône ne répond à rien ; elle est invisible, sauf pendant un départ
+// (partant), où elle reste visible avec sourceRepli le temps que sa présence retombe ; avant les jetons, les cotes
+// sont nulles.
 // Dépendances : Theme (icons, cloche, texteBureau, motion, mouvementReduit), Ressort, zone.js (clicOuvreMenu,
 // attention), ImageTierce (image intacte et ombre).
 T.AbstractButton {
