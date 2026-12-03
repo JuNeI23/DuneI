@@ -1,0 +1,2 @@
+module Luminosite
+singleton EtatLuminosite 1.0 EtatLuminosite.qml

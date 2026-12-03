@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.59. Historique en fin de document.
+Document normatif. Version 0.60. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -419,6 +419,10 @@ Les contrôles reprennent **les formes et les proportions de macOS**, à la dema
 **Le capuchon de touche (D277).** L'aide-mémoire des raccourcis montre chaque touche en capuchon : fond `color.controlRaised`, rayon `radius.small`, liseré `material.edgeLight` en haut, libellé en `color.textSecondary` (échelon 1, 12 px, `weightMedium`), 20 px de haut, 22 px de large au minimum, 6 px de marge de part et d'autre. Le jour, comme tout contrôle clair, il prend le contour d'un pixel et l'ombre des contrôles blancs (chapitre 2). La touche Super n'est pas un libellé : elle porte un glyphe dessiné, quatre carrés pleins égaux séparés d'un jour, en `color.textEmphasis` ; le `windows-logo` de Phosphor, ancien drapeau en perspective, n'est pas utilisé. Une combinaison est une suite de capuchons dans l'ordre Super, Ctrl, Alt, Shift, touche ; une touche absente de la table de noms s'affiche brute, jamais omise. Les dimensions sont les jetons `[raccourcis]`.
 
 **Le bouton de session (D205, D209).** Le menu de déconnexion pose cinq boutons carrés directement sur le voile, sans cadre ni plaque : chacun est une vignette en verre (`VignetteVerre`, recette de `material.thumb`) portant un glyphe Phosphor bold, avec son libellé en dessous (échelon 4) puis sa lettre d'accès, discrète. Le bouton sous le curseur, au clavier comme à la souris, est **agrandi de 1,15** autour de son centre et **teinté `color.accent`** dans le verre, sans pousser ses voisins ; les autres sont **gris**, de même taille (verre neutre sans teinte ni halo, glyphe `color.textSecondary`). L'accent est la seule couleur : aucune teinte par bouton, et aucune plaque d'accent, que Nicolas a rejetée. **Armé**, un bouton d'action destructrice reste agrandi, passe en `color.error` et prend le libellé « Confirmer » ; déplacer le curseur ou fermer désarme. Le menu apparaît depuis le centre de l'écran (échelle de 0,92 à 1, ressort `window`), sans monter ; les touches répétées sont ignorées. Cote 128, glyphe 56, écart 32 (échelon de `spacing.scale`).
+
+**La jauge à icône muette (D296).** `Jauge` porte une propriété `iconeCliquable`, vraie par défaut : l'icône y est alors un bouton qui émet `iconeCliquee()`, pour une jauge qui pilote une sourdine (D144). Fausse, l'icône n'est qu'un symbole : sa zone ne prend aucun clic, qui revient à la jauge et la règle comme ailleurs. Une jauge sans sourdine, comme la luminosité de la page « Écran », la met toujours à faux ; une icône qui ne fait rien ne doit pas avoir l'air d'un bouton.
+
+**Le rebond de butée de la presqu'île (D294).** Quand une touche pousse le volume ou la luminosité au-delà de sa borne (100 %, ou 0 % au plancher), la valeur ne bouge pas : l'encoche le dit en s'élargissant de 8 px (`rebondAmplitude`) au ressort `window`, puis en revenant à sa largeur. L'élargissement est symétrique, des deux côtés de l'encoche centrée, quel que soit le sens de la butée. Il s'ajoute hors du ressort de largeur de la scène (`Scene.largeurAffichee`), pour ne jamais retarder l'entrée du contenu d'un module qui arrive ; il n'est pas rejoué quand le module est remonté. Une touche tenue en butée le garde élargi tant qu'elle est tenue. En mouvement réduit, aucun rebond : la jauge pleine ou vide suffit à dire la butée. La forme exacte se juge à l'écran à la recette de L2-29.
 
 ## 8. Fenêtrage et grille
 
@@ -930,7 +934,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | Interrupteur | — | `interactive` | `state` | Pilule ; coché = piste d'accent + bouton déplacé. Jamais la couleur seule. Le bouton glisse au ressort `state` pendant que la piste fond, sur le même ressort (D157) |
 | Onglets | E2 | `interactive` + `text` | `state` | Contrôle segmenté : actif = accent sur le segment, pas sur la piste. Un seul arrêt de tabulation. Le segment coché est neutre quand le curseur est ailleurs, sous la plaque quand le curseur est sur la barre ; le survol pose la plaque sur le segment survolé, jamais deux segments à l'accent (D197). Le fond d'un segment non coché part de sa teinte rendue transparente, au repos comme au survol : la pression ne fait jamais apparaître un fond opaque avant la couleur pressée (D148) |
 | Curseur (slider) | — | `interactive` | `state` | Piste à E0, poignée à E3. Focus = plaque de sa rangée ou de sa `ZoneCurseur`, jamais d'anneau (D198) |
-| Jauge | — | `interactive` + `icon` | `state` | Curseur sans disque, comme le Centre de contrôle : barre enfoncée, partie remplie en accent, icône facultative dedans, cliquable quand la jauge pilote une sourdine ; état coupé : remplissage `text-disabled`, icône `error`, en fondu ; sur la plaque, la jauge coupée s'évide par son opacité. Focus = plaque de sa rangée ou de sa `ZoneCurseur`, jamais d'anneau (D198) ; en popover, aucune plaque (D199) |
+| Jauge | — | `interactive` + `icon` | `state` | Curseur sans disque, comme le Centre de contrôle : barre enfoncée, partie remplie en accent, icône facultative dedans, cliquable quand la jauge pilote une sourdine, muette sinon (`iconeCliquable: false`, D296) ; état coupé : remplissage `text-disabled`, icône `error`, en fondu ; sur la plaque, la jauge coupée s'évide par son opacité. Focus = plaque de sa rangée ou de sa `ZoneCurseur`, jamais d'anneau (D198) ; en popover, aucune plaque (D199) |
 | Bascule à glyphe | E3 rel. | `interactive` + `icon` + `text` | `state` | Disque ; allumée = accent plein. Un glyphe qui dit un état passe à l'autre en fondu croisé (`fondu`) ; un glyphe qui suit une mesure change d'un coup. Sur la plaque, une bascule allumée s'inverse (D198). Focus = plaque de sa `ZoneCurseur` ; en popover, aucune plaque (D199) |
 | Compteur | field | `field` + `interactive` | `state` | Valeur dans un champ enfoncé, stepper à deux demi-boutons. Flèches et molette |
 | Menu déroulant | E3 rel. | `interactive` + `overlay` + `row` | `state` | Apparence d'un bouton, double chevron ; ouvre un overlay contextuel |
@@ -982,6 +986,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.60 | 2026-12-02 | Chapitre 7 : la jauge à icône muette (`Jauge.iconeCliquable`, D296) et le rebond de butée de la presqu'île, élargissement symétrique de 8 px au ressort `window` (D294) ; annexe E, ligne « Jauge » (L2-29) |
 | 0.59 | 2026-12-02 | Historique du presse-papiers : dix rangées, la dixième notée 0, pied d'aide retiré (L2-31, D289) |
 | 0.58 | 2026-12-02 | Annexe E : ligne « Historique du presse-papiers », encoche du bord gauche en couche Overlay qui prend le clavier, rangée courante agrandie sans plaque (L2-31, D285, D288) |
 | 0.57 | 2026-12-01 | Chapitre 7 : composant « capuchon de touche » et glyphe Super dessiné ; annexe E : ligne « Aide-mémoire des raccourcis », encoche du bord bas en couche Overlay qui prend le clavier (L2-28, D271 à D277) |

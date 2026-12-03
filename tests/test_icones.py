@@ -21,7 +21,8 @@ ATTENDUS = (
     + [f"network-wireless-signal-{s}" for s in ("none", "weak", "ok", "good", "excellent")]
     + ["network-wireless-disabled", "network-wireless-offline", "bluetooth-active", "bluetooth-disabled",
        "preferences-system-notifications", "notifications-disabled", "weather-clear", "weather-clear-night",
-       "emblem-system", "system-search", "edit-clear", "network-vpn"]
+       "display-brightness-low", "display-brightness-high",
+       "emblem-system", "system-search", "edit-clear", "network-vpn", "video-display"]
     + ["network-wireless-no-route", "network-wireless-acquiring", "network-wireless-hotspot",
        "network-wireless-encrypted", "network-wired", "network-wired-acquiring", "network-wired-disconnected",
        "network-wired-offline", "network-wired-no-route", "view-refresh", "network-vpn-disabled",

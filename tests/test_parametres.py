@@ -12,6 +12,7 @@ import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
+from tests.test_luminosite import FAUX_BUSCTL, vers_brut
 
 ESSAI = ROOT / "coque" / "Parametres" / "essai"
 # Index factice : deux réglages de la page Wi-Fi, dont un qui exige un réseau joint, et un de la page VPN.
@@ -83,6 +84,8 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
 
     essai = ESSAI / "fenetre"
     teintes = (55,)
+    # La page Écran lance un faux busctl : la coque tourne dans son propre groupe, tué en entier à l'arrêt.
+    groupe = True
     # Sous offscreen, Qt Quick Controls n'active pas le survol par défaut, que la session active.
     environnement = {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_CONTROLS_HOVER_ENABLED": "1"}
 
@@ -139,7 +142,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         # Le registre nomme la vraie page Wi-Fi (le banc la remplace par une page factice pour ne pas lire le réseau
         # de la machine) et déclare son index : l'interrupteur, le réseau joint et ses tuiles, qui exigent un réseau
         # joint, les réseaux enregistrés et le réseau masqué.
-        wifi, filaire, vpn, notifications = json.loads(self.ipc("essai", "registre"))
+        wifi, filaire, vpn, notifications, ecran = json.loads(self.ipc("essai", "registre"))
         self.assertTrue(wifi["composant"].endswith("/Reseau/PageWifi.qml"), wifi["composant"])
         self.assertTrue((ROOT / "coque" / "Reseau" / "PageWifi.qml").is_file())
         self.assertEqual([(e["chemin"], e["exige"]) for e in wifi["index"]], [
@@ -158,6 +161,9 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
                          [["notifications", "ne-pas-deranger"], ["notifications", "son"], ["notifications", "retirees"]])
         self.assertTrue(all(e["page"] == "notifications" and e["libelle"] and e["motsCles"] and e["exige"] == ""
                             for e in notifications["index"]))
+        # La page Écran (L2-29) vit dans le module Luminosite et déclare la luminosité et le clavier.
+        self.assertTrue(ecran["composant"].endswith("/Luminosite/PageEcran.qml"), ecran["composant"])
+        self.assertEqual([e["chemin"] for e in ecran["index"]], [["ecran", "luminosite"], ["ecran", "clavier"]])
 
     def test_recherche_ne_pas_deranger(self):
         self.ouvrir("vpn")
@@ -165,6 +171,60 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.etat()["resultats"], [{"libelle": "Ne pas déranger", "origine": "Notifications"}])
         self.ipc("essai", "saisir", "remettre")
         self.assertEqual(self.etat()["resultats"], [{"libelle": "Applications retirées", "origine": "Notifications"}])
+
+    def sysfs(self, clavier: bool = True) -> None:
+        """Pose le faux sysfs et le faux busctl de la page Écran dans le dossier de la coque d'essai, que le banc donne
+        pour racines à EtatLuminosite : un écran ecran0 à 50 % perçus et, si clavier est vrai, un clavier
+        clavier::kbd_backlight de maximum 2 au niveau 1. Le repérage a lieu à l'ouverture de la page.
+        Entrée : clavier. Sortie : aucune. Erreurs : OSError. Dépendances : FAUX_BUSCTL, vers_brut (test_luminosite).
+        """
+        fichiers = {"backlight/ecran0/max_brightness": 65535, "backlight/ecran0/brightness": vers_brut(50)}
+        if clavier:
+            fichiers |= {"leds/clavier::kbd_backlight/max_brightness": 2, "leds/clavier::kbd_backlight/brightness": 1}
+        for chemin, valeur in fichiers.items():
+            (self.dir / chemin).parent.mkdir(parents=True, exist_ok=True)
+            (self.dir / chemin).write_text(f"{valeur}\n", encoding="utf-8")
+        busctl = self.dir / "busctl"
+        busctl.write_text(FAUX_BUSCTL, encoding="utf-8")
+        busctl.chmod(0o755)
+
+    def ecran(self) -> dict:
+        """État de la page Écran ouverte (voir la fonction ecran du banc), décodé. Dépendances : ipc."""
+        return json.loads(self.ipc("essai", "ecran"))
+
+    def test_ouvrir_page_ecran(self):
+        # La page Écran, repérée à son ouverture, montre une jauge de luminosité non cliquable à 50 % et trois onglets
+        # pour le clavier, celui du niveau courant coché ; choisir un onglet écrit le niveau du clavier.
+        self.sysfs()
+        self.ouvrir("ecran")
+        e = self.jusqua(lambda e: e["page"] == "ecran" and "ecran" in e["chargees"], "page Écran construite")
+        fin = time.monotonic() + DELAI
+        while not (p := self.ecran())["libelles"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual((p["jauge"], p["iconeCliquable"], round(p["valeur"])), (True, False, 50))
+        self.assertEqual((p["libelles"], p["coche"], p["clavier"]), (["Éteint", "Bas", "Haut"], 1, True))
+        self.ipc("essai", "cocherClavier", "2")
+        fin = time.monotonic() + DELAI
+        while (self.dir / "leds/clavier::kbd_backlight/brightness").read_text().strip() != "2" and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual((self.dir / "leds/clavier::kbd_backlight/brightness").read_text().strip(), "2")
+
+    def test_page_ecran_sans_clavier(self):
+        # Sans rétroéclairage de clavier (racine des LEDs vide), la page montre la jauge, aucun onglet ni section
+        # Clavier, et aucune erreur au journal (vérifiée par tearDown).
+        self.sysfs(clavier=False)
+        self.ouvrir("ecran")
+        self.jusqua(lambda e: "ecran" in e["chargees"], "page Écran construite")
+        fin = time.monotonic() + DELAI
+        while not (p := self.ecran())["jauge"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual((p["jauge"], p["libelles"], p["clavier"]), (True, [], False))
+
+    def test_recherche_retroeclairage(self):
+        # « clavier » trouve le rétroéclairage du clavier, sur la page Écran.
+        self.ouvrir("vpn")
+        self.ipc("essai", "saisir", "clavier")
+        self.assertEqual(self.etat()["resultats"], [{"libelle": "Rétroéclairage du clavier", "origine": "Écran"}])
 
     def test_attend_le_repli_du_popover(self):
         # D174 : demandée depuis un popover, la fenêtre n'est construite qu'une fois ce popover replié ; une fois
@@ -187,7 +247,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((e["ouverte"], e["page"], e["titre"]), (True, "vpn", "Paramètres"))
         # Seule la page affichée est construite ; les autres le sont à leur première visite, puis gardées.
         self.assertEqual(e["chargees"], ["vpn"])
-        self.assertEqual(e["entrees"], ["Wi-Fi", "Filaire", "VPN", "Notifications"])
+        self.assertEqual(e["entrees"], ["Wi-Fi", "Filaire", "VPN", "Notifications", "Écran"])
         self.assertEqual(e["groupes"], ["Réseau", "Système"])
         self.ipc("parametres", "ouvrir", "wifi")
         e = self.jusqua(lambda e: e["page"] == "wifi" and len(e["chargees"]) == 2, "seconde page construite")

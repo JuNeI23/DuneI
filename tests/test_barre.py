@@ -168,6 +168,12 @@ class IconesTest(BarreIpc, unittest.TestCase):
         self.assertEqual(self.appeler("iconeAudio", True, False, 67), "audio-volume-high")
         self.assertEqual(self.appeler("iconeAudio", True, True, 80), "audio-volume-muted")
 
+    def test_icone_luminosite_seuils(self):
+        # L2-29 : soleil atténué sous 50 % perçus, soleil plein à partir de 50.
+        for pourcent, nom in ((0, "display-brightness-low"), (49, "display-brightness-low"),
+                              (50, "display-brightness-high"), (100, "display-brightness-high")):
+            self.assertEqual(self.appeler("iconeLuminosite", pourcent), nom)
+
     def test_icone_sans_sortie(self):
         self.assertEqual(self.appeler("iconeAudio", False, False, 50), "")
 

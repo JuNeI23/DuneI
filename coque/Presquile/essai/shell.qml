@@ -15,13 +15,15 @@ import "Audio"
 // seulement, ouvre une vitrine (FloatingWindow jamais montrée à l'écran) qui porte une Encoche au corps de la
 // planche forme.html (106), sur le fond du bureau, avec la marge de son ombre, et l'enregistre en PNG à la demande.
 // Les commandes arbitreDemander, arbitreLiberer et arbitreEtat éprouvent l'Arbitre ; annonceurRafale,
-// annonceurPleinEcran et annonceurEtat, l'Annonceur, piloté par une source et une presqu'île factices ; alerteAnnoncer,
+// annonceurPleinEcran, annonceurEtat, annonceurLumiere, annonceurVolume et annonceurScene, l'Annonceur, piloté par
+// deux sources et une presqu'île factices, et son module Volume réel monté dans une scène ; alerteAnnoncer,
 // alerteEffacer, alertePleinEcran, alerteEcran, alerteDemander, alerteLiberer, alertePhase et alerteEtat, l'AnnonceurAlerte, piloté
 // par une source et deux presqu'îles factices ; alerteModule, le rendu du module Alerte réel ; teinteEtat,
 // teinteDemander, teinteLiberer, teinteCliquer et teinteModule, l'AnnonceurTeinte et son module PropositionTeinte réels,
 // sur deux presqu'îles factices (L2-26) ;
-// volumeAnnoncer, volumeMicro, volumeSourdine, volumeNiveau et volumeEtat, le module Volume réel dans une scène sans fenêtre (débord
-// du remplissage hors de l'encoche, jointures, disposition du son coupé) ; audioTenir et audioPopover, le compte des
+// volumeAnnoncer, luminositeAnnoncer, volumeAutre, volumeRemonter, volumeMicro, volumeSourdine, volumeNiveau et volumeEtat, le module Volume réel dans une
+// scène sans fenêtre (débord du remplissage hors de l'encoche, jointures, disposition du son coupé, luminosité, rebond de
+// butée) ; audioTenir et audioPopover, le compte des
 // popovers audio ouverts d'EtatAudio ; pleinPorte, pleinCourant, pleinLiaison, pleinNoter, pleinSur et
 // pleinSpecial, la lecture du vrai
 // plein écran (pleinecran.js et PleinEcran) ; glisser, glisserInterrompu, glisserCourse et glissementEtat, le Glissement. Les tâches suivantes y ajoutent leurs composants et leurs fonctions IPC.
@@ -36,8 +38,8 @@ import "Audio"
 // le journal ; capturer sans vitrine (hors offscreen) journalise « presquile : aucune vitrine ».
 // Dépendances : quickshell ≥ 0.3 (Quickshell.Io, FloatingWindow, LazyLoader), modules Theme, Composants et
 // Presquile (dont encoche.js).
-// Import : liens essai/Theme, essai/Composants et essai/Presquile, comme dans les autres coques d'essai ; essai/Audio et
-// essai/Barre, que résolvent les imports relatifs de l'Annonceur et du module Volume ; essai/Energie, celui de
+// Import : liens essai/Theme, essai/Composants et essai/Presquile, comme dans les autres coques d'essai ; essai/Audio,
+// essai/Luminosite et essai/Barre, que résolvent les imports relatifs de l'Annonceur et du module Volume ; essai/Energie, celui de
 // l'AnnonceurAlerte.
 ShellRoot {
     // Theme est un singleton paresseux : cette lecture le charge, ce qu'attend le setUp de l'essai.
@@ -122,10 +124,13 @@ ShellRoot {
         onModuleChanged: changements++
     }
 
-    // Annonceur d'essai, sans Hyprland ni PipeWire : une source factice émet les annonces, et une presqu'île factice
-    // (sans écran, comme ecranActif) relaie ses demandes à un arbitre qui compte les changements de module (les
-    // montages que subirait la scène) et les libérations.
+    // Annonceur d'essai, sans Hyprland ni PipeWire : deux sources factices, du son et de la luminosité, émettent les
+    // annonces, et une presqu'île factice (sans écran, comme ecranActif) relaie ses demandes à un arbitre qui compte
+    // les changements de module (les montages que subirait la scène) et les libérations. Le module demandé est celui de
+    // l'Annonceur lui-même (le Volume réel lié à derniere et rebondie) ; sceneAnnonceur le monte comme la presqu'île,
+    // et un module de repos factice tient la place des bureaux.
     QtObject { id: essaiSource; signal annoncer(var annonce) }
+    QtObject { id: essaiLumiere; signal annoncer(var annonce) }
     Arbitre {
         id: arbitreAnnonce
         property int changements: 0
@@ -147,10 +152,28 @@ ShellRoot {
     Annonceur {
         id: essaiAnnonceur
         etat: essaiSource
+        lumiere: essaiLumiere
         ecranActif: null
         pleinEcran: false
-        volume: moduleVolume
         Component.onCompleted: inscrire(essaiIle)
+    }
+    Component {
+        id: moduleRepos
+        Item { objectName: "repos"; property var ecran; implicitWidth: 120; implicitHeight: 28 }
+    }
+    // Scène du chemin complet de l'annonceur : rebondMax retient, image par image, le plus grand rebond du module monté
+    // depuis la dernière remise à zéro (annonceurLumiere ou annonceurVolume avec remise).
+    Scene {
+        id: sceneAnnonceur
+        property real rebondMax: 0
+        module: arbitreAnnonce.module === arbitreAnnonce.defaut ? moduleRepos : arbitreAnnonce.module
+    }
+    Connections {
+        target: sceneAnnonceur.contenu?.ressortRebond ?? null
+        ignoreUnknownSignals: true
+        function onValueChanged() {
+            sceneAnnonceur.rebondMax = Math.max(sceneAnnonceur.rebondMax, sceneAnnonceur.contenu.rebond)
+        }
     }
     // Annonceur de l'alerte d'énergie, sans Hyprland ni UPower : une source factice émet annoncer et effacer, et deux
     // presqu'îles factices, aux écrans « A » et « B » (des noms, comme ecranActif), portent chacune un arbitre réel.
@@ -191,14 +214,31 @@ ShellRoot {
         chemin: Quickshell.env("DUNEI_ETAT_DIR") + "/proposition.json"
         Component.onCompleted: { inscrire(ileTA); inscrire(ileTB) }
     }
-    // Scène d'essai du module Volume réel (EtatAudio lu en lecture seule ; l'essai n'écrit que annonceCourante, dans
-    // ce processus) : depassement retient, image par image, le plus grand débord du remplissage hors du corps.
-    // Le niveau et la sourdine du module viennent de la scène d'essai, que l'IPC écrit, et non de PipeWire.
+    // Scène d'essai du module Volume réel : depassement retient, image par image, le plus grand débord du remplissage
+    // hors du corps. L'annonce, le niveau du son, la sourdine et la luminosité perçue du module viennent de la scène
+    // d'essai, que l'IPC écrit, et non de PipeWire ni du rétroéclairage.
     Component { id: moduleAlerteReel; Alerte {} }
-    Component { id: moduleVolumeReel; Volume { objectName: "volume"; muet: sceneVolume.muetEssai; niveauSon: sceneVolume.niveauEssai } }
+    Component {
+        id: moduleVolumeReel
+        Volume {
+            objectName: "volume"
+            annonce: sceneVolume.annonceEssai
+            muet: sceneVolume.muetEssai
+            niveauSon: sceneVolume.niveauEssai
+            niveauLumiere: sceneVolume.lumiereEssai
+            annonceRebondie: sceneVolume.rebondieEssai
+            onRebondi: a => sceneVolume.rebondieEssai = a
+        }
+    }
     Scene {
         id: sceneVolume
         property real depassement: 0
+        property var annonceEssai: null
+        property int lumiereEssai: 0
+        // Dernière annonce rebondie, tenue hors du module comme dans l'Annonceur : un remontage ne la rejoue pas.
+        property var rebondieEssai: null
+        // Plus grand rebond vu depuis la dernière remise à zéro (volumeAutre), image par image.
+        property real rebondMax: 0
         property bool muetEssai: false
         property int niveauEssai: 50
         readonly property real evasement: Theme.tokens?.presquile?.evasement ?? 0
@@ -223,6 +263,11 @@ ShellRoot {
     Connections {
         target: sceneVolume.ressortLargeur
         function onValueChanged() { sceneVolume.mesurer() }
+    }
+    Connections {
+        target: sceneVolume.contenu?.ressortRebond ?? null
+        ignoreUnknownSignals: true
+        function onValueChanged() { sceneVolume.rebondMax = Math.max(sceneVolume.rebondMax, sceneVolume.contenu.rebond) }
     }
     Connections {
         target: sceneVolume.contenu?.remplissage ?? null
@@ -501,9 +546,35 @@ ShellRoot {
         // « bureaux »), changements, liberations, cible (vrai si une presqu'île porte la jauge)}. Erreurs : aucune.
         // Dépendances : arbitreAnnonce, essaiIle, essaiAnnonceur.
         function annonceurEtat(): string {
-            return JSON.stringify({ module: arbitreAnnonce.module === moduleVolume ? "volume" : "bureaux",
+            return JSON.stringify({ module: arbitreAnnonce.module === essaiAnnonceur.volume ? "volume" : "bureaux",
                                     changements: arbitreAnnonce.changements, liberations: essaiIle.liberations,
                                     cible: essaiAnnonceur.cible !== null })
+        }
+
+        // annonceurLumiere, annonceurVolume — émettent une annonce de la source factice de la luminosité ou du son, et
+        // remettent à zéro le plus grand rebond vu. Entrée : butee, « haut », « bas » ou « ». Sortie : aucune.
+        // Erreurs : aucune. Dépendances : essaiLumiere, essaiSource, sceneAnnonceur.
+        function annonceurLumiere(butee: string): void {
+            sceneAnnonceur.rebondMax = 0
+            essaiLumiere.annoncer({ genre: "luminosite", appareil: "", texte: "", coupe: false, butee })
+        }
+        function annonceurVolume(butee: string): void {
+            sceneAnnonceur.rebondMax = 0
+            essaiSource.annoncer({ genre: "volume", appareil: "", texte: "", coupe: false, butee })
+        }
+
+        // annonceurScene — chemin complet de l'annonceur d'essai. Entrées : aucune. Sortie : JSON {derniere (genre de
+        // la dernière annonce retenue, null avant la première), rebondie (genre de la dernière annonce rebondie),
+        // module (« volume » ou « bureaux »), contenu (genre de l'annonce que lit le module monté dans la scène, null
+        // sans Volume monté), rebond, rebondMax, phase}. Erreurs : aucune.
+        // Dépendances : essaiAnnonceur, arbitreAnnonce, sceneAnnonceur.
+        function annonceurScene(): string {
+            const v = sceneAnnonceur.contenu
+            return JSON.stringify({ derniere: essaiAnnonceur.derniere?.genre ?? null,
+                                    rebondie: essaiAnnonceur.rebondie?.genre ?? null,
+                                    module: arbitreAnnonce.module === essaiAnnonceur.volume ? "volume" : "bureaux",
+                                    contenu: v?.annonce?.genre ?? null, rebond: v?.rebond ?? null,
+                                    rebondMax: sceneAnnonceur.rebondMax, phase: sceneAnnonceur.phase })
         }
 
         // alerteAnnoncer — émet une annonce de la source factice de l'alerte. Entrée : palier (1 ou 2). Sortie : aucune.
@@ -611,22 +682,43 @@ ShellRoot {
             return JSON.stringify(r)
         }
 
-        // volumeAnnoncer — pose l'annonce courante d'EtatAudio dans ce processus et monte le module Volume réel dans sa
-        // scène d'essai. Entrées : genre (« volume », « micro », « sortie » ou « entree ») ; texte, le libellé.
-        // Sortie : aucune. Erreurs : aucune. Dépendances : EtatAudio, sceneVolume, moduleVolumeReel.
-        function volumeAnnoncer(genre: string, texte: string): void {
-            EtatAudio.annonceCourante = { genre, appareil: genre === "micro" ? "" : "audio-speakers", texte, coupe: false }
+        // volumeAnnoncer — pose l'annonce de la scène d'essai et y monte le module Volume réel.
+        // Entrées : genre (« volume », « son », « micro », « sortie » ou « entree ») ; texte, le libellé ; butee, « haut »,
+        // « bas » ou « » (portée par le seul genre « volume », comme dans Audio.annonce).
+        // Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume, moduleVolumeReel.
+        function volumeAnnoncer(genre: string, texte: string, butee: string): void {
+            sceneVolume.annonceEssai = { genre, appareil: genre === "micro" ? "" : "audio-speakers", texte, coupe: false,
+                                         butee: genre === "volume" ? butee : undefined }
             sceneVolume.module = moduleVolumeReel
         }
 
+        // luminositeAnnoncer — pose la luminosité perçue et une annonce « luminosite » dans la scène d'essai, et y monte
+        // le module Volume réel. Entrées : percu, de 0 à 100 ; butee, « haut », « bas » ou « ». Sortie : aucune.
+        // Erreurs : aucune. Dépendances : sceneVolume, moduleVolumeReel.
+        function luminositeAnnoncer(percu: int, butee: string): void {
+            sceneVolume.lumiereEssai = percu
+            sceneVolume.annonceEssai = { genre: "luminosite", appareil: "", texte: "", coupe: false, butee }
+            sceneVolume.module = moduleVolumeReel
+        }
+
+        // volumeAutre — monte dans la scène du Volume un autre module (la galerie factice, 400 px), comme la presqu'île
+        // qui montre un autre module avant une annonce, et remet à zéro le plus grand rebond vu.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume, moduleGalerie.
+        function volumeAutre(): void { sceneVolume.rebondMax = 0; sceneVolume.module = moduleGalerie }
+
+        // volumeRemonter — remonte le module Volume réel sans nouvelle annonce, comme après une demande plus
+        // prioritaire. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume, moduleVolumeReel.
+        function volumeRemonter(): void { sceneVolume.module = moduleVolumeReel }
+
         // volumeMicro — rebascule l'annonce de micro courante, module monté. Entrée : coupe, vrai pour « Micro coupé ».
-        // Sortie : aucune. Erreurs : aucune. Dépendances : EtatAudio.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : sceneVolume.
         function volumeMicro(coupe: bool): void {
-            EtatAudio.annonceCourante = { genre: "micro", appareil: "", texte: coupe ? "Micro coupé" : "Micro actif", coupe }
+            sceneVolume.annonceEssai = { genre: "micro", appareil: "", texte: coupe ? "Micro coupé" : "Micro actif", coupe }
         }
 
         // volumeEtat — photographie de la scène du Volume. Entrées : aucune. Sortie : JSON {depassement (débord
-        // maximal du remplissage hors du corps depuis le départ), largeurScene, largeurModule, phase, mobile}.
+        // maximal du remplissage hors du corps depuis le départ), largeurScene, largeurModule, phase, symboleCote et
+        // texteCote (disposition de côté), rebond, rebondMax, opaciteScene (opacité du contenu monté), mobile, …}.
         // Erreurs : aucune. Dépendances : sceneVolume.
         function volumeEtat(): string {
             const s = sceneVolume, v = s.contenu
@@ -641,8 +733,12 @@ ShellRoot {
                                     texte: v?.etiquette?.text ?? null, opaciteActif: v?.actif?.opacity ?? null, yCentre: v?.centre?.y ?? null,
                                     yActif: v?.actif?.y ?? null, hauteur: v?.height ?? null,
                                     symboleActif: v?.symboleActif?.nom ?? null, texteActif: v?.etiquetteActif?.text ?? null,
+                                    symboleCote: v?.symboleCote?.nom ?? null, texteCote: v?.pourcent?.text ?? null,
+                                    rebond: v?.rebond ?? null, rebondMax: s.rebondMax,
+                                    opaciteScene: s.ressortOpacite.value,
                                     mobile: s.ressortLargeur.moving || (v?.remplissage?.moving ?? false) || (v?.jointure?.moving ?? false)
-                                        || (v?.disposition?.moving ?? false) || (v?.bascule?.moving ?? false) })
+                                        || (v?.disposition?.moving ?? false) || (v?.bascule?.moving ?? false)
+                                        || (v?.ressortRebond?.moving ?? false) })
         }
 
         // volumeSourdine, volumeNiveau — sourdine et niveau du son vus par le module Volume d'essai, à la place de

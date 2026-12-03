@@ -44,11 +44,14 @@ graisse = "bold"
 "preferences-system-notifications" = "bell"
 "notifications-disabled" = "bell-slash"
 "weather-clear" = "sun"
+"display-brightness-low" = "sun-dim"
+"display-brightness-high" = "sun"
 "weather-clear-night" = "moon"
 "emblem-system" = "gear-six"
 "system-search" = "magnifying-glass"
 "edit-clear" = "x-circle"
 "network-vpn" = "shield-check"
+"video-display" = "monitor"
 
 # Noms du popover réseau (L2-11).
 [reseau]

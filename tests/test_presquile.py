@@ -102,7 +102,8 @@ class PresquileStructureTest(unittest.TestCase):
         # ne se charge pas sous offscreen).
         attendues = {"Scene.qml": {"largeur": "deplacement", "hauteur": "deplacement", "opacite": "fondu",
                                    "effacement": "fondu"},
-                     "Bureaux.qml": None, "Volume.qml": {"remplissage": "deplacement", "disposition": "fondu", "jointure": "fondu", "bascule": "deplacement"}}
+                     "Bureaux.qml": None, "Volume.qml": {"remplissage": "deplacement", "disposition": "fondu", "jointure": "fondu", "bascule": "deplacement",
+                                    "ressortRebond": "deplacement"}}
         for nom, natures in attendues.items():
             texte = re.sub(r"//.*", "", (ROOT / "coque" / "Presquile" / nom).read_text(encoding="utf-8"))
             ressorts = re.findall(r"Ressort\s*\{([^{}]*)\}", texte)
@@ -487,6 +488,41 @@ class AnnonceurTest(PresquileIpc, unittest.TestCase):
         time.sleep(1.0)
         self.assertEqual(self.etat(), {"module": "bureaux", "changements": avant + 2, "liberations": 1, "cible": False})
 
+    def scene(self, contenu: str) -> dict:
+        """Attend que la scène de l'annonceur montre une annonce du genre donné, au repos.
+
+        Entrée : contenu, le genre attendu (« luminosite » ou « volume »). Sortie : l'état rendu par annonceurScene.
+        Erreurs : échec après DELAI. Dépendances : annonceurScene.
+        """
+        fin, etat = time.monotonic() + DELAI, {}
+        while time.monotonic() < fin:
+            etat = self.json("annonceurScene")
+            if etat["contenu"] == contenu and etat["phase"] == "repos":
+                return etat
+            time.sleep(0.05)
+        self.fail(f"annonce {contenu} jamais montée par l'annonceur : {etat}")
+
+    def test_luminosite_par_l_annonceur(self):
+        # Revue finale de L2-29 : le chemin EtatLuminosite → Annonceur → Volume. Une annonce de luminosité, puis une
+        # de volume, puis une de luminosité en butée : chacune devient la dernière annonce, le module Volume réel de
+        # l'annonceur la lit sans être remonté, et seule la butée fait rebondir la jauge, une fois retenue.
+        self.assertEqual(self.json("annonceurScene")["derniere"], None)
+        avant = self.etat()["changements"]
+        self.appeler("annonceurLumiere", "")
+        etat = self.scene("luminosite")
+        self.assertEqual((etat["derniere"], etat["module"], etat["rebondMax"]), ("luminosite", "volume", 0), etat)
+        self.appeler("annonceurVolume", "")
+        etat = self.scene("volume")
+        self.assertEqual((etat["derniere"], etat["module"], etat["rebondMax"]), ("volume", "volume", 0), etat)
+        self.appeler("annonceurLumiere", "haut")
+        fin, plus = time.monotonic() + 0.3, 0
+        while time.monotonic() < fin:
+            plus = max(plus, self.json("annonceurScene")["rebondMax"])
+        etat = self.json("annonceurScene")
+        self.assertGreater(plus, 0, etat)
+        self.assertEqual((etat["derniere"], etat["rebondie"], etat["contenu"]), ("luminosite",) * 3, etat)
+        self.assertEqual(self.etat()["changements"], avant + 1)
+
     def test_plein_ecran_rien(self):
         avant = self.etat()
         self.appeler("annonceurPleinEcran", True)
@@ -654,10 +690,10 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         self.fail(f"scène du Volume jamais au repos : {etat}")
 
     def test_remplissage_borne_au_corps(self):
-        self.appeler("volumeAnnoncer", "micro", "Micro actif")
+        self.appeler("volumeAnnoncer", "micro", "Micro actif", "")
         etat = self.attendre_repos()
         self.assertEqual((etat["largeurScene"], etat["largeurModule"]), (240, 240))
-        self.appeler("volumeAnnoncer", "sortie", "Un appareil au nom assez long pour élargir la jauge au maximum")
+        self.appeler("volumeAnnoncer", "sortie", "Un appareil au nom assez long pour élargir la jauge au maximum", "")
         etat = self.attendre_repos()
         self.assertEqual((etat["largeurScene"], etat["largeurModule"]), (320, 320), etat)
         self.assertLessEqual(etat["depassement"], 0.5)
@@ -666,16 +702,16 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         # Le remplissage couvre l'évasement gauche dès que le niveau est non nul, et l'évasement droit seulement
         # quand il atteint le bord droit : il épouse la silhouette entière de l'encoche, sans en déborder.
         self.appeler("volumeNiveau", 50)
-        self.appeler("volumeAnnoncer", "volume", "")
+        self.appeler("volumeAnnoncer", "volume", "", "")
         etat = self.attendre_repos()
         e = etat["evasement"]
         self.assertGreater(e, 0)
         self.assertEqual((etat["gauche"], etat["droite"]), (-e, 120), etat)
-        self.appeler("volumeAnnoncer", "micro", "Micro actif")
+        self.appeler("volumeAnnoncer", "micro", "Micro actif", "")
         etat = self.attendre_repos()
         self.assertEqual((etat["gauche"], etat["droite"]), (-e, 240 + e), etat)
         self.appeler("volumeNiveau", 99)
-        self.appeler("volumeAnnoncer", "volume", "")
+        self.appeler("volumeAnnoncer", "volume", "", "")
         etat = self.attendre_repos()
         self.assertAlmostEqual(etat["droite"], 237.6, delta=0.5, msg=etat)
         self.appeler("volumeNiveau", 100)
@@ -705,7 +741,7 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         # Les deux passages se font en fondu.
         couleurs = {k: v.lower() for k, v in self.vue(55)["color"].items() if isinstance(v, str)}
         self.appeler("volumeNiveau", 50)
-        self.appeler("volumeAnnoncer", "volume", "")
+        self.appeler("volumeAnnoncer", "volume", "", "")
         etat = self.attendre_repos()
         self.assertEqual((etat["opaciteCote"], etat["opaciteCentre"]), (1, 0), etat)
         self.appeler("volumeSourdine", True)
@@ -725,7 +761,7 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         # sur-accent, sur le remplissage d'accent au niveau ; coupée, elle centre « Coupé » comme avant.
         couleurs = {k: v.lower() for k, v in self.vue(55)["color"].items() if isinstance(v, str)}
         self.appeler("volumeNiveau", 50)
-        self.appeler("volumeAnnoncer", "son", "")
+        self.appeler("volumeAnnoncer", "son", "", "")
         self.appeler("volumeSourdine", True)
         etat = self.attendre_repos()
         self.assertEqual((etat["symbole"], etat["texte"]), ("audio-volume-muted", "Coupé"), etat)
@@ -750,7 +786,7 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         # La sourdine fait aussi rouler les couches vers le haut : « Son actif » sort par le haut (jamais par le bas) et
         # « Coupé » monte du bas, quel que soit l'ordre d'évaluation des liaisons du compteur.
         self.appeler("volumeNiveau", 50)
-        self.appeler("volumeAnnoncer", "son", "")
+        self.appeler("volumeAnnoncer", "son", "", "")
         etat = self.attendre_repos()
         self.appeler("volumeSourdine", True)
         vus, fin = [], time.monotonic() + DELAI
@@ -767,7 +803,7 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
     def test_micro_glisse(self):
         # Le micro roule comme le son quand sa bascule arrive module monté : « Micro coupé » sort par le haut et « Micro
         # actif » monte du bas. Monté frais sur une annonce de micro, rien ne glisse.
-        self.appeler("volumeAnnoncer", "micro", "")
+        self.appeler("volumeAnnoncer", "micro", "", "")
         etat = self.attendre_repos()
         self.assertEqual(etat["texteActif"], "Micro actif", etat)
         self.assertAlmostEqual(etat["yCentre"] - etat["yActif"], -etat["hauteur"], delta=2, msg=etat)
@@ -786,10 +822,10 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         # Un changement de niveau (annonce « volume ») rétabli rend la jauge ordinaire ; coupé, il garde « Coupé »
         # centré, le remplissage suivant le niveau.
         self.appeler("volumeNiveau", 50)
-        self.appeler("volumeAnnoncer", "son", "")
+        self.appeler("volumeAnnoncer", "son", "", "")
         self.appeler("volumeSourdine", False)
         self.attendre_repos()
-        self.appeler("volumeAnnoncer", "volume", "")
+        self.appeler("volumeAnnoncer", "volume", "", "")
         etat, _ = self.attendre_fondu("opaciteCote")
         self.assertEqual((etat["opaciteCote"], etat["opaciteCentre"]), (1, 0), etat)
         self.appeler("volumeSourdine", True)
@@ -797,6 +833,63 @@ class VolumeTest(PresquileIpc, unittest.TestCase):
         etat, _ = self.attendre_fondu("opaciteCentre")
         self.assertEqual((etat["opaciteCote"], etat["opaciteCentre"], etat["texte"], etat["cible"]),
                          (0, 1, "Coupé", 0.8), etat)
+
+    def test_genre_luminosite(self):
+        # L2-29 : la luminosité prend la disposition de la jauge du volume, icône de seuil à gauche et pourcentage
+        # perçu à droite ; le remplissage vaut le pourcentage perçu.
+        self.appeler("luminositeAnnoncer", 40, "")
+        etat = self.attendre_repos()
+        self.assertEqual((etat["texteCote"], etat["symboleCote"], etat["cible"], etat["largeurModule"]),
+                         ("40 %", "display-brightness-low", 0.4, 240), etat)
+        self.assertEqual((etat["opaciteCote"], etat["opaciteCentre"]), (1, 0), etat)
+
+    def test_rebond_butee(self):
+        # Une annonce en butée élargit brièvement l'encoche visible (largeur de la scène), au ressort « window », puis
+        # la rend à 240 ; la largeur du module, elle, ne bouge pas.
+        self.appeler("volumeAnnoncer", "volume", "", "haut")
+        fin, plus = time.monotonic() + 0.15, 0
+        while time.monotonic() < fin:
+            etat = self.json("volumeEtat")
+            plus = max(plus, etat["largeurScene"])
+            self.assertEqual(etat["largeurModule"], 240, etat)
+        self.assertGreater(plus, 240)
+        self.assertEqual(self.attendre_repos()["largeurScene"], 240)
+
+    def test_sans_butee_sans_rebond(self):
+        self.appeler("volumeAnnoncer", "volume", "", "")
+        fin = time.monotonic() + 0.5
+        while time.monotonic() < fin:
+            etat = self.json("volumeEtat")
+            self.assertEqual((etat["largeurModule"], etat["largeurScene"]), (240, 240), etat)
+
+    def test_rebond_ne_retient_pas_l_entree(self):
+        # Revue de la tâche 4 : monté à la place d'un autre module, touche tenue en butée (une annonce toutes les
+        # 40 ms environ, comme la répétition de Hyprland), le contenu apparaît pendant l'appui, dans le délai d'une
+        # annonce sans butée (environ 0,6 s mesurée) : le rebond, relancé à chaque annonce, ne retient pas la phase
+        # « forme ». Avant la correction, la jauge restait invisible tant que la touche était tenue.
+        self.appeler("volumeAutre")
+        self.attendre_repos()
+        self.appeler("volumeNiveau", 50)
+        debut, etat = time.monotonic(), {}
+        while time.monotonic() - debut < 1.5:
+            self.appeler("volumeAnnoncer", "volume", "", "haut")
+            etat = self.json("volumeEtat")
+            if etat["genre"] == "volume" and etat["opaciteScene"] == 1:
+                break
+            time.sleep(0.04)
+        self.assertEqual((etat["genre"], etat["opaciteScene"]), ("volume", 1), etat)
+        self.assertGreater(etat["rebondMax"], 0, etat)
+
+    def test_remontage_sans_rebond_fantome(self):
+        # Revue de la tâche 4 : un module remonté sans nouvelle annonce (retour après une demande plus prioritaire)
+        # ne rejoue pas le rebond de l'annonce déjà montrée.
+        self.appeler("volumeAnnoncer", "volume", "", "haut")
+        self.attendre_repos()
+        self.appeler("volumeAutre")
+        self.attendre_repos()
+        self.appeler("volumeRemonter")
+        self.attendre_repos()
+        self.assertEqual(self.json("volumeEtat")["rebondMax"], 0)
 
 
 class EtatAudioPopoverTest(PresquileIpc, unittest.TestCase):

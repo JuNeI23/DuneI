@@ -5989,3 +5989,152 @@ application vient une copie.
   nouvelles copies. La mémoire seule et Suppr restent inchangés. La surface mesure environ 620 px de haut sur un écran de 960.
 
 *Touché : `config/bin/dunei-presse-papiers`, `coque/PressePapiers/`, fiche L2-31 (0.5).*
+
+### D290 · La coque porte la luminosité : touches par IPC, repli `brightnessctl`, écriture par logind
+
+2 décembre 2026 · L2-29. Constat : les touches de luminosité agissaient, sous le verrou compris, mais rien ne s'affichait, et
+chaque pas s'appliquait d'un coup. Nicolas a retenu l'approche A de la fiche : la coque devient maîtresse de la luminosité.
+
+- **Décision.** `XF86MonBrightnessUp` et `XF86MonBrightnessDown` appellent la coque, `qs -c dunei ipc call luminosite monter`
+  (ou `baisser`), avec un repli `brightnessctl -e2.2 -n2 set 5%+` (ou `5%-`) si la coque est absente : même courbe, sans fondu ni
+  affichage. Drapeaux inchangés, `locked` et `repeating`. Le singleton `EtatLuminosite` (`coque/Luminosite/`) repère l'écran et le
+  clavier rétroéclairés dans sysfs, tient la luminosité perçue et écrit par la méthode `SetBrightness` de la session logind, appelée
+  par `busctl`. Un seul processus d'écriture tourne à la fois ; les valeurs demandées pendant qu'il travaille ne sont pas mises en
+  file : seule la dernière part ensuite, l'écran avant le clavier. Un échec d'écriture s'écrit une fois par série d'échecs au
+  journal de Quickshell, et non une fois par image du fondu.
+- **Mesures sur `caladan`.** Une écriture par `busctl` prend environ 6 ms ; l'appel IPC d'une touche à la coque, environ 68 ms.
+- **Raison.** Seule la coque peut à la fois afficher le niveau et animer le passage d'une valeur à l'autre. logind écrit sans droit
+  particulier sur le périphérique, comme `brightnessctl`. Le repli garde les touches vivantes quand la coque est arrêtée ou en
+  redémarrage, ce qui compte sous le verrou.
+
+*Touché : `config/hypr/donnees/raccourcis.lua`, `coque/Luminosite/EtatLuminosite.qml`, `coque/Luminosite/qmldir`, fiche L2-29 (1.0).*
+
+### D291 · Courbe perceptive d'exposant 2,2, plancher affiché « 0 % », grille de 5
+
+2 décembre 2026 · L2-29. Constat : la courbe du lot 1 (`brightnessctl -e4`, exposant 4) faisait couvrir au dernier pas, de 95 à
+100 %, près d'un cinquième de la luminosité matérielle ; les pas du haut sautaient, ceux du bas ne se voyaient pas.
+
+- **Décision.** La luminosité perçue suit une courbe d'exposant 2,2, celle de `brightnessctl -e2.2`, entre un plancher matériel de 2
+  (la plus faible valeur brute qui laisse l'écran lisible) et le maximum du périphérique. Le plancher s'affiche « 0 % » : l'écran ne
+  s'éteint jamais par les touches. Les touches avancent sur une grille de 5 points perçus ; une valeur hors grille, posée par la
+  page Écran ou par un autre outil, s'arrondit au cran suivant dans le sens de l'appui (37 monte à 40 et baisse à 35). La logique
+  pure vit dans `coque/Luminosite/luminosite.js` (`versBrut`, `versPercu`, `pasSuivant`, `etatsClavier`), testée sans Quickshell.
+- **Rejet.** L'exposant 4 du lot 1, pour la raison du constat.
+- **Raison.** L'exposant 2,2 est la correction gamma usuelle : des pas égaux en pourcentage y paraissent à peu près égaux à l'œil,
+  ce qui rapproche le réglage de celui de Windows que Nicolas prenait pour modèle.
+
+*Touché : `coque/Luminosite/luminosite.js`, `config/hypr/donnees/raccourcis.lua` (repli), `tests/test_luminosite.py`.*
+
+### D292 · Un fondu au ressort `reflow` ; sysfs relu à chaque appui ; mouvement réduit posé
+
+2 décembre 2026 · L2-29.
+
+- **Décision.** Le passage d'un niveau à l'autre glisse au ressort `reflow`, critique et sans dépassement : environ 200 ms à l'œil,
+  269 ms jusqu'à 1 % près d'après `generated/motion.json`, autant en montée qu'en descente. Chaque appui part de la valeur en cours
+  du ressort, si bien que des appuis rapides ou une touche tenue cumulent leurs pas sans à-coup. À chaque appui, la coque relit la
+  valeur brute dans sysfs : une valeur changée par un autre outil (`dunei-attenuer`, `brightnessctl`) est adoptée sans fondu, sans
+  écriture et sans annonce, puis le pas part de là. Le repérage des périphériques ne relit pas la valeur pendant qu'un fondu court,
+  pour ne pas le couper. En mouvement réduit, la nouvelle valeur est posée d'un coup.
+- **Rejet.** Le ressort `state` (164 ms en montée, 115 ms en descente) : plus vif, mais asymétrique, la baisse aurait été plus rapide
+  que la hausse.
+- **Raison.** `reflow` est le seul ressort symétrique sans dépassement de `motion.toml` ; un dépassement ferait clignoter l'écran
+  au-delà de la valeur visée. Relire à chaque appui laisse `dunei-attenuer` tel quel (fiche, approche A).
+
+*Touché : `coque/Luminosite/EtatLuminosite.qml`, `tests/test_luminosite.py`.*
+
+### D293 · La presqu'île annonce la luminosité avec la jauge du volume ; deux icônes, seuil à 50
+
+2 décembre 2026 · L2-29.
+
+- **Décision.** Un genre d'annonce « luminosite » rejoint ceux du son. L'Annonceur de la presqu'île écoute `EtatLuminosite` comme
+  `EtatAudio` et retient la dernière annonce reçue ; le module `Volume.qml` est généralisé : le remplissage vaut le pourcentage perçu,
+  l'icône de seuil est à gauche, le pourcentage à droite. Deux icônes seulement : `display-brightness-low` sous 50 %,
+  `display-brightness-high` à partir de 50 %, tirées de Phosphor bold (`sun-dim` et `sun`, table `[barre]` de
+  `icones/correspondances.toml`). La sourdine n'existe pas pour la luminosité : la jauge n'est jamais coupée.
+- **Écart à la fiche.** La fiche parlait de trois niveaux (basse, moyenne, haute) et laissait le choix des icônes au constructeur ;
+  deux soleils de Phosphor bold suffisent à dire « sombre » ou « clair », le pourcentage portant la précision. À juger à l'écran.
+- **Raison.** Une seule jauge pour le son et la luminosité garde la presqu'île cohérente et évite un module de plus ; le
+  remplacement d'un module par l'autre suit déjà les trois temps de D124.
+
+*Touché : `coque/Presquile/Annonceur.qml`, `coque/Presquile/Volume.qml`, `coque/Barre/icones.js`, `icones/correspondances.toml`,
+`icones/phosphor/`.*
+
+### D294 · Le rebond de butée : l'encoche s'élargit de 8 px puis revient, symétrique
+
+2 décembre 2026 · L2-29. Constat : la fiche promettait de faire sentir la butée, quand une touche pousse au-delà de 0 ou de 100 %,
+et laissait la forme du rebond au jugement de l'écran.
+
+- **Décision.** Une annonce marquée `butee` élargit l'encoche de 8 px (`rebondAmplitude`), au ressort `window`, puis la ramène à sa
+  largeur ; la cible revient à zéro dès le sommet atteint, en gardant la vitesse acquise. Le rebond s'ajoute hors du ressort de
+  largeur de la scène (`Scene.largeurAffichee`), pour ne pas retarder l'entrée du contenu d'un module qui arrive. Il est symétrique,
+  des deux côtés de l'encoche centrée. Il n'est jamais rejoué quand le module est remonté (retour d'un autre module), et il est
+  absent en mouvement réduit. Une touche tenue en butée renvoie une annonce à chaque répétition : l'élargissement reste maintenu
+  tant que la touche est tenue.
+- **Écart à la fiche.** La fiche disait « vers le bord poussé » : l'encoche est centrée et s'élargit des deux côtés, quel que soit
+  le sens de la butée. La forme reste à juger à l'écran à la recette.
+- **Raison.** Un signal de butée bref, porté par la forme et non par un texte, suit le principe du retour visuel sans bruit ;
+  séparer le rebond du ressort de largeur évite qu'il retienne l'entrée du contenu.
+
+*Touché : `coque/Presquile/Volume.qml`, `coque/Presquile/Scene.qml`, `coque/Presquile/Presquile.qml`, `tests/test_presquile.py`.*
+
+### D295 · La butée du volume se décide sur la valeur lue avant, par `dunei-volume`
+
+2 décembre 2026 · L2-29. Constat : quand le volume est déjà à 100 % ou à 0 %, `wpctl` ne change rien et PipeWire n'émet aucun
+événement : la coque ne peut pas savoir qu'une touche a été pressée.
+
+- **Décision.** Les touches de volume appellent `dunei-volume haut|bas` (`config/bin/`, lié dans `~/.local/bin` par `make install`).
+  Le script lit le volume, applique toujours `wpctl set-volume -l 1` de 5 %, puis, si la valeur lue avant était déjà au bout de sa
+  course (1,00 ou plus en montant, 0,00 en descendant), appelle `qs -c dunei ipc call audio buter haut|bas` ; un échec de cet appel
+  est ignoré. Il ne relit pas le volume après le réglage. `EtatAudio` émet alors une annonce « volume » marquée `butee`, qui
+  déclenche le rebond de D294. La sourdine n'est pas une butée : volume coupé à 40 %, la touche baisse le volume comme avant. Seule
+  l'annonce « volume » porte le champ `butee` ; il est absent des autres genres du son, ce qui garde intacts les tests d'égalité
+  exacte des annonces, et la presqu'île le lit par vérité.
+- **Rejet.** Relire après `wpctl` et comparer : PipeWire peut appliquer le réglage en retard, et une relecture trop tôt pouvait
+  voir l'ancienne valeur, donc une fausse butée.
+- **Coût accepté.** Si `wpctl` bornait un jour autrement que par `-l 1`, une butée réelle sous 1,00 ne rebondirait pas.
+- **Raison.** La valeur d'avant est la seule information sûre au moment de l'appui ; le son reste réglé par `wpctl`, sans dépendre
+  de la coque.
+
+*Touché : `config/bin/dunei-volume`, `config/hypr/donnees/raccourcis.lua`, `coque/Audio/EtatAudio.qml`, `coque/Audio/audio.js`,
+`tests/test_dunei_volume.py`, fiche L2-29 (1.0).*
+
+### D296 · Une page « Écran » dans les Paramètres ; pas de popover, la luminosité rejoindra celui du thème
+
+2 décembre 2026 · L2-29.
+
+- **Décision.** Le registre des Paramètres gagne la page « Écran », groupe « Système », glyphe `video-display` (Phosphor `monitor`),
+  teinte 4. Elle porte la carte « Luminosité », une `Jauge` de la luminosité perçue au pas de 1, et la carte « Clavier », le
+  rétroéclairage en `Onglets`, un onglet par état selon le maximum du périphérique : deux états si le maximum vaut 1, trois s'il
+  vaut 2, et ainsi de suite jusqu'à 3 ; au-delà, éteint, moitié et maximum. Chaque carte est masquée sans son périphérique. La
+  jauge règle l'écran sans annonce dans la presqu'île. La page relance le repérage à son ouverture, pour montrer le niveau du
+  clavier changé par le micrologiciel (`Fn + Espace`).
+- **`Jauge.iconeCliquable`.** Une propriété nouvelle, vraie par défaut ; fausse, l'icône n'est qu'un symbole et le clic revient à
+  la jauge. Elle solde la promesse de D144.
+- **Pas de popover.** Décision de Nicolas : la luminosité rejoindra le popover du thème (L2-52), sans popover propre.
+- **Coût accepté.** La recherche des Paramètres propose « Luminosité » et « Rétroéclairage du clavier » même sur une machine qui n'a
+  pas ces périphériques, car `EtatParametres.presents` n'est alimenté par aucun service (L2-88). Une carte masquée parce que le
+  matériel apparaît ou disparaît à chaud change sans animation.
+- **Raison.** Le réglage fin et le clavier ont leur place dans les Paramètres ; les touches restent le geste courant.
+
+*Touché : `coque/Parametres/Registre.qml`, `coque/Luminosite/PageEcran.qml`, `coque/Composants/Jauge.qml`, `icones/correspondances.toml`,
+`tests/test_parametres.py`, `tests/test_coque_composants.py`.*
+
+### D297 · Une touche de luminosité tenue, ou tapée en rafale, avance de 10 points au lieu de 5
+
+3 décembre 2026 · L2-29, recette.
+
+- **Constat.** À la recette, Nicolas met 4 s à aller d'un bout à l'autre de l'échelle, touche tenue. La coque n'est pas en cause :
+  vingt appels rapprochés atteignent l'écran moins de 0,6 s après le dernier. Les touches de luminosité de `caladan` passent par le
+  bus vidéo ACPI (`video-bus`), qui envoie chaque appui déjà relâché : la répétition de Hyprland ne s'y applique pas, et c'est le
+  micrologiciel qui renvoie un appui toutes les 240 ms environ tant que la touche est tenue (sonde du 3 décembre 2026). Vingt pas de
+  5 points à ce rythme font près de 5 s. Un premier seuil de 90 ms, calé sur la répétition du clavier, ne se déclenchait jamais.
+- **Décision.** `EtatLuminosite` retient l'instant de chaque appui ; un appui qui suit le précédent de moins de 300 ms (`RAFALE`,
+  `luminosite.js`) avance de 10 points (`PAS_RAFALE`) au lieu de 5, qu'il vienne d'une touche tenue ou d'une rafale tapée (Nicolas
+  juge bonne la vitesse d'une rafale de 3 à 5 appuis par seconde). Le premier appui, et tout appui isolé, gardent le pas fin de 5.
+  La grille reste celle des multiples de 5 : une valeur hors grille s'y arrondit d'abord, quelle que soit la taille du pas. Touche
+  tenue, le trajet complet passe d'environ 4,8 s à environ 2,4 s.
+- **Écartés.** Raccourcir le délai de répétition de Hyprland, qui vaut aussi pour la frappe ; raccourcir le fondu d'un pas isolé,
+  que Nicolas juge bon tel quel.
+- **Raison.** Le pas fin sert au réglage précis, la touche tenue au trajet long ; seule la cadence des appuis distingue les deux.
+
+*Touché : `coque/Luminosite/luminosite.js`, `coque/Luminosite/EtatLuminosite.qml`, `tests/test_luminosite.py`.*

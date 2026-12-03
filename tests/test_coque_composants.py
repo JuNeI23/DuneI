@@ -535,11 +535,12 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
     def test_jauge_clic_hors_icone(self):
         # La zone cliquable est exactement le carré de la hauteur de la barre, à gauche : un appui à son centre
         # atteint la zone, un appui dans la moitié droite de la barre n'y atteint pas (il revient à T.Slider).
-        # Sans icône, la zone est désactivée.
+        # Sans icône, la zone est désactivée ; avec une icône mais iconeCliquable faux (D144, jauge de luminosité), elle
+        # l'est aussi : aucun clic ne l'atteint, donc iconeCliquee n'est jamais émis.
         self.demarrer()
-        x, y, w, h, bx, by, bh, dedans, dehors, actif, sans = self.valeur("jaugeHors").split()
+        x, y, w, h, bx, by, bh, dedans, dehors, actif, sans, nonCliquable = self.valeur("jaugeHors").split()
         self.assertEqual((x, y, w, h), (bx, by, bh, bh))
-        self.assertEqual((dedans, dehors, actif, sans), ("true", "false", "true", "false"))
+        self.assertEqual((dedans, dehors, actif, sans, nonCliquable), ("true", "false", "true", "false", "false"))
 
     def test_jauge_coupe_couleurs(self):
         # Coupée, la cible du remplissage est text-disabled et celle de l'icône error ; rétablie, le remplissage

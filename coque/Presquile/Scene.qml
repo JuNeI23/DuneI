@@ -17,6 +17,8 @@ import "../Theme"
 // s'efface (recette de L2-60) ; il reste centré en largeur, donc immobile à l'écran, la forme s'étirant des deux côtés
 // de son axe. Un changement pendant la forme ou l'entrée reprend en sortie depuis l'opacité et la
 // taille courantes, sans saut ; un changement pendant la sortie la laisse finir et monte le dernier module demandé.
+// Un module peut déclarer rebond (px, Volume) : la largeur affichée (largeurAffichee, width) l'ajoute à la valeur du
+// ressort de largeur, hors de ce ressort et des phases, pour qu'un rebond ne retienne jamais l'entrée du contenu.
 // Un seul ancien contenu part à la fois : tant qu'il n'est pas détruit, la sortie suivante attend, sous le seuil, que
 // son conteneur soit libre. Mouvement réduit : la taille se pose aussitôt, seuls les fondus restent.
 // La scène donne aussi la hauteur que doit réserver la surface (hauteurSurface) : jamais moins que reserve, elle monte
@@ -31,7 +33,8 @@ import "../Theme"
 // Sorties : contenu, le module monté (null avant le premier montage ou si le composant échoue) ; phase, « repos »,
 //           « sortie », « forme » ou « entree » ; ressortLargeur, ressortHauteur et ressortOpacite, les trois ressorts,
 //           lus par la surface et les essais ; sortant, l'ancien contenu qui finit de s'effacer (null sinon), et
-//           ressortSortant, le ressort de son opacité ; width et height suivent les ressorts de taille ; hauteurSurface, la
+//           ressortSortant, le ressort de son opacité ; largeurAffichee, la largeur du corps à cette image (ressort de
+//           largeur plus le rebond du module) ; width la suit, et height le ressort de hauteur ; hauteurSurface, la
 //           hauteur que la surface réserve à l'encoche, stable pendant tout mouvement de la hauteur.
 //           contenuVisible, vrai quand le module monté est visible (opacité de son conteneur non nulle). Un module qui
 //           déclare « property Item scene » reçoit sa Scene au montage, pour lire width (le corps de l'encoche à cette
@@ -62,6 +65,8 @@ Item {
     readonly property alias ressortSortant: effacement
     // Vrai quand le module monté est visible, si peu que ce soit (opacité de son conteneur non nulle).
     readonly property bool contenuVisible: opacite.value > 0
+    // Largeur du corps à cette image : le ressort de largeur, plus le rebond de butée du module monté s'il en déclare un.
+    readonly property real largeurAffichee: largeur.value + (contenu?.rebond ?? 0)
 
     property string _phase: "repos"
     property bool _pret: false
@@ -71,7 +76,7 @@ Item {
     property real _hauteurSurface: 0
     property Item _sortant: null
 
-    width: largeur.value
+    width: largeurAffichee
     height: hauteur.value
 
     Ressort {
