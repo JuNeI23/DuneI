@@ -16,7 +16,7 @@ from pathlib import Path
 
 from phosphor import charger
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
-from tests.test_zone_etat import BusPrive
+from tests.test_zone_etat import BUS_PRET, MOTIF_BUS, BusPrive
 
 ESSAI = ROOT / "coque" / "Barre" / "essai"
 SYMBOLIQUES = ROOT / "generated" / "icons" / "DuneI" / "symbolic"
@@ -1388,6 +1388,7 @@ class MouvementReduitStatiqueTest(unittest.TestCase):
         self.assertFalse(self.porte_une_opacite(neutre, "r"))
 
 
+@unittest.skipUnless(BUS_PRET, MOTIF_BUS)
 class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
     """Rangée des icônes tierces de la barre (L2-15), éprouvée sur un bus de session privé (jamais le bus réel)."""
 

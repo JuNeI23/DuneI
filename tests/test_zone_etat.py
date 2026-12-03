@@ -6,6 +6,7 @@ Ignoré sans session Wayland ou sans Quickshell, comme les autres tests de coque
 import json
 import os
 import select
+import shutil
 import signal
 import subprocess
 import sys
@@ -16,6 +17,9 @@ from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 
 ESSAI = ROOT / "coque" / "ZoneEtat" / "essai"
 FACTICE = ROOT / "tests" / "sni_factice.py"
+# Garde des classes sous BusPrive : session Wayland, Quickshell, et dbus-daemon pour le bus privé.
+BUS_PRET = bool(os.environ.get("WAYLAND_DISPLAY") and QS and shutil.which("dbus-daemon"))
+MOTIF_BUS = "session Wayland, Quickshell et dbus-daemon requis"
 
 
 class BusPrive:
@@ -83,7 +87,7 @@ class BusPrive:
         return f
 
 
-@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+@unittest.skipUnless(BUS_PRET, MOTIF_BUS)
 class ZoneEtatBase(BusPrive, EssaiCoque):
     """Base des tests de coque de la zone : lance la coque « etat » sur le bus privé et porte l'IPC « zone »."""
 
@@ -203,6 +207,7 @@ class EtatZoneTest(ZoneEtatBase, unittest.TestCase):
         self.assertFalse(self.attendre_liste(lambda l: len(l) == 1)[0]["menu"])
 
 
+@unittest.skipUnless(BUS_PRET, MOTIF_BUS)
 class IconeTierceTest(BusPrive, EssaiCoque, unittest.TestCase):
     """IconeTierce : image intacte, clic, molette, pastille d'attention, opacité et taille, contre le factice."""
 
@@ -346,7 +351,7 @@ class IconeTierceTest(BusPrive, EssaiCoque, unittest.TestCase):
         self.assertEqual((e["largeur"], e["hauteur"]), (16, 16))
 
 
-@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+@unittest.skipUnless(BUS_PRET, MOTIF_BUS)
 class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
     """PopoverZone et MenuZone hébergés par un CadrePopovers dans une fenêtre offscreen, contre le factice.
 
@@ -390,14 +395,17 @@ class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
         self.fail(f"état inattendu : {e}\n{self.journal()}")
 
     def ouvrir(self, *options: str) -> tuple:
-        """Lance le factice, ouvre son popover et attend les lignes du menu.
+        """Lance le factice, ouvre son popover et attend les lignes du menu dans un cadre au repos.
 
+        Un clic envoyé pendant que le cadre se forme peut tomber hors de lui et se perdre : l'attente porte sur l'état
+        « repos » de la coque d'essai, jamais sur un délai fixe, qui céderait sous la charge de la suite parallèle.
         Entrée : options du factice. Sortie : (factice, état). Erreurs : échec au délai. Dépendances : etat.
         """
         f = self.lancer_factice(*options)
         self.etat(lambda e: e["present"])
         self.menu("ouvrir", "true")
-        return f, self.etat(lambda e: e.get("construit") and e["ouvert"] and e["lignes"][0]["texte"] != "")
+        return f, self.etat(lambda e: e.get("construit") and e["ouvert"] and e["lignes"][0]["texte"] != ""
+                            and e["repos"])
 
     def textes(self, e: dict) -> list:
         """Libellés des lignes d'un état, « - » pour un séparateur. Sortie : liste de chaînes."""
@@ -429,7 +437,8 @@ class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
     def test_ligne_desactivee(self):
         self.ouvrir()
         self.menu("cliquer", "Bibliothèque")
-        e = self.etat(lambda e: e["niveaux"] == 2 and len(e["lignes"]) == 2)
+        # Le survol attend la fin du glissement : envoyé pendant, il tomberait hors de la page qui entre.
+        e = self.etat(lambda e: e["niveaux"] == 2 and len(e["lignes"]) == 2 and e["repos"])
         musique = next(l for l in e["lignes"] if l["texte"] == "Musique")
         self.assertFalse(musique["actif"])
         # Ni le pointeur ni le clavier ne donnent le curseur à la ligne désactivée.
@@ -481,7 +490,8 @@ class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
     def test_en_tete_remonte(self):
         self.ouvrir()
         self.menu("cliquer", "Bibliothèque")
-        self.etat(lambda e: e["niveaux"] == 2)
+        # Le clic attend la fin du glissement : envoyé pendant, il tomberait hors de l'en-tête qui entre.
+        self.etat(lambda e: e["niveaux"] == 2 and e["repos"])
         self.menu("cliquerEnTete")
         self.assertTrue(self.etat(lambda e: e["niveaux"] == 1)["ouvert"])
 

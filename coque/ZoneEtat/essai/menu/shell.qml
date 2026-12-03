@@ -91,8 +91,10 @@ ShellRoot {
                 // etat — relevé du popover et de son menu, en JSON. Entrées : aucune.
                 // Sortie : {present, ouvert, retenu, construit, niveaux, aucuneAction, enTete, lignes ({texte,
                 // separateur, actif, type, coche, enfants}), courant (texte de la ligne courante), curseur (texte de la
-                // rangée qui porte le curseur, ou null), hauteur, hauteurs, x}. Erreurs : aucune.
-                // Dépendances : popover, essai.
+                // rangée qui porte le curseur, ou null), hauteur, hauteurs, x, repos}. repos est vrai quand le cadre a
+                // rejoint sa forme et qu'aucun glissement de page n'est en cours : avant, un clic ou un survol peut
+                // tomber hors du cadre qui se forme ou hors de la page qui glisse, et se perdre. Erreurs : aucune.
+                // Dépendances : popover, essai, hote (CadrePopovers.reste et seuil).
                 function etat(): string {
                     const m = popover.menu
                     if (!m) return JSON.stringify({ present: popover.item !== null, construit: false, ouvert: popover.ouvert })
@@ -106,6 +108,7 @@ ShellRoot {
                         courant: m.lignes[l.currentIndex]?.texte ?? null,
                         curseur: porteur && porteur.parent === l.contentItem ? porteur.text : null,
                         hauteur: m.implicitHeight, hauteurs: essai.hauteurs, x: m.courante.x,
+                        repos: hote.item.reste <= hote.item.seuil && !m.glissement.moving && m.courante.x === 0,
                         enTeteAffiche: essai.trouver(m.courante, o => o.objectName === "enTete") !== null,
                     })
                 }
