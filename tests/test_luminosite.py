@@ -53,6 +53,13 @@ class LuminositeJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(pas(0, -1), {"p": 0, "butee": "bas"})
         self.assertEqual(pas(97, 1), {"p": 100, "butee": ""})
         self.assertEqual(pas(2, -1), {"p": 0, "butee": ""})
+        pas10 = lambda p, s: self.appeler("pasSuivant", p, s, 10)
+        self.assertEqual(pas10(40, 1), {"p": 50, "butee": ""})
+        self.assertEqual(pas10(95, 1), {"p": 100, "butee": ""})
+        self.assertEqual(pas10(5, -1), {"p": 0, "butee": ""})
+        self.assertEqual(pas10(36.52, 1), {"p": 40, "butee": ""})
+        self.assertEqual(self.appeler("taillePas", 40), 10)
+        self.assertEqual(self.appeler("taillePas", 300), 5)
 
     def test_etats_clavier(self):
         for maxi, etats in ((0, []), (1, [0, 1]), (2, [0, 1, 2]), (3, [0, 1, 2, 3]), (255, [0, 128, 255])):
@@ -159,13 +166,32 @@ class EtatLuminositeTest(EssaiCoque, unittest.TestCase):
         self.assertTrue(self.ecritures())
         self.assertEqual([(a["genre"], a["butee"]) for a in self.annonces()], [("luminosite", "")])
 
-    def test_appuis_rapides_cumulent(self):
+    def test_appuis_espaces_cumulent(self):
         self.preparer()
-        for _ in range(5):
+        for _ in range(3):
             self.appel("monter")
-            time.sleep(0.04)
+            time.sleep(0.15)
         time.sleep(0.8)
-        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(75))
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(65))
+        valeurs = [int(l.split()[2]) for l in self.ecritures() if l.startswith("backlight")]
+        self.assertEqual(valeurs, sorted(valeurs))
+
+    def test_touche_tenue_accelere(self):
+        # Une touche tenue : les appels partent toutes les 40 ms sans attendre la fin du précédent, comme la répétition
+        # de Hyprland. Le premier appui avance de 5, les suivants de 10 ; un appel arrivé en retard compte pour 5.
+        self.preparer()
+        appels = []
+        for _ in range(5):
+            appels.append(subprocess.Popen([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "monter"],
+                                           stdout=subprocess.DEVNULL))
+            time.sleep(0.04)
+        for a in appels:
+            a.wait(timeout=DELAI)
+        time.sleep(0.8)
+        cible = self.etat()["cible"]
+        self.assertGreater(cible, 75)
+        self.assertEqual(cible % 5, 0)
+        self.assertEqual(self.lire("backlight/ecran0/brightness"), vers_brut(cible))
         valeurs = [int(l.split()[2]) for l in self.ecritures() if l.startswith("backlight")]
         self.assertTrue(valeurs)
         self.assertEqual(valeurs, sorted(valeurs))

@@ -8,7 +8,7 @@ import "../Theme"
 // EtatLuminosite — source unique de la luminosité de l'écran et du rétroéclairage du clavier pour toute la coque (L2-29).
 // Rôle : repère au démarrage le premier périphérique de classe backlight et le premier rétroéclairage de clavier
 // (*::kbd_backlight), relit la valeur matérielle avant chaque appui (un changement extérieur, par dunei-attenuer, est
-// adopté sans annonce), avance la cible d'un pas de 5 points perçus, la fait glisser par un ressort nommé et envoie
+// adopté sans annonce), avance la cible d'un pas de 5 points perçus (10 sur une touche tenue), la fait glisser par un ressort nommé et envoie
 // chaque valeur intermédiaire à logind, une écriture à la fois, la dernière valeur demandée l'emportant.
 // Entrées : racineEcran, racineLeds, dossiers des classes du noyau (surchargés par la coque d'essai) ; ecrivain,
 //          préfixe de la commande d'écriture, auquel s'ajoutent la classe, le nom du périphérique et la valeur.
@@ -58,6 +58,8 @@ Singleton {
     // Vrai depuis un échec d'écriture jusqu'à la prochaine réussite : une série d'échecs ne s'écrit qu'une fois au
     // journal, au lieu d'une ligne par image du fondu.
     property bool _enEchec: false
+    // Instant du dernier appui, en millisecondes : des appuis rapprochés trahissent une touche tenue.
+    property real _dernierAppui: 0
 
     // Le repérage attend la fin du code en cours : la coque d'essai surcharge les racines juste après la création.
     Component.onCompleted: Qt.callLater(reperer)
@@ -130,11 +132,15 @@ Singleton {
         ressort.reprendre(ressort.value, ressort.vitesse())
     }
 
-    // pas — avance d'un cran dans un sens et l'annonce, butée comprise. Entrée : sens, +1 ou -1. Sortie : aucune.
-    // Erreurs : aucune ; sans écran réglable, ni écriture ni annonce. Dépendances : relire, luminosite.js, emettre.
+    // pas — avance d'un cran dans un sens et l'annonce, butée comprise ; le cran double quand la touche est tenue.
+    // Entrée : sens, +1 ou -1. Sortie : aucune. Erreurs : aucune ; sans écran réglable, ni écriture ni annonce.
+    // Dépendances : relire, luminosite.js, emettre.
     function pas(sens) {
         if (!present) return
-        const suivant = Luminosite.pasSuivant(relire(), sens)
+        const maintenant = Date.now()
+        const taille = Luminosite.taillePas(maintenant - _dernierAppui)
+        _dernierAppui = maintenant
+        const suivant = Luminosite.pasSuivant(relire(), sens, taille)
         if (!suivant.butee) definirCible(suivant.p)
         emettre(suivant.butee)
     }

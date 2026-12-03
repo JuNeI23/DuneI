@@ -1,6 +1,6 @@
 .pragma library
 
-// luminosite.js — logique pure de la luminosité (L2-29) : courbe perceptive, grille de pas de 5 points et états du
+// luminosite.js — logique pure de la luminosité (L2-29) : courbe perceptive, grille de pas de 5 points (10 sur une touche tenue) et états du
 // rétroéclairage du clavier. Aucun accès à Quickshell : les fonctions reçoivent des valeurs simples, pour s'éprouver
 // par tests/test_luminosite.py. Dépendances : aucune.
 
@@ -10,6 +10,11 @@ const GAMMA = 2.2
 const TOLERANCE = 0.01
 // Pas de la grille, en points de luminosité perçue.
 const PAS = 5
+// Pas d'une touche tenue : deux fois le pas de la grille, pour parcourir l'échelle en deux fois moins d'appuis.
+const PAS_RAFALE = 10
+// Écart maximal entre deux appuis, en millisecondes, pour qu'ils comptent comme une touche tenue : la répétition de
+// Hyprland en envoie un toutes les 40 ms (25 par seconde), un double appui volontaire en laisse plus de 100.
+const RAFALE = 90
 
 // versBrut — convertit une luminosité perçue en valeur brute du matériel.
 // Entrées : p, pourcentage perçu (réel, borné à [0, 100]) ; max, valeur brute maximale du périphérique ;
@@ -28,16 +33,22 @@ function versPercu(brut, max, plancher) {
     return Math.min(100, Math.max(0, Math.pow(Math.max(0, x), 1 / GAMMA) * 100))
 }
 
+// taillePas — choisit la taille du pas selon l'écart avec l'appui précédent.
+// Entrée : ecart, millisecondes depuis l'appui précédent. Sortie : PAS_RAFALE si l'appui suit le précédent de moins
+// de RAFALE (touche tenue), sinon PAS. Erreurs : aucune. Dépendances : aucune.
+function taillePas(ecart) { return ecart < RAFALE ? PAS_RAFALE : PAS }
+
 // pasSuivant — calcule le prochain cran de la grille de pas dans un sens.
-// Entrées : p, luminosité perçue actuelle ; sens, +1 pour monter ou -1 pour descendre. Une valeur hors grille
-// s'arrondit au multiple suivant dans le sens de l'appui ; une valeur à moins de TOLERANCE d'un multiple en fait partie.
+// Entrées : p, luminosité perçue actuelle ; sens, +1 pour monter ou -1 pour descendre ; taille, longueur du pas, PAS
+// par défaut. Une valeur hors grille s'arrondit au multiple suivant dans le sens de l'appui, quelle que soit la
+// taille ; une valeur à moins de TOLERANCE d'un multiple en fait partie.
 // Sortie : { p, butee }, p le nouveau cran entier dans [0, 100], butee « haut » ou « bas » quand p est déjà au bout
 // dans ce sens, sinon une chaîne vide. Erreurs : aucune. Dépendances : aucune.
-function pasSuivant(p, sens) {
+function pasSuivant(p, sens, taille = PAS) {
     const proche = Math.round(p / PAS) * PAS
     const surGrille = Math.abs(p - proche) < TOLERANCE
     const butee = sens > 0 && p >= 100 - TOLERANCE ? "haut" : sens < 0 && p <= TOLERANCE ? "bas" : ""
-    const cran = surGrille ? proche + sens * PAS : (sens > 0 ? Math.ceil(p / PAS) : Math.floor(p / PAS)) * PAS
+    const cran = surGrille ? proche + sens * taille : (sens > 0 ? Math.ceil(p / PAS) : Math.floor(p / PAS)) * PAS
     return { p: butee ? Math.round(p) : Math.min(100, Math.max(0, cran)), butee: butee }
 }
 

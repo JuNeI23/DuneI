@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.75. Historique en fin de document.
+Version 1.76. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2644,7 +2644,8 @@ des raccourcis ; la coque se redémarre par `systemctl --user restart dunei-coqu
   `brightnessctl -e2.2 -n2 set 5%+` (ou `5%-`) garde la même courbe, sans fondu ni affichage. Actives sous le verrou, répétées quand on
   les tient (D290).
 - **La courbe.** Luminosité perçue d'exposant 2,2, entre un plancher matériel de 2, affiché « 0 % », et le maximum du périphérique ;
-  pas de 5 points ; une valeur hors grille s'arrondit au cran suivant dans le sens de l'appui (D291).
+  pas de 5 points, 10 sur une touche tenue (appuis à moins de 90 ms d'écart, D297) ; une valeur hors grille s'arrondit au
+  cran suivant dans le sens de l'appui (D291).
 - **Le fondu.** Chaque pas glisse au ressort `reflow`, environ 200 ms ; un changement fait par un autre outil (`dunei-attenuer`) est
   relu dans sysfs au prochain appui et adopté sans annonce ; en mouvement réduit, la valeur est posée d'un coup (D292).
 - **L'écriture.** Par `busctl call org.freedesktop.login1 … SetBrightness`, environ 6 ms par écriture ; un seul processus à la fois,
@@ -2968,6 +2969,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | Version | Date | Changement |
 | --- | --- | --- |
 | 1.75 | 2026-12-02 | Le contrôle de la luminosité (L2-29, D290 à D296) : section et recette, touches de luminosité par la coque avec repli `brightnessctl -e2.2`, volume par `dunei-volume`, page « Écran » des Paramètres ; table des touches matérielles mise à jour |
+| 1.76 | 2026-12-03 | Luminosité : une touche tenue avance de 10 points au lieu de 5 (D297) |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |
