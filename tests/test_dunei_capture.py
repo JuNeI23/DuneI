@@ -161,29 +161,46 @@ class DuneiCaptureTest(unittest.TestCase):
         return f
 
     def test_rogner(self):
-        """Le rectangle en pixels réels remplace le fichier, au pixel près, puis le fichier est annoncé."""
+        """Le rectangle en pixels réels est écrit sous le nom final, au pixel près ; l'image entière est retirée, puis
+        le fichier final est annoncé."""
         from PIL import Image
-        f = self.image(400, 300)
-        r = self.run_script("rogner", str(f), "125", "60", "250", "190")
+        plein = self.image(400, 300)
+        f = self.dossier / "Capture.png"
+        r = self.run_script("rogner", str(plein), str(f), "125", "60", "250", "190")
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(plein.exists())
         with Image.open(f) as rogne:
             self.assertEqual(rogne.size, (250, 190))
             for x, y in ((0, 0), (249, 189), (17, 103)):
                 self.assertEqual(rogne.getpixel((x, y)), ((125 + x) % 256, (60 + y) % 256, ((125 + x) // 256) * 16))
-        self.assertEqual([c.split()[0] for c in self.attendre("notify-send")], ["wl-copy", "notify-send"])
+        appels = self.attendre("notify-send")
+        self.assertEqual([c.split()[0] for c in appels], ["wl-copy", "notify-send"])
+        self.assertIn(f"-i {f}", appels[1])
 
     def test_rogner_largeur_252(self):
         """Une largeur de 252 pixels réels (201,6 points à l'échelle 1,25), que l'arrondi de Qt portait à 253."""
         from PIL import Image
-        f = self.image(1920, 40)
-        self.assertEqual(self.run_script("rogner", str(f), "1667", "1", "252", "37").returncode, 0)
+        plein, f = self.image(1920, 40), self.dossier / "Capture.png"
+        self.assertEqual(self.run_script("rogner", str(plein), str(f), "1667", "1", "252", "37").returncode, 0)
         with Image.open(f) as rogne:
             self.assertEqual(rogne.size, (252, 37))
             self.assertEqual(rogne.getpixel((251, 36)), (1918 % 256, 37, (1918 // 256) * 16))
 
+    def test_rogner_echec(self):
+        """Image entière illisible : erreur sur la sortie d'erreur, aucun fichier final, image retirée, pas d'annonce."""
+        self.dossier.mkdir()
+        plein, f = self.dossier / "Capture.png.plein.png", self.dossier / "Capture.png"
+        plein.write_text("pas une image")
+        r = self.run_script("rogner", str(plein), str(f), "0", "0", "10", "10")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertTrue(r.stderr.strip())
+        self.assertFalse(f.exists())
+        self.assertFalse(plein.exists())
+        self.assertEqual(self.calls(), [])
+
     def test_rogner_usage(self):
-        """Un rognage sans ses quatre nombres est refusé avec le code 2, sans annonce."""
-        r = self.run_script("rogner", "/nulle/part.png", "1", "2")
+        """Un rognage sans ses arguments complets est refusé avec le code 2, sans annonce."""
+        r = self.run_script("rogner", "/nulle/part.png", "/nulle/fin.png", "1", "2")
         self.assertEqual(r.returncode, 2)
         self.assertEqual(self.calls(), [])
 

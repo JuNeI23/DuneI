@@ -34,12 +34,13 @@ function assezGrand(r, seuil) {
 
 // fenetres — fenêtres candidates à la capture, dans le repère de l'écran.
 // Entrées : clients, les lastIpcObject des toplevels (address, at, size, floating, fullscreen, focusHistoryID,
-// workspace.id) ; ecran, le lastIpcObject du moniteur (x, y, activeWorkspace.id). Sortie : la liste {x, y, w, h,
-// adresse} des fenêtres du bureau visible, triées plein écran, puis flottantes, puis tuilées, la plus récente au
+// workspace.id, et hidden et mapped quand hyprctl les donne) ; ecran, le lastIpcObject du moniteur (x, y,
+// activeWorkspace.id). Sortie : la liste {x, y, w, h, adresse} des fenêtres visibles du bureau visible (ni cachées,
+// comme les onglets d'un groupe qui ne sont pas au premier plan, ni démappées), triées plein écran, puis flottantes, puis tuilées, la plus récente au
 // focus d'abord dans chaque groupe. Erreurs : aucune levée. Dépendances : aucune.
 function fenetres(clients, ecran) {
     const groupe = c => c.fullscreen ? 0 : c.floating ? 1 : 2
-    return clients.filter(c => c.workspace.id === ecran.activeWorkspace.id)
+    return clients.filter(c => c.workspace.id === ecran.activeWorkspace.id && !c.hidden && c.mapped !== false)
         .sort((a, b) => groupe(a) - groupe(b) || a.focusHistoryID - b.focusHistoryID)
         .map(c => ({ x: c.at[0] - ecran.x, y: c.at[1] - ecran.y, w: c.size[0], h: c.size[1], adresse: c.address }))
 }

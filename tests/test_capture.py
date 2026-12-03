@@ -106,6 +106,17 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(liste[1], {"x": 200, "y": 200, "w": 400, "h": 300, "adresse": "0xb"})
         self.assertEqual((liste[2]["x"], liste[2]["y"]), (0, 0))
 
+    def test_fenetres_cachees_ecartees(self):
+        """Un onglet de groupe caché (hidden) et une fenêtre démappée (mapped faux) ne sont pas candidats.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler, clients.
+        """
+        clients, ecran = self.clients()
+        clients[0]["hidden"] = True
+        clients[1]["mapped"] = False
+        clients[2]["hidden"], clients[2]["mapped"] = False, True
+        self.assertEqual([f["adresse"] for f in self.appeler("fenetres", clients, ecran)], ["0xc"])
+
     def test_sous(self):
         """Vérifie qu'une flottante posée sur une tuilée l'emporte, et qu'un point vide rend null.
 
@@ -277,7 +288,7 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         """Une zone tracée demande un chemin, émet enregistrer, fait rogner en pixels réels, puis ferme."""
         self.tracer()
         self.jusqua(lambda: len(self.journal_appels()) == 2, "chemin puis rogner")
-        self.assertEqual(self.journal_appels(), ["chemin", f"rogner {self.chemin} 125 60 250 190"])
+        self.assertEqual(self.journal_appels(), ["chemin", f"rogner {self.chemin}.plein.png {self.chemin} 125 60 250 190"])
         [e] = self.enregistrements()
         self.assertEqual((e["ecran"], e["chemin"]), ("ESSAI-1", self.chemin))
         self.assertEqual((e["selection"]["x"], e["selection"]["y"]), (100, 48))
@@ -299,8 +310,16 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
                     self.appel("essai", "touche", "Return")
                 self.jusqua(lambda: len(self.enregistrements()) > avant and self.mode() == "", "enregistrement")
                 self.assertEqual(self.enregistrements()[-1]["selection"], attendue)
-                self.jusqua(lambda: f"rogner {self.chemin} 375 310 500 375" in self.journal_appels(), "rogner")
+                self.jusqua(lambda: f"rogner {self.chemin}.plein.png {self.chemin} 375 310 500 375" in self.journal_appels(), "rogner")
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
+
+    def test_survol_sans_mouvement(self):
+        """Pointeur posé en mode zone, puis bascule vers le mode fenêtre : la fenêtre sous lui est découpée au relevé
+        ou à la bascule, sans nouveau survol."""
+        self.appel("capture", "zone")
+        self.appel("essai", "survoler", "ESSAI-1", 350, 300)
+        self.appel("capture", "fenetre")
+        self.jusqua(lambda: (json.loads(self.appel("essai", "survol")) or {}).get("adresse") == "0xb", "découpe")
 
     def test_fenetre_dans_le_vide(self):
         """Hors de toute fenêtre, le clic ne fait rien et le calque reste ouvert."""

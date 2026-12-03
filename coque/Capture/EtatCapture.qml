@@ -14,8 +14,9 @@ import "capture.js" as Logique
 // relevé précédent, donne la liste des fenêtres de chaque écran, figée jusqu'à la fermeture ; tant qu'il n'est pas
 // arrivé (quelques millisecondes), aucune fenêtre n'est survolée. Une sélection valide demande un chemin à
 // « dunei-capture chemin », puis émet enregistrer(ecran, selection, chemin) ; le calque de cet écran fait l'image de
-// l'écran figé entier et la confie à ecrire(chemin, resultat), qui l'écrit et lance, détaché,
-// « dunei-capture rogner <chemin> <px> <py> <pw> <ph> » : le rognage en pixels réels, puis la copie et la
+// l'écran figé entier et la confie à ecrire(chemin, resultat), qui l'écrit dans <chemin>.plein.png et lance, détaché,
+// « dunei-capture rogner <chemin>.plein.png <chemin> <px> <py> <pw> <ph> » : le rognage en pixels réels sous le nom
+// final, le retrait de l'image entière, puis la copie et la
 // notification. Tant que ce chemin et cette écriture sont en cours (attente), les gestes sont ignorés ; une
 // annulation pendant ce temps (Échap, rechargement) n'écrit ni n'annonce rien.
 // Entrées : IPC « capture » : zone, fenetre, annuler, etat ; substitut, réservé aux coques d'essai : {ecrans: {nom:
@@ -54,18 +55,25 @@ Singleton {
     property var moniteurs: null
     // Vrai tant que le chemin demandé n'est pas revenu.
     property bool demande: false
+    // Dernière position connue du pointeur depuis l'ouverture ({ecran, x, y}), null sinon : le relevé des fenêtres et
+    // la bascule vers le mode fenêtre y découpent aussitôt la fenêtre, sans attendre un mouvement.
+    property var pointeur: null
 
     signal enregistrer(string ecran, var selection, string chemin)
 
     // demander — réponse à une touche de capture. Fermé, ouvre dans la variante (un gel) ; ouvert dans la même
-    // variante, annule ; ouvert dans l'autre, change de mode sans nouveau gel.
+    // variante, annule ; ouvert dans l'autre, change de mode sans nouveau gel, et découpe aussitôt la fenêtre sous la
+    // dernière position connue du pointeur.
     // Entrée : variante, « zone » ou « fenetre ». Sortie : aucune. Erreurs : aucune ; une autre variante, ou une
-    // demande pendant l'écriture, ne fait rien. Dépendances : ouvrir, annuler.
+    // demande pendant l'écriture, ne fait rien. Dépendances : ouvrir, annuler, pointeur, survoler.
     function demander(variante: string) {
         if (attente || (variante !== "zone" && variante !== "fenetre")) return
         if (!ouvert) ouvrir(variante)
         else if (variante === mode) annuler()
-        else { mode = variante; selection = null; survol = null; depart = null }
+        else {
+            mode = variante; selection = null; survol = null; depart = null
+            if (pointeur) survoler(pointeur.ecran, pointeur.x, pointeur.y)
+        }
     }
 
     // ouvrir — gèle les écrans et ouvre le calque dans un mode : efface la sélection précédente, relève fenêtres,
@@ -73,6 +81,7 @@ Singleton {
     // Dépendances : releveClients, releveMoniteurs, arrondi.
     function ouvrir(variante: string) {
         ecran = ""; selection = null; survol = null; depart = null; listes = ({}); clients = null; moniteurs = null
+        pointeur = null
         gels++
         mode = variante
         releveClients.running = true
@@ -82,13 +91,14 @@ Singleton {
 
     // figer — une fois clients et moniteurs relevés, fige la liste des fenêtres candidates de chaque écran.
     // Entrées : aucune. Sortie : aucune ; listes est remplacée. Erreurs : aucune ; un client sans position, ou un
-    // moniteur sans bureau actif, est ignoré. Dépendances : clients, moniteurs, Logique.fenetres.
+    // moniteur sans bureau actif, est ignoré. Dépendances : clients, moniteurs, pointeur, survoler, Logique.fenetres.
     function figer() {
         if (!clients || !moniteurs) return
         const valides = clients.filter(c => c?.at && c?.size && c?.workspace)
         const l = {}
         for (const m of moniteurs) if (m?.activeWorkspace) l[m.name] = Logique.fenetres(valides, m)
         listes = l
+        if (pointeur) survoler(pointeur.ecran, pointeur.x, pointeur.y)
     }
 
     // annuler — referme le calque sans rien enregistrer (Échap, clic droit, IPC, rechargement de la coque).
@@ -147,10 +157,12 @@ Singleton {
         else selection = null
     }
 
-    // survoler — survol du pointeur en mode fenêtre : la fenêtre figée sous le point devient le survol, bornée à
-    // l'écran. Entrées : nom, l'écran ; x, y, le point logique. Sortie : aucune. Erreurs : aucune ; hors du mode
-    // fenêtre ou pendant l'écriture, rien. Dépendances : fenetresDe, borne, Logique.sous.
+    // survoler — survol du pointeur : sa position est retenue (pointeur) dans les deux modes ; en mode fenêtre, la
+    // fenêtre figée sous le point devient le survol, bornée à l'écran. Entrées : nom, l'écran ; x, y, le point
+    // logique. Sortie : aucune. Erreurs : aucune ; hors du mode fenêtre ou pendant l'écriture, pas de survol.
+    // Dépendances : pointeur, fenetresDe, borne, Logique.sous.
     function survoler(nom: string, x: real, y: real) {
+        if (ouvert) pointeur = { ecran: nom, x, y }
         if (mode !== "fenetre" || attente) return
         const f = Logique.sous(x, y, fenetresDe(nom))
         ecran = nom
@@ -181,7 +193,8 @@ Singleton {
         demandeChemin.running = true
     }
 
-    // ecrire — fin de l'image de l'écran figé entier, faite par le calque : l'écrit dans chemin, puis lance, détaché,
+    // ecrire — fin de l'image de l'écran figé entier, faite par le calque : l'écrit dans un fichier voisin de chemin
+    // (<chemin>.plein.png), puis lance, détaché,
     // le rognage à la sélection en pixels réels suivi de l'annonce, et referme. La commande détachée survit à la
     // fermeture, notification et action comprises. Annulée entre-temps, la capture n'écrit ni n'annonce rien.
     // Entrées : chemin, le fichier ; resultat, l'objet de grabToImage (saveToFile). Sortie : aucune.
@@ -190,8 +203,10 @@ Singleton {
     function ecrire(chemin: string, resultat: var) {
         if (!attente) return
         const s = selection, e = geometrie(ecran).echelle
-        if (resultat.saveToFile(chemin))
-            Quickshell.execDetached(["dunei-capture", "rogner", chemin, String(Math.round(s.x * e)),
+        // L'image entière ne porte jamais le nom final : un rognage manqué ne laisse pas d'écran entier sous ce nom.
+        const plein = chemin + ".plein.png"
+        if (resultat.saveToFile(plein))
+            Quickshell.execDetached(["dunei-capture", "rogner", plein, chemin, String(Math.round(s.x * e)),
                                      String(Math.round(s.y * e)), String(s.pw), String(s.ph)])
         else console.warn("capture : image non écrite : " + chemin)
         annuler()
