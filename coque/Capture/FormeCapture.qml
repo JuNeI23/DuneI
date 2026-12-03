@@ -25,7 +25,8 @@ import "capture.js" as Logique
 // zone, flèche en fenêtre ; clic gauche, glisser et relâcher, survol, clic droit pour annuler. La forme prend le
 // focus à l'ouverture et transmet chaque touche par touche(cle).
 // Entrées : mode, « zone » ou « fenetre » ; ouvert, l'état voulu ; pret, vrai quand le fond est prêt ; selection et
-// survol, ceux d'EtatCapture quand ils concernent cet écran, null sinon ; rayonFenetre, decoration:rounding ;
+// survol, ceux d'EtatCapture quand ils concernent cet écran, null sinon ; rayonFenetre, decoration:rounding, sauf
+// pour une fenêtre en plein écran réel (survol.pleinEcran), découpée sans arrondi ;
 // contenu, ses enfants par défaut, posés sous le voile.
 // Sorties : montre, vrai quand la forme doit être visible et saisir ; charge, vrai tant qu'elle est visible, même en
 // partie ; signaux appui(x, y), glisse(x, y), relache(), survole(x, y), annule(), touche(cle) ; eteindre().
@@ -88,7 +89,12 @@ Item {
 
     Ressort { id: opacite; transition: "overlay"; nature: "fondu"; cible: forme.montre ? 1 : 0 }
     Ressort { id: presence; transition: "state"; nature: "fondu"; cible: (forme.zone ? forme.selection : forme.survol) ? 1 : 0 }
-    Ressort { id: arrondi; transition: "state"; cible: forme.zone ? Theme.radius?.control ?? 0 : forme.rayonFenetre }
+    // Le plein écran réel n'a pas d'arrondi (règle Hyprland « plein-ecran-nu ») : sa découpe non plus.
+    Ressort {
+        id: arrondi
+        transition: "state"
+        cible: forme.zone ? Theme.radius?.control ?? 0 : forme.survol?.pleinEcran ? 0 : forme.rayonFenetre
+    }
     Ressort {
         id: etiquette
         transition: "state"

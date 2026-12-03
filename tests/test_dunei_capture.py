@@ -13,7 +13,7 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent.parent / "config" / "bin" / "dunei-capture"
 
 # Faux outils : chaque appel est consigné dans $FAKE_LOG ; notify-send imprime $FAKE_ACTION (l'action choisie) ;
-# qs sort avec $FAKE_QS_CODE (0 par défaut) ; date rend $FAKE_DATE si elle est définie, sinon la vraie date.
+# qs sort avec $FAKE_QS_CODE (0 par défaut), après $FAKE_QS_ATTENTE secondes si elle est définie (coque figée) ; date rend $FAKE_DATE si elle est définie, sinon la vraie date.
 HYPRCTL = ('[{"name":"DP-1","focused":false},{"name":"HDMI-A-1","focused":true}]')
 FAKES = {
     "grim": '#!/bin/sh\necho "grim $*" >> "$FAKE_LOG"\nfor dernier; do :; done\n: > "$dernier"\n',
@@ -21,7 +21,8 @@ FAKES = {
     "wl-copy": '#!/bin/sh\necho "wl-copy $*" >> "$FAKE_LOG"\ncat > /dev/null\n',
     "notify-send": '#!/bin/sh\necho "notify-send $*" >> "$FAKE_LOG"\n[ -z "${FAKE_ACTION:-}" ] || echo "$FAKE_ACTION"\n',
     "xdg-open": '#!/bin/sh\necho "xdg-open $*" >> "$FAKE_LOG"\n',
-    "qs": '#!/bin/sh\necho "qs $*" >> "$FAKE_LOG"\nexit "${FAKE_QS_CODE:-0}"\n',
+    "qs": '#!/bin/sh\necho "qs $*" >> "$FAKE_LOG"\n[ -z "${FAKE_QS_ATTENTE:-}" ] || exec sleep "$FAKE_QS_ATTENTE"\n'
+          'exit "${FAKE_QS_CODE:-0}"\n',
     "date": '#!/bin/sh\nif [ -n "${FAKE_DATE:-}" ]; then echo "$FAKE_DATE"; else exec /usr/bin/date "$@"; fi\n',
 }
 
@@ -137,6 +138,14 @@ class DuneiCaptureTest(unittest.TestCase):
         ordre = [c.split()[0] for c in appels if not c.startswith(("hyprctl", "qs"))]
         self.assertEqual(ordre, ["grim", "wl-copy", "notify-send"])
 
+    def test_repli_coque_figee(self):
+        """Une coque qui ne répond pas en deux secondes déclenche le repli sur l'écran entier."""
+        debut = time.monotonic()
+        r = self.run_script("zone", FAKE_QS_ATTENTE="30")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertLess(time.monotonic() - debut, 8)
+        self.assertTrue([c for c in self.attendre("notify-send") if c.startswith("grim -o")])
+
     def test_ecran_sans_focus(self):
         r = self.run_script("ecran", FAKE_HYPRCTL="[]")
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -147,7 +156,8 @@ class DuneiCaptureTest(unittest.TestCase):
         self.assertEqual([c.split()[0] for c in appels if not c.startswith("hyprctl")], ["grim", "wl-copy", "notify-send"])
 
     def image(self, largeur: int, hauteur: int) -> Path:
-        """Écrit une image PNG dont chaque pixel encode sa position : (x % 256, y % 256, (x // 256) * 16 + y // 256).
+        """Écrit une image PNG RGBA, comme celle de la coque, dont chaque pixel encode sa position :
+        (x % 256, y % 256, (x // 256) * 16 + y // 256, 255).
 
         Entrées : largeur, hauteur. Sortie : le chemin du fichier, dans le dossier des captures. Erreurs : aucune.
         Dépendances : Pillow.
@@ -155,8 +165,9 @@ class DuneiCaptureTest(unittest.TestCase):
         from PIL import Image
         self.dossier.mkdir(exist_ok=True)
         f = self.dossier / "plein.png"
-        image = Image.new("RGB", (largeur, hauteur))
-        image.putdata([(x % 256, y % 256, (x // 256) * 16 + y // 256) for y in range(hauteur) for x in range(largeur)])
+        image = Image.new("RGBA", (largeur, hauteur))
+        image.putdata([(x % 256, y % 256, (x // 256) * 16 + y // 256, 255) for y in range(hauteur)
+                       for x in range(largeur)])
         image.save(f)
         return f
 
@@ -170,7 +181,7 @@ class DuneiCaptureTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertFalse(plein.exists())
         with Image.open(f) as rogne:
-            self.assertEqual(rogne.size, (250, 190))
+            self.assertEqual((rogne.size, rogne.mode), ((250, 190), "RGB"))
             for x, y in ((0, 0), (249, 189), (17, 103)):
                 self.assertEqual(rogne.getpixel((x, y)), ((125 + x) % 256, (60 + y) % 256, ((125 + x) // 256) * 16))
         appels = self.attendre("notify-send")
@@ -187,16 +198,18 @@ class DuneiCaptureTest(unittest.TestCase):
             self.assertEqual(rogne.getpixel((251, 36)), (1918 % 256, 37, (1918 // 256) * 16))
 
     def test_rogner_echec(self):
-        """Image entière illisible : erreur sur la sortie d'erreur, aucun fichier final, image retirée, pas d'annonce."""
+        """Image entière illisible : erreur sur la sortie d'erreur ; l'image est gardée sous le nom final, la
+        notification « Capture échouée » le dit, sans copie ni annonce ordinaire."""
         self.dossier.mkdir()
         plein, f = self.dossier / "Capture.png.plein.png", self.dossier / "Capture.png"
         plein.write_text("pas une image")
         r = self.run_script("rogner", str(plein), str(f), "0", "0", "10", "10")
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 1)
         self.assertTrue(r.stderr.strip())
-        self.assertFalse(f.exists())
+        self.assertEqual(f.read_text(), "pas une image")
         self.assertFalse(plein.exists())
-        self.assertEqual(self.calls(), [])
+        [notif] = self.calls()
+        self.assertTrue(notif.startswith("notify-send -u critical Capture échouée Capture.png"), notif)
 
     def test_rogner_usage(self):
         """Un rognage sans ses arguments complets est refusé avec le code 2, sans annonce."""

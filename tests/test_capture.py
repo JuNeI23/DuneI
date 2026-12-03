@@ -103,8 +103,23 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         """
         liste = self.appeler("fenetres", *self.clients())
         self.assertEqual([f["adresse"] for f in liste], ["0xc", "0xb", "0xa"])
-        self.assertEqual(liste[1], {"x": 200, "y": 200, "w": 400, "h": 300, "adresse": "0xb"})
+        self.assertEqual(liste[1], {"x": 200, "y": 200, "w": 400, "h": 300, "adresse": "0xb", "pleinEcran": False})
         self.assertEqual((liste[2]["x"], liste[2]["y"]), (0, 0))
+        self.assertTrue(liste[0]["pleinEcran"])
+
+    def test_fenetres_bureau_special(self):
+        """Les fenêtres du bureau spécial montré (accueil, identifiant négatif) passent avant celles du bureau
+        visible qu'il recouvre ; sans bureau spécial montré, specialWorkspace n'a pas d'identifiant.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler, clients.
+        """
+        clients, ecran = self.clients()
+        clients.append({"address": "0xe", "at": [400, 300], "size": [600, 400], "floating": False, "fullscreen": 0,
+                        "focusHistoryID": 4, "workspace": {"id": -98}})
+        ecran["specialWorkspace"] = {"id": -98, "name": "special:accueil"}
+        self.assertEqual([f["adresse"] for f in self.appeler("fenetres", clients, ecran)], ["0xe", "0xc", "0xb", "0xa"])
+        ecran["specialWorkspace"] = {"address": "", "type": "", "name": ""}
+        self.assertEqual([f["adresse"] for f in self.appeler("fenetres", clients, ecran)], ["0xc", "0xb", "0xa"])
 
     def test_fenetres_cachees_ecartees(self):
         """Un onglet de groupe caché (hidden) et une fenêtre démappée (mapped faux) ne sont pas candidats.
@@ -145,15 +160,21 @@ case "$1" in
 esac
 """
 
-# Faux hyprctl : deux fenêtres sur le bureau 1 de l'écran ESSAI-1, une tuilée (0xa, 800 × 600 à l'origine) et une
+# Faux hyprctl : le pointeur en (350, 300), sur la flottante ; deux fenêtres sur le bureau 1 de l'écran ESSAI-1, une tuilée (0xa, 800 × 600 à l'origine) et une
 # flottante posée dessus (0xb, 400 × 300 en (300, 248), soit 375 × 310 px réels à l'échelle 1,25) ; le rayon 12.
+FAUX_NOTIFY = """#!/bin/sh
+echo "notify-send $*" >> "$FAUX_JOURNAL"
+"""
+
 FAUX_HYPRCTL = """#!/bin/sh
 case "$2" in
     clients) echo '[{"address": "0xa", "at": [0, 0], "size": [800, 600], "floating": false, "fullscreen": 0,
                      "focusHistoryID": 0, "workspace": {"id": 1}},
                     {"address": "0xb", "at": [300, 248], "size": [400, 300], "floating": true, "fullscreen": 0,
                      "focusHistoryID": 1, "workspace": {"id": 1}}]' ;;
-    monitors) echo '[{"name": "ESSAI-1", "x": 0, "y": 0, "activeWorkspace": {"id": 1}}]' ;;
+    monitors) echo '[{"name": "ESSAI-1", "x": 0, "y": 0, "activeWorkspace": {"id": 1},
+                      "specialWorkspace": {"address": "", "type": "", "name": ""}}]' ;;
+    cursorpos) echo '{"x": 350, "y": 300}' ;;
     *) echo '{"option": "decoration:rounding", "int": 12, "set": true }' ;;
 esac
 """
@@ -183,7 +204,7 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.installer(55)
         faux = self.dir.parent / "bin"
         faux.mkdir()
-        for nom, texte in (("dunei-capture", FAUX_CAPTURE), ("hyprctl", FAUX_HYPRCTL)):
+        for nom, texte in (("dunei-capture", FAUX_CAPTURE), ("hyprctl", FAUX_HYPRCTL), ("notify-send", FAUX_NOTIFY)):
             (faux / nom).write_text(texte)
             (faux / nom).chmod(stat.S_IRWXU)
         self.appels = self.dir.parent / "appels"
@@ -321,6 +342,11 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.appel("capture", "fenetre")
         self.jusqua(lambda: (json.loads(self.appel("essai", "survol")) or {}).get("adresse") == "0xb", "découpe")
 
+    def test_pointeur_releve(self):
+        """Pointeur immobile sur la flottante à l'ouverture (hyprctl cursorpos) : elle est découpée sans aucun survol."""
+        self.appel("capture", "fenetre")
+        self.jusqua(lambda: (json.loads(self.appel("essai", "survol")) or {}).get("adresse") == "0xb", "découpe")
+
     def test_fenetre_dans_le_vide(self):
         """Hors de toute fenêtre, le clic ne fait rien et le calque reste ouvert."""
         self.appel("capture", "fenetre")
@@ -347,6 +373,8 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         (self.dir.parent / "bin" / "dunei-capture").chmod(stat.S_IRUSR)
         self.tracer()
         self.jusqua(lambda: self.mode() == "", "annulation faute de script")
+        self.jusqua(lambda: any(c.startswith("notify-send -u critical Capture échouée") for c in self.journal_appels()),
+                    "notification de l'échec")
         self.appel("capture", "fenetre")
         self.assertEqual(self.mode(), "fenetre")
 

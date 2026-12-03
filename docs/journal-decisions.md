@@ -6191,16 +6191,19 @@ et laissait la forme du rebond au jugement de l'écran.
   modulo 5 sortait un pixel trop large à l'échelle 1,25 (252 devenait 253). La capture n'était donc plus exacte au pixel, ce
   que la fiche interdit.
 - **Décision.** Le calque photographie le `ScreencopyView` figé tout entier, à la taille logique de l'écran. Hyprland
-  n'accepte que les échelles qui donnent une taille logique entière : cette taille est exacte, et le rendu à l'échelle de Qt
-  tombe pile sur la taille physique. L'image part dans un fichier temporaire, `<chemin>.plein.png`, puis
+  ramène l'échelle à une valeur qui donne une taille logique entière (à vérifier en recette) : cette taille est alors exacte,
+  et le rendu à l'échelle de Qt tombe pile sur la taille physique. L'image part dans un fichier temporaire, `<chemin>.plein.png`, puis
   `dunei-capture rogner <source> <fichier> <px> <py> <pw> <ph>` rogne le rectangle en pixels réels avec Pillow, écrit le
-  fichier final, retire le temporaire, copie l'image et annonce. Si Pillow échoue, les deux fichiers sont retirés, l'erreur part
-  sur la sortie d'erreur, et rien n'est annoncé.
+  fichier final, rendu opaque (RGB) comme une image de `grim`, retire le temporaire, copie l'image et annonce. Une capture n'est
+  jamais perdue en silence (relecture finale) : si Pillow échoue, l'erreur part sur la sortie d'erreur, l'écran entier est gardé
+  sous le nom final, et une notification « Capture échouée » le dit ; si le calque ne peut pas écrire l'image, ou si
+  `dunei-capture` ne démarre pas, la coque envoie la même notification.
 - **Écartés.** Rogner avec ImageMagick, comme end-4 : deux dépendances de plus, alors que `python-pillow` est déjà dans la base
   (chaîne de thème) ; corriger l'arrondi en demandant une taille voisine, qui dépendrait d'un comportement de Qt non garanti ;
   demander une capture à `grim -g` après coup, qui ne montrerait plus l'image figée mais l'écran du moment.
 - **Raison.** La grille de l'écran est celle des pixels réels ; seul un rognage fait sur l'image déjà rendue, en entiers, ne
-  peut pas l'arrondir. Le fichier plein écran reste éphémère et ne survit jamais à la commande.
+  peut pas l'arrondir. Le fichier plein écran reste éphémère : il ne survit à la commande que si le rognage échoue, et devient
+  alors la capture.
 
 *Touché : `config/bin/dunei-capture`, `coque/Capture/CalqueCapture.qml`, `coque/Capture/EtatCapture.qml`, `coque/Capture/capture.js`,
 `tests/test_dunei_capture.py`, `tests/test_capture.py`.*
@@ -6225,7 +6228,7 @@ et laissait la forme du rebond au jugement de l'écran.
 
 - **Constat.** Zone et fenêtre demandent à la coque d'ouvrir son calque par IPC. Si la coque est tombée ou en cours de
   redémarrage, l'appel échoue, et une capture réclamée par Nicolas se perdrait sans bruit.
-- **Décision.** Quand l'appel IPC échoue, `dunei-capture` capture l'écran actif entier avec `grim`, au même dossier, avec la
+- **Décision.** Quand l'appel IPC échoue, ou qu'une coque figée ne répond pas en deux secondes (`timeout 2`), `dunei-capture` capture l'écran actif entier avec `grim`, au même dossier, avec la
   même copie et la même annonce. Le repli n'appelle pas `slurp`, pour ne montrer aucune sélection hors charte. `CTRL + Print`
   fonctionne de la même façon dans tous les cas, sans calque. Sans écran actif lisible, `grim` capture sans `-o`.
 - **Raison.** Une capture ne doit jamais être perdue parce que la coque est tombée. L'écran entier est le seul résultat sûr
@@ -6238,11 +6241,14 @@ et laissait la forme du rebond au jugement de l'écran.
 3 décembre 2026 · L2-30.
 
 - **Constat.** La fiche voulait le voile en « surface à l'opacité `scrim_opacity` ». Or l'émetteur compose déjà le jeton
-  `render.scrim`, du noir à 0,55, qui est cette opacité : c'est la couleur du voile des autres overlays d'attention.
+  `render.scrim`, du noir à 0,55, qui est cette opacité : c'est la couleur du voile des autres overlays d'attention. Elle
+  annonçait aussi le voile « au ressort d'état » ; le calque d'une surface de couche 3 suit en fait le ressort `overlay`.
 - **Décision.** Le voile, et la plaque estompée sur la découpe d'une fenêtre qui paraît, utilisent `Theme.render.scrim`. Aucune
   couleur n'est recalculée dans le module. Le voile ne floute pas : il faut voir ce qu'on capture. C'est l'exception motivée de
   la bible, qui range le calque parmi les overlays d'attention sans le flou. Le libellé des dimensions s'écrit en
-  `bureau.texteClair`, le texte des fonds sombres, puisque le voile assombrit l'écran quel que soit le thème.
+  `bureau.texteClair`, le texte des fonds sombres, puisque le voile assombrit l'écran quel que soit le thème. Le calque, voile
+  et image figée ensemble, paraît et s'efface au ressort `overlay` ; la découpe glisse au ressort `reflow` et paraît ou
+  s'efface au ressort `state`.
 - **Écartés.** « Surface à `scrim_opacity` » : au jour, cette surface est claire, et ne donnerait pas un écran « assombri » ;
   `textPrimary` pour le libellé, illisible sur le voile le jour.
 - **Raison.** Le noir à 0,55 convient mieux au mot « assombri », et réutiliser le jeton évite une couleur inventée (mémoire
@@ -6259,9 +6265,12 @@ et laissait la forme du rebond au jugement de l'écran.
   minutes.
 - **Décision.** `EtatCapture.ouvrir()` lance `hyprctl -j clients` et `hyprctl -j monitors`. Dès que les deux réponses sont
   arrivées, quelques millisecondes après le gel, la liste des fenêtres de chaque écran est calculée et ne change plus jusqu'à la
-  fermeture, comme l'image. Les clients cachés (`hidden`) et non affichés (`mapped: false`) sont écartés. La dernière
-  position du pointeur est rejouée à l'arrivée du relevé, pour que la fenêtre sous un pointeur immobile soit découpée sans
-  mouvement. Avant l'arrivée, aucune fenêtre n'est survolée.
+  fermeture, comme l'image. Les clients cachés (`hidden`) et non affichés (`mapped: false`) sont écartés. Les fenêtres du
+  bureau spécial montré sur l'écran (l'accueil de `SUPER + S`, `specialWorkspace.id` négatif) sont gardées et passent avant
+  celles du bureau visible, qu'elles recouvrent : sans elles, le mode fenêtre choisissait la fenêtre cachée derrière
+  (relecture finale). La position du pointeur est relevée avec eux (`hyprctl -j cursorpos`) et rejouée à l'arrivée du relevé,
+  pour que la fenêtre sous un pointeur immobile soit découpée sans mouvement. Une fenêtre en plein écran réel (`fullscreen`
+  2) est découpée sans arrondi, comme la règle `plein-ecran-nu` la montre. Avant l'arrivée, aucune fenêtre n'est survolée.
 - **Raison.** La liste doit correspondre à l'image figée ; seule une lecture dont on connaît l'arrivée le garantit. Ce relevé
   éprouve aussi, dans les essais, le chemin de production : le faux `hyprctl` des tests y répond comme le vrai.
 

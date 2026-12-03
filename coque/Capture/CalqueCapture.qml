@@ -24,7 +24,8 @@ import Quickshell.Wayland
 // Entrées : modelData, l'écran (Quickshell.screens, par Variants).
 // Sorties : aucune ; les gestes et les touches de la forme passent à EtatCapture (appuyer, glisser, relacher,
 // survoler, annuler, touche) avec le nom de l'écran.
-// Erreurs : aucune levée ; une image refusée par Qt (sans image figée) se journalise et annule la capture.
+// Erreurs : aucune levée ; une image refusée par Qt (sans image figée) est notifiée (« Capture échouée ») et annule
+// la capture.
 // Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell, ScreencopyView), EtatCapture, FormeCapture.
 PanelWindow {
     id: fenetre
@@ -56,13 +57,12 @@ PanelWindow {
     }
 
     // photographier — fait l'image de l'écran figé entier, à sa taille en pixels réels, et la confie à EtatCapture.
-    // Entrée : chemin, le fichier. Sortie : aucune. Erreurs : une image refusée par Qt se journalise et annule.
-    // Dépendances : vue.item.grabToImage, EtatCapture.ecrire, EtatCapture.annuler.
+    // Entrée : chemin, le fichier. Sortie : aucune. Erreurs : une image refusée par Qt passe par EtatCapture.echouer.
+    // Dépendances : vue.item.grabToImage, EtatCapture.ecrire, EtatCapture.echouer.
     function photographier(chemin: string) {
         if (vue.item?.grabToImage(r => EtatCapture.ecrire(chemin, r), Qt.size(vue.item.width, vue.item.height)))
             return
-        console.warn("capture : image de l'écran refusée")
-        EtatCapture.annuler()
+        EtatCapture.echouer("l'image de l'écran a été refusée")
     }
 
     Connections {

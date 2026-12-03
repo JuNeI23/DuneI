@@ -9,7 +9,9 @@ import "capture.js" as Logique
 // Rôle : ouvre le calque de capture dans un mode (« zone » ou « fenetre »), le referme, et traduit les gestes reçus
 // des calques (appui, glisser, relâcher, survol, clic, touches) en une sélection tenue en pixels réels (capture.js).
 // Chaque ouverture depuis l'état fermé est un gel (gels) : les calques figent alors leur écran, et les fenêtres et
-// les moniteurs sont relevés au même instant par « hyprctl -j clients » et « hyprctl -j monitors ». Ce relevé, et non
+// les moniteurs sont relevés au même instant par « hyprctl -j clients » et « hyprctl -j monitors », avec la position
+// du pointeur (« hyprctl -j cursorpos »), qui devient la position connue du pointeur (pointeur) : un pointeur
+// immobile reçoit aussitôt la découpe de sa fenêtre, sans attendre l'entrée du pointeur sur le calque. Ce relevé, et non
 // Hyprland.refreshToplevels, dont la réponse arrive sans signal de fin et dont les lastIpcObject peuvent dater du
 // relevé précédent, donne la liste des fenêtres de chaque écran, figée jusqu'à la fermeture ; tant qu'il n'est pas
 // arrivé (quelques millisecondes), aucune fenêtre n'est survolée. Une sélection valide demande un chemin à
@@ -29,10 +31,11 @@ import "capture.js" as Logique
 //           attente ; signal enregistrer(ecran, selection, chemin). Sélection et survol restent posés après la
 //           fermeture, pour le fondu de sortie, et sont effacés à l'ouverture suivante.
 // Erreurs : aucune levée ; un chemin introuvable, un script qui ne démarre pas ou une écriture manquée referment le
-//           calque sans annonce et se journalisent par console.warn ; un relevé illisible laisse les écrans sans
-//           fenêtre.
+//           calque, se journalisent par console.warn et sont notifiés (« Capture échouée », echouer) : une capture
+//           n'est jamais perdue en silence ; un relevé illisible laisse les écrans sans fenêtre.
 // Dépendances : quickshell ≥ 0.3 (Singleton, Process, StdioCollector, IpcHandler, Quickshell.execDetached,
-//           Hyprland.monitors), dunei-capture (chemin, rogner), hyprctl (clients, monitors, getoption), capture.js
+//           Hyprland.monitors), dunei-capture (chemin, rogner), hyprctl (clients, monitors, cursorpos, getoption),
+//           notify-send (« Capture échouée »), capture.js
 //           (rectangle, assezGrand, SEUIL, fenetres, sous).
 Singleton {
     id: racine
@@ -53,6 +56,7 @@ Singleton {
     // Relevé de l'ouverture : clients et moniteurs de hyprctl, null tant qu'ils ne sont pas arrivés.
     property var clients: null
     property var moniteurs: null
+    property var curseur: null
     // Vrai tant que le chemin demandé n'est pas revenu.
     property bool demande: false
     // Dernière position connue du pointeur depuis l'ouverture ({ecran, x, y}), null sinon : le relevé des fenêtres et
@@ -78,26 +82,33 @@ Singleton {
 
     // ouvrir — gèle les écrans et ouvre le calque dans un mode : efface la sélection précédente, relève fenêtres,
     // moniteurs et rayon des fenêtres. Entrée : variante. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : releveClients, releveMoniteurs, arrondi.
+    // Dépendances : releveClients, releveMoniteurs, releveCurseur, arrondi.
     function ouvrir(variante: string) {
         ecran = ""; selection = null; survol = null; depart = null; listes = ({}); clients = null; moniteurs = null
-        pointeur = null
+        pointeur = null; curseur = null
         gels++
         mode = variante
         releveClients.running = true
         releveMoniteurs.running = true
+        releveCurseur.running = true
         arrondi.running = true
     }
 
-    // figer — une fois clients et moniteurs relevés, fige la liste des fenêtres candidates de chaque écran.
-    // Entrées : aucune. Sortie : aucune ; listes est remplacée. Erreurs : aucune ; un client sans position, ou un
-    // moniteur sans bureau actif, est ignoré. Dépendances : clients, moniteurs, pointeur, survoler, Logique.fenetres.
+    // figer — une fois clients, moniteurs et pointeur relevés, fige la liste des fenêtres candidates de chaque écran,
+    // pose la position connue du pointeur et y survole. Entrées : aucune. Sortie : aucune ; listes est remplacée.
+    // Erreurs : aucune ; un client sans position, un moniteur sans bureau actif, ou un pointeur illisible ou hors de
+    // tout écran, est ignoré. Dépendances : clients, moniteurs, curseur, pointeur, geometrie, survoler,
+    // Logique.fenetres.
     function figer() {
-        if (!clients || !moniteurs) return
+        if (!clients || !moniteurs || !curseur) return
         const valides = clients.filter(c => c?.at && c?.size && c?.workspace)
         const l = {}
         for (const m of moniteurs) if (m?.activeWorkspace) l[m.name] = Logique.fenetres(valides, m)
         listes = l
+        // Le pointeur relevé, dans le repère de l'écran qui le contient, sauf si un survol réel l'a déjà donné.
+        const m = moniteurs.find(m => { const g = geometrie(m.name)
+            return curseur.x >= m.x && curseur.x < m.x + g.largeur && curseur.y >= m.y && curseur.y < m.y + g.hauteur })
+        if (!pointeur && m) pointeur = { ecran: m.name, x: curseur.x - m.x, y: curseur.y - m.y }
         if (pointeur) survoler(pointeur.ecran, pointeur.x, pointeur.y)
     }
 
@@ -166,7 +177,8 @@ Singleton {
         if (mode !== "fenetre" || attente) return
         const f = Logique.sous(x, y, fenetresDe(nom))
         ecran = nom
-        survol = f ? Object.assign(borne(nom, f.x, f.y, f.x + f.w, f.y + f.h), { adresse: f.adresse }) : null
+        survol = f ? Object.assign(borne(nom, f.x, f.y, f.x + f.w, f.y + f.h),
+                                   { adresse: f.adresse, pleinEcran: f.pleinEcran }) : null
     }
 
     // cliquer — enregistre la fenêtre survolée. Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans fenêtre
@@ -185,6 +197,15 @@ Singleton {
         else if (cle === Qt.Key_Return || cle === Qt.Key_Enter) cliquer()
     }
 
+    // echouer — une capture perdue ne l'est jamais en silence : journal, notification « Capture échouée », puis
+    // fermeture. Entrée : raison, la cause en clair. Sortie : aucune. Erreurs : aucune ; un échec de notify-send est
+    // sans suite. Dépendances : Quickshell.execDetached, notify-send, annuler.
+    function echouer(raison: string) {
+        console.warn("capture : " + raison)
+        Quickshell.execDetached(["notify-send", "-u", "critical", "Capture échouée", raison])
+        annuler()
+    }
+
     // valider — fige la sélection et demande un chemin de fichier ; la suite vient à la fin de demandeChemin.
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : attente, demandeChemin.
     function valider() {
@@ -198,8 +219,8 @@ Singleton {
     // le rognage à la sélection en pixels réels suivi de l'annonce, et referme. La commande détachée survit à la
     // fermeture, notification et action comprises. Annulée entre-temps, la capture n'écrit ni n'annonce rien.
     // Entrées : chemin, le fichier ; resultat, l'objet de grabToImage (saveToFile). Sortie : aucune.
-    // Erreurs : une écriture manquée se journalise et referme sans annonce. Dépendances : attente, ecran, selection,
-    // geometrie, Quickshell.execDetached, dunei-capture (rogner), annuler.
+    // Erreurs : une écriture manquée passe par echouer. Dépendances : attente, ecran, selection, geometrie,
+    // Quickshell.execDetached, dunei-capture (rogner), annuler, echouer.
     function ecrire(chemin: string, resultat: var) {
         if (!attente) return
         const s = selection, e = geometrie(ecran).echelle
@@ -208,7 +229,7 @@ Singleton {
         if (resultat.saveToFile(plein))
             Quickshell.execDetached(["dunei-capture", "rogner", plein, chemin, String(Math.round(s.x * e)),
                                      String(Math.round(s.y * e)), String(s.pw), String(s.ph)])
-        else console.warn("capture : image non écrite : " + chemin)
+        else return echouer("l'image de l'écran n'a pas pu être écrite")
         annuler()
     }
 
@@ -225,7 +246,7 @@ Singleton {
             racine.demande = false
             if (!racine.attente) return
             if (code === 0 && chemin) racine.enregistrer(racine.ecran, racine.selection, chemin)
-            else { console.warn("capture : chemin indisponible"); racine.annuler() }
+            else racine.echouer("aucun chemin de fichier n'a été obtenu")
         }
 
         // onRunningChanged — un script qui ne démarre pas n'émet jamais exited : si le chemin n'est toujours pas revenu
@@ -233,8 +254,7 @@ Singleton {
         // Entrées : aucune. Sortie : aucune. Erreurs : journalisée par console.warn. Dépendances : demande, annuler.
         onRunningChanged: if (!running) Qt.callLater(() => {
             if (!racine.demande) return
-            console.warn("capture : dunei-capture n'a pas démarré")
-            racine.annuler()
+            racine.echouer("dunei-capture n'a pas démarré")
         })
     }
 
@@ -246,6 +266,17 @@ Singleton {
             // Entrées : aucune. Sortie : aucune. Erreurs : une sortie illisible donne une liste vide.
             // Dépendances : racine.clients, racine.figer.
             onStreamFinished: { try { racine.clients = JSON.parse(text) } catch (e) { racine.clients = [] } racine.figer() }
+        }
+    }
+
+    Process {
+        id: releveCurseur
+        command: ["hyprctl", "-j", "cursorpos"]
+        stdout: StdioCollector {
+            // onStreamFinished — retient la position globale du pointeur et fige les listes si le reste est là.
+            // Entrées : aucune. Sortie : aucune. Erreurs : une sortie illisible donne un pointeur inconnu.
+            // Dépendances : racine.curseur, racine.figer.
+            onStreamFinished: { try { racine.curseur = JSON.parse(text) } catch (e) { racine.curseur = {} } racine.figer() }
         }
     }
 

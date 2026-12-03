@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.81. Historique en fin de document.
+Version 1.82. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2711,17 +2711,19 @@ des raccourcis ; la coque se redémarre par `systemctl --user restart dunei-coqu
 Aucun paquet nouveau n'est nécessaire au rognage ; `paquets.toml` change ainsi (D305) : `hyprshot` quitte `[provisoire]`, `xdg-utils`
 (`xdg-open`, pour les actions « Ouvrir » et « Dossier ») rejoint le groupe `session`, et les raisons de `python-pillow`, `wl-clipboard`,
 `libnotify` et `grim` citent la capture. `make install` copie `config/bin/dunei-capture` dans `~/.local/bin`, et le rôle `capture` de
-`roles.lua` appelle ses trois variantes. La coque se redémarre par `systemctl --user restart dunei-coque.service`.
+`roles.lua` appelle ses trois variantes. Retirer hyprshot de `paquets.toml` ne le désinstalle pas : sur une machine qui l'a,
+`sudo pacman -Rns hyprshot`. La coque se redémarre par `systemctl --user restart dunei-coque.service`.
 
 - **Les touches.** `Print` : zone ; `SHIFT + Print` : fenêtre ; `CTRL + Print` : écran actif, sans calque. Le rôle `capture` de
   `config/hypr/donnees/roles.lua` porte `dunei-capture zone`, `dunei-capture fenetre` et `dunei-capture ecran`.
 - **Le script.** `dunei-capture` a six sous-commandes : `chemin` (crée `~/Documents/Images/Captures` et choisit
   `Capture_AAAA-MM-JJ_HH-MM-SS.png`, suffixé `_2` si le nom est pris, D301), `annoncer <fichier>` (copie par `wl-copy --type image/png`, puis
   notification « Capture enregistrée » avec les actions « Ouvrir » et « Dossier »), `rogner <source> <fichier> <px> <py> <pw> <ph>` (Pillow,
-  puis retrait de la source et annonce, D300), `ecran` (`grim` sur l'écran actif), `zone` et `fenetre` (IPC de la coque ; sans coque, repli sur
-  l'écran entier, D302). `DUNEI_CAPTURES` remplace le dossier, pour les essais.
+  puis retrait de la source et annonce ; si Pillow échoue, l'écran entier est gardé sous le nom final et une notification « Capture échouée »
+  le dit, D300), `ecran` (`grim` sur l'écran actif), `zone` et `fenetre` (IPC de la coque ; sans coque, ou si elle ne répond pas en deux
+  secondes, repli sur l'écran entier, D302). `DUNEI_CAPTURES` remplace le dossier, pour les essais.
 - **Le module.** `coque/Capture/` : `EtatCapture.qml` (état, IPC `capture` avec `zone`, `fenetre`, `annuler` et `etat`, relevé des fenêtres par
-  `hyprctl`, D304), `CalqueCapture.qml` (une `PanelWindow` de la couche Overlay par écran, transparente, au masque vide hors capture, clavier
+  `hyprctl`, bureau spécial montré compris, pointeur relevé à l'ouverture, D304 ; tout échec est notifié « Capture échouée »), `CalqueCapture.qml` (une `PanelWindow` de la couche Overlay par écran, transparente, au masque vide hors capture, clavier
   `Exclusive` dès l'ouverture, image figée par `ScreencopyView`), `FormeCapture.qml` (voile au jeton `render.scrim`, liseré, dimensions,
   pointeur), `FenetreCapture.qml` (`Variants` sur les écrans) et la logique pure `capture.js`. `coque/shell.qml` l'importe et l'annule au
   rechargement avec les autres surfaces.
@@ -2736,6 +2738,7 @@ Aucun paquet nouveau n'est nécessaire au rognage ; `paquets.toml` change ainsi 
 - [ ] `Print` : l'écran se fige et s'assombrit sans flou ; tracer une zone en tous sens, y compris vers le haut et la gauche, la borne à l'écran ; la taille en pixels réels s'affiche
 - [ ] L'image d'une zone est identique au pixel à `grim -g` sur la même région, à l'échelle 1,25, pour une origine et une taille impaires
 - [ ] `SHIFT + Print` : la fenêtre sous le pointeur est découpée dès l'entrée, la découpe glisse d'une fenêtre à l'autre, un clic ou Entrée enregistre
+- [ ] `SHIFT + Print` avec l'accueil ouvert (`SUPER + S`) : la fenêtre de l'accueil est choisie, pas celle qu'il recouvre ; une fenêtre en plein écran est découpée sans arrondi
 - [ ] Échap, clic droit et un second appui sur la même touche annulent sans rien enregistrer ; une autre variante bascule de mode sans rouvrir de gel
 - [ ] Un second `Print` juste après une capture ne contient ni l'ancien voile ni l'ancien liseré
 - [ ] Aucune animation de calque d'Hyprland ne joue ; le libellé reste lisible près des bords
@@ -3035,6 +3038,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.79 | 2026-12-03 | Recompilation de Quickshell après une montée de Qt, sur le disque et sous plafond de mémoire |
 | 1.80 | 2026-12-03 | La recherche des Paramètres suit le matériel et le réseau joint ; cartes de la page « Écran » au ressort (L2-88, D298) |
 | 1.81 | 2026-12-03 | La capture d'écran DuneI (L2-30, D300 à D305) : script, module de la coque et paquets ; recette à l'écran en attente |
+| 1.82 | 2026-12-03 | Capture : `sudo pacman -Rns hyprshot` ; échecs notifiés, repli d'une coque figée, bureau spécial et pointeur relevé (relecture finale) |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |

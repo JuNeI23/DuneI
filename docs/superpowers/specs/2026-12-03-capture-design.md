@@ -1,6 +1,6 @@
 # Capture d'écran DuneI (L2-30) — conception
 
-Version 0.4 — 2026-12-03
+Version 0.5 — 2026-12-03
 
 ## Intention
 
@@ -97,8 +97,12 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
 - **Fenêtre.** Les fenêtres de chaque écran sont lues à l'ouverture par `hyprctl -j clients` et
   `hyprctl -j monitors`, puis la liste est figée comme l'image. `Hyprland.refreshToplevels()` ne signale pas sa
   fin : `lastIpcObject` aurait rendu le relevé précédent. Les fenêtres cachées (`hidden`) et non affichées
-  (`mapped: false`) sont écartées (D304).
-  Ordre de test : plein écran, flottantes, puis les autres. La fenêtre sous le pointeur est découpée dans le
+  (`mapped: false`) sont écartées (D304). Les fenêtres du bureau spécial montré sur l'écran (l'accueil de
+  `SUPER + S`, d'identifiant négatif) comptent aussi, et passent avant celles du bureau visible qu'elles
+  recouvrent. La position du pointeur est relevée en même temps (`hyprctl -j cursorpos`) : un pointeur immobile
+  reçoit sa découpe sans attendre un mouvement.
+  Ordre de test : bureau spécial montré, puis bureau visible ; dans chacun, plein écran, flottantes, puis les
+  autres. La fenêtre sous le pointeur est découpée dans le
   voile ; la découpe glisse au ressort d'une fenêtre à l'autre. Un clic enregistre la fenêtre survolée,
   Entrée aussi. Comme avec hyprshot, on enregistre la **région** de la fenêtre dans l'écran figé, pas son
   contenu propre : ce qui la recouvre, le fond vu à travers son verre et les coins hors de son arrondi entrent
@@ -107,20 +111,28 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
   choix : un calque figé n'apporte rien quand il n'y a rien à choisir.
 - **Annuler.** Échap ou clic droit ferme le calque sans rien enregistrer. Un second appui sur la même touche de
   capture pendant que le calque est ouvert l'annule aussi.
-- **Animations.** Le voile monte et descend au ressort d'état ; la découpe de fenêtre glisse au ressort de
-  déplacement ; à la validation, le calque s'efface au ressort d'état. Les noms de ressorts sont ceux de
-  `tokens.toml` ; le constructeur choisit le plus proche de chaque rôle et le note.
+- **Animations.** Le calque, voile et image figée ensemble, paraît et s'efface au ressort `overlay` (entrée d'une
+  surface de couche 3), à l'ouverture comme à la validation ; la découpe de fenêtre glisse au ressort `reflow`,
+  et paraît ou s'efface, comme une sélection de zone qui disparaît, au ressort `state`, qui porte aussi le rayon
+  d'un mode à l'autre et le libellé des dimensions. Aucun ressort sur la sélection pendant le glisser. Une fenêtre
+  en plein écran réel est découpée sans arrondi, comme Hyprland la montre (règle `plein-ecran-nu`).
 
 ### Enregistrement de l'image
 
 - L'image vient du `ScreencopyView` figé lui-même, jamais du calque entier : voile, liseré et libellé ne
   peuvent pas y entrer. Les calques de la coque visibles au gel (barre, presqu'île, notification) y entrent,
-  comme avec hyprshot ; seul le calque de capture en est absent, puisqu'il n'existe pas encore au gel.
+  comme avec hyprshot ; seul le calque de capture en est absent : posé en permanence, il est entièrement
+  transparent au gel, et sa forme ne paraît qu'une fois l'image reçue.
 - **Méthode retenue (D300).** Le calque photographie le `ScreencopyView` figé tout entier, à la **taille logique
-  de l'écran**, par `grabToImage`. Cette taille est exacte, car Hyprland n'accepte que les échelles qui donnent
-  une taille logique entière. L'image va dans un fichier temporaire, `<chemin>.plein.png`, que
+  de l'écran**, par `grabToImage`. Cette taille est exacte, car Hyprland ramène l'échelle à une valeur qui donne
+  une taille logique entière (à vérifier en recette). L'image va dans un fichier temporaire, `<chemin>.plein.png`, que
   `dunei-capture rogner <source> <fichier> <px> <py> <pw> <ph>` rogne en pixels réels avec Pillow, puis retire
-  avant de copier et d'annoncer. `python-pillow` est déjà dans la base : aucune dépendance nouvelle.
+  avant de copier et d'annoncer. `python-pillow` est déjà dans la base : aucune dépendance nouvelle. L'image est
+  rendue opaque (RGB), comme celle de `grim`.
+- **Aucune capture perdue en silence.** Si Pillow échoue, l'écran entier est gardé sous le nom final et une
+  notification « Capture échouée » le dit. Si le calque ne peut pas écrire l'image, ou si `dunei-capture` ne
+  répond pas, la coque envoie la même notification. Une coque figée qui ne répond pas en deux secondes à `Print`
+  déclenche le repli sur l'écran entier (D302).
 - **Pourquoi pas le rognage dans le calque.** La première méthode, éprouvée le 3 décembre 2026 à l'échelle 1,25
   sur `caladan`, découpait un `Item` à la taille de la sélection puis appelait
   `grabToImage(rappel, Qt.size(largeur, hauteur))`. Elle donnait une image identique au pixel à `grim` pour une
@@ -168,3 +180,4 @@ des surfaces de la coque), journal (décisions de la mise en œuvre), notes de d
 | 0.2 | 2026-12-03 | Relecture du constructeur : méthode d'enregistrement éprouvée au pixel sur `caladan` ; région de la fenêtre et calques visibles, comme hyprshot |
 | 0.3 | 2026-12-03 | Nom de fichier sans espace (`Capture_AAAA-MM-JJ_HH-MM-SS.png`) ; fiche approuvée par Nicolas |
 | 0.4 | 2026-12-03 | Mise en œuvre : image figée entière rognée en pixels réels par Pillow (D300) ; voile au jeton `render.scrim` (D303) ; fenêtres lues par `hyprctl` puis figées (D304) |
+| 0.5 | 2026-12-03 | Relecture finale : bureau spécial montré compris, pointeur relevé à l'ouverture, plein écran sans arrondi ; ressorts nommés (`overlay`, `reflow`, `state`) ; calque transparent au gel ; échelle à vérifier en recette ; échecs notifiés, image opaque, repli d'une coque figée |
