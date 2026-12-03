@@ -1,6 +1,6 @@
 # Capture d'écran DuneI (L2-30) — conception
 
-Version 0.2 — 2026-12-03
+Version 0.3 — 2026-12-03
 
 ## Intention
 
@@ -123,8 +123,8 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
 - La sélection est tenue **en pixels réels** : chaque bord est arrondi à un pixel physique entier
   (`× échelle`), puis reconverti en coordonnées logiques pour l'affichage. Ainsi le rognage tombe sur la grille
   de l'écran et l'image n'est pas rééchantillonnée.
-- Nom du fichier : `Capture du AAAA-MM-JJ à HH.MM.SS.png`, dans `~/Documents/Images/Captures`, créé au besoin.
-  Mon choix, en français et triable.
+- Nom du fichier : `Capture_AAAA-MM-JJ_HH-MM-SS.png`, dans `~/Documents/Images/Captures`, créé au besoin.
+  Sans espace, à la demande de Nicolas, et triable.
 - Copie : `wl-copy --type image/png < fichier`.
 - Notification : envoyée à la cloche par `notify-send`, titre « Capture enregistrée », corps le nom du fichier,
   image le fichier lui-même, actions « Ouvrir » (`xdg-open` du fichier) et « Dossier » (`xdg-open` du dossier).
@@ -157,3 +157,4 @@ des surfaces de la coque), journal (décisions de la mise en œuvre), notes de d
 |---|---|---|
 | 0.1 | 2026-12-03 | Première rédaction, approche B retenue par Nicolas, annonce par la cloche |
 | 0.2 | 2026-12-03 | Relecture du constructeur : méthode d'enregistrement éprouvée au pixel sur `caladan` ; région de la fenêtre et calques visibles, comme hyprshot |
+| 0.3 | 2026-12-03 | Nom de fichier sans espace (`Capture_AAAA-MM-JJ_HH-MM-SS.png`) ; fiche approuvée par Nicolas |
