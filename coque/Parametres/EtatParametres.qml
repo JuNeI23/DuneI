@@ -15,7 +15,7 @@ import Quickshell
 // éventuel, puis réglage), vide sans demande : le conteneur de page la consomme dès que la page l'a suivie ;
 // conditions, l'état de chaque condition déclarée ({ nom: bool }) ; presents, les noms des conditions vraies à
 // l'instant, que la recherche lit pour écarter un réglage dont la cible n'existe pas (vide tant que rien n'est déclaré).
-// Fonctions : ouvrir, fermer, declarer.
+// Fonctions : ouvrir, montrer, fermer, declarer.
 // Erreurs : aucune ; une page inconnue du registre laisse la page courante.
 // Dépendances : Quickshell (Singleton), Registre (pages).
 Singleton {
@@ -37,6 +37,11 @@ Singleton {
         racine.chemin = chemin ?? []
         ouverte = true
     }
+
+    // montrer — demande l'application sans changer de page : la dernière page vue, ou la page courante si elle est déjà
+    // ouverte. Entrées : aucune. Sortie : aucune ; écrit ouverte, et laisse page et chemin à leur valeur. Erreurs :
+    // aucune. Dépendances : aucune.
+    function montrer() { ouverte = true }
 
     // declarer — pose l'état d'une condition, dont l'index de la recherche peut faire dépendre un réglage (exige).
     // Entrées : condition, son nom ; vrai, son état. Sortie : aucune ; remplace conditions par un nouvel objet, pour que

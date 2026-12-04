@@ -112,6 +112,9 @@ local function session()
     -- Coque : la galerie de fonds d'écran (L2-60).
     ajouter({ touches = "SUPER + W", action = "commande", commande = "qs ipc -c dunei call galerie basculer",
               groupe = g, description = "Fond d'écran" })
+    -- Coque : Paramètres, ouverts ou rejoints sur leur bureau (L2-32). Jamais Home seul : la touche dédiée reste libre.
+    ajouter({ touches = "SUPER + Home", action = "commande", commande = "qs ipc -c dunei call parametres montrer",
+              groupe = g, description = "Paramètres" })
     ajouter({ touches = "SUPER + ALT + R", action = "recharger", groupe = g, description = "Recharger la configuration" })
     ajouter({ touches = "SUPER + ALT + M", action = "commande", commande = "uwsm stop", groupe = g,
               description = "Quitter la session" })

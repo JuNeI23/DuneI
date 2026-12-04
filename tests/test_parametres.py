@@ -284,6 +284,17 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         time.sleep(0.3)
         self.assertTrue(self.etat()["fenetre"])
 
+    def test_montrer_ouvre(self):
+        """« montrer » rouvre l'application fermée sur la dernière page vue ; ouverte, elle la laisse en place (L2-32)."""
+        self.ouvrir("vpn")
+        self.ipc("parametres", "fermer")
+        self.jusqua(lambda e: not e["ouverte"] and not e["fenetre"], "application fermée")
+        self.ipc("parametres", "montrer")
+        e = self.jusqua(lambda e: e["fenetre"] and e["chargees"], "fenêtre reconstruite")
+        self.assertEqual((e["ouverte"], e["page"]), (True, "vpn"))
+        self.ipc("parametres", "montrer")
+        self.assertEqual((self.etat()["ouverte"], self.etat()["page"]), (True, "vpn"))
+
     def test_ouvrir_page(self):
         e = self.etat()
         self.assertEqual((e["ouverte"], e["fenetre"], e["page"]), (False, False, "wifi"))

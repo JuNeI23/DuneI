@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "../Theme"
 import "../Composants"
 
@@ -18,7 +19,7 @@ import "../Composants"
 // « fenetre-parametres ») fait flotter la fenêtre, centrée, à sa taille implicite.
 // Sorties : fenetre, la FloatingWindow construite, null fermée ; barre, sa BarreLaterale ; conteneur, son
 // ConteneurPage ; pastilles, ses PastillesFenetre ; fonction fermer ; IPC « parametres ouvrir <page> » et
-// « parametres fermer ».
+// « parametres fermer », « parametres montrer ».
 // Erreurs : aucune ; avant le chargement des tokens, la fenêtre n'est pas construite.
 // Dépendances : quickshell ≥ 0.3 (LazyLoader, FloatingWindow, IpcHandler), EtatParametres, BarreLaterale,
 // ConteneurPage, Surface, PastillesFenetre, VueCurseur, Theme (reglages, space).
@@ -120,6 +121,18 @@ Scope {
         // identifiant du registre (« wifi », « filaire », « vpn »), ou chaîne vide pour la dernière page vue.
         // Sortie : aucune. Erreurs : aucune ; une page inconnue garde la page courante. Dépendances : EtatParametres.
         function ouvrir(page: string): void { EtatParametres.ouvrir(page, []) }
+
+        // montrer — ouvre l'application sur sa dernière page vue, ou, déjà ouverte, va vers sa fenêtre : Hyprland la
+        // focalise par son adresse et bascule sur son bureau (arbitrage 6 de L2-32), jamais sur la fenêtre active.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans adresse connue (fenêtre en construction, essais
+        // sans compositeur), la fenêtre n'est que demandée. Dépendances : EtatParametres, pastilles.adresse,
+        // Hyprland.dispatch (hl.dsp.focus, Hyprland ≥ 0.56).
+        function montrer(): void {
+            const adresse = racine.pastilles?.adresse ?? ""
+            if (EtatParametres.ouverte && adresse !== "")
+                Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${adresse.replace(/^0x/, "")}" })`)
+            else EtatParametres.montrer()
+        }
 
         // fermer — ferme l'application par le même chemin que sa pastille rouge. Entrées : aucune. Sortie : aucune.
         // Erreurs : aucune. Dépendances : fermer de la racine.
