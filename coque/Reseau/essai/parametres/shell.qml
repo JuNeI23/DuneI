@@ -165,7 +165,8 @@ ShellRoot {
         // sondeurs (demandeurs de la sonde), depliants (voir essai.depliants), rangees ([groupe, nom, état, icône] des
         // profils de la page montrée), detail (libellé → valeur du détail de la connexion active, dans les réglages
         // avancés dépliés), page (identifiant de la page montrée), niveau (nombre de sous-pages empilées), retour
-        // (texte de la rangée de retour, vide sans sous-page), phrase (phrase d'état de l'en-tête de la page),
+        // (texte de la rangée de retour, vide sans sous-page), glisse (une sous-page glisse), anime (la molette ou
+        // montrer font défiler la page), phrase (phrase d'état de l'en-tête de la page),
         // defilement ([contentY, contentHeight, height]), toutCopier (largeur du bouton, 0 sans lui), nouvelle (la
         // fiche du réseau masqué : {visible, securise, valide, erreur}, vide sans elle), fiche : les réglages avancés
         // dépliés (essai.fiche) {uuid, lu, fixe, erreurs, titre (nom du réseau de leur dépliant), libelles (libellés
@@ -181,6 +182,7 @@ ShellRoot {
                 rangees: (c?.mere?.rangees ?? []).map(r => [r.groupe, r.nom, r.etat, r.icone]),
                 detail: f?.detail ?? {},
                 page: EtatParametres.page, niveau: c?.niveau ?? 0, retour: c?.niveau ? "‹ " + c.retour : "",
+                glisse: c?.glisse ?? false, anime: c?.anime ?? false,
                 phrase: c?.mere?.enTete?.etat ?? "",
                 defilement: c ? [c.defilement.contentY, c.defilement.contentHeight, c.defilement.height] : [],
                 toutCopier: f && essai.nomme("toutCopier") ? essai.nomme("toutCopier").width : 0,

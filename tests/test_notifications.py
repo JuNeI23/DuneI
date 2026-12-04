@@ -2111,8 +2111,10 @@ class PageNotificationsTest(EssaiCoque, unittest.TestCase):
         # l'un à l'autre sans boucler, et Tab en sort vers l'arrêt suivant (ici, la boucle jusqu'à l'interrupteur).
         self.appel("retirer", "Signal")
         self.appel("retirer", "inconnue.desktop.absente")
-        self.jusqua(lambda: len(json.loads(self.appel("remettres"))) == 2, "deux rangées")
-        time.sleep(1.5)
+        # Les deux rangées posées et au repos (texte neutre, sans fond) avant la première touche, au lieu d'une pause.
+        self.jusqua(lambda: len(b := json.loads(self.appel("remettres"))) == 2
+                    and all(r["couleur"] == r["neutre"] and r["fond"].startswith("#00") for r in b),
+                    "deux rangées au repos")
         self.appel("focaliser", "curseurVolume")
         self.assertEqual(self.appel("arret"), "curseurVolume")
         self.appel("frapper", "tab")

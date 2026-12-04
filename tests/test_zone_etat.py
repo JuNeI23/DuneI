@@ -588,6 +588,7 @@ class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
         self.ouvrir()
         e = self.etat(lambda e: e["focus"])
         self.assertEqual((e["curseur"], e["retenu"]), (None, False), "ouvert à la souris : aucune marque")
+        # Pause bornée : l'essai vérifie une absence (la marque ne paraît pas d'elle-même), il n'y a rien à attendre.
         time.sleep(0.3)
         self.assertIsNone(self.etat()["curseur"])
         for _ in range(2):

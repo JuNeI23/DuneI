@@ -1254,6 +1254,7 @@ class HoteTest(HoteBase, unittest.TestCase):
         self.forme_atteinte(self.OUVERT_A, "a")
         c = self.curseur_jusqua(lambda c: c["focus"] == "arret1", "premier arrêt sans focus")
         self.assertEqual(c["porteur"], "", "aucune marque tant qu'aucune touche n'a servi")
+        # Pause bornée : l'essai vérifie une absence (la marque ne paraît pas d'elle-même), il n'y a rien à attendre.
         time.sleep(0.3)
         self.assertEqual(self.curseur()["porteur"], "")
         self.ipc("tab")
