@@ -87,7 +87,8 @@ T.Button {
     // dépend pas du polissage d'une fenêtre. Sans libellé, la bascule n'est que son disque.
     // Marque du curseur du clavier (L2-32, D320) : sans plaque, le glyphe ou le disque prend l'accent autonome tant que
     // la bascule porte le curseur de sa vue par le focus du clavier (visualFocus, jamais le survol) ; hors du curseur,
-    // chacun garde la couleur de l'état. Une seule cible par ressort : rien ne passe d'une source à l'autre sans glisser.
+    // chacun garde la couleur de l'état. Une seule cible par ressort : rien ne passe d'une source à l'autre sans
+    // glisser.
     Etat {
         id: curseur
         controle: bascule
