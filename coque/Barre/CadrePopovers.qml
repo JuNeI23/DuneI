@@ -9,34 +9,33 @@ import "forme.js" as Forme
 // décrivent le cadre : il naît de l'icône, y retourne, et passe d'un popover à l'autre sans se refermer. Le verre
 // n'est jamais estompé, hors mouvement réduit.
 // Le contenu de chaque Overlay est construit une fois pour toutes, de façon asynchrone, et reste fixe sur l'écran : le
-// cadre le découvre sans le déplacer. Seule exception : tant qu'un popover est affiché, si son ancre se déplace (icône tierce décalée
-// par une arrivée, L2-15), le cadre et son contenu la suivent ensemble au ressort « overlay ». Mouvement réduit (Theme.mouvementReduit) : le cadre paraît à sa forme finale (ses
-// ressorts, de déplacement, se posent aussitôt) et s'efface ou apparaît par un fondu court de tout le cadre, au ressort
-// `reduced` ; il garde sa forme pendant le fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé
-// que
-// pendant ce fondu : sous le seuil ignore_alpha du calque, le flou s'éteint (seule exception à la règle du verre, bible
-// ch. 6), et le cadre à pleine opacité retrouve son flou. Au passage, le cadre se pose à la nouvelle forme et les
-// contenus se croisent en fondu court. En mouvement normal, l'ancien contenu s'efface aussitôt, le nouveau attend la
-// part motion.popover.passage_content_at du trajet et s'affiche au-dessus, et le disque de l'ancienne bascule reste
-// plein jusqu'à être recouvert, sauf si le nouveau contenu n'a pas de bascule ronde pour le recouvrir (disque faux) :
-// il s'efface alors avec son contenu. Un contenu fermé ne reçoit plus aucun clic, même pendant son fondu : son bouclier
-// les arrête,
-// car le désactiver (enabled) changerait la couleur de sa bascule sous les yeux. Une fois qu'il ne se voit plus, il est
-// remis à neuf par reinitialiser(). Une ouverture faite avant la fin de la construction attend le contenu.
+// cadre le découvre sans le déplacer. Seule exception : tant qu'un popover est affiché, si son ancre se déplace (icône
+// tierce décalée par une arrivée, L2-15), le cadre et son contenu la suivent ensemble au ressort « overlay ». Mouvement
+// réduit (Theme.mouvementReduit) : le cadre paraît à sa forme finale (ses ressorts, de déplacement, se posent aussitôt)
+// et s'efface ou apparaît par un fondu court de tout le cadre, au ressort `reduced` ; il garde sa forme pendant le
+// fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé que pendant ce fondu : sous le seuil
+// ignore_alpha du calque, le flou s'éteint (seule exception à la règle du verre, bible ch. 6), et le cadre à pleine
+// opacité retrouve son flou. Au passage, le cadre se pose à la nouvelle forme et les contenus se croisent en fondu
+// court. En mouvement normal, l'ancien contenu s'efface aussitôt, le nouveau attend la part
+// motion.popover.passage_content_at du trajet et s'affiche au-dessus, et le disque de l'ancienne bascule reste plein
+// jusqu'à être recouvert, sauf si le nouveau contenu n'a pas de bascule ronde pour le recouvrir (disque faux) : il
+// s'efface alors avec son contenu. Un contenu fermé ne reçoit plus aucun clic, même pendant son fondu : son bouclier
+// les arrête, car le désactiver (enabled) changerait la couleur de sa bascule sous les yeux. Une fois qu'il ne se voit
+// plus, il est remis à neuf par reinitialiser(). Une ouverture faite avant la fin de la construction attend le contenu.
 // Clavier (L2-32) : le contenu qui s'ouvre donne le focus à son premier arrêt de tabulation, sans marque (focaliser) :
 // un popover ouvert à la souris ne montre aucun curseur. La première touche Tab ne fait alors que montrer le curseur
 // sur ce premier arrêt (reveler), les suivantes avancent. Le premier arrêt silencieux n'agit jamais (D321, amendée le
-// 2026-12-04) : la première touche parmi Tab, Maj+Tab, les flèches, Entrée et Espace ne fait que montrer le curseur ; les
-// touches autres que Tab sont avalées (premiereTouche, garde), sauf les flèches d'une Liste, qui ne font que déplacer son curseur visible, si bien qu'un Espace ne coupe pas le son ni ne bascule la
-// radio sous un curseur invisible, et qu'une flèche ne règle pas le volume ; les suivantes agissent normalement.
+// 2026-12-04) : la première touche parmi Tab, Maj+Tab, les flèches, Entrée et Espace ne fait que montrer le curseur ;
+// les touches autres que Tab sont avalées (premiereTouche, garde), sauf les flèches d'une Liste, qui ne font que
+// déplacer son curseur visible, si bien qu'un Espace ne coupe pas le son ni ne bascule la radio sous un curseur
+// invisible, et qu'une flèche ne règle pas le volume ; les suivantes agissent normalement.
 // Qt exécute Tab avant de livrer la touche à Keys.onTabPressed : reveler se branche donc sur ShortcutOverride, qui sert
 // aussi à passer le focus à la garde, élément qui reçoit la touche à la place de l'arrêt silencieux.
 // Entrées : popovers, les Overlay hébergés (heberge: true) de cette barre, liste qui peut changer en cours de vie
-// (un contenu n'est construit qu'une fois, même quand d'autres arrivent ou partent), dont le contenu offre sur sa racine
-// fonduContenu,
-// fonduDisque et reinitialiser(), et peut déclarer disque, faux s'il n'a pas de bascule ronde (vrai par défaut) ;
-// largeurEcran, largeur de l'écran ; hauteurBarre, hauteur de la barre, sous laquelle se
-// tient le cadre.
+// (un contenu n'est construit qu'une fois, même quand d'autres arrivent ou partent), dont le contenu offre sur sa
+// racine fonduContenu, fonduDisque et reinitialiser(), et peut déclarer disque, faux s'il n'a pas de bascule ronde
+// (vrai par défaut) ; largeurEcran, largeur de l'écran ; hauteurBarre, hauteur de la barre, sous laquelle se tient
+// le cadre.
 // Sorties : courant, l'Overlay ouvert parmi popovers, ou null ; affiche, l'Overlay dont le cadre a la forme, ou null ;
 // deploye, vrai tant qu'un popover est ouvert ou que le cadre n'a pas fini de se refermer ; passage, vrai tant qu'un
 // nouveau contenu attend le trajet du cadre ; sens, réglage des ressorts du cadre ; cadre, l'élément du cadre, dont la
@@ -68,9 +67,10 @@ Item {
     readonly property real retrait: Theme.space?.scale[0] ?? 0
     readonly property real marge: Theme.space?.scale[1] ?? 0
 
-    // Ancre et largeur retenues à l'affichage : le cadre garde une place valide si l'ancre disparaît ensuite. Tant qu'un
-    // popover est affiché, un déplacement de son ancre (une icône tierce décalée par l'arrivée d'une autre, L2-15) met
-    // l'ancre retenue à jour : le cadre et le contenu la suivent au ressort « overlay », sans redimensionner le calque.
+    // Ancre et largeur retenues à l'affichage : le cadre garde une place valide si l'ancre disparaît ensuite. Tant
+    // qu'un popover est affiché, un déplacement de son ancre (une icône tierce décalée par l'arrivée d'une autre,
+    // L2-15) met l'ancre retenue à jour : le cadre et le contenu la suivent au ressort « overlay », sans
+    // redimensionner le calque.
     property real ancreX: 0
     // Somme des abscisses de l'ancre et de ses parents, lue pour ses seules dépendances : elle change quand l'ancre
     // bouge dans sa fenêtre, ce que mapToItem, appel impératif, ne signale pas. La lecture est remise à la fin du tour
@@ -115,7 +115,8 @@ Item {
         }
     }
     // Liste des popovers dynamique (zone d'état, L2-15) : un Repeater lié au tableau recréerait tous les contenus à
-    // chaque arrivée ou départ, popover ouvert compris ; le modèle n'ajoute que les nouveaux et ne retire que les partis.
+    // chaque arrivée ou départ, popover ouvert compris ; le modèle n'ajoute que les nouveaux et ne retire que les
+    // partis.
     ListModel { id: vues }
     onPopoversChanged: synchroniser()
     Component.onCompleted: synchroniser()
@@ -197,11 +198,11 @@ Item {
         vue.focalisee = true
     }
 
-    // reveler — prépare la première touche Tab d'une ouverture à la souris pour qu'elle montre le curseur sur le premier
-    // arrêt au lieu d'avancer au second. Le focus remonte du contenu : l'arrêt, puis chaque portée qui le porte jusqu'à
-    // la racine du contenu, le perdent, si bien que Tab, que Qt exécute ensuite, arrive de nouveau au premier arrêt avec
-    // la raison Qt.TabFocusReason, qui allume la marque. Une Liste, qui est seule dans son contenu, montre son curseur
-    // par focusClavier : Tab ne la quitte pas.
+    // reveler — prépare la première touche Tab d'une ouverture à la souris pour qu'elle montre le curseur sur le
+    // premier arrêt au lieu d'avancer au second. Le focus remonte du contenu : l'arrêt, puis chaque portée qui le porte
+    // jusqu'à la racine du contenu, le perdent, si bien que Tab, que Qt exécute ensuite, arrive de nouveau au premier
+    // arrêt avec la raison Qt.TabFocusReason, qui allume la marque. Une Liste, qui est seule dans son contenu, montre
+    // son curseur par focusClavier : Tab ne la quitte pas.
     // Entrées, sortie : aucune. Erreurs : aucune ; sans arrêt silencieux, ne fait rien. Dépendances : arretMuet,
     // contenuMuet.
     function reveler(): void {
@@ -217,20 +218,25 @@ Item {
     // Vrai tant que la garde tient le focus à la place de l'arrêt silencieux, le temps d'avaler la première touche.
     property bool avalement: false
     // Touches qui agissent sur un arrêt : la première, après une ouverture à la souris, ne fait que montrer le curseur.
-    readonly property var touchesMuettes: [Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down,
-                                           Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space]
+    readonly property var touchesMuettes: [Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up,
+                                           Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space]
 
     // premiereTouche — traite une touche au passage « ShortcutOverride », avant qu'elle n'atteigne l'arrêt silencieux.
-    // Rôle : Tab prépare sa propre exécution (reveler) ; les autres touches de touchesMuettes passent le focus à la garde,
-    // qui les reçoit à la place de l'arrêt (rendre). Les combinaisons avec Ctrl, Alt ou Méta ne sont pas concernées.
-    // Entrée : event, l'événement ShortcutOverride. Sortie : aucune ; l'événement n'est jamais accepté. Erreurs : aucune ;
-    // sans arrêt silencieux ou pour une autre touche, rien. Dépendances : arretMuet, reveler, garde, rendre.
+    // Rôle : Tab prépare sa propre exécution (reveler) ; les autres touches de touchesMuettes passent le focus à la
+    // garde, qui les reçoit à la place de l'arrêt (rendre). Les combinaisons avec Ctrl, Alt ou Méta ne sont pas
+    // concernées.
+    // Entrée : event, l'événement ShortcutOverride. Sortie : aucune ; l'événement n'est jamais accepté.
+    // Erreurs : aucune ; sans arrêt silencieux ou pour une autre touche, rien.
+    // Dépendances : arretMuet, reveler, garde, rendre.
     function premiereTouche(event): void {
         if (!arretMuet || !touchesMuettes.includes(event.key)
             || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return
         if (event.key === Qt.Key_Tab) return reveler()
         // Les flèches d'une Liste ne font que déplacer son curseur, qu'elle montre aussitôt : rien n'agit sans se voir.
-        if (event.key >= Qt.Key_Left && event.key <= Qt.Key_Down && porteUneListe(arretMuet)) { arretMuet = null; return }
+        if (event.key >= Qt.Key_Left && event.key <= Qt.Key_Down && porteUneListe(arretMuet)) {
+            arretMuet = null
+            return
+        }
         avalement = true
         garde.forceActiveFocus()
         // Filet : si la touche n'arrive pas à la garde, le focus revient à la fin du tour.
@@ -244,8 +250,9 @@ Item {
         return false
     }
 
-    // rendre — reprend le focus à la garde, rend l'arrêt silencieux au focus avec la raison Qt.TabFocusReason, qui allume
-    // la marque, et montre le curseur d'une Liste (focusClavier). Idempotente : la touche avalée et le filet l'appellent.
+    // rendre — reprend le focus à la garde, rend l'arrêt silencieux au focus avec la raison Qt.TabFocusReason, qui
+    // allume la marque, et montre le curseur d'une Liste (focusClavier). Idempotente : la touche avalée et le filet
+    // l'appellent.
     // Entrées, sortie : aucune. Erreurs : aucune ; hors avalement, ne fait rien. Dépendances : arretMuet, avalement.
     function rendre(): void {
         if (!avalement) return
@@ -349,7 +356,8 @@ Item {
                     // Un contenu qui connaît sa vraie hauteur un instant après l'ouverture le dit par pretAMontrer : le
                     // cadre
                     // attend pour viser directement sa forme, au lieu de passer par une forme vide (D118).
-                    readonly property bool pret: (ov?.ouvert ?? false) && status === Loader.Ready && (item?.pretAMontrer ?? true)
+                    readonly property bool pret: (ov?.ouvert ?? false) && status === Loader.Ready
+                                                 && (item?.pretAMontrer ?? true)
                     readonly property bool estAffichee: racine.vueAffichee === vue
                     readonly property real opaciteContenu: fondu.value
                     readonly property bool retenue: racine.vueRetenue === vue

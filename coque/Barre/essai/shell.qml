@@ -19,13 +19,15 @@ import "Barre/forme.js" as Forme
 // Rôle : expose par IPC (cible « barre ») les fonctions pures de icones.js, et porte un ElementBarre que le test
 // pilote, pour que tests/test_barre.py éprouve les correspondances dans un vrai Quickshell.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme. Commandes IPC : normaliserPourcent, iconeBatterie, iconeReseau,
-// iconeBluetooth, iconeMoment, iconeAudio, iconeMicro, iconeLuminosite, texteBatterie (chacune retourne son résultat), et
-// regler <icone> <texte> qui règle l'élément, ouvrirElement, decalageElement et ressortCouleur qui en éprouvent le
-// mouvement, puis elementVisible qui retourne sa visibilité et policeTexte
-// qui retourne la taille et les chiffres tabulaires de son texte.
-// Sortie : le résultat de chaque appel IPC, sur la sortie de « qs ipc call ». Erreurs : celles de Theme, dans
-// le journal. La cible « zone » (injecterZone, etatZone, cliquerIcone, ouvrirSon, marquerCadre, etatCadre) n'existe que sous
-// offscreen ; sa fenêtre porte aussi un CadrePopovers, le popover fixe d'un faux son et ceux de la rangée (L2-15). Dépendances : quickshell ≥ 0.3 (Quickshell.Io, LazyLoader, SystemTray), modules Theme, Composants et Barre.
+// iconeBluetooth, iconeMoment, iconeAudio, iconeMicro, iconeLuminosite, texteBatterie (chacune retourne son
+// résultat), et regler <icone> <texte> qui règle l'élément, ouvrirElement, decalageElement et ressortCouleur qui en
+// éprouvent le mouvement, puis elementVisible qui retourne sa visibilité et policeTexte qui retourne la taille et les
+// chiffres tabulaires de son texte.
+// Sortie : le résultat de chaque appel IPC, sur la sortie de « qs ipc call ». Erreurs : celles de Theme, dans le
+// journal. La cible « zone » (injecterZone, etatZone, cliquerIcone, ouvrirSon, marquerCadre, etatCadre) n'existe que
+// sous offscreen ; sa fenêtre porte aussi un CadrePopovers, le popover fixe d'un faux son et ceux de la rangée
+// (L2-15).
+// Dépendances : quickshell ≥ 0.3 (Quickshell.Io, LazyLoader, SystemTray), modules Theme, Composants et Barre.
 // Import : liens essai/Theme, essai/Composants et essai/Barre, comme dans les autres coques d'essai.
 ShellRoot {
     // Le conteneur donne un parent à l'élément : sans lui, ShellRoot ne le rattache à rien et visible reste faux.
