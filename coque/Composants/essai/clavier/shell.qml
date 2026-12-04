@@ -364,13 +364,14 @@ ShellRoot {
 
                 // touche — frappe une touche dans la fenêtre, comme le clavier.
                 // Entrée : nom, "tab", "majtab" (Maj+Tab, reçu comme Backtab), "gauche", "droite", "haut", "bas",
-                // "espace", "entree" ou "echap".
+                // "espace", "entree", "entreepave" (Entrée du pavé numérique, avec le modificateur Keypad) ou "echap".
                 // Sortie : aucune. Erreurs : TypeError pour un nom inconnu. Dépendances : clavier (TestEvent).
                 function touche(nom: string): void {
                     const cle = ({ tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, gauche: Qt.Key_Left, droite: Qt.Key_Right,
                                    haut: Qt.Key_Up, bas: Qt.Key_Down, espace: Qt.Key_Space, entree: Qt.Key_Return,
-                                   echap: Qt.Key_Escape })[nom]
-                    clavier.keyClick(cle, nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+                                   echap: Qt.Key_Escape, entreepave: Qt.Key_Enter })[nom]
+                    clavier.keyClick(cle, nom === "majtab" ? Qt.ShiftModifier : nom === "entreepave" ? Qt.KeypadModifier
+                                     : Qt.NoModifier, -1)
                 }
 
                 // ouvrirAttention — ouvre l'Overlay d'attention d'essai. Entrées : aucune. Sortie : aucune.

@@ -2134,6 +2134,8 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.rangees()["activations"], [0, 1, 0])
         self.ipc("touche", "espace")
         self.assertEqual(self.rangees()["activations"], [0, 2, 0])
+        self.ipc("touche", "entreepave")
+        self.assertEqual(self.rangees()["activations"], [0, 3, 0])
         # Un seul arrêt : Tab sort du groupe (vers le début de la chaîne), Maj + Tab y revient sur le membre courant.
         self.ipc("touche", "tab")
         self.assertNotIn(self.rangees()["focus"], ("rr0", "rr1", "rr2", "oublier"))

@@ -114,7 +114,7 @@ T.ItemDelegate {
     // émet active() une fois. Entrées : l'événement de touche. Sortie : aucune. Erreurs : aucune ; dans une Liste, la
     // rangée n'a jamais le focus et la liste émet active() elle-même. Dépendances : dansListe.
     Keys.onPressed: event => {
-        if (dansListe || event.modifiers !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
+        if (dansListe || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
         active()
         event.accepted = true
     }
