@@ -1,6 +1,6 @@
 # L2-32 — Navigation clavier complète : conception
 
-Version 0.3 · 4 décembre 2026 · Historique en fin de document.
+Version 0.5 · 4 décembre 2026 · Historique en fin de document.
 
 ## Intention
 
@@ -35,7 +35,7 @@ agrandissement, relief), et Nicolas ne supporte plus la plaque orange sur les é
      pas la spammer »). Plus de plaque orange sous un élément fin. L'accent se pose en touche, sur le seul élément
      sous le curseur : son icône et son libellé sur la plaque neutre d'une rangée, sa couleur pour un choix agrandi.
      Il reste aussi aux états allumés (interrupteur, case cochée) et aux éléments qui l'avaient hors curseur (réseau
-     joint, par exemple). La maquette compare « icône et libellé à l'accent » et « icône seule à l'accent ».
+     joint, par exemple). Sur la maquette (`.superpowers/preview/l2-32-curseur-v2.html`), Nicolas a choisi **P2 pour toute la coque** : plaque neutre, icône seule à l'accent, libellé neutre. Là où l'élément n'a pas d'icône propre (ligne de menu, onglet, résultat du lanceur), la plaque neutre suffit.
 4. **`SUPER + Home` ouvre Paramètres**, choisi par Nicolas. La touche « Home » de son clavier envoie le `Home`
    ordinaire (relevé par `wev` le 4 décembre 2026) : seule, elle aurait été volée à toutes les applications (début de
    ligne dans un éditeur, un terminal, un navigateur) ; avec `SUPER`, elle suit la grammaire de la bible (`SUPER` agit
@@ -112,10 +112,13 @@ Les points suivants sont mes propositions, non des choix de Nicolas.
   explicitement par surface (et non laissé à l'ordre de création de Qt), avec boucle.
 - **Premier focus à l'ouverture** : le premier groupe reçoit le focus, mais aucune marque ne paraît tant que le
   clavier n'a pas servi (`visualFocus` de Qt), pour qu'une ouverture à la souris reste nue.
-- **Plaque neutre** : sa couleur se choisit sur maquette parmi les jetons existants. Elle doit se distinguer de la
+- **Plaque neutre** : Nicolas a choisi sur maquette **K2, le gris de survol existant** (`stateColors(rôle, inactive,
+  hover)`, la clé déjà employée au survol sans accent), contre `color.controlOff` (fondu dans le popover la nuit) et
+  `color.borderDefault` (rôle de filet). Point à surveiller à la recette : de jour, K2 est proche de la sélection
+  neutre de la colonne de Paramètres. Elle doit se distinguer de la
   sélection neutre déjà employée dans la colonne de navigation de Paramètres (`control-raised` plus graisse moyenne,
-  `Etat.selectionNeutre`). Le libellé sous la plaque ne passe plus en `onAccent` (il prend l'accent ou le texte selon la
-  variante retenue sur maquette), ce qui rend caduque l'inversion des contrôles allumés sur la plaque (`Etat.inverseSurPlaque`, D198) : elle est à retirer.
+  `Etat.selectionNeutre`). Le libellé sous la plaque ne passe plus en `onAccent` (il garde la couleur de texte de l'état ; seule
+  l'icône prend l'accent, P2), ce qui rend caduque l'inversion des contrôles allumés sur la plaque (`Etat.inverseSurPlaque`, D198) : elle est à retirer.
 - **Surfaces touchées** : popovers Réseau, Bluetooth, Son, Énergie et menus de la zone d'état ; Paramètres (toutes
   les pages) ; panneau des notifications (son `KeyNavigation` actuel passe aux groupes) ; presse-papiers, galerie,
   capture et aide-mémoire, là où ils ont des éléments cliquables au-delà de ce que leurs touches couvrent déjà ;
@@ -162,7 +165,7 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
 
 ## Suites
 
-- Maquette de la plaque neutre, à faire valider par Nicolas avant l'implémentation de la marque.
+- Maquette validée le 4 décembre 2026 (v2 : P2, plaque K2).
 - Bible, « Clavier » : y écrire la règle B et le composant `Groupe` ; journal : une décision par arbitrage
   (marque B, `SUPER + Home`, abandon de L2-89 a).
 
@@ -173,3 +176,5 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
 | 0.1 | 2026-12-04 | Première rédaction après le brainstorming avec Nicolas |
 | 0.2 | 2026-12-04 | Réponses à la relecture du constructeur |
 | 0.3 | 2026-12-04 | L'accent reste permis en touche sur l'élément sous le curseur, jamais en aplat |
+| 0.4 | 2026-12-04 | P2 retenue sur maquette pour toute la coque |
+| 0.5 | 2026-12-04 | Plaque neutre : K2, le gris de survol existant |
