@@ -13,7 +13,7 @@ import "../Composants"
 // (l'entrée du panneau, dont le groupe nomme déjà l'application), l'heure se pose à droite du titre. Le titre passe en
 // error pour une notification critique, rien d'autre ne change. Les actions sont des boutons plats (Bouton) : texte
 // neutre au repos, plaque du curseur sous lui. La tuile de l'icône générique est neutre, jamais à l'accent : rien
-// d'autre que le curseur ne porte l'aplat d'accent (L2-73). Aucun fond : le parent fournit la surface.
+// d'autre qu'un élément allumé ne porte l'accent (L2-73, L2-32). Aucun fond : le parent fournit la surface.
 // Chaîne d'icône : l'image jointe, en disque, si elle est chargée ; sinon l'icône de l'application (nom résolu par
 // Quickshell.iconPath, ou chemin de fichier), dans un carré arrondi ; sinon la cloche de la coque. Une image ou une
 // icône introuvable ne laisse qu'un refus de chargement de Qt au journal, et la chaîne passe au maillon suivant. Rien
@@ -22,8 +22,8 @@ import "../Composants"
 // Entrées : notification (objet à l'interface de Notification) ; arrivee, son heure d'arrivée ; lignes, nombre
 // maximal de lignes de corps ; enTete, vrai par défaut ; survolee, posé par le parent : déplie les actions. La largeur
 // est posée par le parent. estompe, de 0 à 1 : part dont l'heure posée à droite du titre s'efface (l'entrée du panneau y
-// montre son bouton d'écart au survol), 0 par défaut ; surPlaque, vrai quand le parent peint la plaque d'accent du
-// curseur derrière le contenu : les textes passent alors au sur-accent (color.onAccent), en fondu, faux par défaut.
+// montre son bouton d'écart au survol), 0 par défaut. Sous la plaque neutre du curseur que peint le parent (marque
+// P2, L2-32), les textes gardent leurs couleurs.
 // Sorties : implicitHeight ;  sourceIcone (« image », « application » ou « generique ») ; actionsVisibles, vrai tant
 // que la rangée d'actions est au moins en partie dépliée ; enMouvement, vrai tant que le dépliant avance ;
 // couleurTitre, lignesCorps, libelles (textes des actions affichés), texteApplication et texteHeure, lus par les
@@ -43,7 +43,6 @@ Item {
     property bool enTete: true
     property bool survolee: false
     property real estompe: 0
-    property bool surPlaque: false
 
     readonly property real cote: Theme.notifications?.icone ?? 0
     readonly property real ecart: Theme.space?.scale[2] ?? 0
@@ -70,12 +69,12 @@ Item {
     Ressort { id: depli; transition: "reveal"; cible: carte.survolee && carte.actions.length > 0 ? 1 : 0 }
     Ressort { id: fondu; transition: "reveal"; nature: "fondu"; cible: depli.cible }
 
-    // Encre — couleur d'un texte du contenu, en fondu : celle du jeton donné hors de la plaque, le sur-accent sur elle.
-    // Entrée : base, la couleur hors plaque. Sortie : value, la couleur affichée. Erreurs : aucune ; sans jetons,
-    // transparente. Dépendances : ColorSpring (module Theme), Theme (color.onAccent), surPlaque.
+    // Encre — couleur d'un texte du contenu, en fondu quand le jeton change (urgence critique, thème).
+    // Entrée : base, la couleur du jeton. Sortie : value, la couleur affichée. Erreurs : aucune ; sans jetons,
+    // transparente. Dépendances : ColorSpring (module Theme).
     component Encre: ColorSpring {
         property color base
-        target: carte.surPlaque ? Theme.color?.onAccent ?? "transparent" : base
+        target: base
     }
     Encre { id: encreApplication; base: Theme.color?.textTertiary ?? "transparent" }
     Encre { id: encreHeure; base: Theme.color?.textTertiary ?? "transparent" }

@@ -9,11 +9,11 @@ import "etats.js" as Etats
 // de contrôle segmenté (§ 7.10) : non coché et hors du curseur, il n'a pas de fond, au repos, au survol ni
 // désactivé, et seule la pression le peint ; coché, c'est un rectangle arrondi au rayon radius.control moins le
 // retrait de la barre, concentrique à la piste. Hors d'une barre, il garde son fond dans tous les états, au
-// rayon radius.control. L'onglet suit le curseur de sa vue (L2-73) : survolé ou focalisé au clavier, il porte
-// l'aplat d'accent de la plaque (color.accent, ou l'accent sans chroma sous le modificateur inactive). L'onglet
-// coché est la valeur choisie : hors du curseur, il garde le fond neutre teinté de la sélection inactive, si bien
-// que le survol d'un autre segment ne laisse jamais deux segments à l'accent ; au focus clavier de la barre, c'est
-// lui qui porte le curseur, seul arrêt de tabulation.
+// rayon radius.control. L'onglet suit le curseur de sa vue (L2-73) : survolé ou focalisé au clavier, il porte la
+// marque P2 de l'Etat (L2-32), la plaque neutre K2 (le gris de survol de la sélection inactive), sans accent : un
+// onglet n'a pas d'icône propre, la plaque suffit ; dans une barre, son filet du jour se fond alors dans la plaque.
+// L'onglet coché est la valeur choisie : hors du curseur, il garde le fond neutre teinté de la sélection inactive ; au
+// focus clavier de la barre, c'est lui qui porte le curseur, seul arrêt de tabulation.
 // Une barre est un seul arrêt de tabulation, comme une liste (§ 7.3) : seul l'onglet coché accepte la
 // tabulation, si bien que Tab et Maj+Tab quittent la barre et rendent à l'onglet coché sa sélection inactive ;
 // les flèches gauche et droite cochent l'onglet voisin et y portent le focus, donc le curseur. Si aucun onglet
@@ -64,7 +64,6 @@ T.TabButton {
         controle: onglet
         selectionne: onglet.checked
         suitCurseur: true
-        curseurAplat: true
         // Dans une barre, un segment non coché ne se peint qu'à la pression : son ressort de fond part donc de sa
         // propre teinte rendue transparente, au repos comme au survol, et non du fond opaque, qui paraîtrait au premier
         // instant de la pression avant de s'assombrir (grise, noir, gris constatés à l'écran).
@@ -72,12 +71,12 @@ T.TabButton {
         fondSurvolTransparent: !!onglet.barre
     }
 
-    // Filet du jour : sa couleur rejoint le contour hors du curseur et le fond visé sous lui, où il se fond dans
-    // l'aplat, au ressort des états, comme le fond ; sans contour (la nuit), sa cible reste transparente (sobriété,
-    // D80).
+    // Filet du jour : sa couleur rejoint le contour hors du curseur et le fond visé sous lui, où il se fond dans la
+    // plaque neutre (la maquette P2 ne cerne pas le segment sous le curseur), au ressort des états, comme le fond ;
+    // sans contour (la nuit), sa cible reste transparente (sobriété, D80).
     ColorSpring {
         id: filet
-        target: (!Theme.controls?.outline ? "transparent" : Etats.contoure(etat.selection)
+        target: (!Theme.controls?.outline ? "transparent" : Etats.contoure(etat.selection) && !etat.sousCurseur
                  ? Theme.controls.outline : etat.couleurs?.fill) ?? "transparent"
     }
 

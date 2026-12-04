@@ -10,8 +10,8 @@ import "../Theme"
 // chroma sous le modificateur inactive (§ 7.5) ; la poignée, ronde et claire, prend le rôle color.knob du thème
 // actif, et knob.disabled, précalculé par l'émetteur, quand le curseur est désactivé. Le focus clavier n'a pas
 // d'anneau (L2-73), la rangée qui porte le curseur le montre ; un clic ne vole pas le focus d'un champ (focusPolicy
-// Qt.TabFocus, § 7.3). Sur la plaque d'accent du curseur (Etat.inverseSurPlaque), la partie remplie prend l'encre
-// de la plaque (le sur-accent) et la poignée son accent, en fondu au ressort des états (L2-73).
+// Qt.TabFocus, § 7.3). Sous la plaque neutre du curseur d'une rangée (marque P2, L2-32), il garde ses couleurs :
+// l'inversion de L2-73 (D198) est retirée.
 // Entrées : value, from, to, stepSize et le reste de l'API de T.Slider ; l'orientation verticale n'est pas
 // habillée.
 // Sorties : etat, l'Etat de la poignée (rôle, interaction, sélection, couleurs) ; down, copie de pressed, que
@@ -38,19 +38,17 @@ T.Slider {
         id: etat
         controle: curseur
         role: "controlRaised"
-        inverseSurPlaque: true
     }
 
-    // Couleurs de la partie remplie et de la poignée : l'accent (désactivé : la couleur désactivée de la sélection)
-    // et le bouton clair du thème, ou, sur la plaque, l'encre et l'accent de la plaque.
+    // Couleurs de la partie remplie et de la poignée, en fondu : l'accent (désactivé : la couleur désactivée de la
+    // sélection, Etat.encres) et le bouton clair du thème.
     ColorSpring {
         id: teinteRemplie
-        target: (etat.surPlaque ? etat.encres?.text : etat.encres?.fill) ?? "transparent"
+        target: etat.encres?.fill ?? "transparent"
     }
     ColorSpring {
         id: teintePoignee
-        target: (etat.surPlaque ? etat.encres?.fill
-                 : etat.interaction === "disabled" ? Theme.knob?.disabled : Theme.color?.knob) ?? "transparent"
+        target: (etat.interaction === "disabled" ? Theme.knob?.disabled : Theme.color?.knob) ?? "transparent"
     }
 
     background: Rectangle {

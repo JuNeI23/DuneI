@@ -8,18 +8,18 @@ import "etats.js" as Etats
 // La zone enveloppe ce contrôle et suit le curseur de sa vue (Etat.suitCurseur) : survolée, ou quand le contrôle a
 // le focus clavier (visualFocus, ou activeFocus pour un simple Item atteint à la tabulation), et tant que le contrôle
 // est actif (enabled : un contrôle désactivé ne prend jamais le curseur), elle prend le curseur
-// et peint derrière lui l'aplat de la plaque des listes (Etat.curseurAplat : color.accent, ou l'accent sans chroma
-// sous inactive), sans ombre, au rayon radius.control, débordant de marge autour du contrôle sans changer sa mise en
-// page. La plaque paraît et s'efface au ressort des états ; hors du curseur, elle est transparente. Sous le curseur,
-// la zone déclare dnSurPlaque : un contrôle allumé s'y inverse (Etat.inverseSurPlaque) ; un contenu qui peint son
-// propre texte prend etat.texte, neutre au repos et au sur-accent sur la plaque.
+// et peint derrière lui la marque P2 de l'Etat (L2-32), la plaque neutre K2 (le gris de survol de la sélection
+// inactive), sans ombre, au rayon radius.control, débordant de marge autour du contrôle sans changer sa mise en page.
+// La plaque paraît et s'efface au ressort des états ; hors du curseur, elle est transparente. Un contrôle allumé y
+// garde son accent, sans inversion ; un contenu qui peint son propre texte prend etat.texte (le texte de l'état), et
+// son icône etat.icone, la seule touche d'accent (color.accentStandalone) sous le curseur.
 // Entrées : le contrôle, déclaré comme unique enfant (cible) : la zone l'adopte et il la remplit ; marge, débord de
 // la plaque autour du contrôle, space.scale[0] par défaut ; marque, vrai par défaut : faux, la zone n'est plus
 // qu'une enveloppe neutre, qui ne prend jamais le curseur et ne peint rien, et le contrôle garde son propre survol
 // (les popovers, où Nicolas a refusé la plaque autour des glyphes et des jauges, recette de L2-73).
-// Sorties : etat, l'Etat de la plaque (couleurs, sousCurseur) ; hovered, visualFocus, down (down du contrôle, ou
-// pressed pour un gabarit qui n'a pas down, comme T.Slider), lus par l'Etat ;
-// dnSurPlaque, vrai sous le curseur ; plaque, le rectangle peint, lu par les essais.
+// Sorties : etat, l'Etat de la plaque (couleurs, texte, icone, sousCurseur) ; hovered, visualFocus, down (down du
+// contrôle, ou pressed pour un gabarit qui n'a pas down, comme T.Slider), lus par l'Etat ; plaque, le rectangle
+// peint, lu par les essais.
 // Taille : la taille implicite du contrôle ; posée par l'appelant (largeur d'une mise en page), elle s'impose au
 // contrôle.
 // Erreurs : aucune ; sans contrôle, la zone est nulle et ne prend jamais le focus.
@@ -36,7 +36,6 @@ Item {
     readonly property bool hovered: survol.hovered && actif
     readonly property bool visualFocus: actif && (cible.visualFocus ?? cible.activeFocus)
     readonly property bool down: actif && (cible?.down ?? cible?.pressed) === true
-    readonly property bool dnSurPlaque: etat.sousCurseur
 
     implicitWidth: cible?.implicitWidth ?? 0
     implicitHeight: cible?.implicitHeight ?? 0
@@ -51,7 +50,7 @@ Item {
         controle: zone
         role: Etats.cran(Etats.herite(zone, "dnRole", "surfaceWindow"))
         suitCurseur: true
-        curseurAplat: true
+        peintIcone: zone.marque
         fondReposTransparent: true
         fondSurvolTransparent: true
     }

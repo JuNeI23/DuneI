@@ -73,10 +73,10 @@ ShellRoot {
             if (rang < 0) carte.dnVue.porteur = null; else carte.dnVue.prendre(carte.boutonsRendus()[rang])
         }
 
-        // actionsCouleurs — JSON [{sous, fond}] des boutons d'action : vrai sous le curseur, fond affiché. Entrées :
-        // aucune. Sortie : texte. Erreurs : aucune. Dépendances : carte (boutonsRendus).
+        // actionsCouleurs — JSON [{sous, fond, role}] des boutons d'action : vrai sous le curseur, fond affiché, rôle de
+        // fond de son Etat. Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : carte (boutonsRendus).
         function actionsCouleurs(): string {
-            return JSON.stringify(carte.boutonsRendus().map(b => ({sous: b.etat.sousCurseur, fond: String(b.background.color)})))
+            return JSON.stringify(carte.boutonsRendus().map(b => ({sous: b.etat.sousCurseur, fond: String(b.background.color), role: b.etat.role})))
         }
 
         // etat — « source=…;titre=<couleur>;actions=<n>;libelles=a|b;rendus=a|b;visibles=…;mouvement=…;largeur=…;hauteur=…;

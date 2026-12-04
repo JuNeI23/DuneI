@@ -9,16 +9,17 @@ import "etats.js" as Etats
 // sans cran (§ 7.4). Elle est sélectionnée quand elle est la rangée courante, ou, si la liste ne fait pas suivre la
 // sélection, quand l'appelant pose selectionnee (§ 7.5). Elle suit le curseur de sa vue (Etat.suitCurseur) : survolée,
 // elle le prend et, dans une Liste, devient la rangée courante, comme dans un menu de macOS ; la Liste le lui donne
-// aussi au clavier. Dans une Liste, la rangée ne peint pas son fond : la plaque de la liste se tient sous la rangée
-// courante, à l'accent sous le curseur, au fond neutre controlRaised sinon, et le libellé de la rangée sous le curseur
-// passe en onAccent (couleurs de la sélection active). Hors d'une Liste (seule dans un popover, ou dans un Repeater),
-// la rangée garde son propre fond, une pastille arrondie en retrait des bords à la manière de macOS (§ 7.10) : l'aplat
-// d'accent de la plaque sous le curseur (Etat.curseurAplat), transparente sinon, survolée sans le curseur comprise,
-// pour laisser voir le fond de verre ou opaque du conteneur au lieu d'en repeindre la couleur (une sélection fournie y
-// garde le fond neutre de la clé « inactive »). Dans une colonne de navigation (Liste.navigation), la rangée
-// sélectionnée prend un fond neutre levé d'un cran (controlRaised, Etat.selectionNeutre) et son libellé passe en
-// graisse moyenne. Aucun contour ni anneau de focus : le curseur suffit (L2-73). Sous le curseur, la rangée déclare
-// dnSurPlaque : un contrôle allumé qu'elle porte s'inverse sur la plaque (Etat.inverseSurPlaque). La rangée n'accepte
+// aussi au clavier. Le curseur suit la marque P2 de l'Etat (L2-32) : une plaque neutre, K2, le gris de survol de la
+// sélection inactive, l'icône seule à l'accent autonome, le libellé à la couleur de texte de l'état. Dans une Liste,
+// la rangée ne peint pas son fond : la plaque de la liste se tient sous la rangée courante, K2 sous le curseur, au fond
+// neutre controlRaised sinon. Hors d'une Liste (seule dans un popover, ou dans un Repeater), la rangée garde son
+// propre fond, une pastille arrondie en retrait des bords à la manière de macOS (§ 7.10) : K2 sous le curseur,
+// transparente sinon, survolée sans le curseur comprise, pour laisser voir le fond de verre ou opaque du conteneur au
+// lieu d'en repeindre la couleur (une sélection fournie y garde le fond neutre de la clé « inactive »). Dans une
+// colonne de navigation (Liste.navigation), la rangée sélectionnée prend un fond neutre levé d'un cran (controlRaised,
+// Etat.selectionNeutre), que K2 remplace sous le curseur, et son libellé passe en graisse moyenne, sous le curseur
+// comme hors de lui. Aucun contour ni anneau de focus : le curseur suffit (L2-73). Un contrôle allumé que porte la
+// rangée garde son accent sous le curseur. La rangée n'accepte
 // aucun focus dans une Liste, qui est l'unique arrêt ; hors liste, elle est membre d'un Groupe (dnMembre) : elle
 // accepte le focus du clavier sans être un arrêt de tabulation, et Entrée comme Espace y émettent active(). Un
 // contrôle secondaire qu'elle porte se déclare par « property Item dnSecondaire » chez l'appelant (flèche droite y
@@ -33,18 +34,18 @@ import "etats.js" as Etats
 // graisse moyenne, comme le réseau joint du popover, faux par défaut ; pleine, variante pleine de l'icône
 // (Icone.pleine), faux par défaut ; teinteIcone et teinteTexte, couleurs imposées à l'icône et au libellé,
 // transparentes par défaut : les couleurs de l'état s'appliquent alors, sinon l'imposée les remplace, en fondu
-// (ColorSpring), et elle l'emporte sur accentue ; sous le curseur, l'icône et le libellé prennent toujours le texte de
-// l'état (le sur-accent de la plaque), teinte imposée et accent autonome compris, pour ne jamais peindre de gris ni
-// d'orange sur l'orange ; teinteSecondaire et teinteTertiaire, couleurs hors du curseur du texte secondaire et
-// tertiaire d'un suffixe, color.textSecondary et color.textTertiary par défaut (le Bluetooth y met color.warning pour
-// un appareil en erreur).
+// (ColorSpring), et elle l'emporte sur accentue ; sous le curseur, l'icône prend toujours l'accent autonome
+// (Etat.iconeCible), teinte imposée comprise, tandis que le libellé garde sa teinte imposée ou son accent autonome,
+// lisibles sur la plaque neutre (le réseau joint garde son accent) ; teinteSecondaire et teinteTertiaire, couleurs du
+// texte secondaire et tertiaire d'un suffixe, sous le curseur comme hors de lui, color.textSecondary et
+// color.textTertiary par défaut (le Bluetooth y met color.warning pour un appareil en erreur).
 // Sorties : etat, l'Etat de la rangée (rôle, interaction, sélection, curseur, couleurs) ; dansListe, vrai quand la
 // rangée est le délégué d'une Liste ; gras, vrai quand le libellé est en graisse moyenne (par défaut accentue, ou
 // rangée sélectionnée d'une colonne de navigation ; l'appelant peut le poser), que suit un contentItem remplacé ;
 // fondIcone et fondTexte, les ressorts des couleurs de l'icône et du libellé ; libelle, le Texte du libellé par
-// défaut ; glyphe, l'Icone ; dnSurPlaque, vrai sous le curseur ; encreSecondaire et encreTertiaire, les encres d'un
-// suffixe : teinteSecondaire et teinteTertiaire hors du curseur, l'encre de la plaque sous lui, en fondu
-// (transparentes, sans ressort, pour une rangée sans suffixe) ; signal active(), émis au clic et à Entrée (la Liste
+// défaut ; glyphe, l'Icone ; encreSecondaire et encreTertiaire, les encres d'un suffixe : teinteSecondaire et
+// teinteTertiaire, en fondu (transparentes, sans ressort, pour une rangée sans suffixe) ; signal active(), émis au
+// clic et à Entrée (la Liste
 // l'émet pour sa rangée courante).
 // Erreurs : aucune ; hors d'une ListView, la rangée garde sa largeur implicite et n'est jamais courante ni
 // sélectionnée par currentIndex ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
@@ -74,7 +75,6 @@ T.ItemDelegate {
     readonly property color encreTertiaire: ressortTertiaire.value
 
     readonly property alias etat: etat
-    readonly property bool dnSurPlaque: etat.sousCurseur
     readonly property alias fondIcone: fondIcone
     readonly property alias fondTexte: fondTexte
     property bool gras: accentue || (vue?.navigation ?? false) && etat.selectionne
@@ -132,38 +132,36 @@ T.ItemDelegate {
         role: Etats.herite(rangee, "dnRole", "surfaceWindow")
         selectionne: (rangee.vue?.selectionSuitCourant ?? true) ? rangee.courante : rangee.selectionnee
         suitCurseur: true
-        curseurAplat: true
         peintFond: !rangee.dansListe
         fondReposTransparent: true
         fondSurvolTransparent: true
         selectionNeutre: rangee.vue?.navigation ?? false
     }
 
-    // Couleurs de l'icône et du libellé : celles de l'état (ou de l'accent autonome pour un libellé accentué), ou
-    // la teinte imposée quand elle n'est pas transparente, en fondu ; sous le curseur, toujours celles de l'état.
+    // Couleurs de l'icône et du libellé, en fondu. L'icône : l'accent autonome sous le curseur (marque P2), sinon la
+    // teinte imposée quand elle n'est pas transparente, sinon le texte de l'état. Le libellé : la teinte imposée, ou
+    // l'accent autonome d'un libellé accentué, ou le texte de l'état, sous le curseur comme hors de lui.
     ColorSpring {
         id: fondIcone
-        target: rangee.teinteIcone.a > 0 && !etat.sousCurseur ? rangee.teinteIcone : etat.texteCible
+        target: rangee.teinteIcone.a > 0 && !etat.sousCurseur ? rangee.teinteIcone : etat.iconeCible
     }
 
     ColorSpring {
         id: fondTexte
-        target: etat.sousCurseur ? etat.texteCible : rangee.teinteTexte.a > 0 ? rangee.teinteTexte
+        target: rangee.teinteTexte.a > 0 ? rangee.teinteTexte
             : rangee.accentue ? Theme.color?.accentStandalone ?? "transparent" : etat.texteCible
     }
 
-    // Encres d'un suffixe : la teinte hors du curseur, l'encre de la plaque sous lui. Sans suffixe, la cible reste
+    // Encres d'un suffixe : ses teintes, en fondu quand l'appelant les change. Sans suffixe, la cible reste
     // transparente et le ressort ne démarre jamais (sobriété, D80).
     ColorSpring {
         id: ressortSecondaire
-        target: !rangee.suffixe ? "transparent" : etat.sousCurseur ? etat.encres?.text ?? "transparent"
-            : rangee.teinteSecondaire
+        target: rangee.suffixe ? rangee.teinteSecondaire : "transparent"
     }
 
     ColorSpring {
         id: ressortTertiaire
-        target: !rangee.suffixe ? "transparent" : etat.sousCurseur ? etat.encres?.text ?? "transparent"
-            : rangee.teinteTertiaire
+        target: rangee.suffixe ? rangee.teinteTertiaire : "transparent"
     }
 
     // Fond : une pastille de sélection et de curseur, premier enfant du fond, en retrait de space.scale[0] de

@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import Quickshell.Networking
 import "../Theme"
 import "../Composants"
-import "../Composants/etats.js" as Etats
 import "../Parametres"
 import "../Barre/icones.js" as Icones
 import "nmcli.js" as Nmcli
@@ -81,15 +80,13 @@ Overlay {
     Component.onDestruction: if (ouvert) etat.recherche = false
 
     // BoutonIcone — bouton réduit à une icône, sans fond, comme les boutons d'outil de macOS.
-    // Rôle : icône au texte secondaire, au texte primaire survolée, en fondu au ressort des états ; posée sur une
-    // plaque du curseur (un ancêtre déclare dnSurPlaque), elle passerait au sur-accent (color.onAccent), ce que la
-    // zone neutre du popover ne fait jamais ; le clic émet clique().
-    // Entrées : nom, l'icône. Sorties : signal clique() ; surPlaque, vrai sur la plaque. Erreurs : aucune.
-    // Dépendances : Icone, Theme (density, icons, color, ColorSpring), etats.js (herite).
+    // Rôle : icône au texte secondaire, au texte primaire survolée, en fondu au ressort des états ; le clic émet
+    // clique().
+    // Entrées : nom, l'icône. Sorties : signal clique(). Erreurs : aucune.
+    // Dépendances : Icone, Theme (density, icons, color, ColorSpring).
     component BoutonIcone: Item {
         id: boutonIcone
         property string nom
-        readonly property bool surPlaque: Etats.herite(boutonIcone, "dnSurPlaque", false)
         signal clique()
         implicitWidth: Theme.density?.controlHeight ?? 0
         implicitHeight: implicitWidth
@@ -102,8 +99,7 @@ Overlay {
         }
         ColorSpring {
             id: encre
-            target: (boutonIcone.surPlaque ? Theme.color?.onAccent : survol.hovered ? Theme.color?.textPrimary
-                     : Theme.color?.textSecondary) ?? "transparent"
+            target: (survol.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
         }
         HoverHandler { id: survol }
         TapHandler { onTapped: boutonIcone.clique() }

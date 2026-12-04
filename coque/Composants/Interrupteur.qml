@@ -14,8 +14,9 @@ import "etats.js" as Etats
 // le bouton glisse d'un bout à l'autre au lieu de sauter, pendant que la couleur de la piste fond par l'Etat, sur le
 // même ressort (Recette 1 de L2-65, D157) ; le mouvement réduit le pose d'un coup. Le focus clavier n'a pas
 // d'anneau (L2-73), la rangée qui porte l'interrupteur le montre par sa plaque ; un clic ne vole pas le focus d'un
-// champ (focusPolicy Qt.TabFocus, § 7.3). Allumé sur la plaque d'accent du curseur (Etat.inverseSurPlaque), il
-// s'inverse : piste au sur-accent, bouton à l'accent, en fondu au ressort des états (L2-73).
+// champ (focusPolicy Qt.TabFocus, § 7.3). Sous la plaque neutre du curseur d'une rangée (marque P2, L2-32), allumé,
+// il garde sa piste à l'accent : l'inversion de L2-73 (D198) est retirée. Le libellé suit le texte non sélectionné
+// de l'état en fondu (Etat.peintLibelle).
 // Entrées : text, checked et le reste de l'API de T.Switch.
 // Sorties : etat, l'Etat de l'interrupteur (rôle, interaction, sélection, couleurs).
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
@@ -41,15 +42,14 @@ T.Switch {
         id: etat
         controle: interrupteur
         selectionne: interrupteur.checked
-        inverseSurPlaque: true
+        peintLibelle: true
         role: Theme.controls?.offTrack ? "controlOff" : Etats.cran(Etats.herite(interrupteur, "dnRole", "surfaceWindow"))
     }
 
-    // Couleur du bouton : celle du thème (knob, ou knob.disabled désactivé), l'accent de la plaque quand il s'inverse.
+    // Couleur du bouton : celle du thème, knob, ou knob.disabled désactivé, en fondu.
     ColorSpring {
         id: teinteBouton
-        target: (etat.inverse ? etat.encres?.fill
-                 : etat.interaction === "disabled" ? Theme.knob?.disabled : Theme.color?.knob) ?? "transparent"
+        target: (etat.interaction === "disabled" ? Theme.knob?.disabled : Theme.color?.knob) ?? "transparent"
     }
 
     // Position affichée du bouton, de 0 à 1, qui rejoint visualPosition par le ressort state.

@@ -412,27 +412,27 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(gras, "false")
 
     def test_rangee_teintes_sous_le_curseur(self):
-        # Sous le curseur, la rangée oublie ses teintes imposées (L2-73) : icône et libellé prennent le texte de l'état,
-        # le sur-accent de la plaque, jamais un gris ni un orange sur l'orange ; le curseur parti, les teintes
-        # reviennent.
+        # Marque P2 (L2-32) : sous le curseur, l'icône prend l'accent autonome, sa teinte imposée comprise, et le
+        # libellé garde la sienne (l'erreur reste lisible sur la plaque neutre) ; le curseur parti, la teinte imposée
+        # de l'icône revient.
         self.demarrer()
         t = self.tokens55()[0]["color"]
-        sur = t["onAccent"].lower()
+        attendu = [t["accentStandalone"].lower(), t["error"].lower()]
         self.ipc("rangeeImposer", "true")
         self.ipc("rangeeCurseur", "true")
-        fin = time.monotonic() + DELAI  # le texte de l'état rejoint le sur-accent au ressort des états
-        while (lu := self.valeur("rangeeImposees").lower().split()[1:3]) != [sur, sur] and time.monotonic() < fin:
+        fin = time.monotonic() + DELAI
+        while (lu := self.valeur("rangeeImposees").lower().split()[1:3]) != attendu and time.monotonic() < fin:
             time.sleep(0.05)
-        self.assertEqual(lu, [sur, sur])
+        self.assertEqual(lu, attendu)
         self.ipc("rangeeCurseur", "false")
         self.assertEqual(self.valeur("rangeeImposees").lower().split()[1:3], [t["accent"].lower(), t["error"].lower()])
 
     def test_encres_du_suffixe(self):
         # Le suffixe d'une rangée (« Connexion… », un cadenas, un statut) lit les encres de la rangée : texte secondaire
-        # et tertiaire hors du curseur, encre de la plaque sous lui, en fondu (L2-73).
+        # et tertiaire, sous le curseur comme hors de lui, puisque la plaque neutre de la marque P2 les laisse lisibles
+        # (L2-32 : le cadenas reste color.textTertiary).
         self.demarrer()
         t = self.tokens55()[0]["color"]
-        sur = t["onAccent"].lower()
         def lire(attendu: list) -> list:
             fin = time.monotonic() + DELAI
             while (lu := self.valeur("rangeeEncres").lower().split()) != attendu and time.monotonic() < fin:
@@ -441,7 +441,8 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         hors = [t["textSecondary"].lower(), t["textTertiary"].lower()]
         self.assertEqual(lire(hors), hors)
         self.ipc("rangeeCurseur", "true")
-        self.assertEqual(lire([sur, sur]), [sur, sur])
+        time.sleep(0.2)  # laisse aux ressorts le temps de partir s'ils visaient une autre encre
+        self.assertEqual(lire(hors), hors)
 
     def test_rangee_transparente_au_repos(self):
         # Défaut relevé à l'écran : sur le verre d'un menu, chaque rangée au repos peignait la couleur opaque de sa
@@ -553,25 +554,6 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         remplie, icone, fond = self.valeur("jaugeCibles").lower().split()
         self.assertEqual(remplie, fond)
         self.assertNotEqual(icone, t["error"].lower())
-
-    def test_jauge_coupe_sur_la_plaque(self):
-        # L2-73 : sur la plaque du curseur, la jauge s'inverse (remplissage au sur-accent, icône à l'accent) ; coupée,
-        # ni rouge ni gris sur l'orange : le remplissage garde le sur-accent mais s'évide (son opacité rejoint 0, ce que
-        # la coque d'essai ne journalise pas) et l'icône prend le texte secondaire, posée sur la barre enfoncée.
-        self.demarrer()
-        t = self.tokens55()[0]["color"]
-        on, accent = t["onAccent"].lower(), t["accent"].lower()
-        self.ipc("surPlaque", "true")
-        # Hors coupure, la cible de la jauge est la couleur affichée de son Etat, qui rejoint l'inversion au ressort.
-        fin = time.monotonic() + DELAI
-        while (lu := self.valeur("jaugeCibles").lower().split()[:2]) != [on, accent] and time.monotonic() < fin:
-            time.sleep(0.05)
-        self.assertEqual(lu, [on, accent])
-        self.ipc("jaugeCoupe", "true")
-        remplie, icone = self.valeur("jaugeCibles").lower().split()[:2]
-        self.assertEqual((remplie, icone), (on, t["textSecondary"].lower()))
-        self.ipc("surPlaque", "false")
-        self.assertEqual(self.valeur("jaugeCibles").lower().split()[:2], [t["textDisabled"].lower(), t["error"].lower()])
 
     def attendre_jauge(self, attendu: list) -> None:
         """Relit la couleur de la partie remplie et celle de l'icône de la jauge jusqu'à ce qu'elles valent attendu.
@@ -1246,14 +1228,14 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus"), "avant 1 none inactive true")
         self.ipc("touche", "tab")
-        self.assertEqual(self.valeur("focus"), "composants 1 none active true")
+        self.assertEqual(self.valeur("focus"), "composants 1 none inactive true")
         self.ipc("touche", "majtab")
         self.assertEqual(self.valeur("focus"), "avant 1 none inactive true")
         self.ipc("touche", "tab")
         self.ipc("touche", "gauche")
-        self.assertEqual(self.valeur("focus"), "tokens 0 active none true")
+        self.assertEqual(self.valeur("focus"), "tokens 0 inactive none true")
         self.ipc("touche", "droite")
-        self.assertEqual(self.valeur("focus"), "composants 1 none active true")
+        self.assertEqual(self.valeur("focus"), "composants 1 none inactive true")
         self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus"), "apres 1 none inactive true")
 
@@ -1278,68 +1260,146 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         while (nu := self.valeur("onglets").split()[-1])[:3] != "#00" and time.monotonic() < fin:
             time.sleep(0.1)
         self.assertEqual(nu[:3], "#00", nu)
-        # Le survol pose le curseur sur le segment survolé (L2-73) : il prend l'aplat d'accent de la plaque, et le
-        # segment coché redevient neutre (sélection inactive) pendant ce temps ; jamais deux segments à l'accent.
-        accent = tokens["states"]["surfacePanel"]["active"]["rest"]["fill"].lower()
+        # Le survol pose le curseur sur le segment survolé : il prend la plaque neutre de la marque P2 (L2-32), le gris
+        # de survol de la sélection inactive, et le segment coché garde sa sélection inactive ; aucun segment à l'accent.
+        k2 = tokens["states"]["surfacePanel"]["inactive"]["hover"]["fill"].lower()
         self.ipc("survolerOnglet")
-        self.assertEqual(self.valeur("focus").split()[2:4], ["active", "inactive"])
+        self.assertEqual(self.valeur("focus").split()[2:4], ["inactive", "inactive"])
         fin = time.monotonic() + DELAI
-        while (survol := self.valeur("ongletSurvole").lower().split() + [""] * 3)[2] != accent and time.monotonic() < fin:
+        while (survol := self.valeur("ongletSurvole").lower().split() + [""] * 3)[2] != k2 and time.monotonic() < fin:
             time.sleep(0.1)
         self.assertEqual(survol[0], "hover")
-        self.assertEqual(survol[1:3], [accent, accent], survol)
+        self.assertEqual(survol[1:3], [k2, k2], survol)
 
     def test_curseur_sur_la_barre(self):
         # La barre d'onglets n'a plus d'anneau (L2-73) : au focus clavier, le curseur se pose sur le segment coché,
-        # qui prend l'accent ; les flèches le déplacent avec le choix, et la sortie de la barre rend au segment coché
+        # qui prend la plaque neutre (marque P2, L2-32) ; les flèches le déplacent avec le choix, et la sortie de la barre rend au segment coché
         # sa sélection neutre. Ni la barre, ni un segment, ni un contrôle allumé ne déclarent encore d'anneau.
         self.demarrer()
         self.assertEqual(self.valeur("anneaux"), "false false false false false false false")
         self.ipc("touche", "tab")
         self.ipc("touche", "tab")
-        self.assertEqual(self.valeur("focus"), "composants 1 none active true")
+        self.assertEqual(self.valeur("focus"), "composants 1 none inactive true")
         self.ipc("touche", "gauche")
-        self.assertEqual(self.valeur("focus"), "tokens 0 active none true")
+        self.assertEqual(self.valeur("focus"), "tokens 0 inactive none true")
         self.ipc("touche", "majtab")
         self.assertEqual(self.valeur("focus"), "avant 0 inactive none true")
 
     def test_reglage_ligne_porte_le_curseur(self):
         # Le focus clavier d'un contrôle porté par une ReglageLigne pose le curseur sur toute la rangée, qui prend
-        # l'aplat d'accent, et l'interrupteur allumé garde sa sélection d'allumé ; le survol de la rangée fait de même,
-        # et la souris qui la quitte le retire.
+        # la plaque neutre (sélection inactive, marque P2), et l'interrupteur allumé garde sa sélection d'allumé ; le
+        # survol de la rangée fait de même, et la souris qui la quitte le retire.
         self.demarrer()
         self.assertEqual(self.valeur("reglageCurseur"), "none false active")
         self.ipc("focaliser", "interrupteur")
-        self.assertEqual(self.valeur("reglageCurseur"), "active true active")
+        self.assertEqual(self.valeur("reglageCurseur"), "inactive true active")
         self.ipc("focaliser", "bulle")
         self.assertEqual(self.valeur("reglageCurseur"), "none false active")
         self.ipc("survol", "R")
-        self.assertEqual(self.valeur("reglageCurseur"), "active true active")
+        self.assertEqual(self.valeur("reglageCurseur"), "inactive true active")
         self.ipc("survol", "aucun")
         self.assertEqual(self.valeur("reglageCurseur"), "none false active")
 
-    def test_controle_allume_inverse_sur_la_plaque(self):
-        # L2-73 : un contrôle allumé posé sur la plaque d'accent du curseur s'inverse (fond à l'encre de la plaque,
-        # marque à son accent), dans une ReglageLigne comme dans une ZoneCurseur ; hors de la plaque, il garde l'accent.
+    def k2(self, role: str) -> str:
+        """Plaque neutre K2 de la marque P2 (L2-32) pour un rôle de fond, en minuscules.
+
+        Rôle : la plaque du curseur est le fond de survol de la sélection inactive du rôle, Theme.stateColors(role,
+        "inactive", "hover"), dans le thème par défaut des tokens de la teinte 55.
+        Entrée : role — rôle de fond de l'Etat. Sortie : la couleur #rrggbb. Erreurs : KeyError pour un rôle inconnu.
+        Dépendances : tokens55.
+        """
+        return self.tokens55()[0]["states"][role]["inactive"]["hover"]["fill"].lower()
+
+    def marque(self, nom: str, attendu=None) -> list:
+        """Lit la marque du curseur d'un élément de la coque d'essai (voir marque dans la coque d'essai).
+
+        Rôle : relit jusqu'à ce que la condition attendu soit remplie, le temps que les ressorts rejoignent leur
+        cible. Entrées : nom — élément ("C", "R", "Z", "T", "rr0", "menu"…) ; attendu — fonction qui reçoit les champs
+        lus (couleurs en minuscules, rôle tel quel), et rend vrai quand l'état visé est atteint, ou None pour une seule lecture.
+        Sortie : les derniers champs lus. Erreurs : celles de valeur. Dépendances : valeur, DELAI.
+        """
+        fin = time.monotonic() + DELAI
+        while True:
+            lu = [c if i == 1 else c.lower() for i, c in enumerate(self.valeur("marque", nom).split())]
+            if attendu is None or attendu(lu) or time.monotonic() >= fin:
+                return lu
+
+    def test_p2_plaque_neutre(self):
+        # Marque P2 (L2-32) : sous le curseur, le fond d'une Rangee hors liste, de la plaque d'une Liste, d'un Onglet et
+        # d'une ZoneCurseur est la plaque neutre K2, le gris de survol de la sélection inactive de son rôle, jamais
+        # l'accent.
         self.demarrer()
-        self.assertEqual(self.valeur("inversion"), "false false false false false")
+        accent = self.tokens55()[0]["color"]["accent"].lower()
+        for nom, survol in (("C", "C"), ("menu", "1"), ("T", "T"), ("Z", "Z")):
+            with self.subTest(element=nom):
+                self.ipc("survol", survol)
+                lu = self.marque(nom, lambda v: v[0] == "true" and v[2] == self.k2(v[1]))
+                self.assertEqual((lu[0], lu[2]), ("true", self.k2(lu[1])), lu)
+                self.assertNotEqual(lu[2], accent)
+
+    def test_p2_icone_accent(self):
+        # Marque P2 : sous le curseur, seule l'icône de la rangée prend l'accent autonome ; son libellé garde le texte
+        # de l'état, celui de la plaque neutre, jamais le sur-accent. Le curseur parti, l'icône rejoint le libellé.
+        self.demarrer()
+        t = self.tokens55()[0]
+        accent = t["color"]["accentStandalone"].lower()
+        self.ipc("survol", "C")
+        lu = self.marque("C", lambda v: v[3] == accent and v[4] == t["states"][v[1]]["inactive"]["hover"]["text"].lower())
+        self.assertEqual(lu[3:5], [accent, t["states"][lu[1]]["inactive"]["hover"]["text"].lower()], lu)
+        self.assertNotEqual(lu[4], t["color"]["onAccent"].lower())
+        self.ipc("survol", "aucun")
+        lu = self.marque("C", lambda v: v[0] == "false" and v[3] == v[4])
+        self.assertEqual((lu[0], lu[3]), ("false", lu[4]), lu)
+
+    def test_p2_interrupteur_allume_inchange(self):
+        # Plus d'inversion sur la plaque (D198 retirée par L2-32) : sous le curseur d'une ReglageLigne, l'interrupteur
+        # allumé garde la piste à l'accent, comme la case cochée d'une ZoneCurseur.
+        self.demarrer()
+        accent = self.tokens55()[0]["color"]["accent"].lower()
         self.ipc("focaliser", "interrupteur")
-        self.assertEqual(self.valeur("inversion"), "true true false false false")
-        self.ipc("focaliser", "case")
-        self.assertEqual(self.valeur("inversion"), "false false true true true")
-        # Hors d'une vue munie d'un arbitre, chacun suit la règle locale : R survolée et Z focalisée portent toutes deux
-        # la plaque, et leurs contrôles s'inversent tous deux.
-        self.ipc("survol", "R")
-        self.assertEqual(self.valeur("inversion"), "true true true true true")
+        self.assertEqual(self.valeur("allumes").lower().split()[:2], ["true", accent])
+        self.ipc("survol", "Z")
+        self.assertEqual(self.valeur("allumes").lower().split()[2:], ["true", accent])
+
+    def test_p2_selection_et_curseur(self):
+        # Rangée d'une colonne de navigation à la fois sélectionnée et sous le curseur : la plaque neutre K2 remplace
+        # le fond levé de la sélection (controlRaised), et le libellé garde sa graisse moyenne ; hors du curseur, le
+        # fond levé revient.
+        self.demarrer()
+        leve = self.tokens55()[0]["states"]["controlRaised"]["none"]["rest"]["fill"].lower()
+        self.ipc("listeNavigation", "true")
+        self.ipc("survol", "1")
+        lu = self.marque("menu", lambda v: v[0] == "true" and v[2] == self.k2(v[1]))
+        self.assertEqual((lu[0], lu[2], lu[5]), ("true", self.k2(lu[1]), "true"), lu)
+        self.ipc("survol", "aucun")
+        lu = self.marque("menu", lambda v: v[0] == "false")
+        self.assertEqual((lu[0], lu[2], lu[5]), ("false", leve, "true"), lu)
+
+    def test_p2_une_seule_marque(self):
+        # Une seule marque par vue (D191, D197) : focus clavier sur la rangée 1, pointeur posé sur la rangée 3, seule
+        # la 3 porte la plaque K2 ; une touche ↓, dernier mouvement, la donne à la 2 seule.
+        self.vers_rangees()
+        self.ipc("survol", "rr2")
+        def fonds() -> list:
+            return [(v := self.marque(n))[2] == self.k2(v[1]) and v[0] == "true" for n in ("rr0", "rr1", "rr2")]
+        fin = time.monotonic() + DELAI
+        while (lu := fonds()) != [False, False, True] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(lu, [False, False, True])
+        self.ipc("touche", "bas")
+        fin = time.monotonic() + DELAI
+        while (lu := fonds()) != [False, True, False] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(lu, [False, True, False])
 
     def test_zone_desactivee_sans_curseur(self):
         # L2-73 : une ZoneCurseur dont le contrôle est désactivé ne prend jamais le curseur, au survol comme au focus.
         self.demarrer()
         self.ipc("caseActive", "false")
         self.ipc("survol", "Z")
-        self.assertEqual(self.valeur("inversion").split()[4], "false")
+        self.assertEqual(self.valeur("allumes").split()[2], "false")
         self.ipc("caseActive", "true")
-        self.assertEqual(self.valeur("inversion").split()[4], "true")
+        self.assertEqual(self.valeur("allumes").split()[2], "true")
 
     def test_zone_sans_marque_ni_au_survol_ni_a_la_pression(self):
         # Recette de L2-73 : une ZoneCurseur sans marque ne prend le curseur ni au survol, ni au focus, ni à la
@@ -1727,11 +1787,11 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.demarrer()
         self.ipc("focaliser", "bulle")
         self.ipc("touche", "tab")
-        self.assertEqual(self.valeur("curseurBoutons"), "active none A")
+        self.assertEqual(self.valeur("curseurBoutons"), "inactive none A")
         self.ipc("survol", "B")
-        self.assertEqual(self.valeur("curseurBoutons"), "none active B")
+        self.assertEqual(self.valeur("curseurBoutons"), "none inactive B")
         self.ipc("survol", "aucun")
-        self.assertEqual(self.relire("curseurBoutons", "active none A"), "active none A")
+        self.assertEqual(self.relire("curseurBoutons", "inactive none A"), "inactive none A")
 
     def test_touche_reprend_le_curseur(self):
         # Le pointeur posé sur B garde le curseur, mais Espace, qui enfonce A focalisé au clavier, le ramène sur A :
@@ -1740,9 +1800,9 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("focaliser", "bulle")
         self.ipc("touche", "tab")
         self.ipc("survol", "B")
-        self.assertEqual(self.valeur("curseurBoutons"), "none active B")
+        self.assertEqual(self.valeur("curseurBoutons"), "none inactive B")
         self.ipc("touche", "espace")
-        self.assertEqual(self.valeur("curseurBoutons"), "active none A")
+        self.assertEqual(self.valeur("curseurBoutons"), "inactive none A")
 
     def test_ligne_reprend_le_curseur(self):
         # Le pointeur qui quitte le bouton d'action E pour revenir sur sa rangée C rend la plaque à la rangée, encore
@@ -1762,17 +1822,17 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
 
     def test_valeur_sans_contour(self):
         # La valeur copiable n'a plus de contour de focus orange (L2-73) : atteinte au clavier ou survolée, elle porte
-        # la plaque du curseur, l'aplat d'accent ; aucun de ses enfants ne peint de contour.
+        # la plaque du curseur, la plaque neutre K2 de la marque P2 (L2-32) ; aucun de ses enfants ne peint de contour.
         self.demarrer()
-        accent = self.tokens55()[0]["states"]["surfaceWindow"]["active"]["rest"]["fill"].lower()
+        k2 = self.k2(self.marque("V")[1])
         self.assertEqual(self.valeur("valeurCurseur").split()[0::2], ["false", "0"])
         # Le curseur s'établit après l'appel (focus, puis arbitre du curseur) : la valeur est relue jusqu'à l'attendu.
         self.ipc("focaliser", "valeur")
-        self.attendre_valeur("valeurCurseur", f"true {accent} 0")
+        self.attendre_valeur("valeurCurseur", f"true {k2} 0")
         self.ipc("focaliser", "bulle")
         self.assertEqual(self.valeur("valeurCurseur").split()[0], "false")
         self.ipc("survol", "V")
-        self.attendre_valeur("valeurCurseur", f"true {accent} 0")
+        self.attendre_valeur("valeurCurseur", f"true {k2} 0")
 
     def test_curseur_oublie_a_la_fermeture(self):
         # Le porteur rendu invisible (une vue qui se ferme) lâche le curseur, sans erreur au journal.
@@ -1786,45 +1846,46 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
                 self.assertNotIn(erreur, self.journal())
 
     def test_curseur_inactif(self):
-        # Sous le modificateur inactive, le curseur prend l'accent sans chroma.
+        # Sous le modificateur inactive, le curseur garde la plaque neutre de la marque P2 (L2-32) : elle ne porte pas
+        # d'accent, qu'il n'y a donc pas à éteindre.
         self.demarrer()
         self.ipc("curseurInactif", "true")
         self.ipc("survol", "A")
-        self.assertEqual(self.valeur("curseurBoutons"), "activeMuted none A")
+        self.assertEqual(self.valeur("curseurBoutons"), "inactive none A")
 
     def test_selection_hors_curseur_neutre(self):
-        # Hors du curseur, la sélection fournie d'un élément qui suit le curseur reste neutre (inactive), jamais à
-        # l'accent ; le curseur posé sur lui l'y met, et l'en retire en partant.
+        # La sélection fournie d'un élément qui suit le curseur reste neutre (inactive), jamais à l'accent, sous le
+        # curseur comme hors de lui (marque P2, L2-32) ; le curseur passe de A à B sans qu'aucun ne prenne l'accent.
         self.demarrer()
         self.ipc("curseurSelectionne", "true")
         self.assertEqual(self.valeur("curseurBoutons"), "inactive none aucun")
         self.ipc("survol", "A")
-        self.assertEqual(self.valeur("curseurBoutons"), "active none A")
+        self.assertEqual(self.valeur("curseurBoutons"), "inactive none A")
         self.ipc("survol", "B")
-        self.assertEqual(self.valeur("curseurBoutons"), "inactive active B")
+        self.assertEqual(self.valeur("curseurBoutons"), "inactive inactive B")
 
     def test_bouton_danger_sous_le_curseur(self):
-        # Un bouton destructeur n'écrit jamais en rouge sur la plaque orange : au repos, texte color.error sur son fond
-        # neutre ; sous le curseur, fond color.error et texte color.onAccent, comme la puce danger du lanceur ; pressé
-        # sous le curseur, fond pastilles.errorPressed. Les couleurs rejoignent leur cible au ressort des états.
+        # Marque P2 (L2-32) : un bouton destructeur garde son texte color.error, au repos comme sous le curseur, où il
+        # prend la plaque neutre K2 comme tout bouton, sans aplat rouge ; pressé, le fond de pression de la sélection
+        # inactive. Les couleurs rejoignent leur cible au ressort des états.
         self.demarrer()
-        tokens = self.tokens55()[0]
-        erreur, sur = tokens["color"]["error"].lower(), tokens["color"]["onAccent"].lower()
-        presse = tokens["pastilles"]["errorPressed"].lower()
+        etats = self.tokens55()[0]["states"]["surfacePanel"]["inactive"]
+        erreur = self.tokens55()[0]["color"]["error"].lower()
+        k2, presse = etats["hover"]["fill"].lower(), etats["pressed"]["fill"].lower()
         self.ipc("boutonDanger", "A", "true")
         self.assertEqual(self.relire_si("A", lambda v: v[1] == erreur)[1], erreur)
         self.ipc("survol", "A")
-        self.assertEqual(self.relire_si("A", lambda v: v[:2] == [erreur, sur])[:2], [erreur, sur])
+        self.assertEqual(self.relire_si("A", lambda v: v[:2] == [k2, erreur])[:2], [k2, erreur])
         self.ipc("appuyer", "A", "true")
-        self.assertEqual(self.relire_si("A", lambda v: v[0] == presse)[0], presse)
+        self.assertEqual(self.relire_si("A", lambda v: v[0] == presse)[:2], [presse, erreur])
         self.ipc("appuyer", "A", "false")
 
     def test_pression_sous_le_curseur(self):
-        # Sous le curseur, le survol garde l'aplat du repos (active/rest), mais la pression n'est pas avalée : le
-        # bouton pressé vise le fond active/pressed, distinct du repos, puis revient au repos relâché.
+        # Sous le curseur, la marque est la plaque K2 (inactive/hover), mais la pression n'est pas avalée : le bouton
+        # pressé vise le fond inactive/pressed, distinct de la plaque, puis y revient relâché (marque P2, L2-32).
         self.demarrer()
-        actif = self.tokens55()[0]["states"]["surfacePanel"]["active"]
-        repos, presse = actif["rest"]["fill"].lower(), actif["pressed"]["fill"].lower()
+        inactif = self.tokens55()[0]["states"]["surfacePanel"]["inactive"]
+        repos, presse = inactif["hover"]["fill"].lower(), inactif["pressed"]["fill"].lower()
         self.assertNotEqual(presse, repos)
         self.ipc("survol", "B")
         self.assertEqual(self.valeur("boutonCouleurs", "B").lower().split()[2], repos)
@@ -1837,7 +1898,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         """Relit les couleurs d'un bouton de la vue jusqu'à ce qu'elles remplissent une condition, pendant DELAI
         secondes au plus, le temps que leurs ressorts rejoignent leur cible.
 
-        Entrées : nom — "A" ou "B" ; condition — fonction qui reçoit les champs lus, en minuscules, et rend vrai quand
+        Entrées : nom — "A" ou "B" ; condition — fonction qui reçoit les champs lus (couleurs en minuscules, rôle tel quel), et rend vrai quand
                   l'état visé est atteint.
         Sortie : les derniers champs lus, que le test compare. Erreurs : celles de valeur. Dépendances : valeur.
         """
@@ -1873,27 +1934,28 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
     def plaque(self) -> list:
         """Lit la plaque de la liste du menu de la coque d'essai du clavier.
 
-        Rôle : traduit la teinte visée de la plaque en « accent » (sélection active du rôle surfaceWindow, au repos),
-        « neutre » (fond controlRaised au repos) ou la couleur lue, pour des comparaisons lisibles.
+        Rôle : traduit la teinte visée de la plaque en « k2 » (plaque neutre de la marque P2, fond de survol de la
+        sélection inactive du rôle surfaceWindow), « neutre » (fond controlRaised au repos) ou la couleur lue, pour des
+        comparaisons lisibles.
         Entrées : aucune. Sortie : [courante, teinte, rang de la plaque, porteur, activée], en chaînes.
         Erreurs : échec du test si la coque ne répond pas. Dépendances : valeur, tokens55.
         """
         etats = self.tokens55()[0]["states"]
-        noms = {etats["surfaceWindow"]["active"]["rest"]["fill"].lower(): "accent",
+        noms = {etats["surfaceWindow"]["inactive"]["hover"]["fill"].lower(): "k2",
                 etats["controlRaised"]["none"]["rest"]["fill"].lower(): "neutre"}
         lu = self.valeur("plaqueListe").split()
         lu[1] = noms.get(lu[1].lower(), lu[1])
         return lu
 
     def test_survol_deplace_la_courante(self):
-        # Le survol d'une rangée en fait la rangée courante et lui donne le curseur : la plaque d'accent s'y pose, et
+        # Le survol d'une rangée en fait la rangée courante et lui donne le curseur : la plaque neutre K2 s'y pose, et
         # Entrée, la liste focalisée, active cette rangée.
         self.demarrer()
         self.ipc("survol", "2")
-        self.assertEqual(self.plaque(), ["2", "accent", "2", "2", "-1"])
+        self.assertEqual(self.plaque(), ["2", "k2", "2", "2", "-1"])
         self.ipc("focaliser", "menu")
         self.ipc("touche", "entree")
-        self.assertEqual(self.plaque(), ["2", "accent", "2", "2", "2"])
+        self.assertEqual(self.plaque(), ["2", "k2", "2", "2", "2"])
 
     def test_fleche_apres_survol(self):
         # Après un survol, la flèche part de la rangée survolée et emporte le curseur sur la nouvelle courante.
@@ -1901,7 +1963,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("survol", "1")
         self.ipc("focaliser", "menu")
         self.ipc("touche", "bas")
-        self.assertEqual(self.plaque(), ["2", "accent", "2", "2", "-1"])
+        self.assertEqual(self.plaque(), ["2", "k2", "2", "2", "-1"])
 
     def test_pointeur_quitte_la_liste(self):
         # Le pointeur qui quitte la liste emporte le curseur : la rangée courante reste marquée par la plaque, au fond
@@ -1912,25 +1974,24 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.plaque(), ["1", "neutre", "1", "aucun", "-1"])
 
     def test_curseur_a_l_ouverture(self):
-        # Une liste qui paraît sous le pointeur immobile donne le curseur à la rangée survolée : la plaque d'accent
+        # Une liste qui paraît sous le pointeur immobile donne le curseur à la rangée survolée : la plaque neutre K2
         # s'y pose dès l'ouverture.
         self.demarrer()
         self.ipc("curseurVisible", "menu", "false")
         self.ipc("survol", "1")
         self.ipc("curseurVisible", "menu", "true")
         fin = time.monotonic() + DELAI
-        while self.plaque() != ["1", "accent", "1", "1", "-1"] and time.monotonic() < fin:
+        while self.plaque() != ["1", "k2", "1", "1", "-1"] and time.monotonic() < fin:
             time.sleep(0.1)
-        self.assertEqual(self.plaque(), ["1", "accent", "1", "1", "-1"])
+        self.assertEqual(self.plaque(), ["1", "k2", "1", "1", "-1"])
 
     def test_rangee_seule(self):
-        # Hors d'une Liste, la rangée peint son propre fond : l'aplat d'accent de la plaque (sélection active au repos,
-        # color.accent) sous le curseur, transparent sinon, même encore survolée quand le clavier a posé le curseur
-        # ailleurs dans sa vue.
+        # Hors d'une Liste, la rangée peint son propre fond : la plaque neutre K2 de la marque P2 sous le curseur
+        # (L2-32), transparent sinon, même encore survolée quand le clavier a posé le curseur ailleurs dans sa vue.
         self.demarrer()
-        accent = self.tokens55()[0]["states"]["surfaceWindow"]["active"]["rest"]["fill"]
+        k2 = self.k2("surfaceWindow")
         self.ipc("survol", "C")
-        self.assertEqual(self.valeur("rangeeSeule", "C").lower(), f"{accent} true".lower())
+        self.assertEqual(self.valeur("rangeeSeule", "C").lower(), f"{k2} true")
         self.ipc("focaliser", "bulle")
         self.ipc("touche", "tab")
         self.assertEqual(self.valeur("curseurBoutons").split()[2], "A")
@@ -1939,11 +2000,11 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
 
     def test_rangee_sans_vue(self):
         # Sans arbitre du curseur dans ses ancêtres, la rangée seule suit la règle locale : survolée, elle porte le
-        # curseur et prend l'aplat d'accent ; quittée, elle redevient transparente.
+        # curseur et prend la plaque neutre K2 ; quittée, elle redevient transparente.
         self.demarrer()
-        accent = self.tokens55()[0]["states"]["surfaceWindow"]["active"]["rest"]["fill"]
+        k2 = self.k2("surfaceWindow")
         self.ipc("survol", "D")
-        self.assertEqual(self.valeur("rangeeSeule", "D").lower(), f"{accent} true".lower())
+        self.assertEqual(self.valeur("rangeeSeule", "D").lower(), f"{k2} true")
         self.ipc("survol", "aucun")
         fond, porte = self.valeur("rangeeSeule", "D").split()
         self.assertEqual((fond[:3], porte), ("#00", "false"))
@@ -1953,7 +2014,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.demarrer()
         self.ipc("survol", "B")
         self.ipc("curseurAutreVue")
-        self.assertEqual(self.valeur("curseurBoutons"), "none active B")
+        self.assertEqual(self.valeur("curseurBoutons"), "none inactive B")
 
     def test_curseur_oublie_par_l_ancetre(self):
         # Le porteur caché par un ancêtre (sa vue entière qui se ferme) lâche le curseur, sans erreur au journal.

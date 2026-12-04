@@ -67,12 +67,13 @@ ShellRoot {
         }
 
         // remettres — JSON des boutons « Remettre » : [{texte, plat, danger, couleur, fond, sous}], texte du bouton,
-        // vrai pour un bouton plat ou destructeur, couleur de son texte, fond affiché, et si le curseur est sur lui.
+        // vrai pour un bouton plat ou destructeur, couleur de son texte, fond affiché, si le curseur est sur lui, puis le
+        // rôle de fond de son Etat (role).
         // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : page (boutonsRemettre).
         function remettres(): string {
             return JSON.stringify(page.boutonsRemettre().map(b => ({texte: b.text, plat: b.plat, danger: b.danger,
                 couleur: String(b.teinte), fond: String(b.background.color), sous: b.etat.sousCurseur,
-                neutre: String(b.etat.texteNeutre)})))
+                neutre: String(b.etat.texteNeutre), role: b.etat.role})))
         }
 
         // curseur — pose le curseur de la vue sur le bouton « Remettre » d'une rangée, comme le survol, ou le lâche.
@@ -126,9 +127,10 @@ ShellRoot {
         function focaliser(nom: string): void { page[nom].forceActiveFocus(Qt.TabFocusReason) }
 
         // plaques — JSON {interrupteur, interrupteurSon, curseurVolume} : vrai si le parent du contrôle (sa
-        // ZoneCurseur) porte la plaque du curseur (dnSurPlaque). Sortie : texte. Erreurs : aucune. Dépendances : page.
+        // ZoneCurseur) porte la plaque du curseur (etat.sousCurseur). Sortie : texte. Erreurs : aucune. Dépendances :
+        // page.
         function plaques(): string {
-            const sur = c => c.parent?.dnSurPlaque === true
+            const sur = c => c.parent?.etat?.sousCurseur === true
             return JSON.stringify({interrupteur: sur(page.interrupteur), interrupteurSon: sur(page.interrupteurSon),
                 curseurVolume: sur(page.curseurVolume)})
         }

@@ -13,11 +13,11 @@ import "../Composants/etats.js" as Etats
 // ligne d'un groupe, en retrait à reglages.textColumn avec une icône ou une tête, à space.scale[2] sans, et à
 // space.scale[3] du bord droit (bord à bord quand cote est nulle ; bible, « Rangées de liste ») ; cliquable, faux
 // par défaut : vrai, la rangée entière réagit au clic (curseur en main, signal clique), s'atteint à la tabulation et s'active par Entrée ou Espace
-// (bible, « Clavier ») et suit le curseur de sa vue (L2-73) : survolée ou atteinte au clavier, elle prend l'aplat
-// d'accent de la plaque des listes (Etat.curseurAplat), sans contour ni anneau, et son libellé, son aide et les
-// teintes qu'elle prête à son contenu (encreAide, encreTertiaire) passent à l'encre de la plaque, en fondu ; elle
-// déclare alors dnSurPlaque, et son médaillon, un indicateur (fond neutre, glyphe à l'accent autonome), y reste
-// lisible ;
+// (bible, « Clavier ») et suit le curseur de sa vue (L2-73) : survolée ou atteinte au clavier, elle prend la marque
+// P2 de l'Etat (L2-32), la plaque neutre K2 (le gris de survol de la sélection inactive), sans contour ni anneau ;
+// son libellé, son aide et les teintes qu'elle prête à son contenu (encreAide, encreTertiaire) gardent leurs
+// couleurs, lisibles sur la plaque neutre, et la seule touche d'accent va à l'icône de sa tête (encreIcone) ; son
+// médaillon, un indicateur (fond neutre, glyphe à l'accent autonome), garde ses couleurs ;
 // hauteur, hauteur minimale de la rangée, reglages.row par défaut (reglages.rowLead pour une rangée de tête) ;
 // couleurLibelle, couleur du libellé, texte principal par défaut (une action destructrice y met color.error) ;
 // couleurAide, couleur de l'aide, texte secondaire par défaut (l'accent autonome d'un réseau en cours de connexion) ;
@@ -27,9 +27,9 @@ import "../Composants/etats.js" as Etats
 // qui va d'un bord à l'autre de la carte, au rayon radius.panel (rangées des cartes de l'application Paramètres), faux
 // par défaut ; et le contrôle déclaré comme enfant.
 // Sortie : signal clique(), émis au clic, à Entrée ou à Espace d'une rangée cliquable ; hovered, down, visualFocus
-// (lus par Etat) ; sousCurseur, vrai quand la rangée porte le curseur ; dnSurPlaque, son synonyme hérité par le
-// contenu ; encrePlaque, l'encre de la plaque ; encreAide et encreTertiaire, le texte secondaire (ou couleurAide) et
-// tertiaire hors du curseur, l'encre de la plaque sous lui, en fondu, pour le contenu posé dans la rangée.
+// (lus par Etat) ; sousCurseur, vrai quand la rangée porte le curseur ; encreAide et encreTertiaire, le texte
+// secondaire (ou couleurAide) et tertiaire, en fondu, pour le contenu posé dans la rangée ; encreIcone, l'encre de
+// l'icône de la tête : couleurAide hors du curseur, color.accentStandalone sous lui, en fondu.
 // Erreurs : aucune ; avant le chargement des tokens, les retraits sont nuls.
 // Dépendances : Medaillon, Texte, Separateur, Theme (reglages, space, color, ColorSpring), QtQuick.Layouts, Etat,
 // VueCurseur (par Etat), etats.js, TapHandler et HoverHandler (QtQuick).
@@ -61,10 +61,9 @@ ColumnLayout {
     // Un clic ne donne pas le focus : activeFocus ne vient que du clavier.
     readonly property bool visualFocus: activeFocus
     readonly property bool sousCurseur: etat.sousCurseur
-    readonly property bool dnSurPlaque: etat.sousCurseur
-    readonly property color encrePlaque: etat.encres?.text ?? "transparent"
     readonly property color encreAide: teinteAide.value
     readonly property color encreTertiaire: teinteTertiaire.value
+    readonly property color encreIcone: teinteIcone.value
 
     signal clique()
 
@@ -106,7 +105,6 @@ ColumnLayout {
             controle: ligne
             role: Etats.cran(Etats.herite(ligne, "dnRole", "surfaceRaised"))
             suitCurseur: ligne.cliquable
-            curseurAplat: true
             fondReposTransparent: true
             fondSurvolTransparent: true
             peintTexte: false
@@ -160,13 +158,15 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: Theme.color?.error ?? "transparent"
     }
-    // Teintes du libellé, de l'aide et du contenu tertiaire : les leurs hors du curseur, l'encre de la plaque sous lui.
-    // Invisibles, ces ressorts ne prennent pas de place dans la colonne ; posés en dernier, ils laissent aux essais
-    // l'ordre des enfants (filet, rangée, erreur).
-    ColorSpring { id: teinteLibelle; target: ligne.sousCurseur ? ligne.encrePlaque : ligne.couleurLibelle }
-    ColorSpring { id: teinteAide; target: ligne.sousCurseur ? ligne.encrePlaque : ligne.couleurAide }
+    // Teintes du libellé, de l'aide et du contenu tertiaire, en fondu quand l'appelant les change ; teinte de l'icône
+    // de la tête : l'accent autonome sous le curseur (marque P2), l'aide hors de lui. Invisibles, ces ressorts ne
+    // prennent pas de place dans la colonne ; posés en dernier, ils laissent aux essais l'ordre des enfants (filet,
+    // rangée, erreur).
+    ColorSpring { id: teinteLibelle; target: ligne.couleurLibelle }
+    ColorSpring { id: teinteAide; target: ligne.couleurAide }
+    ColorSpring { id: teinteTertiaire; target: Theme.color?.textTertiary ?? "transparent" }
     ColorSpring {
-        id: teinteTertiaire
-        target: ligne.sousCurseur ? ligne.encrePlaque : Theme.color?.textTertiary ?? "transparent"
+        id: teinteIcone
+        target: ligne.sousCurseur ? Theme.color?.accentStandalone ?? "transparent" : ligne.couleurAide
     }
 }

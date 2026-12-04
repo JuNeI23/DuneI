@@ -27,7 +27,8 @@ import "Composants"
 // courante du menu> <rangée courante du témoin> », « essai : ongletSurvole <interaction> <fond> » et « essai : jauge
 // <valeur> <focus clavier> », ainsi que contours, attention, anneaux, reglageCurseur, compteur, deroulant, pastilles,
 // pastillesCouleurs, bascule, activite, materiauDpr, contextuel, ancrage, curseurBoutons, plaqueListe, rangeeSeule,
-// inversion, valeurCurseur et caseActive (voir chaque fonction) ; « essai touche
+// allumes, marque et valeurCurseur (voir chaque fonction) ; « essai caseActive <bool> » active ou désactive la case de
+// la zone Z, « essai listeNavigation <bool> » fait de la liste du menu une colonne de navigation ; « essai touche
 // <tab|majtab|gauche|droite|haut|bas|espace|entree|echap> » frappe une touche, « essai activiteMarche <bool> » lance
 // ou arrête l'indicateur d'activité, « essai activiteCliches <dossier> <nombre> <pas> <affichage> <pause> » le
 // photographie à intervalle régulier, « essai molette <1|-1> » tourne la molette sur le compteur, « essai
@@ -42,8 +43,9 @@ import "Composants"
 // et « essai survolerMobile » créent, détruisent ou survolent la cible de l'infobulle mobile ; recherche, depliable,
 // bulle, survolerBulle et mobile journalisent (voir chaque fonction), « essai survoler <rang> » pose le pointeur sur
 // une rangée de chaque liste, « essai survolerOnglet » sur l'onglet « tokens » et « essai ongletActif <bool> » active
-// ou désactive l'onglet « composants », « essai survol <A|B|C|D|E|R|Z|V|rang|aucun> » pose le pointeur sur le bouton
-// A, B, la rangée C, D, son bouton E, la rangée R, la zone Z, la valeur V, une rangée du menu ou ailleurs, « essai
+// ou désactive l'onglet « composants », « essai survol <A|B|C|D|E|R|Z|V|T|rr0|rr1|rr2|rang|aucun> » pose le pointeur
+// sur le bouton A, B, la rangée C, D, son bouton E, la rangée R, la zone Z, la valeur V, l'onglet « tokens », une
+// rangée du groupe de rangées, une rangée du menu ou ailleurs, « essai
 // curseurVisible <A|B|vue|menu> <bool> » montre ou cache l'un d'eux, leur vue ou le menu, « essai curseurAutreVue »
 // leur donne un autre arbitre, « essai boutonDanger <A|B> <bool> » fait de l'un d'eux un bouton destructeur, « essai
 // appuyer <A|B> <bool> » l'enfonce ou le relâche, « essai boutonCouleurs <A|B> » journalise ses couleurs, « essai
@@ -211,7 +213,7 @@ ShellRoot {
                     Bouton { id: boutonA; text: "A"; hoverEnabled: true; etat.suitCurseur: true }
                     Bouton { id: boutonB; text: "B"; hoverEnabled: true; etat.suitCurseur: true }
                     Rangee {
-                        id: rangeeSeule; index: 0; width: 120; text: "C"; hoverEnabled: true
+                        id: rangeeSeule; index: 0; width: 120; text: "C"; icone: "network-wireless"; hoverEnabled: true
                         Bouton { id: boutonE; anchors.right: parent.right; text: "E"; hoverEnabled: true }
                     }
                 }
@@ -241,7 +243,7 @@ ShellRoot {
                 }
 
                 // Zone du curseur Z autour d'une Case cochée, contrôle isolé : son focus clavier ou son survol y pose
-                // le curseur, et la case cochée s'inverse sur la plaque (L2-73).
+                // le curseur, sous lequel la case cochée garde son accent (marque P2, L2-32).
                 ZoneCurseur {
                     id: zoneEssai
                     Case { id: caseZone; checked: true }
@@ -478,16 +480,44 @@ ShellRoot {
                             .length].join(" "))
                 }
 
-                // inversion — journalise, pour l'interrupteur de R puis la case de Z : vrai s'il s'inverse sur la
-                // plaque, puis vrai si la cible de son fond est l'encre de la plaque et celle de son texte l'accent
-                // de la plaque ; enfin vrai si Z porte le curseur. Entrées : aucune. Sortie : aucune ; « essai :
-                // inversion <bool> <bool> <bool> <bool> <bool> ». Erreurs : aucune. Dépendances :
-                // interrupteurReglage, caseZone, zoneEssai, journal.
-                function inversion(): void {
-                    const inverse = c => [c.etat.inverse, String(c.etat.children[0].target) === String(c.etat.encres.text)
-                                          && String(c.etat.children[1].target) === String(c.etat.encres.fill)]
-                    essai.journal("inversion", [...inverse(interrupteurReglage), ...inverse(caseZone),
-                                                zoneEssai.etat.sousCurseur].join(" "))
+                // allumes — journalise, pour la rangée R puis la zone Z : vrai si elle porte le curseur, puis la
+                // couleur visée par le ressort du fond du contrôle allumé qu'elle porte (l'interrupteur de R, la case
+                // cochée de Z). Entrées : aucune. Sortie : aucune ; « essai : allumes <bool> <#fond> <bool> <#fond> ».
+                // Erreurs : aucune. Dépendances : reglageEssai, interrupteurReglage, zoneEssai, caseZone (Etat,
+                // ressort de fond premier enfant), journal.
+                function allumes(): void {
+                    essai.journal("allumes", [reglageEssai.etat.sousCurseur, interrupteurReglage.etat.children[0].target,
+                                              zoneEssai.etat.sousCurseur, caseZone.etat.children[0].target].join(" "))
+                }
+
+                // marque — journalise la marque du curseur d'un élément (L2-32) : vrai s'il porte le curseur, le rôle de
+                // son Etat et la couleur visée par le ressort de son fond, puis, pour une rangée, la couleur peinte de
+                // son icône, celle de son libellé et vrai en graisse moyenne. Pour « menu », la plaque de la liste du
+                // menu : vrai si le curseur est dans la liste, le rôle et la teinte visée de la plaque, puis l'icône, le
+                // libellé et la graisse de la rangée courante.
+                // Entrée : nom, "C", "D", "R", "Z", "V", "T" (l'onglet « tokens »), "rr0", "rr1", "rr2" ou "menu".
+                // Sortie : aucune ; « essai : marque <bool> <rôle> <#fond> [<#icône> <#libellé> <gras>] ».
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : les éléments nommés, listeMenu (plaque,
+                // curseurDedans, currentItem), journal.
+                function marque(nom: string): void {
+                    const rangee = r => [r.glyphe.couleur, r.libelle.color, r.gras]
+                    if (nom === "menu") {
+                        const l = listeMenu
+                        essai.journal("marque", [l.curseurDedans, l.plaque.role, l.plaque.teinte,
+                                                 ...rangee(l.currentItem)].join(" "))
+                        return
+                    }
+                    const e = ({ C: rangeeSeule, D: rangeeLibre, R: reglageEssai, Z: zoneEssai, V: valeurEssai, T: tokens,
+                                 rr0: rr0, rr1: repeteurR.itemAt(0), rr2: repeteurR.itemAt(1) })[nom]
+                    essai.journal("marque", [e.etat.sousCurseur, e.etat.role, e.etat.children[0].target,
+                                             ...(e.glyphe ? rangee(e) : [])].join(" "))
+                }
+
+                // listeNavigation — fait de la liste du menu une colonne de navigation, ou l'en retire.
+                // Entrée : valeur, nouvelle propriété navigation. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : listeMenu.
+                function listeNavigation(valeur: bool): void {
+                    listeMenu.navigation = valeur
                 }
 
                 // materiauDpr — journalise le rapport de pixels que reçoit le Materiau du fond du champ, celui de la
@@ -794,12 +824,14 @@ ShellRoot {
                 // survol — pose le pointeur au centre du bouton A ou B, ou d'une rangée de la liste du menu, ou l'en
                 // retire en le posant sur la recherche. Entrée : nom, "A", "B", "C" (la rangée seule), "D" (la rangée
                 // libre), "E" (le bouton d'action de C), "R" (la rangée de réglage), "Z" (la zone du curseur), "V" (la
-                // valeur), un rang de rangée du menu ("0", "1", "2") ou "aucun". Sortie : aucune. Erreurs : TypeError
-                // pour un nom inconnu. Dépendances : boutonA, boutonB, rangeeSeule, rangeeLibre, boutonE,
-                // reglageEssai, zoneEssai, valeurEssai, listeMenu, rechercheEssai, clavier (TestEvent).
+                // valeur), "T" (l'onglet « tokens »), "rr0", "rr1", "rr2" (le groupe de rangées), un rang de rangée du
+                // menu ("0", "1", "2") ou "aucun". Sortie : aucune. Erreurs : TypeError pour un nom inconnu.
+                // Dépendances : boutonA, boutonB, rangeeSeule, rangeeLibre, boutonE, reglageEssai, zoneEssai,
+                // valeurEssai, tokens, rr0, repeteurR, listeMenu, rechercheEssai, clavier (TestEvent).
                 function survol(nom: string): void {
                     const c = ({ A: boutonA, B: boutonB, C: rangeeSeule, D: rangeeLibre, E: boutonE, R: reglageEssai,
-                                 Z: zoneEssai, V: valeurEssai, aucun: rechercheEssai })[nom]
+                                 Z: zoneEssai, V: valeurEssai, T: tokens, rr0: rr0, rr1: repeteurR.itemAt(0),
+                                 rr2: repeteurR.itemAt(1), aucun: rechercheEssai })[nom]
                         ?? listeMenu.itemAtIndex(Number(nom))
                     clavier.mouseMove(c, c.width / 2, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
                 }

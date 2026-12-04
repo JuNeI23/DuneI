@@ -152,14 +152,15 @@ ShellRoot {
             souris.mouseMove(l, l.width / 2, l.height / 2, -1, Qt.NoButton, Qt.NoModifier)
         }
 
-        // plaques — JSON {id: {sous, fond}} des lignes montrées : vrai quand la ligne porte le curseur, et son fond.
+        // plaques — JSON {id: {sous, fond, encre, role}} des lignes montrées : vrai quand la ligne porte le curseur, son
+        // fond, la couleur de son titre et le rôle de fond de son Etat.
         // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : panneau, attenteEssai.
         function plaques(): string {
             const sortie = {}
             for (const a of attenteEssai.entrees) {
                 const l = panneau.ligneDe(a)
                 if (l) sortie[a.notification.id] = {sous: l.etat.sousCurseur, fond: String(l.etat.fond),
-                                                    encre: String(l.contenuNotification.couleurTitre)}
+                                                    encre: String(l.contenuNotification.couleurTitre), role: l.etat.role}
             }
             return JSON.stringify(sortie)
         }

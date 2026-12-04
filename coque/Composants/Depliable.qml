@@ -11,10 +11,10 @@ import "../Theme"
 // hauteur pendant ou après le dépliage est suivi sans second ressort ; le bloc est découpé tant qu'il bouge, et caché
 // replié. Un clic, Espace ou Entrée basculent la section. L'en-tête est un arrêt de tabulation ; un clic ne vole pas le
 // focus d'un champ (Qt.TabFocus, § 7.3). Il se comporte comme une rangée (L2-73) : il suit le curseur de sa vue, et
-// survolé ou focalisé au clavier, il en porte la plaque, l'aplat color.accent (l'accent sans chroma sous inactive),
-// sans anneau de focus ; hors du curseur, il n'a pas de fond. Le libellé prend le texte de l'Etat de l'en-tête,
-// neutre hors du curseur et terni désactivé ; le chevron prend le texte secondaire ; sous le curseur, tous deux
-// passent au sur-accent, en fondu au ressort des états.
+// survolé ou focalisé au clavier, il en porte la marque P2 de l'Etat (L2-32), la plaque neutre K2 (le gris de survol
+// de la sélection inactive), sans anneau de focus ; hors du curseur, il n'a pas de fond. Le libellé prend le texte de
+// l'Etat de l'en-tête, terni désactivé ; le chevron, indicateur de dépliage et non icône propre de l'en-tête, garde
+// le texte secondaire sous le curseur comme hors de lui : la plaque suffit.
 // Entrées : text, le libellé ; ouvert, vrai si la section est dépliée, faux par défaut ; retrait, vrai par défaut : le
 // bloc est aligné sur le libellé ; faux, il part du bord gauche de la section (une carte pleine largeur) ; contenu,
 // propriété par défaut : les éléments déclarés dans la Depliable, posés en colonne dans le bloc.
@@ -23,7 +23,7 @@ import "../Theme"
 // enMouvement, vrai tant que le ressort avance ; largeurContenu, la largeur offerte au contenu, celle de la section
 // moins le retrait du bloc.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
-// Dépendances : QtQuick.Templates, Theme (density, icons, space, radius, color, ColorSpring), Etat, VueCurseur (par
+// Dépendances : QtQuick.Templates, Theme (density, icons, space, radius, color), Etat, VueCurseur (par
 // Etat), Chevron, Texte, Ressort (transition reveal ; le mouvement réduit pose le chevron et la hauteur d'un coup).
 // Cotes : en-tête de density.rowHeight de haut, au rayon radius.small ; le contenu y est en retrait de space.scale[1]
 // (8) à gauche et à droite, pour que la plaque du curseur, peinte sur le fond, ne touche ni le chevron ni la fin du
@@ -67,15 +67,8 @@ Column {
             id: etat
             controle: entete
             suitCurseur: true
-            curseurAplat: true
             fondReposTransparent: true
             fondSurvolTransparent: true
-        }
-
-        // Teinte du chevron : le texte secondaire hors du curseur, le sur-accent de l'état sous lui.
-        ColorSpring {
-            id: teinteChevron
-            target: (etat.sousCurseur ? etat.couleurs?.text : Theme.color?.textSecondary) ?? "transparent"
         }
 
         background: Rectangle {
@@ -94,7 +87,7 @@ Column {
                 height: width
                 sens: "bas"
                 rotation: pivot.value
-                couleur: teinteChevron.value
+                couleur: Theme.color?.textSecondary ?? "transparent"
             }
 
             Texte {

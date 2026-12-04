@@ -3,7 +3,6 @@ import "../Theme"
 import "../Composants"
 import "../Parametres"
 import "nmcli.js" as Nmcli
-import "../Composants/etats.js" as Etats
 
 // PageWifi — page Wi-Fi de l'application Paramètres (fiche du 14 novembre 2026, section 6).
 // Rôle : de haut en bas, la carte d'en-tête (EnTetePage : vignette, « Wi-Fi », phrase d'état, interrupteur de la
@@ -51,7 +50,7 @@ import "../Composants/etats.js" as Etats
 // Dépendances : EnTetePage, Registre, ConteneurPage (Parametres) ; Jonction, RangeeReseau,
 // DepliantReseau, SousPageProfils, SousPageMasque, Ligne, nmcli.js (profilsFenetre, repartir, partager, formatDebit),
 // EtatReseau ; Carte, Courbe, Interrupteur, ZoneCurseur, Activite, Icone, Texte ; RessortVue, Ressort, Theme (reglages,
-// space, color, icons, motion, ColorSpring) ; etats.js (herite), pour les encres de la mini-courbe.
+// space, color, icons, motion).
 // Cotes : en-tête de section de space.scale[3] au-dessus du titre (échelon 1, graisse moyenne, accent autonome) et
 // space.scale[1] au-dessous ; carte de fin à space.blockGap de la liste ; mini-courbe de reglages.sparklineWidth ×
 // sparklineHeight.
@@ -325,7 +324,8 @@ Item {
                     }
                     // « Actualiser », au bord droit de l'en-tête des autres réseaux ; pendant la recherche,
                     // « Recherche… » et l'indicateur d'activité le remplacent. Bouton texte neutre au repos, il porte la
-                    // plaque du curseur par sa zone, et son texte passe alors à l'encre de la plaque (L2-73).
+                    // plaque neutre du curseur par sa zone (marque P2, L2-32) : son texte prend le texte de l'état et
+                    // son icône, seule, l'accent autonome (etat.icone).
                     Loader {
                         active: titreSection.section === "Autres réseaux"
                         anchors.right: parent.right
@@ -360,7 +360,7 @@ Item {
                                         // Variante pleine sous le curseur (D195).
                                         pleine: zoneActualiser.etat.sousCurseur
                                         taille: Theme.icons?.sizes.dense ?? 0
-                                        couleur: zoneActualiser.etat.texte
+                                        couleur: zoneActualiser.etat.icone
                                     }
                                     Texte {
                                         text: page.balayage ? "Recherche…" : "Actualiser"
@@ -474,7 +474,7 @@ Item {
             visible: page.allume
             // Sans garde : les rangées touchent les bords de la carte, que leur plaque du curseur couvre en entier.
             garde: 0
-            // Chevrons et compteur lisent l'encre tertiaire de leur Ligne : l'encre de la plaque sous le curseur.
+            // Chevrons et compteur lisent l'encre tertiaire de leur Ligne, gardée sous le curseur (marque P2).
             Ligne {
                 id: ligneEnregistres
                 objectName: "enregistres"
@@ -524,9 +524,8 @@ Item {
 
     // Mini-courbe des débits, sur la tête du réseau joint replié : la courbe de la dernière minute, puis la réception
     // et l'envoi du dernier relevé, tant que l'appareil lu est celui du réseau joint. Elle s'efface en fondu quand le
-    // réseau joint est déplié. Sur la plaque du curseur de la tête (dnSurPlaque hérité), les débits passent à l'encre
-    // de la plaque (encrePlaque de la Ligne), en fondu ; la courbe garde ses deux couleurs catégorielles, faute d'une
-    // encre de plaque pour deux séries.
+    // réseau joint est déplié. Sous le curseur de la tête, la plaque neutre de la marque P2 (L2-32) laisse aux débits
+    // et à la courbe leurs deux couleurs catégorielles.
     Component {
         id: miniCourbe
         Row {
@@ -555,12 +554,7 @@ Item {
                         text: modelData.signe + " " + lu.valeur + " " + lu.unite
                         echelon: 0
                         tabulaire: true
-                        color: encreDebit.value
-                        ColorSpring {
-                            id: encreDebit
-                            target: Etats.herite(debit, "dnSurPlaque", false)
-                                ? Etats.herite(debit, "encrePlaque", "transparent") : debit.modelData.couleur
-                        }
+                        color: modelData.couleur
                     }
                 }
             }
