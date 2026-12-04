@@ -215,7 +215,8 @@ ShellRoot {
                         retenu: porteur.item.retenu,
                         saisie: p.bloc ? p.bloc.secret.length : -1,
                         revele: p.bloc ? p.bloc.secret.revele : false,
-                        enCours: p.enCours !== null, defile: objet("liste").contentY,
+                        enCours: p.enCours !== null, defile: objet("liste").contentY, hauteurListe: objet("liste").height,
+                        hauteurLigne: p.hauteurLigne,
                         fonduContenu: p.fonduContenu, fonduDisque: p.fonduDisque, pretAMontrer: p.pretAMontrer,
                     })
                 }
@@ -231,12 +232,12 @@ ShellRoot {
                     e.destroy()
                 }
                 // focus — nom de l'élément qui a le focus actif de la fenêtre du popover : « bascule » pour l'interrupteur
-                // d'en-tête, le libellé de la rangée sinon, vide si le focus est ailleurs ou nulle part. Entrées :
+                // d'en-tête, « recherche » pour le bouton de nouvelle recherche, le libellé de la rangée sinon, vide si le focus est ailleurs ou nulle part. Entrées :
                 // aucune. Sortie : texte. Erreurs : aucune ; popover fermé, vide.
                 function focus(): string {
                     let o = porteur.item?.panneau?.Window.window?.activeFocusItem ?? null
-                    while (o && o.objectName !== "bascule" && !(o.dnMembre === true && o.text !== undefined)) o = o.parent
-                    return o ? (o.objectName === "bascule" ? "bascule" : o.text) : ""
+                    while (o && o.objectName !== "bascule" && o.objectName !== "boutonRecherche" && !(o.dnMembre === true && o.text !== undefined)) o = o.parent
+                    return !o ? "" : o.objectName === "bascule" ? "bascule" : o.objectName === "boutonRecherche" ? "recherche" : o.text
                 }
 
                 // puisLire — appelle une fonction de cette cible puis rend l'état du panneau dans la même passe,
@@ -269,6 +270,13 @@ ShellRoot {
                 function remplir(): void {
                     const c = proprietes => fabriqueReseau.createObject(essai, proprietes)
                     faux.reseaux = faux.reseaux.concat(Array.from({ length: 12 }, (_, i) => c({ name: "Voisin " + i, signalStrength: 0.2, known: true })))
+                }
+                // enregistrerVoisins — donne un profil enregistré aux douze réseaux de remplir : la règle des cinq les montre
+                // tous, si bien que la liste dépasse sa fenêtre. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : faux.
+                function enregistrerVoisins(): void {
+                    faux.profils = faux.profils.concat(Array.from({ length: 12 }, (_, i) =>
+                        ({nom: "Voisin " + i, uuid: "voisin-" + i, type: "802-11-wireless", appareil: "", actif: false})))
                 }
                 // reinitialiser, defiler — rendent le panneau à neuf ; font défiler la liste. Entrée : y (defiler).
                 function reinitialiser(): void { porteur.item.panneau.reinitialiser() }

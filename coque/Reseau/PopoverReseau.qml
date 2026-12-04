@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Quickshell.Networking
 import "../Theme"
 import "../Composants"
@@ -86,29 +87,48 @@ Overlay {
     Component.onDestruction: if (ouvert) etat.recherche = false
 
     // BoutonIcone — bouton réduit à une icône, sans fond, comme les boutons d'outil de macOS.
-    // Rôle : icône au texte secondaire, au texte primaire survolée, en fondu au ressort des états ; le clic émet
-    // clique().
+    // Rôle : icône au texte secondaire, au texte primaire survolée, en fondu au ressort des états ; le clic, Entrée et
+    // Espace émettent clique(). Il est un arrêt de tabulation à lui seul (focus du clavier seulement, jamais au clic) ;
+    // sous le curseur du clavier, sa seule marque est l'icône à l'accent autonome (marque P2 de l'Etat, sans plaque :
+    // pas de plaque autour d'un glyphe en popover).
     // Entrées : nom, l'icône. Sorties : signal clique(). Erreurs : aucune.
-    // Dépendances : Icone, Theme (density, icons, color, ColorSpring).
-    component BoutonIcone: Item {
+    // Dépendances : QtQuick.Templates (Button), Etat, Icone, Theme (density, icons, color, ColorSpring).
+    component BoutonIcone: T.Button {
         id: boutonIcone
         property string nom
         signal clique()
         implicitWidth: Theme.density?.controlHeight ?? 0
         implicitHeight: implicitWidth
+        focusPolicy: Qt.TabFocus
+        hoverEnabled: true
+        onClicked: clique()
+        // Entrée active le bouton comme Espace, que le gabarit traite seul.
+        Keys.onPressed: event => {
+            if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
+            clique()
+            event.accepted = true
+        }
 
-        Icone {
-            anchors.centerIn: parent
-            nom: boutonIcone.nom
-            taille: Theme.icons?.sizes.dense ?? 0
-            couleur: encre.value
+        Etat {
+            id: etat
+            controle: boutonIcone
+            suitCurseur: true
+            peintFond: false
+            peintTexte: false
+            peintIcone: true
+        }
+        contentItem: Item {
+            Icone {
+                anchors.centerIn: parent
+                nom: boutonIcone.nom
+                taille: Theme.icons?.sizes.dense ?? 0
+                couleur: boutonIcone.visualFocus ? etat.icone : encre.value
+            }
         }
         ColorSpring {
             id: encre
-            target: (survol.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
+            target: (boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
         }
-        HoverHandler { id: survol }
-        TapHandler { onTapped: boutonIcone.clique() }
     }
 
     // Encadre — cadre de l'avis de portail captif, au fond du panneau et au filet subtil.
@@ -286,15 +306,22 @@ Overlay {
         // Entrées : aucune. Sortie : aucune. Erreurs : voir Jonction.rejoindre. Dépendances : bloc, jonction.
         function rejoindre(): void { if (bloc) jonction.rejoindre(bloc.secret.text) }
 
-        // montrer — fait défiler la liste des réseaux pour que la rangée du curseur du clavier y soit entièrement visible.
+        // montrer — fait défiler la liste des réseaux, au ressort reflow, pour que la rangée du curseur du clavier y soit
+        // entièrement visible ; le ressort part de la position courante, même en plein défilement.
         // Entrée : rangee, une rangée de la liste. Sortie : aucune. Erreurs : aucune ; une rangée déjà visible ne
-        // déplace rien. Dépendances : liste, lignes.
+        // déplace rien. Dépendances : liste, lignes, defilement (Ressort).
         function montrer(rangee: Item): void {
             const haut = rangee.mapToItem(lignes, 0, 0).y
             const bas = haut + rangee.height
-            if (haut < liste.contentY) liste.contentY = haut
-            else if (bas > liste.contentY + liste.height) liste.contentY = bas - liste.height
+            const but = haut < liste.contentY ? haut : bas > liste.contentY + liste.height ? bas - liste.height : liste.contentY
+            if (but === liste.contentY) return
+            defilement.cible = liste.contentY
+            defilement.poser()
+            defilement.cible = but
         }
+        // Le défilement mené par le ressort ne tient la liste que tant qu'il avance : le geste de l'utilisateur reprend ensuite.
+        Ressort { id: defilement; transition: "reflow" }
+        Binding { target: liste; property: "contentY"; value: defilement.value; when: defilement.moving }
 
         // deconnecter — « Se déconnecter » du pied : déconnecte le réseau Wi-Fi joint et ferme le popover.
         // Entrées : aucune. Sortie : aucune. Erreurs : sans réseau joint, rien n'est fait. Dépendances : joint, fermer.
@@ -431,12 +458,14 @@ Overlay {
                     objectName: "recherche"
                     implicitWidth: Theme.density?.controlHeight ?? 0
                     implicitHeight: implicitWidth
-                    // Bouton isolé : sa zone reste neutre (marque faux), le bouton garde son propre survol (recette de L2-73).
-                    ZoneCurseur {
-                        marque: false
+                    // Il reste en place sous l'indicateur d'activité, transparent : masqué, il perdrait le focus du clavier
+                    // (L2-77), et une demande pendant la recherche est ignorée (rechercher).
+                    BoutonIcone {
+                        objectName: "boutonRecherche"
                         anchors.fill: parent
-                        visible: !panneau.balayage
-                        BoutonIcone { nom: "view-refresh"; onClique: panneau.rechercher() }
+                        opacity: panneau.balayage ? 0 : 1
+                        nom: "view-refresh"
+                        onClique: if (!panneau.balayage) panneau.rechercher()
                     }
                     Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; visible: panneau.balayage }
                     Infobulle { objectName: "infobulleRecherche"; cible: recherche; texte: "Rechercher les réseaux" }

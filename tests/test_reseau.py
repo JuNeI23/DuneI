@@ -702,6 +702,19 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         """
         return json.loads(self.ipc("puisLire", fonction, argument))
 
+    def jusqua(self, condition, message: str = "") -> dict:
+        """Attend qu'une condition sur l'état du panneau devienne vraie.
+
+        Entrées : condition, fonction(panneau) → bool ; message, ajouté à l'échec. Sortie : l'état qui la vérifie.
+        Erreurs : échec du test au délai, avec l'état. Dépendances : panneau.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if condition(p := self.panneau()):
+                return p
+            time.sleep(0.05)
+        self.fail(f"{message}\n{p}")
+
     def attendre_repos(self) -> dict:
         """Attend qu'aucune ligne ne glisse, ne se déplie, ne se replie, n'entre ni ne sorte.
 
@@ -974,10 +987,11 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         p = self.attendre_repos()
         suite = []
-        for _ in range(4):
+        for _ in range(5):
             self.ipc("touche", "tab")
             suite.append(self.ipc("focus"))
-        self.assertEqual(suite, ["bascule", p["reseaux"][0], "Se déconnecter", "bascule"])
+        self.assertEqual(suite, ["bascule", "recherche", p["reseaux"][0], "Se déconnecter", "bascule"])
+        self.ipc("touche", "tab")
         self.ipc("touche", "tab")
         self.ipc("touche", "tab")
         self.ipc("touche", "bas")
@@ -986,6 +1000,45 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.ipc("focus"), "Réglages réseau…", "les flèches ne bouclent pas")
         self.ipc("touche", "majtab")
         self.assertEqual(self.ipc("focus"), p["reseaux"][0], "Maj+Tab revient au groupe précédent")
+
+    def test_popover_reseau_recherche_clavier(self):
+        # Le bouton « Rechercher les réseaux » est un arrêt de tabulation : Entrée et Espace lancent la recherche, et il
+        # garde le focus pendant et après la recherche (l'indicateur d'activité le recouvre sans le masquer).
+        self.ipc("heberger")
+        self.ouvrir()
+        self.attendre_repos()
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.assertEqual(self.ipc("focus"), "recherche")
+        for touche in ("entree", "espace"):
+            self.ipc("touche", touche)
+            p = self.jusqua(lambda p: p["balayage"], "recherche lancée")
+            self.assertTrue(p["activite"])
+            self.assertEqual(self.ipc("focus"), "recherche", "focus gardé pendant la recherche")
+            self.jusqua(lambda p: not p["balayage"], "recherche finie")
+            self.assertEqual(self.ipc("focus"), "recherche", "focus gardé à la fin")
+        self.assertEqual(self.journal().count('essai : executer ["device","wifi","rescan"]'), 2)
+
+    def test_popover_reseau_defile_au_clavier(self):
+        # Les flèches vers le bas dans une liste plus haute que sa fenêtre la font défiler, en glissant : la rangée du
+        # curseur finit entièrement visible.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.ipc("remplir")
+        self.ipc("enregistrerVoisins")
+        fin = time.monotonic() + DELAI
+        while len((p := self.attendre_repos())["reseaux"]) < 12 and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        for _ in range(10):
+            self.ipc("touche", "bas")
+        nom = self.ipc("focus")
+        p = self.jusqua(lambda p: p["defile"] > 0 and not p["lignes"][nom]["depliage"] and
+                        abs(p["lignes"][nom]["y"] + p["hauteurLigne"] - p["defile"] - p["hauteurListe"]) < 1,
+                        "liste défilée jusqu'à la rangée du curseur")
+        self.assertLessEqual(p["lignes"][nom]["y"] + p["hauteurLigne"], p["defile"] + p["hauteurListe"] + 1)
 
     def test_popover_reseau_entree_rejoint(self):
         # L2-55 : Entrée sur une rangée de réseau fait ce que fait le clic, Espace de même, et Entrée sur une action
@@ -997,8 +1050,8 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         while not (p := self.panneau())["reseaux"] and time.monotonic() < fin:
             time.sleep(0.05)
         self.attendre_repos()
-        self.ipc("touche", "tab")
-        self.ipc("touche", "tab")
+        for _ in range(3):
+            self.ipc("touche", "tab")
         self.assertEqual(self.ipc("focus"), "Connu")
         self.ipc("touche", "entree")
         self.attendre("essai : connect Connu")
