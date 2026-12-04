@@ -177,10 +177,16 @@ Item {
     // focaliser — donne le focus au premier arrêt du contenu qui vient de s'ouvrir, sans marque : le popover s'ouvre à
     // la souris, et le curseur n'apparaît qu'à la première touche (visualFocus, raison Qt.OtherFocusReason). Un groupe
     // clavier donne le focus à son membre courant ; une Liste, qui prend le curseur avec le focus, le rend aussitôt.
+    // Idempotente par ouverture : une fois le focus donné (vue.focalisee, remis à faux à la fermeture), un nouvel appel
+    // ne fait rien tant que le focus actif reste dans le contenu ; il n'efface donc pas une marque déjà révélée par une
+    // touche (contenu rouvert pendant son fondu de sortie, puis passage). Si le focus a quitté le contenu, il le lui
+    // rend, sans marque.
     // Entrée : vue, le Loader du contenu. Sortie : aucune. Erreurs : aucune ; contenu fermé, caché, qui n'est plus
     // l'affiché ou sans arrêt, rien ne se passe. Dépendances : premierArret, GroupeClavier.entrer, arretMuet.
     function focaliser(vue) {
         if (!vue?.item || !vue.ov?.ouvert || vueAffichee !== vue || !vue.visible) return
+        if (vue.focalisee)
+            for (let e = racine.Window.window?.activeFocusItem ?? null; e; e = e.parent) if (e === vue.item) return
         const arret = premierArret(vue.item)
         if (!arret) return
         if (arret.entrer) arret.entrer(Qt.OtherFocusReason)
@@ -188,6 +194,7 @@ Item {
         if (arret.focusClavier !== undefined) arret.focusClavier = false
         contenuMuet = vue.item
         arretMuet = racine.Window.window?.activeFocusItem ?? arret
+        vue.focalisee = true
     }
 
     // reveler — prépare la première touche Tab d'une ouverture à la souris pour qu'elle montre le curseur sur le premier
@@ -357,6 +364,11 @@ Item {
                     // Place du contenu sur l'écran, figée quand il est montré : le cadre le découvre sans le déplacer.
                     // Elle ne bouge que si l'ancre se déplace (suivreAncre), au ressort de suivi, réglé comme le cadre.
                     property real xFixe: 0
+                    // Vrai une fois que focaliser a donné le focus au contenu pour l'ouverture en cours ; remis à faux
+                    // à sa fermeture.
+                    property bool focalisee: false
+                    readonly property bool ouvert: ov?.ouvert ?? false
+                    onOuvertChanged: if (!ouvert) focalisee = false
 
                     // poserSuivi — pose le ressort de suivi sur xFixe, sans trajet (à chaque affichage).
                     // Entrées, sortie : aucune. Erreurs : aucune. Dépendances : suivi.
@@ -366,7 +378,7 @@ Item {
                     y: racine.retrait
                     z: estAffichee ? 1 : 0
                     visible: montree
-                    focus: ov?.ouvert ?? false
+                    focus: ouvert
                     asynchronous: true
                     sourceComponent: ov?.contenu ?? null
                     onLoaded: {
@@ -374,8 +386,10 @@ Item {
                         item.fonduDisque = Qt.binding(() => vue.opaciteDisque)
                     }
                     onPretChanged: if (pret) racine.montrer(ov, vue)
-                    // Le contenu qui se montre prend le focus au premier arrêt (sans marque), dès qu'il est visible.
-                    onMontreeChanged: if (montree) Qt.callLater(racine.focaliser, vue)
+                    // Le contenu qui se montre prend le focus au premier arrêt (sans marque), dès qu'il est visible :
+                    // visible suit aussi le cadre, si bien qu'un contenu rouvert pendant la traîne de son fondu, déjà
+                    // montré quand le cadre refermé n'est pas encore redessiné, le reçoit quand le cadre reparaît.
+                    onVisibleChanged: if (visible) Qt.callLater(racine.focaliser, vue)
                     onEffaceeChanged: if (effacee && !(ov?.ouvert ?? false)) item?.reinitialiser()
 
                     Ressort {

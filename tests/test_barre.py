@@ -1284,6 +1284,29 @@ class HoteTest(HoteBase, unittest.TestCase):
                 self.ferme_au_repos()
         self.sans_erreur()
 
+    def test_focaliser_une_fois_par_ouverture(self):
+        # L2-91 : focaliser est idempotent par ouverture. Un second appel, quand le focus est resté dans le contenu,
+        # n'efface pas la marque qu'une touche a déjà révélée et ne rend pas l'arrêt silencieux : la touche suivante
+        # agit au lieu d'être avalée. Rouvert, le contenu reprend un premier arrêt silencieux.
+        self.panneaux_prets()
+        self.ipc("avecArrets", "a")
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "", "arrêt silencieux")
+        self.ipc("touche", "tab")
+        self.curseur_jusqua(lambda c: c["porteur"] == "arret1", "Tab ne montre pas le curseur")
+        self.ipc("refocaliser", "a")
+        avant = self.curseur()["actions"]
+        self.ipc("touche", "espace")
+        c = self.curseur()
+        self.assertEqual((c["porteur"], c["actions"]), ("arret1", avant + 1), "le second appel a rendu l'arrêt muet")
+        self.ouvrir("a", False)
+        self.ferme_au_repos()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "", "arrêt silencieux à la réouverture")
+        self.sans_erreur()
+
 
 class HoteReduitTest(HoteBase, unittest.TestCase):
     """Mouvement réduit : le cadre paraît à sa forme finale et s'efface en fondu court ; le verre n'est estompé que là."""

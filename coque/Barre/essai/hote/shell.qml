@@ -275,6 +275,12 @@ ShellRoot {
                     evenement.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
                 }
 
+                // refocaliser — rappelle focaliser sur la vue du contenu nommé, comme le second appel d'une ouverture (fin
+                // de montrer, puis retour à la visibilité). Entrée : nom, le panneau. Sortie : aucune. Erreurs :
+                // TypeError pour un nom inconnu. Dépendances : essai.hote (focaliser), essai.panneaux (le Loader du
+                // contenu est son parent).
+                function refocaliser(nom: string): void { essai.hote.focaliser(essai.panneaux[nom].parent) }
+
                 // avecArrets — donne au contenu nommé ses deux boutons, arrêts de tabulation. Entrée : nom, le panneau.
                 // Sortie : aucune. Erreurs : TypeError pour un nom inconnu. Dépendances : essai.panneaux.
                 function avecArrets(nom: string): void { essai.panneaux[nom].arrets = true }
