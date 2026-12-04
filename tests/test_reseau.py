@@ -2608,6 +2608,78 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         a = json.loads(self.ipc("essai", "actualiser"))
         self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True), "focus gardé à la fin")
 
+    def test_parametres_tab_boucle(self):
+        # L2-32 : de la barre latérale à la dernière section de la page Wi-Fi et retour. Chaque section est un seul arrêt :
+        # l'interrupteur de la radio, le groupe des réseaux, le groupe de fin (« Réseaux enregistrés », « Réseau masqué ») ;
+        # Tab boucle de la dernière section à la barre latérale, Maj+Tab fait le chemin inverse, les flèches du groupe de
+        # fin le parcourent sans boucler et Entrée ouvre la sous-page de la rangée du curseur.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "page Wi-Fi construite")
+        fin = time.monotonic() + DELAI
+        while not self.ipc("essai", "arret") and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(self.ipc("essai", "arret"), "pages", "la liste des pages a le focus à l'ouverture")
+        vus = []
+        for _ in range(8):
+            self.ipc("essai", "tab")
+            vus.append(self.ipc("essai", "arret").split(":")[0])
+            if vus[-1] == "pages":
+                break
+        self.assertEqual(vus[0], "radio")
+        self.assertEqual(vus[-3:], ["groupeFin", "recherche", "pages"], vus)
+        self.assertEqual(vus.count("groupeFin"), 1, vus)
+        self.assertLessEqual(vus.count("groupeReseaux"), 1, vus)
+        # Maj+Tab : de la liste des pages à la recherche, puis au groupe de fin.
+        self.ipc("essai", "retourArriere")
+        self.assertEqual(self.ipc("essai", "arret"), "recherche")
+        self.ipc("essai", "retourArriere")
+        self.assertEqual(self.ipc("essai", "arret"), "groupeFin:Réseaux enregistrés")
+        self.ipc("essai", "bas")
+        self.assertEqual(self.ipc("essai", "arret"), "groupeFin:Rejoindre un réseau masqué…")
+        self.ipc("essai", "bas")
+        self.assertEqual(self.ipc("essai", "arret"), "groupeFin:Rejoindre un réseau masqué…", "les flèches ne bouclent pas")
+        self.ipc("essai", "entree")
+        self.jusqua(lambda e: e["niveau"] == 1 and e["retour"] == "‹ Wi-Fi", "sous-page du réseau masqué")
+
+    def test_parametres_sous_page_groupe(self):
+        # L2-32 : dans la sous-page « Réseaux enregistrés », la rangée de retour et le groupe des profils sont deux arrêts
+        # (un par profil dans le groupe : les flèches les parcourent) ; Tab y suit l'ordre de lecture et boucle.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "page Wi-Fi construite")
+        self.ipc("essai", "enregistres")
+        self.jusqua(lambda e: e["niveau"] == 1, "sous-page ouverte")
+        time.sleep(0.8)
+        vus = []
+        for _ in range(8):
+            self.ipc("essai", "tab")
+            vus.append(self.ipc("essai", "arret").split(":")[0])
+            if vus[-1] == "pages":
+                break
+        self.assertEqual(vus, ["retour", "groupeProfils", "recherche", "pages"])
+        self.ipc("essai", "retourArriere")
+        self.ipc("essai", "retourArriere")
+        premier = self.ipc("essai", "arret")
+        self.assertTrue(premier.startswith("groupeProfils:"), premier)
+        self.ipc("essai", "bas")
+        self.assertNotEqual(self.ipc("essai", "arret"), premier, "↓ passe au profil suivant")
+
+    def test_parametres_defilement_au_clavier(self):
+        # L2-32 : l'élément qui prend le focus du clavier reste entier dans la vue ; la page glisse jusqu'à lui (animation de
+        # la molette) et n'en revient pas.
+        self.deplier_joint(lambda d: d.get("charge") and d.get("lu"), "dépliant ouvert et profil lu")
+        time.sleep(1.0)
+        for _ in range(12):
+            self.ipc("essai", "tab")
+            if self.ipc("essai", "arret").startswith("groupeFin"):
+                break
+        self.assertTrue(self.ipc("essai", "arret").startswith("groupeFin"))
+        time.sleep(0.8)
+        self.assertEqual(self.ipc("essai", "visibleDansLaVue"), "true", "le groupe de fin est entier dans la vue")
+        y = self.etat()["defilement"][0]
+        self.assertGreater(y, 0, "la page a glissé jusqu'au groupe de fin")
+        time.sleep(0.8)
+        self.assertEqual(self.etat()["defilement"][0], y, "la page est restée où le focus l'a conduite")
+
     def test_medaillon_connecte_neutre(self):
         # L2-73 : le médaillon du réseau connecté est un indicateur, jamais la plaque du curseur : fond neutre
         # (controlRaised au repos), glyphe à l'accent autonome.

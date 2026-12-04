@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../Theme"
 import "../Composants"
+import "../Composants/etats.js" as Etats
 
 // GroupeAttente — les notifications en attente d'une application, dans le panneau (L2-67).
 // Rôle : sous un filet (Separateur), une ligne de titre porte le nom de l'application en capitales et, à droite, le
@@ -44,6 +45,15 @@ Item {
     property string _autres: autres
     readonly property alias boutonNePlusGarder: nePlusGarder
     readonly property alias boutonEffacer: effacerGroupe
+    readonly property alias lienAutres: lienAutres
+    // Vrai quand le curseur du clavier est sur une ligne du groupe.
+    readonly property bool porteCourante: hote.clavier && hote.courante !== null && entrees.includes(hote.courante)
+
+    // extras — éléments du groupe que le clavier atteint depuis ses lignes (flèche droite, voir Panneau.touche), dans
+    // l'ordre de l'écran : « Ne plus garder » et « Effacer » de l'en-tête, puis « N autres » quand le groupe est replié.
+    // Entrées : aucune. Sortie : tableau d'éléments visibles et activés. Erreurs : aucune.
+    // Dépendances : boutonNePlusGarder, boutonEffacer, lienAutres.
+    function extras() { return [nePlusGarder, effacerGroupe, lienAutres].filter(o => o.visible && o.enabled) }
 
     // ligneDe — ligne du groupe qui montre une entrée. Entrée : a, l'Attendue. Sortie : la LigneAttente, ou null.
     // Erreurs : aucune. Dépendances : lignes (Repeater).
@@ -62,7 +72,8 @@ Item {
 
     Ressort { id: presence; transition: "reveal"; cible: groupe.nombre > 0 ? 1 : 0 }
     Ressort { id: fondu; transition: "reveal"; nature: "fondu"; cible: presence.cible }
-    Ressort { id: actions; transition: "state"; nature: "fondu"; cible: survol.hovered ? 1 : 0 }
+    // Les actions du groupe se montrent au survol, et aussi tant que le curseur du clavier est sur une de ses lignes.
+    Ressort { id: actions; transition: "state"; nature: "fondu"; cible: survol.hovered || groupe.porteCourante ? 1 : 0 }
     Ressort { id: suite; transition: "reveal"; cible: groupe.autres !== "" ? 1 : 0 }
 
     Component.onCompleted: if (hote.pret && nombre > 0) { presence.reprendre(0, 0); fondu.reprendre(0, 0) }
@@ -111,6 +122,8 @@ Item {
 
                 Bouton {
                     id: nePlusGarder
+                    // Atteint par la flèche droite d'une ligne (extras), jamais par Tab : la liste est un seul arrêt.
+                    activeFocusOnTab: false
                     visible: groupe.retirable
                     plat: true
                     text: qsTr("Ne plus garder")
@@ -118,6 +131,7 @@ Item {
                 }
                 Bouton {
                     id: effacerGroupe
+                    activeFocusOnTab: false
                     plat: true
                     danger: true
                     text: qsTr("Effacer")
@@ -147,16 +161,50 @@ Item {
             visible: height > 0
             clip: true
 
-            // Aligné sur la colonne du texte des lignes : retrait, icône, écart (maquette panneau-v1, « .plus »).
-            Texte {
-                anchors.verticalCenter: parent.verticalCenter
-                x: groupe.ecart + (Theme.notifications?.icone ?? 0) + (Theme.space?.scale[2] ?? 0)
-                echelon: 1
-                color: Theme.color?.textTertiary ?? "transparent"
-                text: groupe._autres
-                TapHandler {
-                    gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: groupe.hote.deplier(groupe.identifiant)
+            // Aligné sur la colonne du texte des lignes : retrait, icône, écart (maquette panneau-v1, « .plus »). Le lien
+            // est atteint au clavier par la flèche droite d'une ligne du groupe (extras) : Entrée et Espace déplient, et
+            // la plaque neutre de la marque P2 le désigne sous le curseur, comme une rangée (L2-32).
+            Item {
+                id: lienAutres
+                // Garde de la plaque autour du texte : le texte reste à la colonne des lignes.
+                readonly property real garde: Theme.space?.scale[0] ?? 0
+                x: groupe.ecart + (Theme.notifications?.icone ?? 0) + (Theme.space?.scale[2] ?? 0) - garde
+                width: texteAutres.implicitWidth + 2 * garde
+                height: parent.height
+                readonly property bool hovered: survolAutres.hovered
+                readonly property bool down: false
+                readonly property bool visualFocus: activeFocus
+                Keys.onPressed: event => {
+                    event.accepted = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)
+                    if (event.accepted) groupe.hote.deplier(groupe.identifiant)
+                }
+                HoverHandler { id: survolAutres }
+                Etat {
+                    id: etatAutres
+                    controle: lienAutres
+                    role: Etats.herite(lienAutres, "dnRole", "surfaceRaised")
+                    suitCurseur: true
+                    fondReposTransparent: true
+                    fondSurvolTransparent: true
+                    peintTexte: false
+                }
+                Rectangle {
+                    id: plaqueAutres
+                    anchors.fill: parent
+                    radius: Theme.radius?.control ?? 0
+                    color: etatAutres.fond
+                }
+                Texte {
+                    id: texteAutres
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: lienAutres.garde
+                    echelon: 1
+                    color: Theme.color?.textTertiary ?? "transparent"
+                    text: groupe._autres
+                    TapHandler {
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
+                        onTapped: groupe.hote.deplier(groupe.identifiant)
+                    }
                 }
             }
         }

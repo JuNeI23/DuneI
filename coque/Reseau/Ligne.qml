@@ -30,6 +30,9 @@ import "../Composants/etats.js" as Etats
 // (lus par Etat) ; sousCurseur, vrai quand la rangée porte le curseur ; encreAide et encreTertiaire, le texte
 // secondaire (ou couleurAide) et tertiaire, en fondu, pour le contenu posé dans la rangée ; encreIcone, l'encre de
 // l'icône de la tête : couleurAide hors du curseur, color.accentStandalone sous lui, en fondu.
+// Groupe clavier (L2-32) : une rangée cliquable se déclare membre d'un GroupeClavier (dnMembre) ; dans un groupe, c'est
+// lui l'arrêt de tabulation et les flèches parcourent ses rangées (le groupe retire alors l'arrêt propre à la rangée) ;
+// hors groupe, la rangée reste son propre arrêt de tabulation.
 // Erreurs : aucune ; avant le chargement des tokens, les retraits sont nuls.
 // Dépendances : Medaillon, Texte, Separateur, Theme (reglages, space, color, ColorSpring), QtQuick.Layouts, Etat,
 // VueCurseur (par Etat), etats.js, TapHandler et HoverHandler (QtQuick).
@@ -67,7 +70,9 @@ ColumnLayout {
 
     signal clique()
 
-    // Un clic ne prend pas le focus : activeFocus ne vient que de la tabulation, donc du clavier.
+    // Un clic ne prend pas le focus : activeFocus ne vient que de la tabulation, donc du clavier. Une rangée cliquable
+    // est membre d'un GroupeClavier quand elle en a un (dnMembre).
+    readonly property bool dnMembre: cliquable
     activeFocusOnTab: cliquable
     Keys.onPressed: event => {
         event.accepted = cliquable && [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import "../Theme"
 import "../Composants"
 import "../Parametres"
@@ -33,6 +34,10 @@ import "nmcli.js" as Nmcli
 // le rend dès qu'elle est cachée ou détruite ; « Actualiser » relance « nmcli device wifi rescan ».
 // Mouvement réduit (Theme.mouvementReduit) : les rangées se posent sans glisser ; apparitions et disparitions gardent
 // un fondu court (rules.reduced_fade_ms).
+// Clavier (L2-32) : la page compte, dans l'ordre de lecture, l'interrupteur de la radio, le groupe des réseaux
+// (GroupeClavier : le réseau joint, les profils, les autres réseaux et « Afficher… », un seul arrêt, parcouru aux flèches),
+// « Actualiser » (arrêt à lui seul, posé sur l'en-tête des autres réseaux) et le groupe de fin (« Réseaux enregistrés »,
+// « Rejoindre un réseau masqué… »). Le conteneur de page fait défiler la page jusqu'à l'élément qui prend le focus.
 // Contrat de page (voir ConteneurPage) : conteneur, atteindre, implicitHeight.
 // Entrées : conteneur, le ConteneurPage, posé par lui ; etat, la source de l'état et des actions, EtatReseau par
 // défaut.
@@ -181,7 +186,7 @@ Item {
             if (modele.get(i).groupe !== groupe) {
                 groupe = modele.get(i).groupe
                 y += hauteurSection
-                neufs.push({y, h: 0})
+                neufs.push({y, h: 0, groupe})
             }
             neufs[neufs.length - 1].h += item.height
             y += item.height
@@ -297,173 +302,187 @@ Item {
                 }
             }
 
-            ListView {
-                id: liste
+            // Les rangées de la liste (réseaux, « Afficher… » et « Actualiser ») forment un GroupeClavier : un seul arrêt
+            // de tabulation, les flèches les parcourent dans l'ordre de l'écran, Entrée et Espace les activent (L2-32).
+            GroupeClavier {
+                id: groupeReseaux
+                objectName: "groupeReseaux"
                 width: parent.width
-                height: contentHeight
-                interactive: false
-                model: modele
+                height: liste.height
 
-                // Le survol d'une rangée, quelle qu'elle soit, retient l'ordre de toute la liste.
-                HoverHandler { id: survol }
+                ListView {
+                    id: liste
+                    width: parent.width
+                    height: contentHeight
+                    interactive: false
+                    model: modele
 
-                section.property: "groupe"
-                section.delegate: Item {
-                    id: titreSection
-                    required property string section
-                    width: ListView.view.width
-                    height: page.hauteurSection
+                    // Le survol d'une rangée, quelle qu'elle soit, retient l'ordre de toute la liste.
+                    HoverHandler { id: survol }
 
-                    Texte {
-                        x: Theme.space?.scale[0] ?? 0
-                        y: Theme.space?.scale[3] ?? 0
-                        text: titreSection.section
-                        echelon: 1
-                        moyen: true
-                        color: Theme.color?.accentStandalone ?? "transparent"
+                    section.property: "groupe"
+                    section.delegate: Item {
+                        id: titreSection
+                        required property string section
+                        width: ListView.view.width
+                        height: page.hauteurSection
+
+                        Texte {
+                            x: Theme.space?.scale[0] ?? 0
+                            y: Theme.space?.scale[3] ?? 0
+                            text: titreSection.section
+                            echelon: 1
+                            moyen: true
+                            color: Theme.color?.accentStandalone ?? "transparent"
+                        }
                     }
-                    // « Actualiser », au bord droit de l'en-tête des autres réseaux ; pendant la recherche,
-                    // « Recherche… » et l'indicateur d'activité le remplacent. Bouton texte neutre au repos, il porte la
-                    // plaque neutre du curseur par sa zone (marque P2, L2-32) : son texte prend le texte de l'état et
-                    // son icône, seule, l'accent autonome (etat.icone).
-                    Loader {
-                        active: titreSection.section === "Autres réseaux"
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.space?.scale[0] ?? 0
-                        y: Theme.space?.scale[3] ?? 0
-                        sourceComponent: ZoneCurseur {
-                            id: zoneActualiser
-                            Item {
-                                id: actualiser
-                                objectName: "actualiser"
-                                implicitWidth: contenuActualiser.width
-                                implicitHeight: contenuActualiser.height
-                                // Clavier (bible, « Clavier ») : la tabulation l'atteint, Entrée et Espace l'activent ; un
-                                // clic ne donne pas le focus, si bien que la plaque ne suit le focus que venu du clavier.
-                                // Il ne devient jamais inactif pendant la recherche : un élément désactivé perd le focus et ne le
-                                // retrouve pas (L2-77). Il reste donc activé et focalisé, et seule la recherche en cours
-                                // refuse une nouvelle demande (demander).
-                                activeFocusOnTab: true
-                                // demander — relance la recherche, sauf si elle est déjà en cours. Entrées : aucune. Sortie :
-                                // aucune. Erreurs : aucune. Dépendances : page.balayage, page.rechercher.
-                                function demander() { if (!page.balayage) page.rechercher() }
-                                Keys.onPressed: event => {
-                                    event.accepted = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)
-                                    if (event.accepted) demander()
-                                }
-                                HoverHandler { cursorShape: page.balayage ? Qt.ArrowCursor : Qt.PointingHandCursor }
-                                TapHandler { onTapped: actualiser.demander() }
-                                Row {
-                                    id: contenuActualiser
-                                    spacing: Theme.space?.scale[0] ?? 0
-                                    Activite { visible: page.balayage; anchors.verticalCenter: parent.verticalCenter }
-                                    Icone {
-                                        visible: !page.balayage
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        nom: "view-refresh"
-                                        // Variante pleine sous le curseur (D195).
-                                        pleine: zoneActualiser.etat.sousCurseur
-                                        taille: Theme.icons?.sizes.dense ?? 0
-                                        couleur: zoneActualiser.etat.icone
-                                    }
-                                    Texte {
-                                        text: page.balayage ? "Recherche…" : "Actualiser"
-                                        echelon: 1
-                                        moyen: !page.balayage
-                                        color: (page.balayage ? Theme.color?.textTertiary : zoneActualiser.etat.texte) ?? "transparent"
-                                    }
+
+                    // Transitions de la vue. Une rangée déplacée passe au-dessus des autres le temps de son glissement.
+                    // Un déplacement qui interrompt l'apparition d'une rangée la laisserait à demi effacée : chaque déplacement
+                    // mène donc aussi l'opacité à son terme.
+                    move: Transition {
+                        enabled: !Theme.mouvementReduit
+                        SequentialAnimation {
+                            ScriptAction { script: page.glissements++ }
+                            PropertyAction { property: "z"; value: 1 }
+                            ParallelAnimation {
+                                RessortVue { properties: "x,y"; transition: "reflow" }
+                                RessortVue { property: "opacity"; to: 1; transition: "reveal" }
+                            }
+                            PropertyAction { property: "z"; value: 0 }
+                        }
+                    }
+                    displaced: Transition {
+                        enabled: !Theme.mouvementReduit
+                        RessortVue { properties: "x,y"; transition: "reflow" }
+                        RessortVue { property: "opacity"; to: 1; transition: "reveal" }
+                    }
+                    add: Theme.mouvementReduit ? entreeReduite : entree
+                    remove: Theme.mouvementReduit ? sortieReduite : sortie
+
+                    delegate: Loader {
+                        id: delegue
+                        required property string cle
+                        required property string genre
+                        required property string groupe
+                        required property int index
+                        readonly property bool premier: ListView.previousSection !== ListView.section
+                        readonly property var info: page.infos[cle]
+
+                        width: ListView.view.width
+                        sourceComponent: genre === "joint" ? rangeeJoint : genre === "plus" ? rangeePlus : rangeeReseau
+                        onHeightChanged: Qt.callLater(page.tracer)
+                        onLoaded: Qt.callLater(page.tracer)
+
+                        Component {
+                            id: rangeeReseau
+                            RangeeReseau {
+                                readonly property var reseau: jonction.presents.find(r => r.name === delegue.cle) ?? null
+                                nom: delegue.cle
+                                filet: !delegue.premier
+                                force: delegue.info?.force ?? 0
+                                securise: delegue.info?.securise ?? false
+                                partage: delegue.info?.partage ?? false
+                                enConnexion: reseau !== null && reseau === jonction.enCours
+                                ouverte: jonction.deplie === delegue.cle
+                                erreur: ouverte ? jonction.erreur : ""
+                                onChoisi: jonction.choisir(reseau)
+                                onRejoindre: secret => jonction.rejoindre(secret)
+                                onAnnule: { jonction.deplie = ""; jonction.erreur = "" }
+                            }
+                        }
+                        Component {
+                            id: rangeeJoint
+                            DepliantReseau {
+                                detaille: true
+                                portee: true
+                                veille: true
+                                etat: page.etat
+                                rangee: page.rangees.find(r => r.wifi && r.nom === delegue.cle) ?? null
+                                ouvert: page.jointOuvert
+                                fin: miniCourbe
+                                onBasculer: page.jointOuvert = !page.jointOuvert
+                                onRelu: (u, p) => { if (page.factures[u] !== p.facture) page.factures = Object.assign({}, page.factures, {[u]: p.facture}) }
+                            }
+                        }
+                        Component {
+                            id: rangeePlus
+                            Ligne {
+                                id: lignePlus
+                                filet: !delegue.premier
+                                tete: Component { Item { implicitWidth: Theme.reglages?.medallion ?? 0 } }
+                                libelle: page.tous ? "Réduire la liste"
+                                    : "Afficher les " + page.listes.reste.length + " autres réseaux"
+                                couleurLibelle: Theme.color?.textSecondary ?? "transparent"
+                                cliquable: true
+                                bordABord: true
+                                onClique: page.basculerTous()
+                                Icone {
+                                    nom: "go-next"
+                                    rotation: pivot.value
+                                    taille: Theme.icons?.sizes.dense ?? 0
+                                    couleur: lignePlus.encreTertiaire
+                                    Ressort { id: pivot; transition: "reveal"; cible: page.tous ? 90 : 0 }
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                // Transitions de la vue. Une rangée déplacée passe au-dessus des autres le temps de son glissement.
-                // Un déplacement qui interrompt l'apparition d'une rangée la laisserait à demi effacée : chaque déplacement
-                // mène donc aussi l'opacité à son terme.
-                move: Transition {
-                    enabled: !Theme.mouvementReduit
-                    SequentialAnimation {
-                        ScriptAction { script: page.glissements++ }
-                        PropertyAction { property: "z"; value: 1 }
-                        ParallelAnimation {
-                            RessortVue { properties: "x,y"; transition: "reflow" }
-                            RessortVue { property: "opacity"; to: 1; transition: "reveal" }
+            // « Actualiser », au bord droit de l'en-tête des autres réseaux, posé sur la liste et non dans son délégué de
+            // section : une vue de liste cache et recrée ses en-têtes, et un arrêt de tabulation qui y vivrait perdrait le
+            // focus du clavier (L2-32). Arrêt de tabulation à lui seul, il suit le groupe des réseaux. Pendant la recherche,
+            // « Recherche… » et l'indicateur d'activité le remplacent. Bouton texte neutre au repos, il porte la
+            // plaque neutre du curseur par sa zone (marque P2, L2-32) : son texte prend le texte de l'état et
+            // son icône, seule, l'accent autonome (etat.icone).
+            Loader {
+                id: chargeActualiser
+                // La section des autres réseaux, à sa place finale (tracer) : « Actualiser » se pose sur son en-tête.
+                readonly property var plan: page.plans.find(p => p.groupe === "Autres réseaux") ?? null
+                active: plan !== null
+                x: parent.width - width - (Theme.space?.scale[0] ?? 0)
+                y: (plan?.y ?? 0) - page.hauteurSection + (Theme.space?.scale[3] ?? 0)
+                sourceComponent: ZoneCurseur {
+                    id: zoneActualiser
+                    Item {
+                        id: actualiser
+                        objectName: "actualiser"
+                        implicitWidth: contenuActualiser.width
+                        implicitHeight: contenuActualiser.height
+                        // Clavier (bible, « Clavier ») : la tabulation l'atteint, Entrée et Espace l'activent ; un
+                        // clic ne donne pas le focus, si bien que la plaque ne suit le focus que venu du clavier.
+                        // Il ne devient jamais inactif pendant la recherche : un élément désactivé perd le focus et ne le
+                        // retrouve pas (L2-77). Il reste donc activé et focalisé, et seule la recherche en cours
+                        // refuse une nouvelle demande (demander).
+                        activeFocusOnTab: true
+                        // demander — relance la recherche, sauf si elle est déjà en cours. Entrées : aucune. Sortie :
+                        // aucune. Erreurs : aucune. Dépendances : page.balayage, page.rechercher.
+                        function demander() { if (!page.balayage) page.rechercher() }
+                        Keys.onPressed: event => {
+                            event.accepted = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)
+                            if (event.accepted) demander()
                         }
-                        PropertyAction { property: "z"; value: 0 }
-                    }
-                }
-                displaced: Transition {
-                    enabled: !Theme.mouvementReduit
-                    RessortVue { properties: "x,y"; transition: "reflow" }
-                    RessortVue { property: "opacity"; to: 1; transition: "reveal" }
-                }
-                add: Theme.mouvementReduit ? entreeReduite : entree
-                remove: Theme.mouvementReduit ? sortieReduite : sortie
-
-                delegate: Loader {
-                    id: delegue
-                    required property string cle
-                    required property string genre
-                    required property string groupe
-                    required property int index
-                    readonly property bool premier: ListView.previousSection !== ListView.section
-                    readonly property var info: page.infos[cle]
-
-                    width: ListView.view.width
-                    sourceComponent: genre === "joint" ? rangeeJoint : genre === "plus" ? rangeePlus : rangeeReseau
-                    onHeightChanged: Qt.callLater(page.tracer)
-                    onLoaded: Qt.callLater(page.tracer)
-
-                    Component {
-                        id: rangeeReseau
-                        RangeeReseau {
-                            readonly property var reseau: jonction.presents.find(r => r.name === delegue.cle) ?? null
-                            nom: delegue.cle
-                            filet: !delegue.premier
-                            force: delegue.info?.force ?? 0
-                            securise: delegue.info?.securise ?? false
-                            partage: delegue.info?.partage ?? false
-                            enConnexion: reseau !== null && reseau === jonction.enCours
-                            ouverte: jonction.deplie === delegue.cle
-                            erreur: ouverte ? jonction.erreur : ""
-                            onChoisi: jonction.choisir(reseau)
-                            onRejoindre: secret => jonction.rejoindre(secret)
-                            onAnnule: { jonction.deplie = ""; jonction.erreur = "" }
-                        }
-                    }
-                    Component {
-                        id: rangeeJoint
-                        DepliantReseau {
-                            detaille: true
-                            portee: true
-                            veille: true
-                            etat: page.etat
-                            rangee: page.rangees.find(r => r.wifi && r.nom === delegue.cle) ?? null
-                            ouvert: page.jointOuvert
-                            fin: miniCourbe
-                            onBasculer: page.jointOuvert = !page.jointOuvert
-                            onRelu: (u, p) => { if (page.factures[u] !== p.facture) page.factures = Object.assign({}, page.factures, {[u]: p.facture}) }
-                        }
-                    }
-                    Component {
-                        id: rangeePlus
-                        Ligne {
-                            id: lignePlus
-                            filet: !delegue.premier
-                            tete: Component { Item { implicitWidth: Theme.reglages?.medallion ?? 0 } }
-                            libelle: page.tous ? "Réduire la liste"
-                                : "Afficher les " + page.listes.reste.length + " autres réseaux"
-                            couleurLibelle: Theme.color?.textSecondary ?? "transparent"
-                            cliquable: true
-                            bordABord: true
-                            onClique: page.basculerTous()
+                        HoverHandler { cursorShape: page.balayage ? Qt.ArrowCursor : Qt.PointingHandCursor }
+                        TapHandler { onTapped: actualiser.demander() }
+                        Row {
+                            id: contenuActualiser
+                            spacing: Theme.space?.scale[0] ?? 0
+                            Activite { visible: page.balayage; anchors.verticalCenter: parent.verticalCenter }
                             Icone {
-                                nom: "go-next"
-                                rotation: pivot.value
+                                visible: !page.balayage
+                                anchors.verticalCenter: parent.verticalCenter
+                                nom: "view-refresh"
+                                // Variante pleine sous le curseur (D195).
+                                pleine: zoneActualiser.etat.sousCurseur
                                 taille: Theme.icons?.sizes.dense ?? 0
-                                couleur: lignePlus.encreTertiaire
-                                Ressort { id: pivot; transition: "reveal"; cible: page.tous ? 90 : 0 }
+                                couleur: zoneActualiser.etat.icone
+                            }
+                            Texte {
+                                text: page.balayage ? "Recherche…" : "Actualiser"
+                                echelon: 1
+                                moyen: !page.balayage
+                                color: (page.balayage ? Theme.color?.textTertiary : zoneActualiser.etat.texte) ?? "transparent"
                             }
                         }
                     }
@@ -479,37 +498,49 @@ Item {
             // Sans garde : les rangées touchent les bords de la carte, que leur plaque du curseur couvre en entier.
             garde: 0
             // Chevrons et compteur lisent l'encre tertiaire de leur Ligne, gardée sous le curseur (marque P2).
-            Ligne {
-                id: ligneEnregistres
-                objectName: "enregistres"
-                filet: false
-                tete: Component { Item { implicitWidth: Theme.reglages?.medallion ?? 0 } }
-                libelle: "Réseaux enregistrés"
-                cliquable: true
-                bordABord: true
-                onClique: page.ouvrirProfils()
-                Texte {
-                    objectName: "compte"
-                    text: page.enregistres.length
-                    echelon: 1
-                    tabulaire: true
-                    color: ligneEnregistres.encreTertiaire
+            // Les deux rangées de la carte de fin forment un GroupeClavier : un seul arrêt de tabulation (L2-32).
+            GroupeClavier {
+                id: groupeFin
+                objectName: "groupeFin"
+                Layout.fillWidth: true
+                implicitHeight: colonneFin.implicitHeight
+                ColumnLayout {
+                    id: colonneFin
+                    width: parent.width
+                    spacing: 0
+                    Ligne {
+                        id: ligneEnregistres
+                        objectName: "enregistres"
+                        filet: false
+                        tete: Component { Item { implicitWidth: Theme.reglages?.medallion ?? 0 } }
+                        libelle: "Réseaux enregistrés"
+                        cliquable: true
+                        bordABord: true
+                        onClique: page.ouvrirProfils()
+                        Texte {
+                            objectName: "compte"
+                            text: page.enregistres.length
+                            echelon: 1
+                            tabulaire: true
+                            color: ligneEnregistres.encreTertiaire
+                        }
+                        Icone {
+                            nom: "go-next"
+                            taille: Theme.icons?.sizes.dense ?? 0
+                            couleur: ligneEnregistres.encreTertiaire
+                        }
+                    }
+                    Ligne {
+                        id: ligneMasque
+                        objectName: "masque"
+                        tete: Component { Item { implicitWidth: Theme.reglages?.medallion ?? 0 } }
+                        libelle: "Rejoindre un réseau masqué…"
+                        cliquable: true
+                        bordABord: true
+                        onClique: page.ouvrirMasque()
+                        Icone { nom: "go-next"; taille: Theme.icons?.sizes.dense ?? 0; couleur: ligneMasque.encreTertiaire }
+                    }
                 }
-                Icone {
-                    nom: "go-next"
-                    taille: Theme.icons?.sizes.dense ?? 0
-                    couleur: ligneEnregistres.encreTertiaire
-                }
-            }
-            Ligne {
-                id: ligneMasque
-                objectName: "masque"
-                tete: Component { Item { implicitWidth: Theme.reglages?.medallion ?? 0 } }
-                libelle: "Rejoindre un réseau masqué…"
-                cliquable: true
-                bordABord: true
-                onClique: page.ouvrirMasque()
-                Icone { nom: "go-next"; taille: Theme.icons?.sizes.dense ?? 0; couleur: ligneMasque.encreTertiaire }
             }
         }
     }

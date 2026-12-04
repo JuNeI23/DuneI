@@ -108,8 +108,12 @@ FocusScope {
     // deplacer — donne le focus au voisin du membre courant, sans boucle.
     // Entrée : sens, 1 vers le suivant, -1 vers le précédent. Sortie : vrai si le focus a bougé ou si le membre est
     // déjà au bout (la flèche est consommée), faux s'il n'y a pas de membre. Erreurs : aucune.
-    // Dépendances : _liste, _courant.
+    // Dépendances : _liste, _courant, ordonner. La liste est remise dans l'ordre de l'écran avant le pas : un
+    // ancêtre des membres (la rangée d'une colonne qui glisse ou se déplie) peut les avoir déplacés sans que leur
+    // propre position change, si bien que le recensement n'en a rien su.
     function deplacer(sens) {
+        const triee = _liste.slice().sort(ordonner)
+        if (triee.some((m, k) => m !== _liste[k])) _liste = triee
         const i = _liste.indexOf(_courant)
         if (i < 0) return false
         const voisin = _liste[i + sens]

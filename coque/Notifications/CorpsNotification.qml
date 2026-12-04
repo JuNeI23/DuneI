@@ -232,6 +232,8 @@ Item {
                         // var et non QtObject : l’« Ouvrir » propre à DuneI est un objet JavaScript, que QtObject
                         // rendrait nul.
                         required property var modelData
+                        // Atteint par la flèche droite de la ligne (Panneau.extras) : un seul arrêt de tabulation, la liste.
+                        activeFocusOnTab: false
                         plat: true
                         text: carte.libelle(modelData)
                         onClicked: carte.action(modelData)

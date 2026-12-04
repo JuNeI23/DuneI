@@ -18,7 +18,7 @@ import "../Composants/etats.js" as Etats
 // l'attente.
 // Entrées : attendue, l'Attendue montrée ; attente, l'Attente ; hote, le Panneau (courante, clavier, pret) ;
 // montree, faux quand le groupe replié la cache.
-// Sorties : hovered, down et visualFocus (vrai pour l'entrée courante au clavier), lus par son Etat ; etat et
+// Sorties : extras, les actions que le clavier atteint ; hovered, down et visualFocus (vrai pour l'entrée courante au clavier), lus par son Etat ; etat et
 // contenuNotification, lus par les essais ; height, hauteur montrée.
 // Erreurs : aucune. Dépendances : CorpsNotification, Etat, Icone, Ressort, etats.js, VueCurseur (par
 // Etat), Theme (panneau, space, radius, icons, color), Attente (ouvrir, agir, ecarter, oublier).
@@ -44,6 +44,12 @@ Item {
     opacity: Math.max(0, Math.min(1, fondu.value))
     visible: height > 0
     clip: presence.moving
+
+    // extras — éléments de la ligne que le clavier atteint par la flèche droite (voir Panneau.touche) : les actions de
+    // la notification, dans l'ordre de l'écran, qui se déplient avec le curseur du clavier comme au survol.
+    // Entrées : aucune. Sortie : tableau de Bouton visibles et activés. Erreurs : aucune.
+    // Dépendances : contenu (boutonsRendus).
+    function extras() { return contenu.boutonsRendus().filter(b => b && b.visible && b.enabled) }
 
     // verifier — fait oublier l'entrée sortante une fois la ligne repliée. Entrées, sortie, erreurs : aucune.
     // Dépendances : presence, Attente.oublier.
@@ -96,7 +102,7 @@ Item {
         arrivee: ligne.attendue?.arrivee ?? new Date(0)
         lignes: Theme.panneau?.lignes ?? 1
         enTete: false
-        survolee: ligne.hovered
+        survolee: ligne.hovered || ligne.courante
         estompe: ecartable.value
         onAction: a => ligne.attente.agir(ligne.attendue, a)
     }

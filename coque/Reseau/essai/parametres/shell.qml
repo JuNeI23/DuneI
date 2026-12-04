@@ -250,6 +250,32 @@ ShellRoot {
         // aucune. Sortie : texte. Erreurs : fenêtre fermée, TypeError au journal.
         function focus(): string { let o = fenetre.conteneur.Window.window.activeFocusItem; while (o && !essai.reperable(o)) o = o.parent; return o?.libelle || o?.objectName || "" }
 
+        // arret — arrêt de tabulation qui porte le focus actif de la fenêtre (L2-32) : « recherche » ou « pages » pour la barre
+        // latérale, « retour » pour la rangée de retour d'une sous-page, « radio » pour l'interrupteur de la radio, sinon le
+        // nom (objectName) du GroupeClavier qui le porte suivi de « : » et du libellé du membre, vide si le focus est ailleurs.
+        // Entrées : aucune. Sortie : texte. Erreurs : fenêtre fermée, TypeError au journal. Dépendances : fenetre.
+        function arret(): string {
+            let o = fenetre.conteneur.Window.window.activeFocusItem
+            const membre = ipc.focus()
+            while (o) {
+                if (o === fenetre.barre.champ) return "recherche"
+                if (o === fenetre.barre.liste) return "pages"
+                if (["retour", "radio"].includes(o.objectName)) return o.objectName
+                if (o.objectName?.startsWith("groupe")) return o.objectName + ":" + membre
+                o = o.parent
+            }
+            return ""
+        }
+
+        // visibleDansLaVue — vrai si l'élément qui a le focus est entier dans la vue de la page (ou plus haut qu'elle et
+        // en tête), pour éprouver le défilement au clavier. Entrées : aucune. Sortie : « true » ou « false ». Erreurs :
+        // fenêtre fermée, TypeError au journal. Dépendances : fenetre.conteneur.
+        function visibleDansLaVue(): string {
+            const c = fenetre.conteneur, f = c.Window.window.activeFocusItem
+            const y = f.mapToItem(c.defilement.contentItem, 0, 0).y
+            return String(y >= c.defilement.contentY - 0.5 && y + f.height <= c.defilement.contentY + c.defilement.height + 0.5)
+        }
+
         // focaliserActualiser — donne à « Actualiser » le focus du clavier, comme une tabulation. Entrées : aucune.
         // Sortie : aucune. Erreurs : bouton absent, TypeError au journal. Dépendances : trouver.
         function focaliserActualiser(): void {

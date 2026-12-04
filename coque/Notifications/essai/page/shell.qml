@@ -126,6 +126,27 @@ ShellRoot {
         // aucune. Erreurs : TypeError au journal pour un nom inconnu. Dépendances : page.
         function focaliser(nom: string): void { page[nom].forceActiveFocus(Qt.TabFocusReason) }
 
+        // frapper — frappe une vraie touche dans la fenêtre de la page, qui suit le chemin du focus. Entrée : nom, « tab »,
+        // « majtab », « bas », « haut » ou « entree ». Sortie : aucune. Erreurs : nom inconnu, TypeError au journal.
+        // Dépendances : QtTest (TestEvent).
+        function frapper(nom: string): void {
+            const cles = {tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, bas: Qt.Key_Down, haut: Qt.Key_Up, entree: Qt.Key_Return}
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", page)
+            e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+            e.destroy()
+        }
+
+        // arret — arrêt qui a le focus actif : « interrupteur », « interrupteurSon », « curseurVolume », « remettre:N »
+        // (rang du bouton « Remettre » du groupe des applications retirées), vide ailleurs. Entrées : aucune. Sortie :
+        // texte. Erreurs : aucune. Dépendances : page.
+        function arret(): string {
+            const o = page.Window.window.activeFocusItem
+            const r = page.boutonsRemettre().indexOf(o)
+            if (r >= 0) return "remettre:" + r
+            for (const nom of ["interrupteur", "interrupteurSon", "curseurVolume"]) if (page[nom] === o) return nom
+            return ""
+        }
+
         // plaques — JSON {interrupteur, interrupteurSon, curseurVolume} : vrai si le parent du contrôle (sa
         // ZoneCurseur) porte la plaque du curseur (etat.sousCurseur). Sortie : texte. Erreurs : aucune. Dépendances :
         // page.
