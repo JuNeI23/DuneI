@@ -137,7 +137,7 @@
     "sidebarMin": 180,
     "sidebarMax": 400,
     "windowMinWidth": 320,
-    "systemBarHeight": 32,
+    "systemBarHeight": 28,
     "readingMeasureMax": 78
   },
   "reglages": {
@@ -1783,7 +1783,6 @@
     "texteFonceSurvol": "#484848",
     "seuil": 0.18,
     "logo": "/usr/share/pixmaps/archlinux-logo.svg",
-    "bande": 28,
     "dossier": "Documents/Images/Wallpapers"
   },
   "bureauxVirtuels": {

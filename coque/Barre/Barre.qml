@@ -10,9 +10,9 @@ import "../Energie"
 import "../ZoneEtat"
 
 // Barre — barre système de DuneI, posée en haut de chaque écran (L2-08, L2-09).
-// Rôle : fenêtre de calque de 28 px, transparente, qui réserve 28 px en haut de l'écran ; à gauche le logo et
-// l'horloge, à droite les indicateurs, au centre rien. Aucun fond ni capsule : les éléments se posent sur le
-// bureau. Le masque de saisie ne couvre que le logo, la rangée des icônes tierces, la cloche, les indicateurs batterie, réseau, Bluetooth et audio,
+// Rôle : fenêtre de calque transparente, haute de layout.systemBarHeight (28 px), qu'elle réserve en haut de l'écran ;
+// à gauche le logo et l'horloge, à droite les indicateurs, au centre rien. Aucun fond ni capsule : les éléments se
+// posent sur le bureau. Le masque de saisie ne couvre que le logo, la rangée des icônes tierces, la cloche, les indicateurs batterie, réseau, Bluetooth et audio,
 // l'interrupteur jour/nuit et l'entrée des réglages, seuls éléments cliquables : partout ailleurs les clics traversent
 // la barre jusqu'au bureau. Elle ne prend
 // jamais le focus clavier. Elle porte le popover du réseau, ceux du Bluetooth, du son et de l'énergie, chacun ancré sous son
@@ -24,7 +24,8 @@ import "../ZoneEtat"
 // des icônes tierces est alors vide et la barre ne touche jamais SystemTray (seule la coque principale la renseigne).
 // Sorties : une fenêtre de calque au namespace « dunei-barre » (floutée par les règles de calque générées) ;
 // rangeeZone, la rangée des icônes tierces (RangeeZone), posée avant la cloche et couverte par le masque (icônes seules, filet exclu : ses pixels laissent passer les clics).
-// Erreurs : sans jeton de thème, les éléments restent invisibles (voir chacun) ; la fenêtre reste posée.
+// Erreurs : sans jeton de thème, les éléments restent invisibles (voir chacun), et la fenêtre n'est pas montrée tant
+// que sa hauteur n'est pas lue : une fenêtre de calque de hauteur nulle, ancrée en haut seulement, serait refusée.
 // Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell), QtQuick.Layouts, indicateurs du module
 // Barre (Logo, Horloge, Notifications, Batterie, JourNuit, Reseau, Vpn, Bluetooth, Audio, Parametres), PopoverReseau
 // (module Reseau), RangeeZone (module Barre), IconeTierce (module ZoneEtat), PopoverBluetooth (module Bluetooth), PopoverAudio (module Audio),
@@ -42,8 +43,9 @@ PanelWindow {
 
     screen: modelData
     anchors { top: true; left: true; right: true }
-    implicitHeight: 28
-    exclusiveZone: 28
+    implicitHeight: Theme.layout?.systemBarHeight ?? 0
+    exclusiveZone: implicitHeight
+    visible: implicitHeight > 0
     color: "transparent"
     // Masque de saisie posé sur chaque élément cliquable (voir l'en-tête), leurs coordonnées cumulées rangée par
     // rangée (D100). Un élément cliquable absent du masque ne reçoit aucun clic réel : le compositeur le laisse passer

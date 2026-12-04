@@ -635,8 +635,12 @@ class BarreStructureTest(unittest.TestCase):
         cls.barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
 
     def test_geometrie_et_calque(self):
-        self.assertRegex(self.barre, r"implicitHeight:\s*28\b")
-        self.assertRegex(self.barre, r"exclusiveZone:\s*28\b")
+        """La hauteur vient du seul jeton layout.systemBarHeight (L2-62), qui vaut la hauteur réelle de 28 px ; la zone
+        réservée la suit, et la fenêtre n'est montrée qu'une fois ce jeton lu."""
+        self.assertRegex(self.barre, r"implicitHeight:\s*Theme\.layout\?\.systemBarHeight\b")
+        self.assertRegex(self.barre, r"exclusiveZone:\s*implicitHeight\b")
+        self.assertRegex(self.barre, r"visible:\s*implicitHeight > 0")
+        self.assertEqual(json.loads((ROOT / "generated" / "coque-tokens.json").read_text())["layout"]["systemBarHeight"], 28)
         self.assertIn('namespace: "dunei-barre"', self.barre)
         self.assertIn('color: "transparent"', self.barre)
         self.assertIn("WlrKeyboardFocus.None", self.barre)

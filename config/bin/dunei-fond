@@ -26,10 +26,10 @@ REFERENCE = (1536, 960)  # écran supposé hors session Hyprland : fixe la propo
 
 def lire_jetons(dossier: Path) -> dict:
     """Lit coque-tokens.json. Entrée : le dossier des jetons. Sortie : le dict des jetons.
-    Erreurs : OSError, ValueError ou KeyError si le fichier manque, est corrompu ou que la table bureau est incomplète.
-    Dépendances : json."""
+    Erreurs : OSError, ValueError ou KeyError si le fichier manque, est corrompu, ou s'il n'a ni le fond du bureau ni la
+    hauteur de la barre (layout.systemBarHeight, qui fixe la bande mesurée). Dépendances : json."""
     jetons = json.loads((dossier / "coque-tokens.json").read_text(encoding="utf-8"))
-    jetons["bureau"]["fond"], jetons["bureau"]["bande"]
+    jetons["bureau"]["fond"], jetons["layout"]["systemBarHeight"]
     return jetons
 
 
@@ -94,7 +94,8 @@ def main(argv: list[str]) -> int:
         print("dunei-fond : usage : dunei-fond [<image>|--aucun]", file=sys.stderr)
         return 2
     try:
-        bureau = lire_jetons(dossier)["bureau"]
+        jetons = lire_jetons(dossier)
+        bureau, bande = jetons["bureau"], jetons["layout"]["systemBarHeight"]
     except (OSError, ValueError, KeyError):
         print(f"dunei-fond : coque-tokens.json est introuvable ou illisible dans {dossier} ; lance make install.", file=sys.stderr)
         return 1
@@ -104,7 +105,7 @@ def main(argv: list[str]) -> int:
         image = os.path.abspath(os.path.expanduser(argv[0]))
         try:
             with Image.open(image, formats=FORMATS) as img:
-                fond = mesurer(img, ecran_actif(), bureau["bande"], bureau["fond"])
+                fond = mesurer(img, ecran_actif(), bande, bureau["fond"])
         except (OSError, ValueError, Image.DecompressionBombError) as e:
             print(f"dunei-fond : image absente ou illisible : {image} ({e}).", file=sys.stderr)
             return 2
