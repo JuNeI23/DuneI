@@ -178,6 +178,31 @@ class EssaiCoque:
         """
         return self.log.read_text(encoding="utf-8", errors="replace")
 
+    def decoder(self, appeler, essais: int = 3):
+        """Décode la réponse JSON d'un appel IPC de la coque d'essai, sans laisser passer une réponse vide.
+
+        Rôle : quand la fonction QML appelée lève une exception, « qs ipc call » rend une ligne vide avec le code 0
+        et l'erreur ne paraît qu'au journal de la coque ; json.loads échouerait alors sur « Expecting value » sans
+        dire pourquoi. Une réponse illisible accompagnée d'une erreur nouvelle au journal fait échouer le test
+        aussitôt en citant cette erreur, jamais masquée ; sans erreur au journal, l'appel est retenté, au plus essais
+        fois en tout, avant un échec qui cite la réponse brute.
+        Entrées : appeler — fonction sans argument qui fait l'appel IPC et rend sa sortie standard ; essais — nombre
+        d'appels permis, 1 pour un appel qui agit sur la coque et ne doit pas être rejoué.
+        Sortie : la réponse décodée. Erreurs : échec du test, avec la réponse brute et le journal ; celles d'appeler.
+        Dépendances : journal.
+        """
+        for _ in range(essais):
+            avant = len(self.journal())
+            brut = appeler()
+            try:
+                return json.loads(brut)
+            except json.JSONDecodeError:
+                time.sleep(0.1)  # laisse au journal le temps de recevoir l'erreur de la coque, s'il y en a une
+                nouveau = self.journal()[avant:]
+                if "Error" in nouveau:
+                    self.fail(f"réponse IPC illisible {brut!r}, erreur de la coque d'essai :\n{nouveau}")
+        self.fail(f"réponse IPC illisible après {essais} appel(s) : {brut!r}\n{self.journal()[-2000:]}")
+
     def attendre(self, texte: str, fois: int = 1) -> None:
         """Attend qu'un texte apparaisse un nombre de fois donné dans le journal.
 

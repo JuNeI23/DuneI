@@ -813,12 +813,19 @@ class HoteBase(EssaiCoque):
                               check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
 
     def etat(self) -> dict:
-        """Relevé de la coque d'essai, décodé. Sortie : dictionnaire. Dépendances : ipc."""
-        return json.loads(self.ipc("etat"))
+        """Relevé de la coque d'essai, décodé. Sortie : dictionnaire.
+
+        Erreurs : échec du test sur une réponse vide, avec l'erreur de la coque (voir decoder).
+        Dépendances : ipc, decoder.
+        """
+        return self.decoder(lambda: self.ipc("etat"))
 
     def ouvrir(self, nom: str, valeur: bool = True) -> dict:
-        """Ouvre ou ferme un Overlay. Entrées : nom, valeur. Sortie : l'état lu dans la même passe. Dépendances : ipc."""
-        return json.loads(self.ipc("ouvrir", nom, valeur))
+        """Ouvre ou ferme un Overlay. Entrées : nom, valeur. Sortie : l'état lu dans la même passe.
+
+        Erreurs : échec du test sur une réponse vide, sans rejouer l'appel (voir decoder). Dépendances : ipc, decoder.
+        """
+        return self.decoder(lambda: self.ipc("ouvrir", nom, valeur), essais=1)
 
     def jusqua(self, condition, message: str = "") -> dict:
         """Attend qu'une condition sur l'état soit vraie.
@@ -1233,8 +1240,8 @@ class HoteTest(HoteBase, unittest.TestCase):
         self.assertEqual((e["panneaux"]["a"]["focus"], e["panneaux"]["b"]["focus"]), (False, True))
 
     def curseur(self, nom: str = "a") -> dict:
-        """Arrêt qui a le focus et élément qui porte le curseur du contenu nommé. Dépendances : ipc."""
-        return json.loads(self.ipc("curseur", nom))
+        """Arrêt qui a le focus et élément qui porte le curseur du contenu nommé. Dépendances : ipc, decoder."""
+        return self.decoder(lambda: self.ipc("curseur", nom))
 
     def curseur_jusqua(self, condition, message: str, nom: str = "a") -> dict:
         """Attend que le relevé de curseur vérifie une condition. Erreurs : échec du test au délai, avec le relevé."""
