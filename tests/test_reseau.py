@@ -1019,6 +1019,32 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
             self.assertEqual(self.ipc("focus"), "recherche", "focus gardé à la fin")
         self.assertEqual(self.journal().count('essai : executer ["device","wifi","rescan"]'), 2)
 
+    def test_popover_reseau_recherche_icone_p2(self):
+        # Marque P2 du bouton de recherche : sous le curseur du clavier, son icône est à l'accent autonome et il n'a
+        # aucun fond ; quand le pointeur prend le curseur à une rangée, le focus reste sur le bouton mais l'icône revient
+        # à l'encre neutre, jamais transparente.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.attendre_repos()
+        for _ in range(2):
+            self.ipc("touche", "tab")
+        self.assertEqual(self.ipc("focus"), "recherche")
+
+        def icone(condition, message):
+            fin = time.monotonic() + DELAI
+            while time.monotonic() < fin:
+                if condition(i := json.loads(self.ipc("iconeRecherche"))):
+                    return i
+                time.sleep(0.05)
+            self.fail(f"{message}\n{i}")
+
+        i = icone(lambda i: i["curseur"] and i["couleur"] == i["accent"], "icône à l'accent sous le curseur du clavier")
+        self.assertEqual(i["fond"], "#00000000", "aucune plaque")
+        self.ipc("survoler", "Connu")
+        i = icone(lambda i: not i["curseur"] and i["couleur"] == i["secondaire"], "icône à l'encre neutre, curseur pris")
+        self.assertEqual(self.ipc("focus"), "recherche", "le focus reste sur le bouton")
+        self.ipc("survoler", "")
+
     def test_popover_reseau_defile_au_clavier(self):
         # Les flèches vers le bas dans une liste plus haute que sa fenêtre la font défiler, en glissant : la rangée du
         # curseur finit entièrement visible.

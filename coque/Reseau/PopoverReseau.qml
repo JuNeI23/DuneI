@@ -122,7 +122,7 @@ Overlay {
                 anchors.centerIn: parent
                 nom: boutonIcone.nom
                 taille: Theme.icons?.sizes.dense ?? 0
-                couleur: boutonIcone.visualFocus ? etat.icone : encre.value
+                couleur: etat.sousCurseur ? etat.icone : encre.value
             }
         }
         ColorSpring {

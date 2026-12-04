@@ -240,6 +240,28 @@ ShellRoot {
                     return !o ? "" : o.objectName === "bascule" ? "bascule" : o.objectName === "boutonRecherche" ? "recherche" : o.text
                 }
 
+                // iconeRecherche — couleurs du bouton de recherche, en JSON : {couleur (celle de son icône), fond (celui de son
+                // Etat, transparent sans plaque), accent (color.accentStandalone), secondaire (color.textSecondary), curseur
+                // (le bouton porte le curseur)}. Entrées : aucune. Sortie : texte. Erreurs : popover fermé, TypeError au journal.
+                function iconeRecherche(): string {
+                    const p = porteur.item.panneau
+                    const b = essai.trouver(p, o => o.objectName === "boutonRecherche")
+                    const icone = essai.trouver(b, o => o.couleur !== undefined)
+                    const etat = essai.trouver(b, o => o.peintFond !== undefined)
+                    return JSON.stringify({ couleur: String(icone.couleur), fond: String(etat.fond), curseur: etat.sousCurseur,
+                                            accent: String(Theme.color.accentStandalone), secondaire: String(Theme.color.textSecondary) })
+                }
+                // survoler — pose le pointeur au milieu de la rangée d'un réseau, ou hors du panneau. Entrée : nom de la
+                // rangée, vide pour quitter. Sortie : aucune. Erreurs : rangée absente, TypeError au journal.
+                // Dépendances : QtTest (TestEvent).
+                function survoler(nom: string): void {
+                    const p = porteur.item.panneau
+                    const e = Qt.createQmlObject("import QtTest; TestEvent {}", p)
+                    const r = nom === "" ? null : essai.trouver(p, o => o.text === nom && o.dnMembre === true)
+                    if (r) e.mouseMove(r, r.width / 2, r.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    else e.mouseMove(p, 1, 1, -1, Qt.NoButton, Qt.NoModifier)
+                    e.destroy()
+                }
                 // puisLire — appelle une fonction de cette cible puis rend l'état du panneau dans la même passe,
                 // avant toute image : un état en plein mouvement se lit sans dépendre de la charge de la machine.
                 // Entrées : fonction, son nom ; argument, passé tel quel (ignoré par une fonction sans argument).
