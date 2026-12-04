@@ -102,7 +102,7 @@ ShellRoot {
                         onClicked: activations++
                     }
 
-                    Groupe {
+                    GroupeClavier {
                         id: groupeV
                         Column {
                             MembreEssai { id: gv1; objectName: "gv1"; text: "V1" }
@@ -113,7 +113,7 @@ ShellRoot {
                             MembreEssai { id: gv3; objectName: "gv3"; text: "V3" }
                         }
                     }
-                    Groupe {
+                    GroupeClavier {
                         id: groupeH
                         orientation: Qt.Horizontal
                         Row {
@@ -122,7 +122,7 @@ ShellRoot {
                             MembreEssai { id: gh3; objectName: "gh3"; text: "H3" }
                         }
                     }
-                    Groupe {
+                    GroupeClavier {
                         id: groupeVide
                         Column {
                             MembreEssai { id: gvide1; objectName: "gvide1"; text: "X1"; visible: false }
@@ -258,7 +258,7 @@ ShellRoot {
                     Valeur { id: valeurEssai; text: "192.168.1.10" }
                 }
 
-                // Groupe vertical de trois Rangee hors de toute Liste (L2-32), dernier arrêt de tabulation : la
+                // GroupeClavier vertical de trois Rangee hors de toute Liste (L2-32), dernier arrêt de tabulation : la
                 // première est écrite à la main et porte le bouton « Oublier » en action secondaire, les deux autres
                 // naissent d'un Repeater. La propriété rangeesCachee masque la rangée de ce rang dans le Repeater.
                 Column {
@@ -266,7 +266,7 @@ ShellRoot {
                     property VueCurseur dnVue: VueCurseur {}
                     property int rangeesCachee: -1
 
-                    Groupe {
+                    GroupeClavier {
                         id: groupeR
                         Column {
                             Rangee {

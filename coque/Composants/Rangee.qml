@@ -20,10 +20,10 @@ import "etats.js" as Etats
 // Etat.selectionNeutre), que K2 remplace sous le curseur, et son libellé passe en graisse moyenne, sous le curseur
 // comme hors de lui. Aucun contour ni anneau de focus : le curseur suffit (L2-73). Un contrôle allumé que porte la
 // rangée garde son accent sous le curseur. La rangée n'accepte
-// aucun focus dans une Liste, qui est l'unique arrêt ; hors liste, elle est membre d'un Groupe (dnMembre) : elle
+// aucun focus dans une Liste, qui est l'unique arrêt ; hors liste, elle est membre d'un GroupeClavier (dnMembre) : elle
 // accepte le focus du clavier sans être un arrêt de tabulation, et Entrée comme Espace y émettent active(). Un
 // contrôle secondaire qu'elle porte se déclare par « property Item dnSecondaire » chez l'appelant (flèche droite y
-// entre, flèche gauche en revient, voir Groupe). Un clic en fait la rangée courante, donne le focus à la liste sans le
+// entre, flèche gauche en revient, voir GroupeClavier). Un clic en fait la rangée courante, donne le focus à la liste sans le
 // compter comme clavier, puis émet active().
 // Entrées : index, requis, rang dans le modèle (fourni par la ListView) ; text, libellé ; icone, nom
 // freedesktop d'une icône symbolique, vide par défaut (pas d'icône) ; selectionnee, sélection fournie par
@@ -89,7 +89,7 @@ T.ItemDelegate {
     signal active()
 
     // Dans une Liste, la rangée n'accepte aucun focus (la liste est l'unique arrêt) ; hors liste, elle accepte celui
-    // du clavier (Qt.TabFocus) mais n'est jamais un arrêt de tabulation : le Groupe qui la porte l'est à sa place.
+    // du clavier (Qt.TabFocus) mais n'est jamais un arrêt de tabulation : le GroupeClavier qui la porte l'est à sa place.
     focusPolicy: dansListe ? Qt.NoFocus : Qt.TabFocus
     activeFocusOnTab: false
     readonly property bool dnMembre: !dansListe

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Groupe — ensemble de contrôles voisins qui ne forment qu'un seul arrêt de tabulation (L2-32).
+// GroupeClavier — ensemble de contrôles voisins qui ne forment qu'un seul arrêt de tabulation (L2-32).
 // Rôle : un FocusScope dont les membres (tout descendant visible et activé qui déclare « property bool dnMembre:
 // true ») se parcourent aux flèches, dans l'ordre visuel (y puis x), sans boucle ; le groupe seul est
 // activeFocusOnTab, ses membres ne le sont plus. Tab y entre sur le membre courant, c'est-à-dire le dernier
