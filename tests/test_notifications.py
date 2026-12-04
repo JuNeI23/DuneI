@@ -1841,6 +1841,24 @@ class PanneauTest(EssaiCoque, unittest.TestCase):
                 self.jusqua(lambda: self.etat()["courante"] == ident, "entrée courante sous le pointeur")
                 self.assertTrue(json.loads(self.appel("plaques"))[str(ident)]["sous"])
 
+    def test_croix_a_l_accent_sous_le_pointeur(self):
+        # Le bouton d'écart paraît gris (texte secondaire) au survol de la ligne ; le pointeur posé sur lui le fait
+        # passer à l'accent autonome, en fondu au ressort des états ; le pointeur revenu sur la ligne le rend gris.
+        couleurs = self.jetons()["color"]
+        gris, accent = couleurs["textSecondary"].lower(), couleurs["accentStandalone"].lower()
+        self.creer("A")
+        self.jusqua(lambda: len(json.loads(self.appel("plaques"))) == 1, "ligne montrée")
+        self.appel("survoler", 1)
+        c = self.jusqua(lambda: (c := json.loads(self.appel("croix", 1)))["opacite"] == 1 and c, "croix montrée")
+        self.assertEqual((c["survolee"], c["couleur"].lower()), (False, gris))
+        c = json.loads(self.appel("survolerCroix", 1))
+        self.assertEqual((c["survolee"], c["anime"]), (True, True))
+        self.jusqua(lambda: json.loads(self.appel("croix", 1))["couleur"].lower() == accent, "croix à l'accent")
+        self.appel("survoler", 1)
+        self.jusqua(lambda: (c := json.loads(self.appel("croix", 1)))["couleur"].lower() == gris
+                    and not c["survolee"], "croix revenue au gris")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
+
     def test_aucun_anneau_de_focus(self):
         # Ni l'entrée courante, ni « Tout effacer » ne portent plus d'anneau : la plaque du curseur le remplace.
         for fichier in ("Panneau", "LigneAttente"):
