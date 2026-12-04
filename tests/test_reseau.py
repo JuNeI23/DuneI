@@ -2610,6 +2610,27 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         a = json.loads(self.ipc("essai", "actualiser"))
         self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True), "focus gardé à la fin")
 
+    def test_actualiser_sans_plaque_au_survol_pendant_la_recherche(self):
+        # « Actualiser » porte la plaque du curseur au survol de la souris ; pendant la recherche Wi-Fi, le survol ne la
+        # pose plus, mais le focus du clavier y garde sa marque.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "fenêtre construite")
+        lire = lambda: json.loads(self.ipc("essai", "actualiser"))
+        def attendre(condition, message):
+            fin = time.monotonic() + DELAI
+            while not condition(a := lire()):
+                self.assertLess(time.monotonic(), fin, f"{message} : {a}")
+                time.sleep(0.05)
+            return a
+        attendre(lambda a: a["present"], "« Actualiser » présent")
+        self.ipc("essai", "survolerActualiser", "false")
+        attendre(lambda a: a["sous"] and not a["balayage"], "plaque au survol")
+        self.ipc("essai", "survolerActualiser", "true")
+        attendre(lambda a: a["balayage"] and not a["sous"], "plus de plaque au survol pendant la recherche")
+        self.ipc("essai", "focaliserActualiser")
+        a = attendre(lambda a: a["sous"] and a["visuel"], "marque du clavier pendant la recherche")
+        self.assertTrue(a["balayage"], "recherche encore en cours")
+
     def test_parametres_tab_boucle(self):
         # L2-32 : de la barre latérale à la dernière section de la page Wi-Fi et retour. Chaque section est un seul arrêt :
         # l'interrupteur de la radio, le groupe des réseaux, le groupe de fin (« Réseaux enregistrés », « Réseau masqué ») ;

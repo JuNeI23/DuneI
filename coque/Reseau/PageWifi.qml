@@ -452,6 +452,10 @@ Item {
                 Ressort { id: glisseActualiser; transition: "reflow"; cible: chargeActualiser.ordonnee }
                 sourceComponent: ZoneCurseur {
                     id: zoneActualiser
+                    // Son icône lit etat.icone ; pendant la recherche, le survol ne pose plus de plaque, mais la
+                    // marque reste au focus clavier.
+                    peintIcone: true
+                    survolable: !page.balayage
                     Item {
                         id: actualiser
                         objectName: "actualiser"

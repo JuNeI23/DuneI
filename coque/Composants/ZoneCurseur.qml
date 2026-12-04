@@ -12,14 +12,18 @@ import "etats.js" as Etats
 // inactive), sans ombre, au rayon radius.control, débordant de marge autour du contrôle sans changer sa mise en page.
 // La plaque paraît et s'efface au ressort des états ; hors du curseur, elle est transparente. Un contrôle allumé y
 // garde son accent, sans inversion ; un contenu qui peint son propre texte prend etat.texte (le texte de l'état), et
-// son icône etat.icone, la seule touche d'accent (color.accentStandalone) sous le curseur.
+// une icône qui le demande (peintIcone) prend etat.icone, la seule touche d'accent (color.accentStandalone) sous le
+// curseur.
 // Entrées : le contrôle, déclaré comme unique enfant (cible) : la zone l'adopte et il la remplit ; marge, débord de
 // la plaque autour du contrôle, space.scale[0] par défaut ; marque, vrai par défaut : faux, la zone n'est plus
 // qu'une enveloppe neutre, qui ne prend jamais le curseur et ne peint rien, et le contrôle garde son propre survol
-// (les popovers, où Nicolas a refusé la plaque autour des glyphes et des jauges, recette de L2-73).
-// Sorties : etat, l'Etat de la plaque (couleurs, texte, icone, sousCurseur) ; hovered, visualFocus, down (down du
-// contrôle, ou pressed pour un gabarit qui n'a pas down, comme T.Slider), lus par l'Etat ; plaque, le rectangle
-// peint, lu par les essais.
+// (les popovers, où Nicolas a refusé la plaque autour des glyphes et des jauges, recette de L2-73) ; peintIcone,
+// faux par défaut : vrai pour un contenu qui lit etat.icone (« Actualiser ») ; sans lui, le ressort de l'icône ne
+// démarre jamais (sobriété, D80) ; survolable, vrai par défaut : faux, le survol de la souris ne donne plus le
+// curseur à la zone, qui garde sa marque au focus clavier (« Actualiser » pendant la recherche Wi-Fi).
+// Sorties : etat, l'Etat de la plaque (couleurs, texte, icone si peintIcone, sousCurseur) ; hovered, visualFocus,
+// down (down du contrôle, ou pressed pour un gabarit qui n'a pas down, comme T.Slider), lus par l'Etat ; plaque, le
+// rectangle peint, lu par les essais.
 // Taille : la taille implicite du contrôle ; posée par l'appelant (largeur d'une mise en page), elle s'impose au
 // contrôle.
 // Erreurs : aucune ; sans contrôle, la zone est nulle et ne prend jamais le focus.
@@ -30,10 +34,12 @@ Item {
     default property Item cible
     property real marge: Theme.space?.scale[0] ?? 0
     property bool marque: true
+    property bool peintIcone: false
+    property bool survolable: true
     readonly property alias etat: etat
     readonly property alias plaque: plaque
     readonly property bool actif: marque && (cible?.enabled ?? false)
-    readonly property bool hovered: survol.hovered && actif
+    readonly property bool hovered: survol.hovered && actif && survolable
     readonly property bool visualFocus: actif && (cible.visualFocus ?? cible.activeFocus)
     readonly property bool down: actif && (cible?.down ?? cible?.pressed) === true
 
@@ -50,7 +56,7 @@ Item {
         controle: zone
         role: Etats.cran(Etats.herite(zone, "dnRole", "surfaceWindow"))
         suitCurseur: true
-        peintIcone: zone.marque
+        peintIcone: zone.marque && zone.peintIcone
         fondReposTransparent: true
         fondSurvolTransparent: true
     }

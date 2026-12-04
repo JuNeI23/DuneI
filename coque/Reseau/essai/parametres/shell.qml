@@ -289,7 +289,8 @@ ShellRoot {
             essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser").forceActiveFocus(Qt.TabFocusReason)
         }
         // actualiser — état de « Actualiser », en JSON : {present, focus (nom du focus actif, voir focus), visuel (la zone
-        // du bouton montre le focus du clavier), balayage (la page montre « Recherche… »)}. Entrées : aucune. Sortie : texte.
+        // du bouton montre le focus du clavier), balayage (la page montre « Recherche… »), sous (la zone du bouton porte
+        // le curseur de sa vue, donc sa plaque)}. Entrées : aucune. Sortie : texte.
         // Erreurs : bouton absent, present faux et le reste vide. Dépendances : trouver, focus.
         function actualiser(): string {
             const o = essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser")
@@ -297,7 +298,19 @@ ShellRoot {
             let f = fenetre.conteneur.Window.window.activeFocusItem
             while (f && f.objectName !== "actualiser") f = f.parent
             return JSON.stringify({ present: o !== null, focus: ipc.focus(), visuel: f?.parent.visualFocus ?? false,
-                                    balayage: fenetre.conteneur.mere?.balayage ?? false })
+                                    balayage: fenetre.conteneur.mere?.balayage ?? false,
+                                    sous: (f ?? o)?.parent.etat?.sousCurseur ?? false })
+        }
+
+        // survolerActualiser — pose le pointeur au centre de « Actualiser », comme la souris, et clique s'il le faut.
+        // Entrée : cliquer, vrai pour cliquer après le survol. Sortie : aucune. Erreurs : bouton absent, TypeError au
+        // journal. Dépendances : trouver, QtTest (TestEvent).
+        function survolerActualiser(cliquer: bool): void {
+            const o = essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser")
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", fenetre.conteneur)
+            e.mouseMove(o, o.width / 2, o.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+            if (cliquer) e.mouseClick(o, o.width / 2, o.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+            e.destroy()
         }
 
         // defiler — pose le défilement des pages à y pixels. Entrée : y. Sortie : aucune.
