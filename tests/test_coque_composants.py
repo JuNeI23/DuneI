@@ -1366,7 +1366,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # La jauge est un arrêt de tabulation après le champ, qui prend un focus clavier (visualFocus) ; les flèches
         # la règlent.
         self.demarrer()
-        for _ in range(5):  # avant, composants, apres, champ, jauge
+        for _ in range(7):  # avant, composants, apres, groupe vertical, groupe horizontal, champ, jauge
             self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus").split()[0], "jauge")
         self.assertEqual(self.valeur("jauge"), "0.5 true")
@@ -1380,7 +1380,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # Le compteur est un arrêt de tabulation après la jauge, au focus clavier (visualFocus) ; les flèches haut et
         # bas et la molette changent la valeur entre ses bornes, et le demi-bouton de la borne atteinte se désactive.
         self.demarrer()
-        for _ in range(6):  # avant, composants, apres, champ, jauge, compteur
+        for _ in range(8):  # avant, composants, apres, groupe vertical, groupe horizontal, champ, jauge, compteur
             self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus").split()[0], "compteur")
         self.assertEqual(self.valeur("compteur"), "1 true true true")
@@ -1418,7 +1418,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # devient jamais la fenêtre du clavier, et HyprlandFocusGrab est inerte : le choix se fait au pointeur, la
         # navigation au clavier dans la Liste étant éprouvée par ailleurs.
         self.demarrer()
-        for _ in range(7):  # avant, composants, apres, champ, jauge, compteur, deroulant
+        for _ in range(9):  # avant, composants, apres, groupe vertical, groupe horizontal, champ, jauge, compteur, deroulant
             self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus").split()[0], "deroulant")
         self.assertEqual(self.valeur("deroulant"), "0 Un 0 false")
@@ -1446,7 +1446,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # La recherche est un arrêt de tabulation après le déroulant ; Échap efface son texte, et laisse le focus ;
         # le bouton d'effacement, visible tant qu'il y a du texte, efface au clic.
         self.demarrer()
-        for _ in range(8):  # avant, composants, apres, champ, jauge, compteur, deroulant, recherche
+        for _ in range(10):  # avant, composants, apres, groupe vertical, groupe horizontal, champ, jauge, compteur, deroulant, recherche
             self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus").split()[0], "recherche")
         self.ipc("rechercheTexte", "abc")
@@ -1479,7 +1479,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # Espace et Entrée basculent la section, le clic aussi. Le bloc se replie sur le ressort reveal (D157) : il reste
         # visible le temps du repli, d'où la relecture jusqu'à l'état attendu.
         self.demarrer()
-        for _ in range(9):  # … deroulant, recherche, en-tête de la section
+        for _ in range(11):  # … deroulant, recherche, en-tête de la section
             self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus").split()[0], "entete")
         self.assertEqual(self.valeur("depliable"), "false false true")
@@ -1506,7 +1506,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # La bascule est un arrêt de tabulation après l'en-tête de la section, qui prend un focus clavier (visualFocus)
         # sans anneau ; Espace l'allume puis l'éteint, et allumée elle prend l'accent.
         self.demarrer()
-        for _ in range(10):  # … recherche, en-tête de la section, bascule
+        for _ in range(12):  # … recherche, en-tête de la section, bascule
             self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus").split()[0], "bascule")
         self.assertEqual(self.valeur("bascule"), "false none true")
@@ -1971,7 +1971,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # pilote ni la visibilité ni le clignotement d'un cursorDelegate : le délégué suit cursorVisible et
         # clignote à la demi-période de cursorFlashTime, comme le curseur natif.
         self.demarrer()
-        for _ in range(4):  # avant, composants, apres, champ
+        for _ in range(6):  # avant, composants, apres, groupe vertical, groupe horizontal, champ
             self.ipc("touche", "tab")
         flash = int(self.valeur("curseur").split()[2])
         vus, fin = set(), time.monotonic() + 2 * flash / 1000
@@ -1982,6 +1982,110 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         fin = time.monotonic() + flash / 1000
         while time.monotonic() < fin:
             self.assertEqual(self.valeur("curseur").split()[:2], ["false", "false"])
+
+
+    def groupe(self) -> dict:
+        """Lit l'état des groupes d'essai : élément focalisé, marque de clavier, membres courants, porteur, activations.
+
+        Entrées : aucune. Sortie : dictionnaire des champs de la commande IPC « groupe » (focus, visuel, courantV,
+        nombreV, courantH, nombreH, nombreVide, porteur, activations).
+        Erreurs : échec du test si la ligne n'arrive pas. Dépendances : valeur.
+        """
+        c = self.valeur("groupe").split()
+        return {"focus": c[0], "visuel": c[1] == "true", "courantV": c[2], "nombreV": int(c[3]), "courantH": c[4],
+                "nombreH": int(c[5]), "nombreVide": int(c[6]), "porteur": c[7], "activations": list(map(int, c[8:]))}
+
+    def vers_groupe(self) -> None:
+        """Démarre la coque et tabule jusqu'au premier membre du groupe vertical (avant, composants, apres, groupe)."""
+        self.demarrer()
+        for _ in range(4):
+            self.ipc("touche", "tab")
+
+    def test_groupe_un_seul_arret(self):
+        # Le groupe est un seul arrêt : Tab y entre sur le premier membre, le suivant mène au groupe horizontal, et
+        # Maj + Tab revient au membre courant du groupe vertical.
+        self.vers_groupe()
+        self.assertEqual(self.groupe()["focus"], "gv1")
+        self.ipc("touche", "tab")
+        self.assertEqual(self.groupe()["focus"], "gh1")
+        self.ipc("touche", "majtab")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["visuel"]), ("gv1", True))
+
+    def test_groupe_fleches(self):
+        # Vertical : ↓ avance sans boucle et → ne bouge pas ; horizontal : → avance, ↓ ne bouge pas.
+        self.vers_groupe()
+        for touche, attendu in (("bas", "gv2"), ("bas", "gv3"), ("bas", "gv3"), ("droite", "gv3"), ("haut", "gv2")):
+            with self.subTest(touche=touche):
+                self.ipc("touche", touche)
+                self.assertEqual(self.groupe()["focus"], attendu)
+        self.ipc("touche", "tab")
+        for touche, attendu in (("bas", "gh1"), ("droite", "gh2"), ("droite", "gh3"), ("droite", "gh3"), ("gauche", "gh2")):
+            with self.subTest(touche=touche):
+                self.ipc("touche", touche)
+                self.assertEqual(self.groupe()["focus"], attendu)
+
+    def test_groupe_memoire(self):
+        # Le groupe se souvient de son dernier membre : Tab puis Maj + Tab y ramènent.
+        self.vers_groupe()
+        self.ipc("touche", "bas")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "majtab")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"]), ("gv2", "gv2"))
+
+    def test_groupe_entree_espace(self):
+        # Entrée puis Espace activent chacun le membre focalisé.
+        self.vers_groupe()
+        self.ipc("touche", "entree")
+        self.ipc("touche", "espace")
+        self.assertEqual(self.groupe()["activations"][0], 2)
+
+    def test_groupe_secondaire(self):
+        # → entre dans l'action secondaire d'un membre d'un groupe vertical, ← en revient.
+        self.vers_groupe()
+        self.ipc("touche", "bas")
+        self.ipc("touche", "droite")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["visuel"], g["courantV"]), ("gs2", True, "gv2"))
+        self.ipc("touche", "gauche")
+        self.assertEqual(self.groupe()["focus"], "gv2")
+
+    def test_groupe_membre_retire(self):
+        # Le membre courant qui disparaît passe le focus à son suivant, ou au premier s'il n'y en a plus ; le membre
+        # courant n'est jamais nul tant que le groupe a des membres.
+        self.vers_groupe()
+        self.ipc("touche", "bas")
+        self.ipc("groupeCacher", "gv2", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"], g["visuel"]), ("gv3", "gv3", 2, True))
+        self.ipc("groupeCacher", "gv3", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"]), ("gv1", "gv1", 1))
+        self.ipc("groupeCacher", "gv2", "true")
+        self.assertEqual(self.groupe()["nombreV"], 2)
+
+    def test_groupe_vide_saute(self):
+        # Un groupe dont tous les membres sont cachés n'est pas un arrêt : Tab le traverse.
+        self.vers_groupe()
+        self.assertEqual(self.groupe()["nombreVide"], 0)
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.assertEqual(self.groupe()["focus"], "champ")
+        self.ipc("groupeCacher", "vide", "true")
+        self.assertEqual(self.groupe()["nombreVide"], 3)
+        self.ipc("touche", "majtab")
+        self.assertEqual(self.groupe()["focus"], "gvide1")
+
+    def test_groupe_sans_marque_a_la_souris(self):
+        # Un clic ne montre aucune marque de clavier : le membre n'est porteur du curseur que tant qu'il est survolé.
+        self.demarrer()
+        self.ipc("groupeClic", "gv2")
+        g = self.groupe()
+        self.assertEqual((g["visuel"], g["porteur"]), (False, "gv2"))
+        self.ipc("survol", "aucun")
+        g = self.groupe()
+        self.assertEqual((g["visuel"], g["porteur"]), (False, "aucun"))
 
 
 if __name__ == "__main__":

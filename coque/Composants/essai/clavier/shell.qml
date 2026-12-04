@@ -85,7 +85,50 @@ ShellRoot {
                     Onglet { id: composants; objectName: "composants"; text: "Composants" }
                     Component.onCompleted: currentIndex = 1
                 }
-                Bouton { objectName: "apres"; text: "Après" }
+                Bouton { id: boutonApres; objectName: "apres"; text: "Après" }
+
+                // Groupes d'essai (L2-32), dans une vue munie de son arbitre du curseur : un groupe vertical de trois
+                // membres dont le deuxième porte une action secondaire, un groupe horizontal de trois membres, puis un
+                // groupe dont tous les membres sont cachés. Chaque membre compte ses activations.
+                Column {
+                    id: vueGroupes
+                    property VueCurseur dnVue: VueCurseur {}
+                    component MembreEssai: Bouton {
+                        property bool dnMembre: true
+                        property int activations: 0
+                        hoverEnabled: true
+                        onClicked: activations++
+                    }
+
+                    Groupe {
+                        id: groupeV
+                        Column {
+                            MembreEssai { id: gv1; objectName: "gv1"; text: "V1" }
+                            Row {
+                                MembreEssai { id: gv2; objectName: "gv2"; text: "V2"; property Item dnSecondaire: gs2 }
+                                Bouton { id: gs2; objectName: "gs2"; text: "S2"; hoverEnabled: true }
+                            }
+                            MembreEssai { id: gv3; objectName: "gv3"; text: "V3" }
+                        }
+                    }
+                    Groupe {
+                        id: groupeH
+                        orientation: Qt.Horizontal
+                        Row {
+                            MembreEssai { id: gh1; objectName: "gh1"; text: "H1" }
+                            MembreEssai { id: gh2; objectName: "gh2"; text: "H2" }
+                            MembreEssai { id: gh3; objectName: "gh3"; text: "H3" }
+                        }
+                    }
+                    Groupe {
+                        id: groupeVide
+                        Column {
+                            MembreEssai { id: gvide1; objectName: "gvide1"; text: "X1"; visible: false }
+                            MembreEssai { id: gvide2; objectName: "gvide2"; text: "X2"; visible: false }
+                            MembreEssai { id: gvide3; objectName: "gvide3"; text: "X3"; visible: false }
+                        }
+                    }
+                }
                 Champ { id: champ; objectName: "champ" }
                 Jauge { id: jaugeEssai; objectName: "jauge"; value: 0.5 }
                 Compteur { id: compteurEssai; objectName: "compteur"; from: 0; to: 3; value: 1 }
@@ -767,6 +810,39 @@ ShellRoot {
                     const elu = elus[elus.length - 1]
                     essai.journal("focus", [elu?.objectName ?? "aucun", barre.currentIndex, tokens.etat.selection,
                                             composants.etat.selection, elu?.visualFocus ?? false].join(" "))
+                }
+
+                // groupe — journalise l'état des groupes d'essai : l'élément focalisé parmi « apres », les membres des
+                // groupes, « champ » (« aucun » sinon), sa marque de clavier (visualFocus), le membre courant et le nombre
+                // de membres du groupe vertical, du groupe horizontal, le nombre de membres du groupe vide, le porteur du
+                // curseur de leur vue, puis les activations de V1, V2, V3, H1, H2 et H3.
+                // Entrées : aucune. Sortie : aucune ; « essai : groupe <focus> <visuel> <courantV> <nV> <courantH> <nH>
+                // <nVide> <porteur> <activations>… ». Erreurs : aucune.
+                // Dépendances : les groupes et leurs membres, boutonApres, champ, vueGroupes, journal.
+                function groupe(): void {
+                    const nom = o => o?.objectName ?? "aucun"
+                    const tous = [boutonApres, gv1, gv2, gs2, gv3, gh1, gh2, gh3, gvide1, gvide2, gvide3, champ]
+                    const elu = tous.find(e => e.activeFocus)
+                    essai.journal("groupe", [nom(elu), elu?.visualFocus ?? false, nom(groupeV.membreCourant), groupeV.nombre,
+                        nom(groupeH.membreCourant), groupeH.nombre, groupeVide.nombre, nom(vueGroupes.dnVue.porteur),
+                        ...[gv1, gv2, gv3, gh1, gh2, gh3].map(m => m.activations)].join(" "))
+                }
+
+                // groupeCacher — montre ou cache un membre d'un groupe d'essai, ou tous ceux du groupe vide.
+                // Entrées : nom, « gv1 », « gv2 », « gv3 » ou « vide » ; visible, vrai pour montrer. Sortie : aucune.
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : gv1, gv2, gv3, gvide1, gvide2, gvide3.
+                function groupeCacher(nom: string, visible: bool): void {
+                    const cibles = ({ gv1: [gv1], gv2: [gv2], gv3: [gv3], vide: [gvide1, gvide2, gvide3] })[nom]
+                    cibles.forEach(c => c.visible = visible)
+                }
+
+                // groupeClic — pose le pointeur sur un membre d'un groupe d'essai et le clique.
+                // Entrée : nom, « gv1 », « gv2 » ou « gv3 ». Sortie : aucune. Erreurs : TypeError pour un nom inconnu.
+                // Dépendances : gv1, gv2, gv3, clavier (TestEvent).
+                function groupeClic(nom: string): void {
+                    const c = ({ gv1: gv1, gv2: gv2, gv3: gv3 })[nom]
+                    clavier.mouseMove(c, c.width / 2, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    clavier.mouseClick(c, c.width / 2, c.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
                 }
 
                 // onglets — journalise la géométrie de la barre d'onglets : fond et rayon de la piste, hauteur,
