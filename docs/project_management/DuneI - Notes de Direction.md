@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.95. Historique en fin de document.
+Version 1.96. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -815,7 +815,9 @@ La navigation au clavier est écrite (L2-32, avec L2-55 et L2-77 ; D317 à D326)
 
 La recette de Nicolas, le 4 décembre 2026, valide la navigation et appelle quatre retours, soldés aussitôt (D327 à D330). Paramètres mettait des secondes à s'ouvrir et à se fermer, et les pages et popovers Wi-Fi et Bluetooth saccadaient : `GroupeClavier` relançait un parcours complet de ses membres à chaque délégué créé ou détruit et à chaque image d'une ligne qui glisse, si bien qu'ouvrir Paramètres sur Wi-Fi bloquait la coque 11,9 s ; il ne recense plus qu'une fois par tour de boucle et relit l'ordre à la flèche (0,3 s, moins de 0,1 s à la fermeture). Paramètres s'ouvre désormais sur Notifications, le groupe « Système » passant avant « Réseau » ; la recherche Bluetooth ne part qu'au bouton et s'arrête d'elle-même, comme le balayage Wi-Fi ; la jauge se marque au clavier par sa partie remplie à l'accent pressé, et le chevron des dépliants passe à l'accent sous le curseur. Le rouge destructeur, le médaillon des réglages et les icônes d'application gardent leurs couleurs.
 
-Prochaine étape : vérification à l'écran par Nicolas de l'ouverture express de Paramètres et de la fluidité des popovers Wi-Fi et Bluetooth, puis fusion de L2-32 ; ensuite L2-20, le menu contextuel du bureau, premier élément ouvert du lot 2 en priorité B, qui prendra d'emblée un `GroupeClavier` et la marque P2.
+L2-32 est fusionnée le 4 décembre 2026 (PR #94). Le menu contextuel du bureau (L2-20) est retiré avant toute conception (D331) : un clic droit sur le bureau continue de ne rien faire. Nicolas n'en voit aucun intérêt, toutes les actions qu'il aurait réunies (terminal, fichiers, navigateur, capture, fonds d'écran, Paramètres, aide des raccourcis) passant déjà par le clavier ; sous tuilage, le fond ne se voit d'ailleurs que sur un bureau vide.
+
+Prochaine étape : choisir avec Nicolas le prochain élément ouvert du lot 2, parmi ceux de priorité B listés au backlog (L2-33, L2-35, L2-36, L2-38, L2-41, L2-42, L2-49, L2-53, L2-57 à L2-59, L2-62, L2-66, L2-86).
 
 ## Historique des versions
 
@@ -830,6 +832,7 @@ Prochaine étape : vérification à l'écran par Nicolas de l'ouverture express 
 | 1.90 | 2026-12-03 | L2-30 : recette validée, épreuve au pixel tenue, hyprshot désinstallé ; prochaine étape : choix du prochain élément du lot 2 |
 | 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
 | 1.95 | 2026-12-04 | Recette de L2-32 : navigation validée, retours soldés (D327 à D330) ; prochaine étape : vérification de l'ouverture express, fusion, puis L2-20 |
+| 1.96 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) ; prochaine étape : choix de l'élément suivant du lot 2 |
 | 1.93 | 2026-12-03 | L2-21 retiré (D315) ; prochaine étape : élément suivant du lot 2 |
 | 1.92 | 2026-12-03 | Recette de L2-15 validée par Nicolas, fusion demandée ; prochaine étape : élément suivant du lot 2 |
 | 1.91 | 2026-12-03 | L2-15 fait (D306 à D314), recette à l'écran en attente ; prochaine étape : recette de L2-15 avec Nicolas, puis l'élément suivant du lot 2 |

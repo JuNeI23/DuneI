@@ -6699,3 +6699,18 @@ garde ses couleurs ; les icônes d'application en couleur gardent les leurs.
 - **Raison.** Une seule touche d'accent par élément, à l'endroit où elle se lit le mieux.
 
 *Documents touchés : bible (0.65), backlog (2.04).*
+
+### D331 · Pas de menu contextuel au bureau
+
+4 décembre 2026 · L2-20, retiré avant toute conception. Un clic droit sur le bureau ne fait rien : le calque
+`dunei-fond` (module `Fond`) a un masque vide et laisse passer tous les clics. Sous tuilage, le fond ne se voit
+d'ailleurs que sur un bureau vide, dans les interstices de 4 à 8 px entre les fenêtres ou autour d'une fenêtre
+flottante. La proposition soumise à Nicolas faisait du menu un index des gestes courants pour la souris : terminal,
+fichiers, navigateur, capture, galerie de fonds, Paramètres et aide des raccourcis, chacun avec son raccourci affiché à
+droite, sans icônes ni sous-menu. Interrogé sur un clic droit fait par réflexe sur le bureau, Nicolas n'y a vu aucun
+intérêt : toutes ces actions passent déjà par le clavier, et il n'attend rien de ce geste. Le calque du fond garde son
+masque vide et ne prend aucun clic. La primitive `Overlay` garde sa famille contextuelle et son ouverture au point de
+clic (D88), qui servent aux listes déroulantes et aux popovers de la coque ; la ligne « Menu contextuel » de la bible
+décrit toujours la surface, et non une obligation de la poser sur le bureau.
+
+*Documents touchés : backlog (2.05), notes de direction (1.96).*
