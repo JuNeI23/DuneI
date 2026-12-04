@@ -6564,7 +6564,7 @@ focus avec la raison `Qt.OtherFocusReason`, que Qt ne compte pas comme du clavie
 > ensuite d'elle-même au même arrêt, elle est avalée ; les suivantes agissent normalement. Avant, ←/→ réglaient le
 > volume et Espace coupait le son ou basculait la radio Bluetooth sans que rien ne se voie. Mécanisme : au passage
 > `ShortcutOverride`, `CadrePopovers` confie le focus à une garde qui reçoit la touche à la place de l'arrêt, puis le
-> rend avec la raison Tab (marque allumée). Maj + Tab, jusque-là différé, révèle donc aussi la marque (L2-90 b).
+> rend avec la raison Tab (marque allumée). Maj + Tab, jusque-là différé, révèle donc aussi la marque.
 
 - **Raison.** Une surface ouverte à la souris doit rester nue ; la feature échouerait si une marque paraissait sans que
   Nicolas ait touché le clavier (anti-objectif de la fiche).
