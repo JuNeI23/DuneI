@@ -2079,13 +2079,138 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
 
     def test_groupe_sans_marque_a_la_souris(self):
         # Un clic ne montre aucune marque de clavier : le membre n'est porteur du curseur que tant qu'il est survolé.
+        # Le clavier a d'abord servi : gv1 porte la marque. Bouton ne prend que le focus de tabulation, si bien que le
+        # clic sur gv2 laisse le focus à gv1 (marque comprise) ; gv2 n'a ni focus ni marque de clavier, et le curseur
+        # de la vue le suit tant qu'il est survolé. Quand le pointeur s'éloigne, la marque de gv1 reprend seule.
+        self.vers_groupe()
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["visuel"], g["porteur"]), ("gv1", True, "gv1"))
+        self.ipc("groupeClic", "gv2")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["visuel"], g["courantV"], g["porteur"]), ("gv1", True, "gv1", "gv2"))
+        self.assertEqual(g["activations"][1], 1)
+        self.ipc("survol", "aucun")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["visuel"], g["porteur"]), ("gv1", True, "gv1"))
+
+    def test_groupe_sans_marque_ouverture_souris(self):
+        # Sans aucun usage du clavier (popover ouvert à la souris), un clic ne pose aucune marque ni aucun focus.
         self.demarrer()
         self.ipc("groupeClic", "gv2")
         g = self.groupe()
-        self.assertEqual((g["visuel"], g["porteur"]), (False, "gv2"))
+        self.assertEqual((g["focus"], g["visuel"], g["porteur"]), ("aucun", False, "gv2"))
         self.ipc("survol", "aucun")
         g = self.groupe()
         self.assertEqual((g["visuel"], g["porteur"]), (False, "aucun"))
+
+    def rangees(self) -> dict:
+        """Lit l'état du groupe de rangées d'essai : élément focalisé, marque, membre courant, porteur, compteurs.
+
+        Entrées : aucune. Sortie : dictionnaire des champs de la commande IPC « rangees » (focus, visuel, courant,
+        nombre, porteur, activations des trois rangées, clics d'« Oublier »).
+        Erreurs : échec du test si la ligne n'arrive pas. Dépendances : valeur.
+        """
+        c = self.valeur("rangees").split()
+        return {"focus": c[0], "visuel": c[1] == "true", "courant": c[2], "nombre": int(c[3]), "porteur": c[4],
+                "activations": list(map(int, c[5:8])), "clics": int(c[8])}
+
+    def vers_rangees(self) -> None:
+        """Démarre la coque et rejoint le groupe de rangées, dernier arrêt de la chaîne, par Maj + Tab depuis rien."""
+        self.demarrer()
+        self.ipc("touche", "majtab")
+        self.assertEqual(self.rangees()["focus"], "rr0")
+
+    def test_rangee_membre_du_groupe(self):
+        # Hors liste, les rangées forment un groupe : un seul arrêt, ↓ passe à la suivante (rangée écrite comme rangée
+        # issue d'un Repeater, dans l'ordre visuel), Entrée émet active() une fois, Espace aussi.
+        self.vers_rangees()
+        r = self.rangees()
+        self.assertEqual((r["visuel"], r["courant"], r["nombre"]), (True, "rr0", 3))
+        for touche, attendu in (("bas", "rr1"), ("bas", "rr2"), ("bas", "rr2"), ("haut", "rr1")):
+            with self.subTest(touche=touche):
+                self.ipc("touche", touche)
+                self.assertEqual(self.rangees()["focus"], attendu)
+        self.ipc("touche", "entree")
+        self.assertEqual(self.rangees()["activations"], [0, 1, 0])
+        self.ipc("touche", "espace")
+        self.assertEqual(self.rangees()["activations"], [0, 2, 0])
+        # Un seul arrêt : Tab sort du groupe (vers le début de la chaîne), Maj + Tab y revient sur le membre courant.
+        self.ipc("touche", "tab")
+        self.assertNotIn(self.rangees()["focus"], ("rr0", "rr1", "rr2", "oublier"))
+        self.ipc("touche", "majtab")
+        self.assertEqual(self.rangees()["focus"], "rr1")
+
+    def test_rangee_secondaire(self):
+        # → sur la rangée qui porte « Oublier » donne le focus au bouton ; Entrée l'active sans activer la rangée ; ←
+        # revient à la rangée.
+        self.vers_rangees()
+        self.ipc("touche", "droite")
+        r = self.rangees()
+        self.assertEqual((r["focus"], r["visuel"], r["courant"]), ("oublier", True, "rr0"))
+        self.ipc("touche", "entree")
+        r = self.rangees()
+        self.assertEqual((r["clics"], r["activations"][0]), (1, 0))
+        self.ipc("touche", "gauche")
+        self.assertEqual(self.rangees()["focus"], "rr0")
+
+    def test_groupe_secondaire_fleches(self):
+        # Depuis le secondaire, ↑ et ↓ ne sont pas une impasse : le focus revient au membre puis passe au voisin en une
+        # seule frappe ; au bout, il revient au membre sans autre mouvement.
+        self.vers_rangees()
+        self.ipc("touche", "droite")
+        self.ipc("touche", "bas")
+        r = self.rangees()
+        self.assertEqual((r["focus"], r["visuel"], r["courant"]), ("rr1", True, "rr1"))
+        self.ipc("touche", "haut")
+        self.ipc("touche", "droite")
+        self.assertEqual(self.rangees()["focus"], "oublier")
+        self.ipc("touche", "haut")
+        self.assertEqual(self.rangees()["focus"], "rr0")
+
+    def test_groupe_secondaire_voisin(self):
+        # Dans le groupe d'essai V, dont le secondaire est un frère du membre et non son enfant, ↓ et ↑ depuis le
+        # secondaire reviennent au membre puis passent au voisin en une seule frappe.
+        self.vers_groupe()
+        self.ipc("touche", "bas")
+        for retour, touche, attendu in (("gv2", "bas", "gv3"), ("gv2", "haut", "gv1")):
+            with self.subTest(touche=touche):
+                self.ipc("touche", "droite")
+                self.assertEqual(self.groupe()["focus"], "gs2")
+                self.ipc("touche", touche)
+                g = self.groupe()
+                self.assertEqual((g["focus"], g["visuel"], g["courantV"]), (attendu, True, attendu))
+                self.ipc("touche", "bas" if touche == "haut" else "haut")
+                self.assertEqual(self.groupe()["focus"], retour)
+
+    def test_rangee_repeater_retiree(self):
+        # Les rangées issues d'un Repeater sont recensées dans l'ordre et leur disparition passe le focus au voisin.
+        self.vers_rangees()
+        self.ipc("touche", "bas")
+        self.ipc("rangeesCacher", "1")
+        r = self.rangees()
+        self.assertEqual((r["focus"], r["courant"], r["nombre"], r["visuel"]), ("rr2", "rr2", 2, True))
+        self.ipc("rangeesCacher", "2")
+        r = self.rangees()
+        self.assertEqual((r["focus"], r["courant"], r["nombre"]), ("rr0", "rr0", 2))
+        self.ipc("rangeesCacher", "-1")
+        self.assertEqual(self.rangees()["nombre"], 3)
+
+    def test_rangee_clic_sans_marque(self):
+        # Un clic sur une rangée hors liste l'active sans montrer de marque de clavier, même si le clavier a servi.
+        self.vers_rangees()
+        self.ipc("rangeesClic", "rr2")
+        r = self.rangees()
+        self.assertEqual(r["activations"], [0, 0, 1])
+        self.assertEqual(r["porteur"], "rr2")
+
+    def test_rangee_dans_liste_inchangee(self):
+        # Dans une Liste, la rangée reste sans focus propre : Entrée active la rangée courante par la liste, une
+        # seule fois, et la liste reste l'unique arrêt (les tests de sélection et de navigation le couvrent aussi).
+        self.demarrer()
+        self.ipc("focaliser", "menu")
+        self.ipc("touche", "bas")
+        self.ipc("touche", "entree")
+        self.assertEqual(self.valeur("plaqueListe").split()[-1], "1")
 
 
 if __name__ == "__main__":

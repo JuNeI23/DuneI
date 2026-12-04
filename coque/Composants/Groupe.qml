@@ -6,7 +6,7 @@ import QtQuick
 // activeFocusOnTab, ses membres ne le sont plus. Tab y entre sur le membre courant, c'est-à-dire le dernier
 // qui a eu le focus (le premier au départ), et Maj + Tab y revient de même. Un membre qui déclare « property Item
 // dnSecondaire » porte une action secondaire : dans un groupe vertical, flèche droite y entre et flèche gauche en
-// revient. Un membre qui disparaît (caché ou désactivé) passe le focus à son suivant, ou au premier s'il n'y en a
+// revient, et ↑ ou ↓ en reviennent aussi, en passant d'un seul geste au membre voisin. Un membre qui disparaît (caché ou désactivé) passe le focus à son suivant, ou au premier s'il n'y en a
 // plus ; un groupe sans membre n'est pas un arrêt et Tab le saute. Le groupe ne pose aucune marque : ses membres se
 // marquent eux-mêmes par leur Etat quand ils reçoivent un focus de clavier (visualFocus), si bien qu'un clic ne
 // montre rien. Les flèches donnent le focus avec la raison Qt.TabFocusReason pour que visualFocus s'allume.
@@ -125,9 +125,11 @@ FocusScope {
         } else if (vertical && event.key === Qt.Key_Left && sec?.activeFocus) {
             _courant.forceActiveFocus(Qt.TabFocusReason)
             event.accepted = true
-        } else if (_courant?.activeFocus) {
+        } else if (_courant?.activeFocus || (vertical && sec?.activeFocus)) {
+            // Depuis le secondaire, ↑ et ↓ ne sont pas une impasse : le focus revient au membre, puis passe au voisin.
             const avance = event.key === (vertical ? Qt.Key_Down : Qt.Key_Right)
             const recule = event.key === (vertical ? Qt.Key_Up : Qt.Key_Left)
+            if ((avance || recule) && !_courant.activeFocus) _courant.forceActiveFocus(Qt.TabFocusReason)
             event.accepted = (avance || recule) && deplacer(avance ? 1 : -1)
         }
     }

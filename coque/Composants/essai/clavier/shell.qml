@@ -255,6 +255,44 @@ ShellRoot {
                     implicitHeight: valeurEssai.implicitHeight
                     Valeur { id: valeurEssai; text: "192.168.1.10" }
                 }
+
+                // Groupe vertical de trois Rangee hors de toute Liste (L2-32), dernier arrêt de tabulation : la
+                // première est écrite à la main et porte le bouton « Oublier » en action secondaire, les deux autres
+                // naissent d'un Repeater. La propriété rangeesCachee masque la rangée de ce rang dans le Repeater.
+                Column {
+                    id: vueRangees
+                    property VueCurseur dnVue: VueCurseur {}
+                    property int rangeesCachee: -1
+
+                    Groupe {
+                        id: groupeR
+                        Column {
+                            Rangee {
+                                id: rr0; objectName: "rr0"; index: 0; width: 200; text: "R0"; hoverEnabled: true
+                                property int activations: 0
+                                property Item dnSecondaire: oublier
+                                onActive: activations++
+                                Bouton {
+                                    id: oublier; objectName: "oublier"; anchors.right: parent.right; text: "Oublier"
+                                    hoverEnabled: true
+                                    property int clics: 0
+                                    onClicked: clics++
+                                }
+                            }
+                            Repeater {
+                                id: repeteurR
+                                model: 2
+                                Rangee {
+                                    objectName: "rr" + (index + 1)
+                                    width: 200; text: "R" + (index + 1); hoverEnabled: true
+                                    visible: index + 1 !== vueRangees.rangeesCachee
+                                    property int activations: 0
+                                    onActive: activations++
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Rangée des deux listes, qui sont assez hautes pour les montrer toutes. La plateforme offscreen met
@@ -843,6 +881,36 @@ ShellRoot {
                     const c = ({ gv1: gv1, gv2: gv2, gv3: gv3 })[nom]
                     clavier.mouseMove(c, c.width / 2, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
                     clavier.mouseClick(c, c.width / 2, c.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+                }
+
+                // rangees — journalise l'état du groupe de rangées d'essai : l'élément focalisé (« aucun » sinon), sa
+                // marque de clavier (visualFocus), le membre courant, le nombre de membres, le porteur du curseur de leur
+                // vue, les activations de R0, R1 et R2, puis les clics du bouton « Oublier ».
+                // Entrées : aucune. Sortie : aucune ; « essai : rangees <focus> <visuel> <courant> <n> <porteur>
+                // <a0> <a1> <a2> <clics> ». Erreurs : aucune. Dépendances : rr0, oublier, repeteurR, groupeR, vueRangees,
+                // journal.
+                function rangees(): void {
+                    const nom = o => o?.objectName ?? "aucun"
+                    const rr = [rr0, repeteurR.itemAt(0), repeteurR.itemAt(1)]
+                    const elu = [...rr, oublier, boutonApres, champ].find(e => e?.activeFocus)
+                    essai.journal("rangees", [nom(elu), elu?.visualFocus ?? false, nom(groupeR.membreCourant), groupeR.nombre,
+                        nom(vueRangees.dnVue.porteur), ...rr.map(r => r?.activations ?? -1), oublier.clics].join(" "))
+                }
+
+                // rangeesCacher — montre ou cache la rangée de rang donné issue du Repeater (1 ou 2).
+                // Entrées : rang, 1, 2 ou -1 pour tout montrer. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : vueRangees.
+                function rangeesCacher(rang: int): void {
+                    vueRangees.rangeesCachee = rang
+                }
+
+                // rangeesClic — pose le pointeur sur une rangée du groupe d'essai et la clique.
+                // Entrée : nom, « rr0 », « rr1 » ou « rr2 ». Sortie : aucune. Erreurs : TypeError pour un nom inconnu.
+                // Dépendances : rr0, repeteurR, clavier (TestEvent).
+                function rangeesClic(nom: string): void {
+                    const c = ({ rr0: rr0, rr1: repeteurR.itemAt(0), rr2: repeteurR.itemAt(1) })[nom]
+                    clavier.mouseMove(c, 20, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    clavier.mouseClick(c, 20, c.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
                 }
 
                 // onglets — journalise la géométrie de la barre d'onglets : fond et rayon de la piste, hauteur,

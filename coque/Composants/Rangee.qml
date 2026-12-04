@@ -19,7 +19,10 @@ import "etats.js" as Etats
 // sélectionnée prend un fond neutre levé d'un cran (controlRaised, Etat.selectionNeutre) et son libellé passe en
 // graisse moyenne. Aucun contour ni anneau de focus : le curseur suffit (L2-73). Sous le curseur, la rangée déclare
 // dnSurPlaque : un contrôle allumé qu'elle porte s'inverse sur la plaque (Etat.inverseSurPlaque). La rangée n'accepte
-// aucun focus : la liste est l'unique arrêt. Un clic en fait la rangée courante, donne le focus à la liste sans le
+// aucun focus dans une Liste, qui est l'unique arrêt ; hors liste, elle est membre d'un Groupe (dnMembre) : elle
+// accepte le focus du clavier sans être un arrêt de tabulation, et Entrée comme Espace y émettent active(). Un
+// contrôle secondaire qu'elle porte se déclare par « property Item dnSecondaire » chez l'appelant (flèche droite y
+// entre, flèche gauche en revient, voir Groupe). Un clic en fait la rangée courante, donne le focus à la liste sans le
 // compter comme clavier, puis émet active().
 // Entrées : index, requis, rang dans le modèle (fourni par la ListView) ; text, libellé ; icone, nom
 // freedesktop d'une icône symbolique, vide par défaut (pas d'icône) ; selectionnee, sélection fournie par
@@ -85,8 +88,11 @@ T.ItemDelegate {
 
     signal active()
 
-    focusPolicy: Qt.NoFocus
+    // Dans une Liste, la rangée n'accepte aucun focus (la liste est l'unique arrêt) ; hors liste, elle accepte celui
+    // du clavier (Qt.TabFocus) mais n'est jamais un arrêt de tabulation : le Groupe qui la porte l'est à sa place.
+    focusPolicy: dansListe ? Qt.NoFocus : Qt.TabFocus
     activeFocusOnTab: false
+    readonly property bool dnMembre: !dansListe
     width: vue?.width ?? implicitWidth
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
     implicitHeight: Theme.density?.rowHeight ?? 0
@@ -102,6 +108,15 @@ T.ItemDelegate {
             vue.focusClavier = false
         }
         active()
+    }
+
+    // entrée — hors d'une Liste, Entrée active la rangée focalisée comme Espace (le gabarit ne traite qu'Espace) : elle
+    // émet active() une fois. Entrées : l'événement de touche. Sortie : aucune. Erreurs : aucune ; dans une Liste, la
+    // rangée n'a jamais le focus et la liste émet active() elle-même. Dépendances : dansListe.
+    Keys.onPressed: event => {
+        if (dansListe || event.modifiers !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
+        active()
+        event.accepted = true
     }
 
     // survol — dans une Liste, fait de la rangée survolée la rangée courante, donc la rangée sélectionnée ; l'Etat
