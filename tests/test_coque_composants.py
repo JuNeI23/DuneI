@@ -2314,12 +2314,17 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.rangees()["nombre"], 3)
 
     def test_rangee_clic_sans_marque(self):
-        # Un clic sur une rangée hors liste l'active sans montrer de marque de clavier, même si le clavier a servi.
+        # Un clic sur une rangée hors liste l'active sans montrer de marque de clavier, même si le clavier a servi :
+        # rr0, atteinte au clavier, garde le focus et sa marque ; rr2 cliquée n'a ni focus ni marque de clavier, et
+        # ne porte le curseur de la vue que tant qu'elle est survolée.
         self.vers_rangees()
         self.ipc("rangeesClic", "rr2")
         r = self.rangees()
         self.assertEqual(r["activations"], [0, 0, 1])
-        self.assertEqual(r["porteur"], "rr2")
+        self.assertEqual((r["focus"], r["visuel"], r["courant"], r["porteur"]), ("rr0", True, "rr0", "rr2"))
+        self.ipc("survol", "aucun")
+        r = self.rangees()
+        self.assertEqual((r["focus"], r["visuel"], r["porteur"]), ("rr0", True, "rr0"))
 
     def test_rangee_dans_liste_inchangee(self):
         # Dans une Liste, la rangée reste sans focus propre : Entrée active la rangée courante par la liste, une
