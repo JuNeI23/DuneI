@@ -84,7 +84,8 @@ Overlay {
     // le ressort rejoint : l'accent sous le curseur, l'encre du survol ou l'encre neutre sinon.
     // Entrées : nom, l'icône ; arret, vrai par défaut : faux, le bouton n'est jamais atteint par Tab ni au clic, et
     // seul son voisin (dnSecondaire d'une rangée) lui donne le focus. Sorties : signal clique(). Erreurs : aucune.
-    // Dépendances : QtQuick.Templates (Button), Etat, Icone, Theme (density, icons, color, ColorSpring).
+    // Dépendances : QtQuick.Templates (Button), Etat (sousCurseur, iconeCible : la couleur de la marque, source unique),
+    // Icone, Theme (density, icons, color, ColorSpring).
     component BoutonIcone: T.Button {
         id: boutonIcone
         property string nom
@@ -119,8 +120,8 @@ Overlay {
         }
         ColorSpring {
             id: encre
-            target: (etat.sousCurseur ? Theme.color?.accentStandalone
-                : boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
+            target: etat.sousCurseur ? etat.iconeCible
+                : (boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
         }
     }
 
