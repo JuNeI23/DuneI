@@ -1,6 +1,6 @@
 # L2-32 — Navigation clavier complète : plan d'implémentation
 
-Version 1.1 · 4 décembre 2026 · Historique en fin de document.
+Version 1.2 · 4 décembre 2026 · Historique en fin de document.
 
 > **Pour les agents :** sous-compétence requise : superpowers:subagent-driven-development (recommandée) ou
 > superpowers:executing-plans, tâche par tâche. Les étapes se cochent (`- [ ]`).
@@ -295,3 +295,4 @@ parametres montrer", groupe = "Session", description = "Paramètres" }`.
 |---|---|---|
 | 1.0 | 2026-12-04 | Premier plan, tiré de la fiche v0.5 |
 | 1.1 | 2026-12-04 | Titres des tâches en « Task N », lus par les scripts d'exécution |
+| 1.2 | 2026-12-04 | Composant renommé `GroupeClavier` (le nom `Groupe` désignait la section visuelle de `Reseau`) ; arbitrages du contrôleur pendant l'exécution : modèle `courante`/`touche` conservé au panneau des notifications, chemin clavier du choix de fenêtre de la capture, `auClavier` retiré, Actualiser sorti du délégué (D317 à D325) |

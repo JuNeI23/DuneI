@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.93. Historique en fin de document.
+Version 1.94. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -811,7 +811,9 @@ La zone d'état des applications tierces est écrite (L2-15, D306 à D314). La c
 
 Les infobulles (L2-21) sont retirées avant toute conception (D315). Le composant `Infobulle` existait déjà et ne sert qu'à quatre endroits ; Nicolas ne s'est jamais trouvé devant un élément de DuneI sans savoir ce qu'il fait, et ne veut donc pas de bulles ailleurs, pas même sur les icônes tierces, dont le point (c) de L2-89 tombe avec elles.
 
-Prochaine étape : choisir avec Nicolas le prochain élément ouvert du lot 2 (parmi L2-20, L2-32, L2-89 et les suites listées au backlog).
+La navigation au clavier est écrite (L2-32, avec L2-55 et L2-77 ; D317 à D326). Tout ce qui se clique dans les popovers, Paramètres, le lanceur, le panneau des notifications et la capture se fait désormais au clavier, sans réglage à activer. Un composant partagé, `GroupeClavier`, n'occupe qu'un arrêt de tabulation et laisse les flèches circuler entre ses membres ; chaque surface ordonne ses arrêts en lecture d'écran et la tabulation boucle (il a été nommé ainsi pour ne pas masquer la section visuelle `Reseau/Groupe`, D318). La marque du curseur est unique pour toute la coque (P2, D317) : une plaque neutre, le gris de survol existant, avec l'accent en touche sur la seule icône sous le curseur, et plus jamais d'aplat orange ; l'inversion des contrôles sur la plaque est retirée (D319). Les jauges et les bascules d'en-tête, qui n'ont pas de plaque dans un popover, se marquent par leur glyphe à l'accent, et le disque d'une bascule allumée passe à l'accent autonome (D320). Un popover ouvert à la souris reste nu : son premier focus est silencieux et le premier Tab le révèle (D321). La barre et la presqu'île restent hors du clavier, et L2-89 (a) est abandonné (D322). Le panneau des notifications garde son modèle propre, faute de pouvoir loger plusieurs contrôles secondaires par carte dans un `GroupeClavier` (D323) ; dans la capture, le choix d'une fenêtre se fait au clavier, la sélection d'une zone au glisser reste à la souris, par exception (D324). `SUPER + Home` ouvre Paramètres ou va vers sa fenêtre, `Home` seul n'étant jamais lié (D325), et « Actualiser » garde son focus pendant la recherche Wi-Fi (D326). Les mineurs différés sont rangés en L2-90 et L2-91. La recette à l'écran de Nicolas, en jour et en nuit, est en attente : plaque K2 contre la sélection neutre de Paramètres, disque des bascules allumées, glissade d'« Actualiser », marques de « N autres » et des actions du panneau, choix de fenêtre au clavier, focalisation de Paramètres depuis un autre bureau.
+
+Prochaine étape : recette à l'écran de L2-32 par Nicolas, puis fusion ; ensuite L2-20, le menu contextuel du bureau, premier élément ouvert du lot 2 en priorité B, qui prendra d'emblée un `GroupeClavier` et la marque P2.
 
 ## Historique des versions
 
@@ -824,6 +826,7 @@ Prochaine étape : choisir avec Nicolas le prochain élément ouvert du lot 2 (p
 | 1.88 | 2026-12-03 | L2-54 fait (D299), recette validée ; prochaine étape : L2-30 |
 | 1.89 | 2026-12-03 | L2-30 fait (D300 à D305), recette à l'écran en attente ; prochaine étape : recette de L2-30 avec Nicolas, puis l'élément suivant du backlog |
 | 1.90 | 2026-12-03 | L2-30 : recette validée, épreuve au pixel tenue, hyprshot désinstallé ; prochaine étape : choix du prochain élément du lot 2 |
+| 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
 | 1.93 | 2026-12-03 | L2-21 retiré (D315) ; prochaine étape : élément suivant du lot 2 |
 | 1.92 | 2026-12-03 | Recette de L2-15 validée par Nicolas, fusion demandée ; prochaine étape : élément suivant du lot 2 |
 | 1.91 | 2026-12-03 | L2-15 fait (D306 à D314), recette à l'écran en attente ; prochaine étape : recette de L2-15 avec Nicolas, puis l'élément suivant du lot 2 |

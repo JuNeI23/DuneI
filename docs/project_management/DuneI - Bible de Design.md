@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.62. Historique en fin de document.
+Document normatif. Version 0.63. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -350,7 +350,7 @@ Règle de toute la coque, née du lanceur (D191) : **l'accent de sélection n'ap
 **Application à toute la coque (L2-73, D197 à D199).**
 
 - **Un seul curseur par vue.** Une vue est une fenêtre (barre latérale comprise) ou un popover entier. Elle porte un arbitre, `VueCurseur`, posé sur sa racine (`dnVue`) et retrouvé par remontée : il retient l'unique porteur du curseur, et le dernier mouvement, souris ou clavier, l'emporte. Le survol déplace donc le curseur, et Entrée agit sur l'élément survolé. Exceptions : le lanceur, où le survol ne bouge rien parce que la vue se pilote au clavier ; une `Liste` qui retrouve le focus clavier après un survol ne reprend pas le curseur d'elle-même, la plaque y reparaît à la touche suivante.
-- **Une seule marque : la plaque d'accent plate.** Aplat `color.accent`, texte et icône en `onAccent`, icône en variante pleine, sans ombre (D195) ; dans une liste, elle glisse d'une ligne à l'autre au ressort `reflow` ; sur un élément isolé, elle paraît et s'efface au ressort `state`. Boutons principaux et boutons texte sont neutres au repos et ne prennent l'accent que sous le curseur.
+- **Une seule marque : la plaque (devenue neutre, P2, D317).** Les lignes qui suivent décrivent L2-73 ; là où elles parlent d'aplat d'accent ou d'inversion, la règle P2 de la section « Clavier » les remplace. Aplat `color.accent`, texte et icône en `onAccent`, icône en variante pleine, sans ombre (D195) ; dans une liste, elle glisse d'une ligne à l'autre au ressort `reflow` ; sur un élément isolé, elle paraît et s'efface au ressort `state`. Boutons principaux et boutons texte sont neutres au repos et ne prennent l'accent que sous le curseur.
 - **Les indicateurs ne sont pas des sélections.** Popover ouvert, appareil actif, réseau connecté, bureau courant, contrôle allumé (interrupteur, bascule, case, radio), jauge, progression : ils gardent leur accent, jamais sous la forme de la plaque. Un médaillon d'élément connecté reste neutre, son glyphe seul passe à l'accent autonome.
 - **Contrôles isolés.** Un contrôle sans rangée ni plaque naturelle (bascule d'un en-tête, bouton texte seul) est enveloppé d'une `ZoneCurseur`, qui peint la plaque derrière lui au rayon `radius.control` quand il porte le curseur, sans changer la mise en page ; un contrôle désactivé ne prend jamais le curseur. Dans Paramètres, le curseur se pose sur la rangée qui porte le contrôle (`ReglageLigne`).
 - **Inversion sur la plaque.** Un contrôle allumé posé sur la plaque s'inverse (piste en `onAccent`, bouton ou glyphe à l'accent), comme les coches blanches des menus de macOS ; les suffixes d'une rangée (chevrons, compteurs, débits) prennent les encres de la plaque ; une jauge coupée s'y évide par son opacité.
@@ -393,6 +393,18 @@ ou système, que la touche supplémentaire protège d'un appui accidentel. Un ra
 grammaire est une dérogation, consignée au journal : ainsi le geste tenu du sélecteur de fenêtres (`SUPER` tenu,
 `Tab` avance, le relâchement amène), `SUPER + Maj + Tab` n'étant pas lié au compositeur (D201). Une application se lance par son rôle (terminal,
 fichiers, navigateur, lanceur), jamais par le nom d'un logiciel.
+
+**Une seule marque du curseur : la règle P2 (L2-32, D317).** Sous le curseur, souris ou clavier, un élément porte une **plaque neutre**, K2, le gris de survol existant (`Theme.stateColors(rôle, "inactive", "hover")`) ; son **icône** passe seule à l'accent autonome et son libellé garde sa couleur neutre. Là où l'élément n'a pas d'icône propre (ligne de menu, onglet, résultat du lanceur), la plaque neutre suffit. L'accent n'est plus jamais un aplat, et l'inversion des contrôles sur la plaque (D198) est retirée (D319). Les icônes d'application en couleur gardent leurs couleurs. Des **choix côte à côte** (puces du lanceur, vignettes de la déconnexion, D205, du sélecteur et du presse-papiers) suivent la règle B : le choix visé s'agrandit et se colore, les autres se grisent.
+
+**`GroupeClavier` (D318).** Un groupe est un arrêt de tabulation unique ; les flèches y circulent selon son orientation, Entrée et Espace agissent, Tab sort et `Maj + Tab` revient, et on y retrouve le dernier membre visité. Il ne boucle pas à ses bords, comme une `Liste`. Un contrôle secondaire d'une rangée (« Oublier ») s'atteint par → et se quitte par ←. Chaque surface ordonne ses arrêts en lecture d'écran, la tabulation boucle du dernier au premier, Échap ferme, et le défilement vers le curseur glisse au ressort `reflow`. Dans Paramètres, « Actualiser » vient après le groupe des réseaux et reste actif pendant une recherche (D326). Le panneau des notifications garde son propre modèle de curseur, car une carte porte plusieurs contrôles secondaires (D323).
+
+**Premier focus silencieux (D321).** Un popover ouvert à la souris donne le focus à son premier groupe sans aucune marque ; c'est le premier Tab qui la révèle.
+
+**Jauges et interrupteurs d'en-tête (D320).** Faute de plaque en popover (D199), la marque est le glyphe ou l'icône à l'accent autonome sous le curseur ; sur une bascule allumée, c'est le disque qui passe à l'accent autonome, le glyphe gardant sa couleur sur accent.
+
+**Exception de la capture (D324).** Le choix d'une fenêtre se fait au clavier (flèches ou Tab, Entrée, Échap) ; la sélection d'une zone au glisser reste à la souris. La barre et la presqu'île ne prennent pas le clavier (D322).
+
+**Raccourci de Paramètres (D325).** `SUPER + Home` ouvre Paramètres, ou va vers sa fenêtre si elle est ouverte ; `Home` seul n'est jamais lié, pour ne pas voler le début de ligne aux applications.
 
 ### Formes
 
@@ -937,8 +949,9 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | Interrupteur | — | `interactive` | `state` | Pilule ; coché = piste d'accent + bouton déplacé. Jamais la couleur seule. Le bouton glisse au ressort `state` pendant que la piste fond, sur le même ressort (D157) |
 | Onglets | E2 | `interactive` + `text` | `state` | Contrôle segmenté : actif = accent sur le segment, pas sur la piste. Un seul arrêt de tabulation. Le segment coché est neutre quand le curseur est ailleurs, sous la plaque quand le curseur est sur la barre ; le survol pose la plaque sur le segment survolé, jamais deux segments à l'accent (D197). Le fond d'un segment non coché part de sa teinte rendue transparente, au repos comme au survol : la pression ne fait jamais apparaître un fond opaque avant la couleur pressée (D148) |
 | Curseur (slider) | — | `interactive` | `state` | Piste à E0, poignée à E3. Focus = plaque de sa rangée ou de sa `ZoneCurseur`, jamais d'anneau (D198) |
-| Jauge | — | `interactive` + `icon` | `state` | Curseur sans disque, comme le Centre de contrôle : barre enfoncée, partie remplie en accent, icône facultative dedans, cliquable quand la jauge pilote une sourdine, muette sinon (`iconeCliquable: false`, D296) ; état coupé : remplissage `text-disabled`, icône `error`, en fondu ; sur la plaque, la jauge coupée s'évide par son opacité. Focus = plaque de sa rangée ou de sa `ZoneCurseur`, jamais d'anneau (D198) ; en popover, aucune plaque (D199) |
-| Bascule à glyphe | E3 rel. | `interactive` + `icon` + `text` | `state` | Disque ; allumée = accent plein. Un glyphe qui dit un état passe à l'autre en fondu croisé (`fondu`) ; un glyphe qui suit une mesure change d'un coup. Sur la plaque, une bascule allumée s'inverse (D198). Focus = plaque de sa `ZoneCurseur` ; en popover, aucune plaque (D199) |
+| Jauge | — | `interactive` + `icon` | `state` | Sous le curseur du clavier, l'icône passe à l'accent, sans plaque (D320). Curseur sans disque, comme le Centre de contrôle : barre enfoncée, partie remplie en accent, icône facultative dedans, cliquable quand la jauge pilote une sourdine, muette sinon (`iconeCliquable: false`, D296) ; état coupé : remplissage `text-disabled`, icône `error`, en fondu ; sur la plaque, la jauge coupée s'évide par son opacité. Focus = plaque de sa rangée ou de sa `ZoneCurseur`, jamais d'anneau (D198) ; en popover, aucune plaque (D199) |
+| Bascule à glyphe | E3 rel. | `interactive` + `icon` + `text` | `state` | Disque ; allumée = accent plein ; sous le curseur du clavier, le disque allumé passe à l'accent autonome et le glyphe garde sa couleur sur accent, éteinte le glyphe prend l'accent (D320). Un glyphe qui dit un état passe à l'autre en fondu croisé (`fondu`) ; un glyphe qui suit une mesure change d'un coup. Sur la plaque, une bascule allumée s'inverse (D198). Focus = plaque de sa `ZoneCurseur` ; en popover, aucune plaque (D199) |
+| Groupe clavier | — | `row` + `interactive` | `reflow` | `GroupeClavier` (D318) : un arrêt de tabulation, flèches selon l'orientation, Entrée et Espace, dernier membre rendu, sans boucle à ses bords ; ses membres sont des rangées, boutons ou vignettes marqués selon P2 ; `Etat` ne porte plus d'inversion sur la plaque (D319) |
 | Compteur | field | `field` + `interactive` | `state` | Valeur dans un champ enfoncé, stepper à deux demi-boutons. Flèches et molette |
 | Menu déroulant | E3 rel. | `interactive` + `overlay` + `row` | `state` | Apparence d'un bouton, double chevron ; ouvre un overlay contextuel |
 | Champ de recherche | field | `field` + `icon` + `interactive` | `state` | Champ en pilule, loupe, effacement ; Échap efface |
@@ -990,6 +1003,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.63 | 2026-12-04 | Navigation clavier (L2-32) : section « Clavier » (règle P2 et plaque K2, `GroupeClavier`, premier focus silencieux, marque des jauges et bascules, exception de la capture, `SUPER + Home`) ; chapitre 7 : l'aplat d'accent et l'inversion de L2-73 remplacés par P2 ; annexe E : ligne « Groupe clavier », jauge et bascule à glyphe (D317 à D326) |
 | 0.62 | 2026-12-03 | Zone d'état (L2-15) : popover d'une icône tierce, avec pile, en-tête et curseur, au chapitre des popovers de la barre ; rendu d'une icône tierce dans la barre, à la section « Marques tierces » (D307, D309 à D312) |
 | 0.61 | 2026-12-03 | Capture d'écran (L2-30) : exception motivée aux overlays d'attention (voile sans flou) et ligne « Capture d'écran » de l'annexe E (D300, D303, D304) |
 | 0.60 | 2026-12-02 | Chapitre 7 : la jauge à icône muette (`Jauge.iconeCliquable`, D296) et le rebond de butée de la presqu'île, élargissement symétrique de 8 px au ressort `window` (D294) ; annexe E, ligne « Jauge » (L2-29) |

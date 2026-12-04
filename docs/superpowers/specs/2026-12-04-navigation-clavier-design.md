@@ -1,6 +1,6 @@
 # L2-32 — Navigation clavier complète : conception
 
-Version 0.5 · 4 décembre 2026 · Historique en fin de document.
+Version 0.6 · 4 décembre 2026 · Historique en fin de document.
 
 ## Intention
 
@@ -21,12 +21,12 @@ agrandissement, relief), et Nicolas ne supporte plus la plaque orange sur les é
 
 ## Objectifs
 
-1. **Un composant `Groupe`** : un arrêt de tabulation unique, dans lequel les flèches circulent, Entrée et Espace
+1. **Un composant `GroupeClavier`** : un arrêt de tabulation unique, dans lequel les flèches circulent, Entrée et Espace
    agissent. Les rangées hors `Liste`, les rangées de boutons et les rangées de vignettes s'y rangent.
 2. **Chaque surface découpée en groupes** : Tab passe au groupe suivant, `Maj + Tab` au précédent, la chaîne boucle
    du dernier au premier ; Échap ferme, comme aujourd'hui.
 3. **Une seule règle pour marquer le curseur (option B, choisie par Nicolas)**, décidée à un seul endroit :
-   - une **rangée** (rangée d'une `Liste` ou d'un `Groupe`, colonne de navigation de Paramètres, ligne d'un menu)
+   - une **rangée** (rangée d'une `Liste` ou d'un `GroupeClavier`, colonne de navigation de Paramètres, ligne d'un menu)
      porte une **fine plaque neutre**, sans accent ;
    - des **choix côte à côte** (boutons du menu de déconnexion, vignettes, médaillons) se marquent par
      **agrandissement en couleur, les autres grisés**, comme déjà au menu de déconnexion (D205), au sélecteur (D211)
@@ -84,7 +84,7 @@ La feature échoue, même si elle fonctionne techniquement, si :
 1. **Réparer chaque surface à part** : ordre de tabulation et flèches posés à la main dans chaque popover et chaque
    fenêtre. Rapide pour boucher les trous, mais chaque nouvelle surface refait le travail et les écarts reviennent
    (c'est ainsi que sont nés L2-55 et L2-77). Écartée.
-2. **Un composant `Groupe` partagé (retenue par Nicolas)** : un arrêt de tabulation avec ses flèches, et la règle de
+2. **Un composant `GroupeClavier` partagé (retenue par Nicolas)** : un arrêt de tabulation avec ses flèches, et la règle de
    marque centralisée dans le moteur du curseur de L2-73. Elle prolonge l'existant, applique la bible à la lettre et
    sert d'emblée aux surfaces à venir (fenêtre Son L2-66, menu du bureau L2-20).
 3. **Navigation dans l'espace partout, comme dans le lanceur** : les flèches circulent en deux dimensions à travers
@@ -92,7 +92,7 @@ La feature échoue, même si elle fonctionne techniquement, si :
 
 ## Ce qui est décidé
 
-- Approche 2, `Groupe` partagé.
+- Approche 2, `GroupeClavier` partagé.
 - Règle de marque B : plaque neutre, accent en touche sur le seul élément sous le curseur, jamais en aplat.
 - `SUPER + Home` ouvre Paramètres.
 - Barre et presqu'île hors du clavier ; L2-89 (a) abandonné.
@@ -101,13 +101,13 @@ La feature échoue, même si elle fonctionne techniquement, si :
 
 Les points suivants sont mes propositions, non des choix de Nicolas.
 
-- **`Groupe`** (`coque/Composants/Groupe.qml`) : un `FocusScope` qui ne compte que pour un arrêt
+- **`GroupeClavier`** (`coque/Composants/GroupeClavier.qml`) : un `FocusScope` qui ne compte que pour un arrêt
   (`activeFocusOnTab` sur lui seul), avec une orientation (`verticale` ou `horizontale`) qui décide des flèches. Il
   garde en mémoire le dernier membre visité et y revient quand on y rentre par Tab ; il ne boucle pas aux bords
   (la flèche au bord ne fait rien, comme une `Liste`). Il remplit le même contrat que la `Liste` envers l'arbitre du
   curseur (un membre au clavier prend le curseur de la vue). Les membres ignorent les éléments invisibles ou
   désactivés.
-- **`Rangee` hors `Liste`** devient membre possible d'un `Groupe`, au lieu d'être en `NoFocus`.
+- **`Rangee` hors `Liste`** devient membre possible d'un `GroupeClavier`, au lieu d'être en `NoFocus`.
 - **Ordre de tabulation** : celui de la lecture à l'écran, de haut en bas puis de gauche à droite, posé
   explicitement par surface (et non laissé à l'ordre de création de Qt), avec boucle.
 - **Premier focus à l'ouverture** : le premier groupe reçoit le focus, mais aucune marque ne paraît tant que le
@@ -138,8 +138,8 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
    toujours. Le moteur n'est pas réécrit : la couleur de l'aplat change à la source (`Etat.curseurAplat`), et les
    fichiers qui s'appuient sur `ZoneCurseur` ne bougent pas. L2-77 se solde en gardant le focus sur « Actualiser »
    quand son indicateur d'activité le remplace, puis en le rendant à la fin de la recherche.
-3. **Jauge et flèches** : *mon arbitrage*. Une jauge forme son propre arrêt de tabulation, hors de tout `Groupe`, et
-   garde ←/→ pour se régler, comme aujourd'hui. Un `Groupe` ne contient que des membres qui s'activent, jamais un
+3. **Jauge et flèches** : *mon arbitrage*. Une jauge forme son propre arrêt de tabulation, hors de tout `GroupeClavier`, et
+   garde ←/→ pour se régler, comme aujourd'hui. Un `GroupeClavier` ne contient que des membres qui s'activent, jamais un
    contrôle qui consomme les flèches.
 4. **Rangée qui porte un contrôle** : *mon arbitrage*. La rangée est un seul membre du groupe ; Entrée et Espace font
    ce que fait son clic (rejoindre un réseau, basculer l'interrupteur d'une `ReglageLigne` dont la rangée entière est
@@ -152,7 +152,7 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
 6. **`SUPER + Home` quand Paramètres est ouvert sur un autre bureau** : *mon arbitrage*. On va à lui (bascule de
    bureau et focus de sa fenêtre), comme macOS va vers l'espace des Réglages, au lieu de l'arracher à son bureau.
 7. **Ordre des travaux** : *mon arbitrage*. Une seule PR. La maquette de la plaque neutre vient en premier et attend
-   la validation de Nicolas ; pendant ce temps, `Groupe`, le focus et l'ordre de tabulation se construisent, puisqu'ils
+   la validation de Nicolas ; pendant ce temps, `GroupeClavier`, le focus et l'ordre de tabulation se construisent, puisqu'ils
    ne dépendent pas de la couleur ; la marque vient ensuite.
 
 ## Laissé au constructeur
@@ -160,13 +160,13 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
 - Le découpage exact en groupes de chaque surface, page par page de Paramètres.
 - Le mécanisme interne de l'ordre de tabulation (`KeyNavigation`, chaîne explicite, ou autre), à justifier par la
   documentation Qt 6 la plus récente (context7).
-- Les tests : un essai par composant (`Groupe`, `Rangee` membre, ordre et boucle) et un par surface touchée, sur le
+- Les tests : un essai par composant (`GroupeClavier`, `Rangee` membre, ordre et boucle) et un par surface touchée, sur le
   modèle des essais existants de la coque.
 
 ## Suites
 
 - Maquette validée le 4 décembre 2026 (v2 : P2, plaque K2).
-- Bible, « Clavier » : y écrire la règle B et le composant `Groupe` ; journal : une décision par arbitrage
+- Bible, « Clavier » : y écrire la règle B et le composant `GroupeClavier` ; journal : une décision par arbitrage
   (marque B, `SUPER + Home`, abandon de L2-89 a).
 
 ## Historique des versions
@@ -178,3 +178,4 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
 | 0.3 | 2026-12-04 | L'accent reste permis en touche sur l'élément sous le curseur, jamais en aplat |
 | 0.4 | 2026-12-04 | P2 retenue sur maquette pour toute la coque |
 | 0.5 | 2026-12-04 | Plaque neutre : K2, le gris de survol existant |
+| 0.6 | 2026-12-04 | Le composant `Groupe` devient `GroupeClavier` : le nom `Groupe` désignait déjà la section visuelle de `Reseau` (renommage décidé à la tâche 3) |
