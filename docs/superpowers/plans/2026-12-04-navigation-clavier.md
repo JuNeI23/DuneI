@@ -1,6 +1,6 @@
 # L2-32 — Navigation clavier complète : plan d'implémentation
 
-Version 1.0 · 4 décembre 2026 · Historique en fin de document.
+Version 1.1 · 4 décembre 2026 · Historique en fin de document.
 
 > **Pour les agents :** sous-compétence requise : superpowers:subagent-driven-development (recommandée) ou
 > superpowers:executing-plans, tâche par tâche. Les étapes se cochent (`- [ ]`).
@@ -51,7 +51,7 @@ plaque d'accent (D198) de tous les contrôles ; chaque surface est ensuite déco
 
 ---
 
-### Tâche 1 : composant `Groupe`
+### Task 1 : composant `Groupe`
 
 **Fichiers :**
 - Créer : `coque/Composants/Groupe.qml`
@@ -91,7 +91,7 @@ plaque d'accent (D198) de tous les contrôles ; chaque surface est ensuite déco
   tests/test_coque_composants.py`, message « Composant Groupe : un arrêt de tabulation, flèches à l'intérieur
   (L2-32) »).
 
-### Tâche 2 : `Rangee` membre d'un `Groupe`
+### Task 2 : `Rangee` membre d'un `Groupe`
 
 **Fichiers :**
 - Modifier : `coque/Composants/Rangee.qml:86-90` (politique de focus), en-tête de la rangée
@@ -117,7 +117,7 @@ plaque d'accent (D198) de tous les contrôles ; chaque surface est ensuite déco
 - [ ] **Étape 4 : relancer** `-k "rangee or liste or groupe"` → vert.
 - [ ] **Étape 5 : valider** (« Rangee hors liste : membre d'un Groupe, contrôle secondaire par → (L2-32) »).
 
-### Tâche 3 : marque P2 dans `Etat`, inversion retirée
+### Task 3 : marque P2 dans `Etat`, inversion retirée
 
 **Fichiers :**
 - Modifier : `coque/Composants/Etat.qml:72-125` (sélection sous le curseur, nouvelle sortie `icone`, retrait de
@@ -161,7 +161,7 @@ plaque d'accent (D198) de tous les contrôles ; chaque surface est ensuite déco
 - [ ] **Étape 6 : valider** (« Marque P2 : plaque neutre et icône à l'accent, fin de l'inversion sur plaque
   (L2-32) »).
 
-### Tâche 4 : choix côte à côte harmonisés
+### Task 4 : choix côte à côte harmonisés
 
 **Fichiers :**
 - Modifier : `coque/Lanceur/Puce.qml` (et le médaillon du lanceur s'il porte un aplat d'accent)
@@ -181,7 +181,7 @@ prend `color.accentStandalone` pour son texte et son icône, sans aplat ; les au
 - [ ] **Étape 4 : relancer** → vert.
 - [ ] **Étape 5 : valider** (« Lanceur : puces agrandies en couleur, sans aplat (L2-32) »).
 
-### Tâche 5 : popover Réseau au clavier (L2-55, L2-77)
+### Task 5 : popover Réseau au clavier (L2-55, L2-77)
 
 **Fichiers :**
 - Modifier : `coque/Reseau/PopoverReseau.qml:450-602` (rangées dans des `Groupe`), le bouton « Actualiser » de la
@@ -202,7 +202,7 @@ focus, le premier groupe non vide.
 - [ ] **Étape 4 : relancer** → vert.
 - [ ] **Étape 5 : valider** (« Popover Réseau au clavier ; Actualiser garde le focus (L2-32, L2-55, L2-77) »).
 
-### Tâche 6 : popovers Son, Bluetooth, Énergie, zone d'état
+### Task 6 : popovers Son, Bluetooth, Énergie, zone d'état
 
 **Fichiers :**
 - Modifier : `coque/Audio/PopoverAudio.qml:93,251`, le popover Bluetooth (`coque/Bluetooth/`), le popover Énergie
@@ -224,7 +224,7 @@ n'est plus nécessaire et se retire avec ses lectures, puisque la barre ne prend
 - [ ] **Étape 4 : relancer** les cinq modules → vert.
 - [ ] **Étape 5 : valider** (« Popovers Son, Bluetooth, Énergie et zone d'état au clavier (L2-32) »).
 
-### Tâche 7 : Paramètres et autres surfaces
+### Task 7 : Paramètres et autres surfaces
 
 **Fichiers :**
 - Modifier : les pages de `coque/Parametres/` et les pages qu'elles chargent (`Luminosite/PageEcran.qml`, pages
@@ -248,7 +248,7 @@ change, et la relève est écrite dans le rapport de la tâche.
 - [ ] **Étape 4 : relancer** les six modules → vert.
 - [ ] **Étape 5 : valider** (« Paramètres, notifications et surfaces secondaires au clavier (L2-32) »).
 
-### Tâche 8 : `SUPER + Home` ouvre Paramètres
+### Task 8 : `SUPER + Home` ouvre Paramètres
 
 **Fichiers :**
 - Modifier : `config/hypr/donnees/raccourcis.lua` (groupe Session, après « Fond d'écran »),
@@ -270,7 +270,7 @@ parametres montrer", groupe = "Session", description = "Paramètres" }`.
   met à jour les tables de référence ; l'aide-mémoire (`SUPER + slash`) affiche « Session : Paramètres ».
 - [ ] **Étape 5 : valider** (« SUPER + Home ouvre Paramètres ou va vers lui (L2-32) »).
 
-### Tâche 9 : documentation, suite complète et recette
+### Task 9 : documentation, suite complète et recette
 
 **Fichiers :**
 - Modifier : `docs/project_management/DuneI - Bible de Design.md` (« Clavier » : la règle P2, le `Groupe`, le
@@ -294,3 +294,4 @@ parametres montrer", groupe = "Session", description = "Paramètres" }`.
 | Version | Date | Changement |
 |---|---|---|
 | 1.0 | 2026-12-04 | Premier plan, tiré de la fiche v0.5 |
+| 1.1 | 2026-12-04 | Titres des tâches en « Task N », lus par les scripts d'exécution |
