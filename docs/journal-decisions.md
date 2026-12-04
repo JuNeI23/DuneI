@@ -6465,3 +6465,19 @@ L2-89 tombe avec L2-21. Le composant et ses quatre emplois restent ; la ligne de
 toujours le composant, et non une obligation de le poser.
 
 *Documents touchés : backlog (2.00), notes de direction (1.93).*
+
+### D316 · La molette transmise aux icônes tierces garde le sens du système
+
+4 décembre 2026 · L2-89 (b), vérifié à l'écran sur l'icône de Steam, en écoutant les appels `Scroll` sur le bus de
+session. À la souris, un cran vers le haut envoie `Scroll(1, "vertical")`, comme Plasma. Au pavé tactile, un glissé
+à deux doigts vers le haut envoie `Scroll(-1, "vertical")`, parce que le défilement naturel est actif
+(`config/hypr/modules/entree.lua`) : les doigts poussent le contenu, comme partout ailleurs dans le système. Ce sens
+est gardé, et `IconeTierce.defiler` ne change pas.
+
+- **Raison.** Un geste doit aller dans le même sens sur une icône que dans une page ; inverser le pavé ici seul
+  ferait de la zone d'état une exception au réglage que Nicolas a choisi pour toute la session.
+- **Reste ouvert.** Un glissé court au pavé produit une vingtaine de crans. Aucune application de Nicolas n'en fait
+  usage aujourd'hui (Steam et Bitwarden ignorent la molette sur leur icône) ; l'amplitude est notée en L2-89 (e),
+  à traiter quand une application s'en servira.
+
+*Documents touchés : backlog (2.01).*
