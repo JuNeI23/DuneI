@@ -33,11 +33,13 @@ FocusScope {
     implicitHeight: childrenRect.height
     activeFocusOnTab: nombre > 0
 
-    // entrer — donne le focus du clavier au membre courant, ou au premier membre s'il n'y en a pas encore.
-    // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans membre, rien. Dépendances : _courant, _liste.
-    function entrer() {
+    // entrer — donne le focus au membre courant, ou au premier membre s'il n'y en a pas encore.
+    // Entrées : raison, la raison du focus, Qt.TabFocusReason par défaut (le membre montre alors sa marque) ; une autre
+    // raison, comme Qt.OtherFocusReason, donne le focus sans marque (ouverture à la souris d'un popover).
+    // Sortie : aucune. Erreurs : aucune ; sans membre, rien. Dépendances : _courant, _liste.
+    function entrer(raison = Qt.TabFocusReason) {
         const m = _courant ?? _liste[0]
-        if (m) m.forceActiveFocus(Qt.TabFocusReason)
+        if (m) m.forceActiveFocus(raison)
     }
 
     // relier — branche recenser sur les signaux d'un élément du groupe, une seule fois par élément.

@@ -23,6 +23,10 @@ import "forme.js" as Forme
 // les arrête,
 // car le désactiver (enabled) changerait la couleur de sa bascule sous les yeux. Une fois qu'il ne se voit plus, il est
 // remis à neuf par reinitialiser(). Une ouverture faite avant la fin de la construction attend le contenu.
+// Clavier (L2-32) : le contenu qui s'ouvre donne le focus à son premier arrêt de tabulation, sans marque (focaliser) :
+// un popover ouvert à la souris ne montre aucun curseur. La première touche Tab ne fait alors que montrer le curseur
+// sur ce premier arrêt (reveler), les suivantes avancent ; une flèche, Entrée ou Espace agissent aussitôt sur lui.
+// Qt exécute Tab avant de livrer la touche à Keys.onTabPressed : reveler se branche donc sur ShortcutOverride.
 // Entrées : popovers, les Overlay hébergés (heberge: true) de cette barre, liste qui peut changer en cours de vie
 // (un contenu n'est construit qu'une fois, même quand d'autres arrivent ou partent), dont le contenu offre sur sa racine
 // fonduContenu,
@@ -147,6 +151,66 @@ Item {
         vueAffichee.xFixe = Forme.cibles(true, ancreX, ancreL, largeurOuverte, 0, largeurEcran, marge).gauche
     }
 
+    // Dernier élément à avoir reçu le focus par focaliser, sans marque ; null dès que le focus passe ailleurs ou que la
+    // marque est montrée (reveler).
+    property Item arretMuet: null
+    // Racine du contenu où arretMuet a reçu le focus.
+    property Item contenuMuet: null
+
+    // premierArret — premier arrêt de tabulation sous un élément, dans l'ordre de lecture (celui de Tab).
+    // Entrée : depart, l'élément à explorer. Sortie : l'élément (activeFocusOnTab, visible, activé), ou null. Erreurs :
+    // aucune ; un élément caché ou désactivé, et ce qu'il porte, est ignoré. Dépendances : aucune.
+    function premierArret(depart) {
+        for (const e of depart.children) {
+            if (!e.visible || !e.enabled) continue
+            if (e.activeFocusOnTab) return e
+            const r = premierArret(e)
+            if (r) return r
+        }
+        return null
+    }
+
+    // focaliser — donne le focus au premier arrêt du contenu qui vient de s'ouvrir, sans marque : le popover s'ouvre à
+    // la souris, et le curseur n'apparaît qu'à la première touche (visualFocus, raison Qt.OtherFocusReason). Un groupe
+    // clavier donne le focus à son membre courant ; une Liste, qui prend le curseur avec le focus, le rend aussitôt.
+    // Entrée : vue, le Loader du contenu. Sortie : aucune. Erreurs : aucune ; contenu fermé, caché, qui n'est plus
+    // l'affiché ou sans arrêt, rien ne se passe. Dépendances : premierArret, GroupeClavier.entrer, arretMuet.
+    function focaliser(vue) {
+        if (!vue?.item || !vue.ov?.ouvert || vueAffichee !== vue || !vue.visible) return
+        const arret = premierArret(vue.item)
+        if (!arret) return
+        if (arret.entrer) arret.entrer(Qt.OtherFocusReason)
+        else arret.forceActiveFocus(Qt.OtherFocusReason)
+        if (arret.focusClavier !== undefined) arret.focusClavier = false
+        contenuMuet = vue.item
+        arretMuet = racine.Window.window?.activeFocusItem ?? arret
+    }
+
+    // reveler — prépare la première touche Tab d'une ouverture à la souris pour qu'elle montre le curseur sur le premier
+    // arrêt au lieu d'avancer au second. Le focus remonte du contenu : l'arrêt, puis chaque portée qui le porte jusqu'à
+    // la racine du contenu, le perdent, si bien que Tab, que Qt exécute ensuite, arrive de nouveau au premier arrêt avec
+    // la raison Qt.TabFocusReason, qui allume la marque. Une Liste, qui est seule dans son contenu, montre son curseur
+    // par focusClavier : Tab ne la quitte pas.
+    // Entrées, sortie : aucune. Erreurs : aucune ; sans arrêt silencieux, ne fait rien. Dépendances : arretMuet,
+    // contenuMuet.
+    function reveler(): void {
+        const arret = arretMuet
+        arretMuet = null
+        if (!arret) return
+        // Le focus d'une liste est porté par sa rangée courante : la liste est l'ancêtre qui sait montrer son curseur.
+        for (let e = arret; e && e !== contenuMuet; e = e.parent)
+            if (e.focusClavier !== undefined) { e.focusClavier = true; return }
+        for (let e = arret; e && e !== contenuMuet; e = e.parent) e.focus = false
+    }
+
+    Connections {
+        target: racine.Window.window
+        // Le focus a quitté l'arrêt silencieux (touche, clic, fermeture) : la prochaine touche Tab avance normalement.
+        function onActiveFocusItemChanged() {
+            if (racine.arretMuet && racine.Window.window.activeFocusItem !== racine.arretMuet) racine.arretMuet = null
+        }
+    }
+
     // formeActuelle — forme affichée du cadre.
     // Entrées : aucune. Sortie : {gauche, droite, hauteur}. Erreurs : aucune. Dépendances : les trois ressorts.
     function formeActuelle() { return { gauche: gauche.value, droite: droite.value, hauteur: hauteur.value } }
@@ -177,6 +241,7 @@ Item {
         affiche = ov
         trajetTotal = Forme.trajet(formeActuelle(), visee)
         passage = !ferme && trajetTotal > seuil
+        Qt.callLater(focaliser, vue)
     }
 
     Ressort { id: gauche; transition: "overlay"; sens: racine.sens; seuil: racine.seuil; cible: racine.visee.gauche }
@@ -195,6 +260,9 @@ Item {
         opacity: Theme.mouvementReduit ? presence.value : 1
         focus: true
         Keys.onEscapePressed: if (racine.courant) racine.courant.ouvert = false
+        // Qt traite Tab avant de livrer la touche à Keys.onTabPressed : seul le passage « ShortcutOverride », qui le
+        // précède, permet de préparer la première touche Tab d'une ouverture à la souris (reveler).
+        Keys.onShortcutOverride: event => { if (event.key === Qt.Key_Tab) racine.reveler() }
 
         OmbreElevation { cible: corps; niveau: "e3"; evidee: true }
 
@@ -251,6 +319,8 @@ Item {
                         item.fonduDisque = Qt.binding(() => vue.opaciteDisque)
                     }
                     onPretChanged: if (pret) racine.montrer(ov, vue)
+                    // Le contenu qui se montre prend le focus au premier arrêt (sans marque), dès qu'il est visible.
+                    onMontreeChanged: if (montree) Qt.callLater(racine.focaliser, vue)
                     onEffaceeChanged: if (effacee && !(ov?.ouvert ?? false)) item?.reinitialiser()
 
                     Ressort {

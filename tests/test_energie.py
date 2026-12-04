@@ -325,6 +325,42 @@ class PopoverEnergieTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         return p
 
+    def touche(self, *noms: str) -> None:
+        """Frappe des touches dans la fenêtre du popover, l'une après l'autre. Dépendances : ipc."""
+        for nom in noms:
+            self.ipc("touche", nom)
+
+    def attendre_focus(self, attendu: str) -> None:
+        """Attend que le segment nommé ait le focus. Erreurs : échec du test au délai, avec le focus lu."""
+        fin = time.monotonic() + DELAI
+        while (lu := self.ipc("focus")) != attendu and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(lu, attendu)
+
+    def test_popover_energie_tab(self):
+        # L2-32 : un seul arrêt, la barre d'onglets, sur le segment coché ; Tab boucle sur lui et les flèches gauche et droite
+        # cochent le segment voisin, sans boucler. Les actions n'existent pas : aucun autre arrêt.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        self.ipc("heberger")
+        self.ouvrir()
+        suite = []
+        for _ in range(3):
+            self.touche("tab")
+            suite.append(self.ipc("focus"))
+        self.assertEqual(suite, ["Équilibré"] * 3)
+        self.touche("majtab")
+        self.assertEqual(self.ipc("focus"), "Équilibré")
+        self.touche("droite")
+        self.attendre_focus("Performance")
+        self.assertIn("essai : choisirProfil 2", self.journal())
+        self.touche("droite")
+        self.assertEqual(self.ipc("focus"), "Performance", "les flèches ne bouclent pas")
+        self.touche("gauche", "gauche")
+        self.attendre_focus("Économie")
+        self.assertIn("essai : choisirProfil 0", self.journal())
+        self.assertEqual(self.attendre_panneau(lambda p: p["coche"] == 0)["coche"], 0)
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
+
     def test_contenu(self):
         p = self.ouvrir()
         c = {k: v.lower() for k, v in self.vue(55)["color"].items() if isinstance(v, str)}

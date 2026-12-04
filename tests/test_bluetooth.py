@@ -198,6 +198,118 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertIn(ligne, self.journal())
 
+    def jusqua(self, condition, message: str = "") -> dict:
+        """Attend qu'une condition sur l'état du panneau devienne vraie.
+
+        Entrées : condition, fonction(panneau) → bool ; message, ajouté à l'échec. Sortie : l'état qui la vérifie.
+        Erreurs : échec du test au délai, avec l'état. Dépendances : panneau.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if condition(p := self.panneau()):
+                return p
+            time.sleep(0.05)
+        self.fail(f"{message}\n{p}")
+
+    def toutes_ouvertes(self) -> dict:
+        """Attend que les lignes des deux listes soient entièrement ouvertes et immobiles. Sortie : l'état du panneau."""
+        return self.jusqua(lambda p: p["lignes"] and not p["glisse"]
+                           and all(l["apparition"] == 1 for l in p["lignes"].values()), "lignes non ouvertes")
+
+    def touche(self, *noms: str) -> None:
+        """Frappe des touches dans la fenêtre du popover, l'une après l'autre. Dépendances : ipc."""
+        for nom in noms:
+            self.ipc("touche", nom)
+
+    def attendre_focus(self, attendu: str, message: str = "") -> None:
+        """Attend que l'arrêt nommé ait le focus. Erreurs : échec du test au délai, avec le focus lu. Dépendances : ipc."""
+        fin = time.monotonic() + DELAI
+        while (lu := self.ipc("focus")) != attendu and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(lu, attendu, message)
+
+    def test_popover_bluetooth_tab(self):
+        # L2-32 : les arrêts, dans l'ordre de lecture et en boucle : la bascule, « Mes appareils » (un groupe, sur sa première
+        # rangée), le bouton de recherche, « Appareils à proximité » (un groupe). La recherche tourne à l'ouverture : Tab
+        # saute alors le bouton, qui reparaît dans la boucle quand elle s'arrête.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        suite = []
+        for _ in range(4):
+            self.touche("tab")
+            suite.append(self.ipc("focus"))
+        self.assertEqual(suite, ["bascule", "Bose NC 700 Headphones", "Enceinte", "bascule"])
+        self.ipc("finirRecherche")
+        suite = []
+        for _ in range(4):
+            self.touche("tab")
+            suite.append(self.ipc("focus"))
+        self.assertEqual(suite, ["Bose NC 700 Headphones", "recherche", "Enceinte", "bascule"])
+        self.touche("majtab", "majtab")
+        self.assertEqual(self.ipc("focus"), "recherche", "Maj+Tab revient à l'arrêt précédent")
+        self.touche("tab", "bas")
+        self.assertEqual(self.ipc("focus"), "Enceinte", "un groupe d'une seule rangée garde le focus")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
+
+    def test_popover_bluetooth_oublier_au_clavier(self):
+        # Le chevron est l'action secondaire de la rangée : flèche droite y entre, gauche en revient, Entrée déplie
+        # « Oublier cet appareil », qui devient un membre du groupe, sous sa ligne ; Entrée l'active.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.touche("tab", "tab")
+        self.attendre_focus("Bose NC 700 Headphones")
+        self.touche("droite")
+        self.attendre_focus("chevron")
+        self.touche("gauche")
+        self.attendre_focus("Bose NC 700 Headphones")
+        self.touche("droite", "entree")
+        self.jusqua(lambda p: p["deplie"] == self.BOSE, "ligne non dépliée")
+        self.assertEqual(self.ipc("focus"), "chevron", "le chevron garde le focus en dépliant")
+        self.touche("bas")
+        self.attendre_focus("Oublier cet appareil")
+        self.touche("haut")
+        self.attendre_focus("Bose NC 700 Headphones")
+        self.touche("bas", "entree")
+        self.attendre_journal(f"essai : oublier {self.BOSE}")
+        self.jusqua(lambda p: p["deplie"] == "", "ligne restée dépliée")
+
+    def test_popover_bluetooth_recherche_clavier(self):
+        # Le bouton de recherche est un arrêt de tabulation : Entrée relance la recherche, et il garde le focus pendant
+        # qu'elle tourne (l'indicateur d'activité le recouvre sans le masquer).
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("finirRecherche")
+        self.touche("tab", "tab", "tab")
+        self.attendre_focus("recherche")
+        self.assertEqual(self.ipc("recherche"), "false")
+        self.touche("entree")
+        fin = time.monotonic() + DELAI
+        while self.ipc("recherche") != "true" and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(self.ipc("recherche"), "true")
+        self.assertEqual(self.ipc("focus"), "recherche", "focus gardé pendant la recherche")
+
+    def test_popover_bluetooth_defile_au_clavier(self):
+        # Les flèches vers le bas dans « Mes appareils », plus haut que sa fenêtre, la font défiler en glissant : la rangée
+        # du curseur finit entièrement visible.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.ipc("remplir")
+        self.jusqua(lambda p: len(p["mes"]) == 9, "appareils non ajoutés")
+        self.toutes_ouvertes()
+        self.touche("tab", "tab")
+        for _ in range(7):
+            self.touche("bas")
+        nom = self.ipc("focus")
+        adresse = next(a for a, l in self.panneau()["lignes"].items() if l["nom"] == nom)
+        p = self.jusqua(lambda p: p["defile"] > 0 and abs(p["lignes"][adresse]["y"] + p["hauteurLigne"] - p["defile"]
+                                                           - p["hauteurMes"]) < 1, "liste défilée jusqu'à la rangée du curseur")
+        self.assertLessEqual(p["lignes"][adresse]["y"] + p["hauteurLigne"], p["defile"] + p["hauteurMes"] + 1)
+
     def test_en_tete_et_listes(self):
         p = self.ouvrir()
         self.assertEqual((p["titre"], p["etat"]), ("Bluetooth", "Bose NC 700 Headphones · 62 %"))

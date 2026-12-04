@@ -63,12 +63,39 @@ ShellRoot {
                 sourceComponent: second.contenu
             }
 
+            // Contenu tenu comme par l'hôte des popovers : posé dans cette fenêtre, la seule qui soit active.
+            Loader { id: hebergeur; y: 120; active: false; sourceComponent: porteur.item?.contenu ?? null }
+
             IpcHandler {
                 id: ipc
                 target: "popover"
 
+                // heberger — passe le popover au contenu permanent, comme hébergé dans la barre : la fenêtre d'un popover
+                // non hébergé n'est jamais active et ne reçoit aucune touche. Entrées : aucune. Sortie : aucune.
+                // Le second contenu, celui du Loader asynchrone, est déchargé : il offrirait ses propres arrêts à Tab.
+                // Erreurs : aucune. Dépendances : porteur, hebergeur, hote.
+                function heberger(): void { porteur.item.heberge = true; hote.active = false; hebergeur.active = true }
+
                 // ouvrir — ouvre ou ferme le popover. Entrée : valeur. Sortie : aucune. Dépendances : porteur.
                 function ouvrir(valeur: bool): void { porteur.item.ouvert = valeur }
+
+                // touche — frappe une touche dans la fenêtre du popover, comme le clavier (L2-32). Entrée : nom, « tab »,
+                // « majtab », « haut », « bas », « droite », « gauche », « entree » ou « espace ». Sortie : aucune.
+                // Erreurs : popover fermé ou nom inconnu, TypeError au journal. Dépendances : QtTest (TestEvent).
+                function touche(nom: string): void {
+                    const cles = { tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, haut: Qt.Key_Up, bas: Qt.Key_Down,
+                                   droite: Qt.Key_Right, gauche: Qt.Key_Left, entree: Qt.Key_Return, espace: Qt.Key_Space }
+                    const e = Qt.createQmlObject("import QtTest; TestEvent {}", porteur.item.panneau)
+                    e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+                    e.destroy()
+                }
+                // focus — libellé du segment qui a le focus actif de la fenêtre du popover, vide si le focus est ailleurs
+                // ou nulle part. Entrées : aucune. Sortie : texte. Erreurs : aucune ; popover fermé, vide.
+                function focus(): string {
+                    let o = porteur.item?.panneau?.Window.window?.activeFocusItem ?? null
+                    while (o && o.text === undefined) o = o.parent
+                    return o?.text ?? ""
+                }
 
                 // panneau — état du panneau construit, en JSON ; {} s'il n'existe pas.
                 // Sortie : {pourcent, estimation, couleurs et taille du pourcentage, section {visible, texte},

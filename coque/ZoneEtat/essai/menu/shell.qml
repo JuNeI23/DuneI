@@ -91,7 +91,7 @@ ShellRoot {
                 // etat — relevé du popover et de son menu, en JSON. Entrées : aucune.
                 // Sortie : {present, ouvert, retenu, construit, niveaux, aucuneAction, enTete, lignes ({texte,
                 // separateur, actif, type, coche, enfants}), courant (texte de la ligne courante), curseur (texte de la
-                // rangée qui porte le curseur, ou null), hauteur, hauteurs, x, repos}. repos est vrai quand le cadre a
+                // rangée qui porte le curseur, ou null), focus (la Liste a le focus actif), hauteur, hauteurs, x, repos}. repos est vrai quand le cadre a
                 // rejoint sa forme et qu'aucun glissement de page n'est en cours : avant, un clic ou un survol peut
                 // tomber hors du cadre qui se forme ou hors de la page qui glisse, et se perdre. Erreurs : aucune.
                 // Dépendances : popover, essai, hote (CadrePopovers.reste et seuil).
@@ -107,6 +107,7 @@ ShellRoot {
                                                      type: x.type, coche: x.coche, enfants: x.enfants })),
                         courant: m.lignes[l.currentIndex]?.texte ?? null,
                         curseur: porteur && porteur.parent === l.contentItem ? porteur.text : null,
+                        focus: l.activeFocus,
                         hauteur: m.implicitHeight, hauteurs: essai.hauteurs, x: m.courante.x,
                         repos: hote.item.reste <= hote.item.seuil && !m.glissement.moving && m.courante.x === 0,
                         enTeteAffiche: essai.trouver(m.courante, o => o.objectName === "enTete") !== null,
@@ -149,10 +150,10 @@ ShellRoot {
                 function sortir(): void { evenement.mouseMove(dehors, 1, 1, -1, Qt.NoButton, Qt.NoModifier) }
 
                 // touche — frappe une touche dans la fenêtre. Entrée : nom, « bas », « haut », « gauche », « droite »,
-                // « entree » ou « echap ». Sortie : aucune. Erreurs : aucune. Dépendances : evenement.
+                // « entree », « echap » ou « tab ». Sortie : aucune. Erreurs : aucune. Dépendances : evenement.
                 function touche(nom: string): void {
                     const k = { bas: Qt.Key_Down, haut: Qt.Key_Up, gauche: Qt.Key_Left, droite: Qt.Key_Right,
-                                entree: Qt.Key_Return, echap: Qt.Key_Escape }[nom]
+                                entree: Qt.Key_Return, echap: Qt.Key_Escape, tab: Qt.Key_Tab }[nom]
                     evenement.keyClick(k, Qt.NoModifier, -1)
                 }
 

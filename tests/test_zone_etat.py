@@ -582,6 +582,21 @@ class MenuZoneTest(BusPrive, EssaiCoque, unittest.TestCase):
         self.assertTrue(all(p["x"] == 0 and p["xSortante"] == 0 for p in r), r)
         self.assertTrue(any(0 < p["opacite"] < 1 for p in r), r)
 
+    def test_popover_zone_tab(self):
+        # L2-32 : la Liste du menu est l'unique arrêt. Ouvert à la souris, le popover lui donne le focus sans curseur ; la
+        # première touche Tab montre le curseur sur sa première ligne active, la suivante boucle sur elle (aucun autre arrêt).
+        self.ouvrir()
+        e = self.etat(lambda e: e["focus"])
+        self.assertEqual((e["curseur"], e["retenu"]), (None, False), "ouvert à la souris : aucune marque")
+        time.sleep(0.3)
+        self.assertIsNone(self.etat()["curseur"])
+        for _ in range(2):
+            self.menu("touche", "tab")
+            e = self.etat(lambda e: e["curseur"] == "Ouvrir")
+            self.assertTrue(e["focus"])
+        self.assertTrue(e["retenu"], "au clavier, le départ du pointeur ne ferme plus")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
+
     def test_retenu_clavier(self):
         self.ouvrir()
         self.menu("survolerLigne", "Ouvrir")

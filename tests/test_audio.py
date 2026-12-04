@@ -220,6 +220,71 @@ class PopoverAudioTest(EssaiCoque, unittest.TestCase):
             self.assertEqual((actif["teinteIcone"], actif["teinteTexte"]), (c["error"], c["textTertiary"]), liste)
             self.assertEqual(autre["teinteTexte"], c["textSecondary"], liste)
 
+    def touche(self, *noms: str) -> None:
+        """Frappe des touches dans la fenêtre du popover, l'une après l'autre. Dépendances : ipc."""
+        for nom in noms:
+            self.ipc("touche", nom)
+
+    def attendre_focus(self, attendu: str, message: str = "") -> None:
+        """Attend que l'arrêt nommé ait le focus. Erreurs : échec du test au délai, avec le focus lu. Dépendances : ipc."""
+        fin = time.monotonic() + DELAI
+        while (lu := self.ipc("focus")) != attendu and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(lu, attendu, message)
+
+    def test_popover_son_tab(self):
+        # L2-32 : quatre arrêts, dans l'ordre de lecture et en boucle : la jauge du volume, les sorties, la jauge du micro,
+        # les entrées (un groupe, un seul arrêt chacun). Le groupe des actions, dont l'unique rangée est inactive, est sauté.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        self.ipc("heberger")
+        self.ouvrir()
+        suite = []
+        for _ in range(5):
+            self.touche("tab")
+            suite.append(self.ipc("focus"))
+        self.assertEqual(suite, ["jaugeSon", "Haut-parleurs", "jaugeMicro", "Micro intégré", "jaugeSon"])
+        self.touche("majtab")
+        self.assertEqual(self.ipc("focus"), "Micro intégré", "Maj+Tab revient au groupe précédent")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
+
+    def test_popover_son_clavier(self):
+        # Les flèches règlent une jauge, Entrée et Espace coupent ou rétablissent ; dans un groupe, les flèches haut et bas
+        # parcourent les appareils sans boucler et Entrée en fait l'appareil par défaut.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.touche("tab")
+        self.attendre_focus("jaugeSon")
+        self.touche("droite")
+        self.attendre_journal("essai : reglerVolume 51")
+        self.touche("gauche", "gauche")
+        self.attendre_journal("essai : reglerVolume 49")
+        self.assertNotIn("basculer", self.journal())
+        self.touche("entree")
+        self.attendre_journal("essai : basculerSon")
+        self.touche("espace")
+        self.assertEqual(self.journal().count("essai : basculerSon"), 2)
+        self.touche("tab")
+        self.attendre_focus("Haut-parleurs")
+        self.touche("bas")
+        self.attendre_focus("Bose NC 700")
+        self.touche("bas")
+        self.assertEqual(self.ipc("focus"), "Bose NC 700", "les flèches ne bouclent pas")
+        self.touche("entree")
+        self.attendre_journal("essai : choisirSortie Bose NC 700")
+        self.touche("haut", "tab")
+        self.attendre_focus("jaugeMicro")
+        self.touche("tab")
+        self.attendre_focus("Micro intégré")
+        self.touche("bas", "espace")
+        self.attendre_journal("essai : choisirEntree Prise casque")
+
+    def attendre_journal(self, ligne: str) -> None:
+        """Attend qu'une ligne paraisse au journal. Entrée : ligne. Erreurs : échec du test au-delà du délai."""
+        fin = time.monotonic() + DELAI
+        while ligne not in self.journal() and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertIn(ligne, self.journal())
+
     def test_hauteur_suit_les_appareils(self):
         h = self.ouvrir()["hauteur"]
         p = json.loads(self.ipc("puisLire", "ajouterSortie", "Écouteurs"))

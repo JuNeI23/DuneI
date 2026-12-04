@@ -60,6 +60,10 @@ ShellRoot {
         property bool pretAMontrer: true
         property int remises: 0
         property int clics: 0
+        // Vrai, le contenu porte deux boutons, ses deux arrêts de tabulation (avecArrets) ; sans eux, il n'en a aucun.
+        property bool arrets: false
+        // Arbitre du curseur du contenu, comme celui d'un vrai popover : lu par curseur() de la coque d'essai.
+        property VueCurseur dnVue: VueCurseur {}
         readonly property alias aide: aide
         focus: true
         implicitWidth: largeur
@@ -71,6 +75,12 @@ ShellRoot {
         onFonduContenuChanged: if (fonduContenu > 0 && fonduContenu < 1 && !essai.premierFondu[nom])
             essai.premierFondu[nom] = essai.formeCadre()
         MouseArea { anchors.fill: parent; onClicked: contenu.clics++ }
+        Row {
+            visible: contenu.arrets
+            spacing: 4
+            Bouton { objectName: "arret1"; text: "Un" }
+            Bouton { objectName: "arret2"; text: "Deux" }
+        }
         Infobulle { id: aide; cible: contenu; texte: "aide" }
     }
 
@@ -250,6 +260,22 @@ ShellRoot {
 
                 // echap — frappe Échap dans la fenêtre. Entrées : aucune. Sortie : aucune. Dépendances : evenement.
                 function echap(): void { evenement.keyClick(Qt.Key_Escape, Qt.NoModifier, -1) }
+
+                // tab — frappe Tab dans la fenêtre. Entrées : aucune. Sortie : aucune. Dépendances : evenement.
+                function tab(): void { evenement.keyClick(Qt.Key_Tab, Qt.NoModifier, -1) }
+
+                // avecArrets — donne au contenu nommé ses deux boutons, arrêts de tabulation. Entrée : nom, le panneau.
+                // Sortie : aucune. Erreurs : TypeError pour un nom inconnu. Dépendances : essai.panneaux.
+                function avecArrets(nom: string): void { essai.panneaux[nom].arrets = true }
+
+                // curseur — arrêt qui a le focus de la fenêtre et élément qui porte le curseur du contenu nommé, en JSON :
+                // {focus, porteur} (objectName, vide si aucun). Entrée : nom, le panneau. Sortie : texte. Erreurs :
+                // TypeError pour un nom inconnu. Dépendances : essai.panneaux (Window.window, dnVue).
+                function curseur(nom: string): string {
+                    const p = essai.panneaux[nom]
+                    return JSON.stringify({ focus: p.Window.window?.activeFocusItem?.objectName ?? "",
+                                            porteur: p.dnVue.porteur?.objectName ?? "" })
+                }
             }
         }
     }
