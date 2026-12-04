@@ -38,10 +38,16 @@ ShellRoot {
     }
 
     Component { id: fabriqueAppareil; FauxAppareil {} }
-    FauxAppareil { id: bose; name: "Bose NC 700 Headphones"; address: "4C:87:5D:A2:58:8A"; icon: "audio-headset"; paired: true; connected: true; batteryAvailable: true; battery: 0.62 }
+    FauxAppareil {
+        id: bose; name: "Bose NC 700 Headphones"; address: "4C:87:5D:A2:58:8A"; icon: "audio-headset"
+        paired: true; connected: true; batteryAvailable: true; battery: 0.62
+    }
     FauxAppareil { id: souris; name: "Souris"; address: "11:22:33:44:55:66"; icon: "input-mouse"; paired: true }
     // Casque relié sans audio, comme le Bose après une reconnexion LE seule (recette du 2026-11-03).
-    FauxAppareil { id: demi; name: "Casque"; address: "22:33:44:55:66:77"; icon: "audio-headset"; paired: true; connected: true; property bool sansAudio: true }
+    FauxAppareil {
+        id: demi; name: "Casque"; address: "22:33:44:55:66:77"; icon: "audio-headset"; paired: true; connected: true
+        property bool sansAudio: true
+    }
     FauxAppareil { id: enceinte; name: "LE-Enceinte"; address: "77:88:99:AA:BB:CC"; icon: "audio-card" }
     FauxAppareil { id: anonyme; name: "AA-BB-CC-DD-EE-FF"; address: "AA:BB:CC:DD:EE:FF" }
 
@@ -62,7 +68,10 @@ ShellRoot {
         signal echec(string adresse, string message)
         function allumer(actif) { essai.journal("allumer", actif) }
         function basculer(a) { essai.journal("basculer", a.address) }
-        function appairer(a) { essai.journal("appairer", a.address); appairages = Object.assign({}, appairages, { [a.address]: true }) }
+        function appairer(a) {
+            essai.journal("appairer", a.address)
+            appairages = Object.assign({}, appairages, { [a.address]: true })
+        }
         function finir(adresse) { const r = Object.assign({}, appairages); delete r[adresse]; appairages = r }
         function oublier(a) { essai.journal("oublier", a.address) }
     }
@@ -89,59 +98,70 @@ ShellRoot {
                 id: ipc
                 target: "popover"
 
-                // heberger — passe le popover au contenu permanent, comme hébergé dans la barre : la fenêtre d'un popover
-                // non hébergé n'est jamais active et ne reçoit aucune touche. Entrées : aucune. Sortie : aucune.
-                // Erreurs : aucune. Dépendances : porteur, hebergeur.
+                // heberger — passe le popover au contenu permanent, comme hébergé dans la barre : la fenêtre d'un
+                // popover non hébergé n'est jamais active et ne reçoit aucune touche. Entrées : aucune.
+                // Sortie : aucune. Erreurs : aucune. Dépendances : porteur, hebergeur.
                 function heberger(): void { porteur.item.heberge = true; hebergeur.active = true }
 
                 // ouvrir — ouvre ou ferme le popover. Entrée : valeur. Sortie : aucune. Dépendances : porteur.
                 function ouvrir(valeur: bool): void { porteur.item.ouvert = valeur }
 
-                // touche — frappe une touche dans la fenêtre du popover, comme le clavier (L2-32). Entrée : nom, « tab »,
-                // « majtab », « haut », « bas », « droite », « gauche », « entree » ou « espace ». Sortie : aucune.
-                // Erreurs : popover fermé ou nom inconnu, TypeError au journal. Dépendances : QtTest (TestEvent).
+                // touche — frappe une touche dans la fenêtre du popover, comme le clavier (L2-32). Entrée : nom,
+                // « tab », « majtab », « haut », « bas », « droite », « gauche », « entree » ou « espace ».
+                // Sortie : aucune. Erreurs : popover fermé ou nom inconnu, TypeError au journal.
+                // Dépendances : QtTest (TestEvent).
                 function touche(nom: string): void {
                     const cles = { tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, haut: Qt.Key_Up, bas: Qt.Key_Down,
-                                   droite: Qt.Key_Right, gauche: Qt.Key_Left, entree: Qt.Key_Return, espace: Qt.Key_Space }
+                                   droite: Qt.Key_Right, gauche: Qt.Key_Left, entree: Qt.Key_Return,
+                                   espace: Qt.Key_Space }
                     const e = Qt.createQmlObject("import QtTest; TestEvent {}", porteur.item.panneau)
                     e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
                     e.destroy()
                 }
-                // focus — nom de l'élément qui a le focus actif de la fenêtre du popover : « bascule » pour la bascule
-                // d'en-tête, « recherche » pour le bouton de nouvelle recherche, « chevron » pour le chevron d'une ligne, le
-                // libellé de la rangée sinon, vide si le focus est ailleurs ou nulle part. Entrées : aucune. Sortie : texte.
-                // Erreurs : aucune ; popover fermé, vide.
+
+                // focus — nom de l'élément qui a le focus actif de la fenêtre du popover : « bascule » pour la
+                // bascule d'en-tête, « recherche » pour le bouton de nouvelle recherche, « chevron » pour le chevron
+                // d'une ligne, le libellé de la rangée sinon, vide si le focus est ailleurs ou nulle part.
+                // Entrées : aucune. Sortie : texte. Erreurs : aucune ; popover fermé, vide.
                 function focus(): string {
                     const noms = { bascule: "bascule", boutonRecherche: "recherche", chevron: "chevron" }
                     let o = porteur.item?.panneau?.Window.window?.activeFocusItem ?? null
                     while (o && !noms[o.objectName] && !(o.dnMembre === true && o.text !== undefined)) o = o.parent
                     return !o ? "" : noms[o.objectName] ?? o.text
                 }
-                // marque — couleurs de la bascule d'en-tête en JSON : {couleur (glyphe), disque, texte (texte de l'état,
-                // sur accent quand elle est allumée), accent (accent autonome du thème)}. Entrées : aucune. Sortie : texte. Erreurs : TypeError si le panneau n'existe pas.
+
+                // marque — couleurs de la bascule d'en-tête en JSON : {couleur (glyphe), disque, texte (texte de
+                // l'état, sur accent quand elle est allumée), accent (accent autonome du thème)}.
+                // Entrées : aucune. Sortie : texte. Erreurs : TypeError si le panneau n'existe pas.
                 function marque(): string {
                     const b = essai.trouver(porteur.item.panneau, o => o.objectName === "bascule")
                     return JSON.stringify({ couleur: String(b.glyphe.couleur), disque: String(b.disque.color),
-                                            texte: String(b.etat.texteCible), accent: String(Theme.color.accentStandalone) })
+                                            texte: String(b.etat.texteCible),
+                                            accent: String(Theme.color.accentStandalone) })
                 }
+
                 // finirRecherche — la recherche de l'état factice s'arrête, comme l'adaptateur qui cesse de balayer.
                 // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : faux.
                 function finirRecherche(): void { faux.recherche = false }
+
                 // rechercher — le clic du bouton « Rechercher les appareils ». Entrées : aucune. Sortie : aucune.
                 // Erreurs : TypeError si le panneau n'existe pas. Dépendances : porteur.
                 function rechercher(): void { porteur.item.panneau.relancer() }
+
                 // duree — raccourcit la durée de la recherche, pour l'essai de son arrêt. Entrée : ms. Sortie : aucune.
                 function duree(ms: int): void { porteur.item.dureeRecherche = ms }
+
                 // detruire — détruit le popover, ouvert ou non. Entrées : aucune. Sortie : aucune.
                 function detruire(): void { porteur.active = false }
+
                 // recherche — demande de recherche de l'état factice, en JSON. Sortie : texte.
                 function recherche(): string { return JSON.stringify(faux.recherche) }
 
                 // panneau — état du panneau construit, en JSON ; {} s'il n'existe pas.
                 // Sortie : {titre, etat, bascule {actif, allumee}, mes et proches (adresses des lignes montrées, dans
                 // l'ordre), deplie, lignes (adresse → {nom, icone, statut, apparition, y}), exclusif, fermeAuDepart,
-                // retenu, glisse (une ligne glisse), defile et hauteurMes (défilement et hauteur de « Mes appareils »)}.
-                // Erreurs : aucune.
+                // retenu, glisse (une ligne glisse), defile et hauteurMes (défilement et hauteur de « Mes
+                // appareils »)}. Erreurs : aucune.
                 function panneau(): string {
                     const p = porteur.item?.panneau
                     if (!p) return "{}"
@@ -159,7 +179,8 @@ ShellRoot {
                         exclusif: porteur.item.exclusif, fermeAuDepart: porteur.item.fermeAuDepart,
                         retenu: porteur.item.retenu,
                         hauteurProches: p.hauteurProches, hauteurLigne: p.hauteurLigne,
-                        glisse: Object.values(p.delegues).some(d => d.decalage.moving), occupe: p.occupe, defile: essai.trouver(p, o => o.objectName === "listeMes").contentY,
+                        glisse: Object.values(p.delegues).some(d => d.decalage.moving), occupe: p.occupe,
+                        defile: essai.trouver(p, o => o.objectName === "listeMes").contentY,
                         hauteurMes: essai.trouver(p, o => o.objectName === "listeMes").height,
                         fonduContenu: p.fonduContenu, fonduDisque: p.fonduDisque,
                     })
@@ -178,7 +199,11 @@ ShellRoot {
                     const p = porteur.item.panneau
                     p.fonduContenu = Number(contenu)
                     p.fonduDisque = Number(disque)
-                    const effective = o => { let v = 1; for (let i = o; i && i !== p.parent; i = i.parent) v *= i.opacity; return v }
+                    const effective = o => {
+                        let v = 1
+                        for (let i = o; i && i !== p.parent; i = i.parent) v *= i.opacity
+                        return v
+                    }
                     return JSON.stringify({ bascule: effective(essai.trouver(p, o => o.objectName === "bascule")),
                                             titre: effective(essai.trouver(p, o => o.text === "Bluetooth")) })
                 }
@@ -192,9 +217,12 @@ ShellRoot {
                     faux.appareils = faux.appareils.concat(Array.from({ length: 6 }, (_, i) =>
                         c({ name: "Appairé " + i, address: "00:00:00:00:00:0" + i, paired: true })))
                 }
-                // reinitialiser, defiler — rendent le panneau à neuf ; font défiler « Mes appareils ». Entrée : y (defiler).
+                // reinitialiser, defiler — rendent le panneau à neuf ; font défiler « Mes appareils ».
+                // Entrée : y (defiler).
                 function reinitialiser(): void { porteur.item.panneau.reinitialiser() }
-                function defiler(y: string): void { essai.trouver(porteur.item.panneau, o => o.objectName === "listeMes").contentY = Number(y) }
+                function defiler(y: string): void {
+                    essai.trouver(porteur.item.panneau, o => o.objectName === "listeMes").contentY = Number(y)
+                }
 
                 // choisir — clic sur la ligne de l'appareil d'adresse donnée. Entrée : adresse.
                 function choisir(adresse: string): void { porteur.item.panneau.delegues[adresse].rangee.active() }
@@ -225,7 +253,9 @@ ShellRoot {
                 // cacherPanneau — cache ou montre le panneau construit, comme le fait le cadre des popovers hébergés
                 // d'un popover fermé (son contenu reste construit mais n'est plus visible).
                 // Entrée : valeur, vrai pour le cacher. Sortie : aucune. Erreurs : aucune ; sans panneau, rien.
-                function cacherPanneau(valeur: bool): void { if (porteur.item?.panneau) porteur.item.panneau.visible = !valeur }
+                function cacherPanneau(valeur: bool): void {
+                    if (porteur.item?.panneau) porteur.item.panneau.visible = !valeur
+                }
                 // couper — la radio est coupée. Entrées : aucune.
                 function couper(): void { faux.allume = false }
             }

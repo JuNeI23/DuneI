@@ -51,7 +51,8 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
             {"nom": "b", "adresse": "b1", "appaire": False, "connecte": False},
             {"nom": "A", "adresse": "a1", "appaire": False, "connecte": False},
         ]
-        self.assertEqual(self.appeler("trierAppareils", appareils), {"mes": ["B", "AA:BB", "Z"], "proches": ["a1", "b1"]})
+        self.assertEqual(self.appeler("trierAppareils", appareils),
+                         {"mes": ["B", "AA:BB", "Z"], "proches": ["a1", "b1"]})
         self.assertEqual(self.appeler("trierAppareils", []), {"mes": [], "proches": []})
 
     def test_icone_appareil(self):
@@ -212,7 +213,10 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.fail(f"{message}\n{p}")
 
     def toutes_ouvertes(self) -> dict:
-        """Attend que les lignes des deux listes soient entièrement ouvertes et immobiles. Sortie : l'état du panneau."""
+        """Attend que les lignes des deux listes soient entièrement ouvertes et immobiles.
+
+        Sortie : l'état du panneau.
+        """
         return self.jusqua(lambda p: p["lignes"] and not p["glisse"]
                            and all(l["apparition"] == 1 for l in p["lignes"].values()), "lignes non ouvertes")
 
@@ -222,17 +226,21 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
             self.ipc("touche", nom)
 
     def attendre_focus(self, attendu: str, message: str = "") -> None:
-        """Attend que l'arrêt nommé ait le focus. Erreurs : échec du test au délai, avec le focus lu. Dépendances : ipc."""
+        """Attend que l'arrêt nommé ait le focus.
+
+        Erreurs : échec du test au délai, avec le focus lu. Dépendances : ipc.
+        """
         fin = time.monotonic() + DELAI
         while (lu := self.ipc("focus")) != attendu and time.monotonic() < fin:
             time.sleep(0.05)
         self.assertEqual(lu, attendu, message)
 
     def test_popover_bluetooth_tab(self):
-        # L2-32 : les arrêts, dans l'ordre de lecture et en boucle : la bascule, « Mes appareils » (un groupe, sur sa première
-        # rangée), le bouton de recherche, « Appareils à proximité » (un groupe). La recherche ne tourne pas à l'ouverture
-        # (D329) : le bouton est dans la boucle ; pendant une recherche, Tab le saute.
-        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        # L2-32 : les arrêts, dans l'ordre de lecture et en boucle : la bascule, « Mes appareils » (un groupe, sur sa
+        # première rangée), le bouton de recherche, « Appareils à proximité » (un groupe). La recherche ne tourne pas à
+        # l'ouverture (D329) : le bouton est dans la boucle ; pendant une recherche, Tab le saute.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne
+        # l'atteint.
         self.ipc("heberger")
         self.ouvrir()
         self.toutes_ouvertes()
@@ -248,8 +256,8 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
 
     def test_popover_bluetooth_marque_bascule(self):
-        # Marque P2 de la bascule d'en-tête : sous le curseur du clavier, son glyphe est à l'accent autonome (sans plaque) ;
-        # le focus parti, il retrouve la couleur de l'état.
+        # Marque P2 de la bascule d'en-tête : sous le curseur du clavier, son glyphe est à l'accent autonome (sans
+        # plaque) ; le focus parti, il retrouve la couleur de l'état.
         self.ipc("heberger")
         self.ouvrir()
         self.toutes_ouvertes()
@@ -320,8 +328,8 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.ipc("focus"), "recherche", "focus gardé pendant la recherche")
 
     def test_popover_bluetooth_defile_au_clavier(self):
-        # Les flèches vers le bas dans « Mes appareils », plus haut que sa fenêtre, la font défiler en glissant : la rangée
-        # du curseur finit entièrement visible.
+        # Les flèches vers le bas dans « Mes appareils », plus haut que sa fenêtre, la font défiler en glissant : la
+        # rangée du curseur finit entièrement visible.
         self.ipc("heberger")
         self.ouvrir()
         self.ipc("remplir")
@@ -333,9 +341,11 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         nom = self.ipc("focus")
         adresse = next(a for a, l in self.panneau()["lignes"].items() if l["nom"] == nom)
         p = self.jusqua(lambda p: p["defile"] > 0 and abs(p["lignes"][adresse]["y"] + p["hauteurLigne"] - p["defile"]
-                                                           - p["hauteurMes"]) < 1, "liste défilée jusqu'à la rangée du curseur")
+                                                           - p["hauteurMes"]) < 1,
+                        "liste défilée jusqu'à la rangée du curseur")
         self.assertLessEqual(p["lignes"][adresse]["y"] + p["hauteurLigne"], p["defile"] + p["hauteurMes"] + 1)
-        # Le ressort arrêté, la liste ne revient pas à sa position d'avant (Binding sans restoreMode).
+        # Le ressort arrêté, la liste ne revient pas à sa position d'avant (Binding sans restoreMode). Pause bornée :
+        # l'essai vérifie une absence, il n'y a rien à attendre.
         time.sleep(0.8)
         q = self.panneau()
         self.assertGreater(q["defile"], 0, "la liste est revenue en arrière après le défilement")
@@ -366,8 +376,8 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.panneau()["lignes"], {})
 
     def test_recherche_a_la_demande(self):
-        # D329 : la recherche ne part jamais à l'ouverture, seulement au bouton ; la fermeture et la destruction la rendent,
-        # et une réouverture ne la relance pas.
+        # D329 : la recherche ne part jamais à l'ouverture, seulement au bouton ; la fermeture et la destruction la
+        # rendent, et une réouverture ne la relance pas.
         self.assertEqual(self.ipc("recherche"), "false")
         self.ouvrir()
         self.assertEqual(self.ipc("recherche"), "false")
@@ -444,7 +454,8 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
 
     def test_fondus(self):
-        # Contenu éteint, disque plein : la bascule reste pleine, le reste de l'en-tête disparaît. Par défaut, tout est plein.
+        # Contenu éteint, disque plein : la bascule reste pleine, le reste de l'en-tête disparaît. Par défaut, tout est
+        # plein.
         p = self.ouvrir()
         self.assertEqual((p["fonduContenu"], p["fonduDisque"]), (1, 1))
         self.assertEqual(json.loads(self.ipc("fondus", "0", "1")), {"bascule": 1, "titre": 0})
