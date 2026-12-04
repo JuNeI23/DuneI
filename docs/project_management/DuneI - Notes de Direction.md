@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.94. Historique en fin de document.
+Version 1.95. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -813,7 +813,9 @@ Les infobulles (L2-21) sont retirées avant toute conception (D315). Le composan
 
 La navigation au clavier est écrite (L2-32, avec L2-55 et L2-77 ; D317 à D326). Tout ce qui se clique dans les popovers, Paramètres, le lanceur, le panneau des notifications et la capture se fait désormais au clavier, sans réglage à activer. Un composant partagé, `GroupeClavier`, n'occupe qu'un arrêt de tabulation et laisse les flèches circuler entre ses membres ; chaque surface ordonne ses arrêts en lecture d'écran et la tabulation boucle (il a été nommé ainsi pour ne pas masquer la section visuelle `Reseau/Groupe`, D318). La marque du curseur est unique pour toute la coque (P2, D317) : une plaque neutre, le gris de survol existant, avec l'accent en touche sur la seule icône sous le curseur, et plus jamais d'aplat orange ; l'inversion des contrôles sur la plaque est retirée (D319). Les jauges et les bascules d'en-tête, qui n'ont pas de plaque dans un popover, se marquent par leur glyphe à l'accent, et le disque d'une bascule allumée passe à l'accent autonome (D320). Un popover ouvert à la souris reste nu : son premier focus est silencieux et le premier Tab le révèle (D321). La barre et la presqu'île restent hors du clavier, et L2-89 (a) est abandonné (D322). Le panneau des notifications garde son modèle propre, faute de pouvoir loger plusieurs contrôles secondaires par carte dans un `GroupeClavier` (D323) ; dans la capture, le choix d'une fenêtre se fait au clavier, la sélection d'une zone au glisser reste à la souris, par exception (D324). `SUPER + Home` ouvre Paramètres ou va vers sa fenêtre, `Home` seul n'étant jamais lié (D325), et « Actualiser » garde son focus pendant la recherche Wi-Fi (D326). Les mineurs différés sont rangés en L2-90 et L2-91. La recette à l'écran de Nicolas, en jour et en nuit, est en attente : plaque K2 contre la sélection neutre de Paramètres, disque des bascules allumées, glissade d'« Actualiser », marques de « N autres » et des actions du panneau, choix de fenêtre au clavier, focalisation de Paramètres depuis un autre bureau.
 
-Prochaine étape : recette à l'écran de L2-32 par Nicolas, puis fusion ; ensuite L2-20, le menu contextuel du bureau, premier élément ouvert du lot 2 en priorité B, qui prendra d'emblée un `GroupeClavier` et la marque P2.
+La recette de Nicolas, le 4 décembre 2026, valide la navigation et appelle quatre retours, soldés aussitôt (D327 à D330). Paramètres mettait des secondes à s'ouvrir et à se fermer, et les pages et popovers Wi-Fi et Bluetooth saccadaient : `GroupeClavier` relançait un parcours complet de ses membres à chaque délégué créé ou détruit et à chaque image d'une ligne qui glisse, si bien qu'ouvrir Paramètres sur Wi-Fi bloquait la coque 11,9 s ; il ne recense plus qu'une fois par tour de boucle et relit l'ordre à la flèche (0,3 s, moins de 0,1 s à la fermeture). Paramètres s'ouvre désormais sur Notifications, le groupe « Système » passant avant « Réseau » ; la recherche Bluetooth ne part qu'au bouton et s'arrête d'elle-même, comme le balayage Wi-Fi ; la jauge se marque au clavier par sa partie remplie à l'accent pressé, et le chevron des dépliants passe à l'accent sous le curseur. Le rouge destructeur, le médaillon des réglages et les icônes d'application gardent leurs couleurs.
+
+Prochaine étape : vérification à l'écran par Nicolas de l'ouverture express de Paramètres et de la fluidité des popovers Wi-Fi et Bluetooth, puis fusion de L2-32 ; ensuite L2-20, le menu contextuel du bureau, premier élément ouvert du lot 2 en priorité B, qui prendra d'emblée un `GroupeClavier` et la marque P2.
 
 ## Historique des versions
 
@@ -827,6 +829,7 @@ Prochaine étape : recette à l'écran de L2-32 par Nicolas, puis fusion ; ensui
 | 1.89 | 2026-12-03 | L2-30 fait (D300 à D305), recette à l'écran en attente ; prochaine étape : recette de L2-30 avec Nicolas, puis l'élément suivant du backlog |
 | 1.90 | 2026-12-03 | L2-30 : recette validée, épreuve au pixel tenue, hyprshot désinstallé ; prochaine étape : choix du prochain élément du lot 2 |
 | 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
+| 1.95 | 2026-12-04 | Recette de L2-32 : navigation validée, retours soldés (D327 à D330) ; prochaine étape : vérification de l'ouverture express, fusion, puis L2-20 |
 | 1.93 | 2026-12-03 | L2-21 retiré (D315) ; prochaine étape : élément suivant du lot 2 |
 | 1.92 | 2026-12-03 | Recette de L2-15 validée par Nicolas, fusion demandée ; prochaine étape : élément suivant du lot 2 |
 | 1.91 | 2026-12-03 | L2-15 fait (D306 à D314), recette à l'écran en attente ; prochaine étape : recette de L2-15 avec Nicolas, puis l'élément suivant du lot 2 |

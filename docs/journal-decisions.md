@@ -6546,6 +6546,10 @@ respecte D199 et P2 à la fois. Une **bascule allumée** porte déjà un disque 
 disque passe de `accent` à `accentStandalone` par son ressort, et le glyphe garde `onAccent` (`texteCible`) ; éteinte, le
 glyphe prend `accentStandalone`. Une seule touche d'accent, lisible, jamais un glyphe d'accent sur un disque d'accent.
 
+> **Amendement du 4 décembre 2026 (recette, D330).** La jauge ne se marque plus par son icône : sous le curseur du
+> clavier, sa partie remplie passe à l'accent pressé de son état, et l'icône garde sa couleur sur accent. Les bascules
+> d'en-tête gardent la règle ci-dessus.
+
 - **Contrepartie.** Le survol d'une bascule ou d'une jauge prend désormais l'arbitre du curseur, comme celui d'une
   rangée : changement voulu, à noter à la recette.
 - **Coût si faux.** Une retouche à la recette, sur captures du jour et de la nuit.
@@ -6564,7 +6568,9 @@ focus avec la raison `Qt.OtherFocusReason`, que Qt ne compte pas comme du clavie
 > ensuite d'elle-même au même arrêt, elle est avalée ; les suivantes agissent normalement. Avant, ←/→ réglaient le
 > volume et Espace coupait le son ou basculait la radio Bluetooth sans que rien ne se voie. Mécanisme : au passage
 > `ShortcutOverride`, `CadrePopovers` confie le focus à une garde qui reçoit la touche à la place de l'arrêt, puis le
-> rend avec la raison Tab (marque allumée). Maj + Tab, jusque-là différé, révèle donc aussi la marque.
+> rend avec la raison Tab (marque allumée). Maj + Tab, jusque-là différé, révèle donc aussi la marque. Exception
+> (correctif de la même relecture) : dans une `Liste`, comme le menu d'une icône tierce, la première flèche n'est pas
+> avalée ; elle montre le curseur en le déplaçant, ce qui ne change aucun état. Entrée et Espace y restent avalés.
 
 - **Raison.** Une surface ouverte à la souris doit rester nue ; la feature échouerait si une marque paraissait sans que
   Nicolas ait touché le clavier (anti-objectif de la fiche).
@@ -6638,3 +6644,58 @@ l'ordre de Tab, il vient après le groupe des réseaux. Une glissade accompagne 
 - **Plaque de survol.** Pendant la recherche, la plaque de survol d'« Actualiser » est notée en L2-90.
 
 *Documents touchés : bible (0.63), backlog (2.02).*
+
+### D327 · `GroupeClavier` relit ses membres une fois par tour de boucle, et leur ordre à la flèche seulement
+
+4 décembre 2026 · L2-32, recette. Nicolas a trouvé l'ouverture et la fermeture de Paramètres par `SUPER + Home` lentes
+de plusieurs secondes, et les pages et popovers Wi-Fi et Bluetooth saccadés. Mesure : ouvrir Paramètres sur la page
+Wi-Fi bloquait le fil principal de la coque 11,9 s, et la fermer 1 s, contre 70 ms pour la page Notifications (sonde :
+l'action IPC, puis des appels répétés à un accesseur bon marché, `deconnexion etat`, dont la plus longue attente mesure
+le blocage). Cause : `GroupeClavier` reliait `recenser`, qui parcourt tout son sous-arbre et trie les membres, au
+changement d'enfants de chaque élément et à la position de chaque membre ; chaque délégué créé ou détruit, chaque image
+d'une ligne qui glisse relançait donc le parcours entier. Les demandes passent désormais par `demander`, que
+`Qt.callLater` fond en un seul recensement par tour de boucle ; la position n'est plus suivie, l'ordre visuel étant relu
+à chaque flèche (`deplacer`, D318). Le popover Bluetooth ne relance plus le recensement à chaque image de ses lignes.
+Après correction : 0,3 s à l'ouverture sur Wi-Fi, moins de 0,1 s à la fermeture et à l'ouverture sur Notifications.
+
+- **Raison.** Une surface doit s'ouvrir et se fermer d'un geste ; un coût en O(n) par signal de délégué devient
+  quadratique à la construction d'une liste, et les essais offscreen ne le voient pas.
+- **Contrepartie.** Un membre retiré n'est remplacé qu'au tour de boucle suivant, sans effet visible.
+- **Reste ouvert.** Le recensement d'un très long groupe reste en O(n log n) par tour (L2-90 a).
+
+*Documents touchés : bible (0.65), backlog (2.04), notes de direction (1.95).*
+
+### D328 · Paramètres s'ouvre sur Notifications ; le groupe « Système » passe avant « Réseau »
+
+4 décembre 2026 · L2-32, recette, à la demande de Nicolas. La page par défaut de Paramètres était Wi-Fi, la plus lourde à
+construire ; elle devient Notifications, et la barre latérale range le groupe « Système » (Notifications, Écran) avant
+« Réseau » (Wi-Fi, Filaire, VPN). Rouvrir Paramètres rend toujours la dernière page vue de la session.
+
+- **Raison.** L'ouverture et la fermeture doivent être immédiates ; Wi-Fi n'est plus la page qui les paie.
+
+*Documents touchés : bible (0.65), backlog (2.04).*
+
+### D329 · La recherche Bluetooth ne part qu'au bouton, comme celle du Wi-Fi
+
+4 décembre 2026 · L2-32, recette, à la demande de Nicolas. Le popover Bluetooth lançait la recherche des appareils
+voisins (`discovering`) dès son ouverture et jusqu'à sa fermeture. Elle ne part plus qu'au bouton « Rechercher les
+appareils », popover ouvert et radio allumée, et s'arrête d'elle-même au bout de 10 s (`dureeRecherche`) ou à la
+fermeture. La durée de 10 s est un choix de Claude, à confirmer par Nicolas.
+
+- **Raison.** Une sonde ne coûte qu'à la demande, comme le balayage Wi-Fi ; l'ouverture du popover reste légère.
+- **Contrepartie.** « Appareils à proximité » ne montre, avant une recherche, que les appareils déjà connus de BlueZ.
+
+*Documents touchés : bible (0.65).*
+
+### D330 · Recette de la marque P2 : jauge à l'accent pressé, chevron des dépliants à l'accent, trois choix confirmés
+
+4 décembre 2026 · L2-32, recette de Nicolas. De jour, la jauge du son marquée au clavier se lisait par son icône ; Nicolas
+préfère que **la partie remplie de la jauge passe à l'accent pressé** de son état (`stateColors(rôle, sélection,
+"pressed")`), comme le glyphe des notifications sous le pointeur ; l'icône garde sa couleur sur accent (amende D320).
+**Le chevron d'un dépliant passe à l'accent autonome sous le curseur**, par un seul ressort. Trois choix sont
+confirmés : le texte rouge d'un bouton destructeur est invariant sous la plaque ; le médaillon d'une rangée de réglage
+garde ses couleurs ; les icônes d'application en couleur gardent les leurs.
+
+- **Raison.** Une seule touche d'accent par élément, à l'endroit où elle se lit le mieux.
+
+*Documents touchés : bible (0.65), backlog (2.04).*
