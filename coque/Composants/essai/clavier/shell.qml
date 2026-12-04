@@ -480,6 +480,13 @@ ShellRoot {
                             .length].join(" "))
                 }
 
+                // arretRangee — dit si une rangée hors liste est un arrêt de tabulation. Entrée : nom, « C » ou « D » (la
+                // rangée seule, la rangée libre hors de tout groupe). Sortie : aucune ; « essai : arretRangee <bool> ».
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : rangeeSeule, rangeeLibre, journal.
+                function arretRangee(nom: string): void {
+                    essai.journal("arretRangee", String(({ C: rangeeSeule, D: rangeeLibre })[nom].activeFocusOnTab))
+                }
+
                 // allumes — journalise, pour la rangée R puis la zone Z : vrai si elle porte le curseur, puis la
                 // couleur visée par le ressort du fond du contrôle allumé qu'elle porte (l'interrupteur de R, la case
                 // cochée de Z). Entrées : aucune. Sortie : aucune ; « essai : allumes <bool> <#fond> <bool> <#fond> ».

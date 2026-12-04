@@ -221,6 +221,31 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual((p["jauge"], p["libelles"], p["clavier"]), (True, [], False))
 
+    def test_jauge_luminosite_une_seule_marque(self):
+        # L2-32 : la plaque K2 de la zone est la seule marque de la jauge de luminosité. Au survol comme au clavier,
+        # la zone porte le curseur et l'icône de la jauge reste neutre (marquePropre faux la tient hors de l'arbitre),
+        # quel que soit l'ordre des gestes.
+        self.sysfs()
+        self.ouvrir("ecran")
+        self.jusqua(lambda e: "ecran" in e["chargees"], "page Écran construite")
+        fin = time.monotonic() + DELAI
+        while not self.ecran()["jauge"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        for modes in (("survol", "clavier"), ("clavier", "survol")):
+            for mode in modes:
+                self.ipc("essai", "marqueJauge", "rien")
+                fin = time.monotonic() + DELAI
+                while True:
+                    m = json.loads(self.ipc("essai", "marqueJauge", mode))
+                    if (m["zone"] and m["icone"] == m["neutre"]) or time.monotonic() > fin:
+                        break
+                    time.sleep(0.05)
+                self.assertFalse(m["marquePropre"])
+                self.assertTrue(m["zone"], mode)
+                self.assertEqual(m["icone"], m["neutre"], mode)
+                self.assertNotEqual(m["icone"], m["accent"], mode)
+            self.ipc("essai", "marqueJauge", "rien")
+
     def test_recherche_retroeclairage(self):
         # « clavier » trouve le rétroéclairage du clavier, sur la page Écran, une fois le clavier repéré.
         self.sysfs()

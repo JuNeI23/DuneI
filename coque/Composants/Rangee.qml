@@ -91,7 +91,9 @@ T.ItemDelegate {
     // Dans une Liste, la rangée n'accepte aucun focus (la liste est l'unique arrêt) ; hors liste, elle accepte celui
     // du clavier (Qt.TabFocus) mais n'est jamais un arrêt de tabulation : le GroupeClavier qui la porte l'est à sa place.
     focusPolicy: dansListe ? Qt.NoFocus : Qt.TabFocus
-    activeFocusOnTab: false
+    // Qt 6.12 : focusPolicy recalcule activeFocusOnTab quand il change, une valeur déclarée ici serait écrasée ; seule
+    // une affectation à la fin de la construction tient.
+    Component.onCompleted: activeFocusOnTab = false
     readonly property bool dnMembre: !dansListe
     width: vue?.width ?? implicitWidth
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
@@ -111,11 +113,11 @@ T.ItemDelegate {
     }
 
     // entrée — hors d'une Liste, Entrée active la rangée focalisée comme Espace (le gabarit ne traite qu'Espace) : elle
-    // émet active() une fois. Entrées : l'événement de touche. Sortie : aucune. Erreurs : aucune ; dans une Liste, la
+    // émet active() une fois : une touche tenue (répétition automatique) est avalée sans rien refaire. Entrées : l'événement de touche. Sortie : aucune. Erreurs : aucune ; dans une Liste, la
     // rangée n'a jamais le focus et la liste émet active() elle-même. Dépendances : dansListe.
     Keys.onPressed: event => {
         if (dansListe || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
-        active()
+        if (!event.isAutoRepeat) active()
         event.accepted = true
     }
 

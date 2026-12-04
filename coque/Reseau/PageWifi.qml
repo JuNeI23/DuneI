@@ -468,7 +468,7 @@ Item {
                         function demander() { if (!page.balayage) page.rechercher() }
                         Keys.onPressed: event => {
                             event.accepted = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)
-                            if (event.accepted) demander()
+                            if (event.accepted && !event.isAutoRepeat) demander()
                         }
                         HoverHandler { cursorShape: page.balayage ? Qt.ArrowCursor : Qt.PointingHandCursor }
                         TapHandler { onTapped: actualiser.demander() }

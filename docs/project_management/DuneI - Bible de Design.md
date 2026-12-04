@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.63. Historique en fin de document.
+Document normatif. Version 0.64. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -398,7 +398,7 @@ fichiers, navigateur, lanceur), jamais par le nom d'un logiciel.
 
 **`GroupeClavier` (D318).** Un groupe est un arrêt de tabulation unique ; les flèches y circulent selon son orientation, Entrée et Espace agissent, Tab sort et `Maj + Tab` revient, et on y retrouve le dernier membre visité. Il ne boucle pas à ses bords, comme une `Liste`. Un contrôle secondaire d'une rangée (« Oublier ») s'atteint par → et se quitte par ←. Chaque surface ordonne ses arrêts en lecture d'écran, la tabulation boucle du dernier au premier, Échap ferme, et le défilement vers le curseur glisse au ressort `reflow`. Dans Paramètres, « Actualiser » vient après le groupe des réseaux et reste actif pendant une recherche (D326). Le panneau des notifications garde son propre modèle de curseur, car une carte porte plusieurs contrôles secondaires (D323).
 
-**Premier focus silencieux (D321).** Un popover ouvert à la souris donne le focus à son premier groupe sans aucune marque ; c'est le premier Tab qui la révèle.
+**Premier focus silencieux (D321).** Un popover ouvert à la souris donne le focus à son premier groupe sans aucune marque ; la première touche parmi Tab, Maj + Tab, les flèches, Entrée et Espace ne fait que la montrer sur ce premier arrêt et n'agit jamais (une flèche ne règle pas le volume, Espace ne coupe pas le son sous un curseur invisible) ; les suivantes agissent normalement. Une jauge ou une bascule qu'enveloppe une zone qui marque (`ZoneCurseur`) laisse à la plaque K2 de la zone le soin de marquer (`marquePropre` faux), sans icône à l'accent.
 
 **Jauges et interrupteurs d'en-tête (D320).** Faute de plaque en popover (D199), la marque est le glyphe ou l'icône à l'accent autonome sous le curseur ; sur une bascule allumée, c'est le disque qui passe à l'accent autonome, le glyphe gardant sa couleur sur accent.
 
@@ -1003,6 +1003,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.64 | 2026-12-04 | Premier focus silencieux amendé (D321) : la première touche d'un popover ouvert à la souris ne fait que montrer le curseur et n'agit jamais ; Maj + Tab le montre aussi ; la jauge et la bascule se mettent hors de l'arbitre sous une zone qui marque (`marquePropre`) |
 | 0.63 | 2026-12-04 | Navigation clavier (L2-32) : section « Clavier » (règle P2 et plaque K2, `GroupeClavier`, premier focus silencieux, marque des jauges et bascules, exception de la capture, `SUPER + Home`) ; chapitre 7 : l'aplat d'accent et l'inversion de L2-73 remplacés par P2 ; annexe E : ligne « Groupe clavier », jauge et bascule à glyphe (D317 à D326) |
 | 0.62 | 2026-12-03 | Zone d'état (L2-15) : popover d'une icône tierce, avec pile, en-tête et curseur, au chapitre des popovers de la barre ; rendu d'une icône tierce dans la barre, à la section « Marques tierces » (D307, D309 à D312) |
 | 0.61 | 2026-12-03 | Capture d'écran (L2-30) : exception motivée aux overlays d'attention (voile sans flou) et ligne « Capture d'écran » de l'annexe E (D300, D303, D304) |

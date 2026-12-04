@@ -335,7 +335,7 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
 
     def test_fenetre_au_clavier(self):
-        """L2-32 : les flèches parcourent les fenêtres dans l'ordre de l'écran ; Entrée enregistre celle du curseur."""
+        """L2-32 : les flèches, Tab et Maj+Tab parcourent les fenêtres dans l'ordre de l'écran ; Entrée enregistre celle du curseur."""
         adresse = lambda: (json.loads(self.appel("essai", "survol")) or {}).get("adresse")
         self.appel("capture", "fenetre")
         self.survoler_flottante()
@@ -347,6 +347,10 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.jusqua(lambda: adresse() == "0xb", "↓ revient à la flottante")
         self.appel("essai", "touche", "Left")
         self.jusqua(lambda: adresse() == "0xa", "← précède")
+        self.appel("essai", "touche", "Tab")
+        self.jusqua(lambda: adresse() == "0xb", "Tab suit")
+        self.appel("essai", "touche", "Backtab")
+        self.jusqua(lambda: adresse() == "0xa", "Maj+Tab précède")
         avant = len(self.enregistrements())
         self.appel("essai", "touche", "Return")
         self.jusqua(lambda: len(self.enregistrements()) > avant and self.mode() == "", "enregistrement")

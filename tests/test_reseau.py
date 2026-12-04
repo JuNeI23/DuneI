@@ -669,11 +669,12 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.ouvrir()
         self.ipc("activer", "rechercher")
         self.attendre('essai : executer ["device","wifi","rescan"]')
-        p = self.panneau()
-        self.assertTrue(p["balayage"] and p["activite"])
+        # L'indicateur paraît et s'efface par le ressort des fondus (voileRecherche), non d'un saut : on attend ses bornes.
+        self.assertTrue(self.panneau()["balayage"])
+        self.jusqua(lambda p: p["activite"], "indicateur d'activité non montré")
         self.ipc("ajouterReseau")
-        p = self.panneau()
-        self.assertFalse(p["balayage"] or p["activite"])
+        p = self.jusqua(lambda p: not p["activite"], "indicateur d'activité non effacé")
+        self.assertFalse(p["balayage"])
 
     def test_recherche_bornee(self):
         # Un balayage qui ne change pas la liste ne laisse pas l'indicateur tourner : il s'arrête de lui-même, au
@@ -689,7 +690,8 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         while self.journal().count("Theme : mouvement chargé") == charges and time.monotonic() < fin:
             time.sleep(0.05)
         self.ouvrir()
-        self.assertTrue(self.puis_lire("activer", "rechercher")["activite"])
+        self.puis_lire("activer", "rechercher")
+        self.jusqua(lambda p: p["activite"], "indicateur d'activité non montré")
         fin = time.monotonic() + DELAI
         while self.panneau()["activite"] and time.monotonic() < fin:
             time.sleep(0.05)

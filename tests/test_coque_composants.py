@@ -1239,6 +1239,13 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus"), "apres 1 none inactive true")
 
+    def test_rangee_hors_liste_pas_un_arret(self):
+        # Hors d'une Liste et d'un GroupeClavier, une Rangee n'est jamais un arrêt de tabulation : le focusPolicy de
+        # Qt 6.12 recalcule activeFocusOnTab, que seule une affectation en fin de construction maintient à faux.
+        self.demarrer()
+        self.assertEqual(self.valeur("arretRangee", "D"), "false")
+        self.assertEqual(self.valeur("arretRangee", "C"), "false")
+
     def test_onglets_segmentes(self):
         # Onglets est un contrôle segmenté : une piste au rayon radius.control, au fond enfoncé
         # (elevation.field.fill), de la hauteur d'un contrôle ; ses segments, de largeurs égales à la plus large de

@@ -102,10 +102,10 @@ Overlay {
         focusPolicy: Qt.TabFocus
         hoverEnabled: true
         onClicked: clique()
-        // Entrée active le bouton comme Espace, que le gabarit traite seul.
+        // Entrée active le bouton comme Espace, que le gabarit traite seul ; une touche tenue n'agit qu'une fois.
         Keys.onPressed: event => {
             if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
-            clique()
+            if (!event.isAutoRepeat) clique()
             event.accepted = true
         }
 
@@ -461,15 +461,17 @@ Overlay {
                     implicitWidth: Theme.density?.controlHeight ?? 0
                     implicitHeight: implicitWidth
                     // Il reste en place sous l'indicateur d'activité, transparent : masqué, il perdrait le focus du clavier
-                    // (L2-77), et une demande pendant la recherche est ignorée (rechercher).
+                    // (L2-77), et une demande pendant la recherche est ignorée (rechercher). Le bouton s'efface et reparaît, et
+                    // l'indicateur d'activité l'accompagne en sens inverse, par le ressort des fondus (reveal), sans saut.
+                    Ressort { id: voileRecherche; transition: "reveal"; nature: "fondu"; cible: panneau.balayage ? 0 : 1 }
                     BoutonIcone {
                         objectName: "boutonRecherche"
                         anchors.fill: parent
-                        opacity: panneau.balayage ? 0 : 1
+                        opacity: voileRecherche.value
                         nom: "view-refresh"
                         onClique: if (!panneau.balayage) panneau.rechercher()
                     }
-                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; visible: panneau.balayage }
+                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; opacity: 1 - voileRecherche.value; visible: opacity > 0 }
                     Infobulle { objectName: "infobulleRecherche"; cible: recherche; texte: "Rechercher les réseaux" }
                 }
             }

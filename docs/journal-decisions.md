@@ -6559,11 +6559,18 @@ Tab n'ait rien à chercher, mais aucune marque ne paraît tant que le clavier n'
 focus avec la raison `Qt.OtherFocusReason`, que Qt ne compte pas comme du clavier (pas de `visualFocus`), et c'est le premier Tab qui rend la marque visible
 (`visualFocus`). Entrée ou Espace agissent sur cet arrêt silencieux sans le montrer d'abord.
 
+> **Amendement du 4 décembre 2026 (relecture finale).** Un arrêt silencieux n'agit jamais : la première touche parmi
+> Tab, Maj + Tab, les flèches, Entrée (ou celle du pavé) et Espace ne fait que montrer le curseur, et, sauf Tab, qui avance
+> ensuite d'elle-même au même arrêt, elle est avalée ; les suivantes agissent normalement. Avant, ←/→ réglaient le
+> volume et Espace coupait le son ou basculait la radio Bluetooth sans que rien ne se voie. Mécanisme : au passage
+> `ShortcutOverride`, `CadrePopovers` confie le focus à une garde qui reçoit la touche à la place de l'arrêt, puis le
+> rend avec la raison Tab (marque allumée). Maj + Tab, jusque-là différé, révèle donc aussi la marque (L2-90 b).
+
 - **Raison.** Une surface ouverte à la souris doit rester nue ; la feature échouerait si une marque paraissait sans que
   Nicolas ait touché le clavier (anti-objectif de la fiche).
-- **Reste ouvert.** Après une ouverture à la souris, `Maj + Tab` ne révèle pas encore la marque ; noté en L2-90.
+- **Reste ouvert.** Aucun : `Maj + Tab` révèle la marque depuis l'amendement ci-dessus.
 
-*Documents touchés : bible (0.63), spécification (0.6).*
+*Documents touchés : bible (0.64), spécification (0.6).*
 
 ### D322 · La barre et la presqu'île restent hors du clavier ; L2-89 (a) est abandonné et `auClavier` retiré
 

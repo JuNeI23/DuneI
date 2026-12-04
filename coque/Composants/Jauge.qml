@@ -23,6 +23,9 @@ import "../Theme"
 // icone, nom freedesktop de l'icône, vide par défaut (aucune icône, donc aucune zone cliquable) ; iconeCliquable,
 // vrai par défaut : faux, l'icône n'est qu'un symbole et sa zone ne prend aucun clic, qui revient à T.Slider (jauge
 // sans sourdine, comme la luminosité de la page Écran, D144) ; coupe, faux par défaut, l'état coupé.
+// marquePropre, vrai par défaut : la jauge marque elle-même le curseur du clavier (l'icône prend l'accent autonome) ;
+// faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), la jauge reste
+// hors de l'arbitre de la vue et son icône garde la couleur neutre de l'état.
 // Signal : iconeCliquee(), émis par un clic sur l'icône cliquable.
 // L'orientation verticale n'est pas habillée.
 // Sorties : etat, l'Etat de la jauge (rôle, interaction, sélection, couleurs de la partie remplie et de l'icône) ;
@@ -41,6 +44,7 @@ T.Slider {
     property string icone
     property bool iconeCliquable: true
     property bool coupe: false
+    property bool marquePropre: true
     signal iconeCliquee()
     readonly property alias etat: etat
     readonly property bool down: pressed
@@ -75,7 +79,7 @@ T.Slider {
     Etat {
         id: curseur
         controle: jauge
-        suitCurseur: true
+        suitCurseur: jauge.marquePropre
         peintFond: false
         peintTexte: false
     }

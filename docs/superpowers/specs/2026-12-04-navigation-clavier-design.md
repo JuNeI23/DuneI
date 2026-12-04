@@ -135,7 +135,7 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
    la souris perd elle aussi la plaque orange.
 2. **Petit contrôle isolé** (interrupteur d'en-tête, « Actualiser ») : *mon arbitrage*. `ZoneCurseur` reste le moyen
    de le marquer, avec la même plaque neutre que les rangées au lieu de l'aplat d'accent ; en popover, D199 tient
-   toujours. Le moteur n'est pas réécrit : la couleur de l'aplat change à la source (`Etat.curseurAplat`), et les
+   toujours. Le moteur n'est pas réécrit : la plaque change de couleur à la source (`Etat`, marque P2 : `Theme.stateColors(role, "inactive", "hover")`), et les
    fichiers qui s'appuient sur `ZoneCurseur` ne bougent pas. L2-77 se solde en gardant le focus sur « Actualiser »
    quand son indicateur d'activité le remplace, puis en le rendant à la fin de la recherche.
 3. **Jauge et flèches** : *mon arbitrage*. Une jauge forme son propre arrêt de tabulation, hors de tout `GroupeClavier`, et

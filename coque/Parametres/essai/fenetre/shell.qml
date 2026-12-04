@@ -183,6 +183,23 @@ ShellRoot {
                 hauteurClavier: p.apparitionClavier.height })
         }
 
+        // marqueJauge — place le survol ou le focus du clavier sur la jauge de luminosité, puis lit les marques.
+        // Entrée : mode, « survol » (pointeur au centre de la jauge), « clavier » (focus par Tab, pointeur ailleurs) ou
+        // « rien » (pointeur et focus retirés). Sortie : JSON { zone, vrai si la zone porte le curseur ; icone et neutre,
+        // la couleur de l'icône de la jauge et celle de son texte d'état ; accent, accentStandalone ; marquePropre }.
+        // Erreurs : page Écran absente, TypeError au journal. Dépendances : TestEvent, PageEcran (jauge, zoneJauge).
+        function marqueJauge(mode: string): string {
+            const p = fenetre.conteneur.courante, j = p.jauge
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", p)
+            if (mode === "survol") e.mouseMove(j, j.width / 2, j.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+            else e.mouseMove(p, 1, 1, -1, Qt.NoButton, Qt.NoModifier)
+            e.destroy()
+            if (mode === "clavier") j.forceActiveFocus(Qt.TabFocusReason)
+            else if (mode === "rien") j.focus = false
+            return JSON.stringify({ zone: p.zoneJauge.etat.sousCurseur, icone: String(j.fondIcone.value),
+                neutre: String(j.etat.texteCible), accent: String(Theme.color.accentStandalone), marquePropre: j.marquePropre })
+        }
+
         // reperer — relance le repérage du matériel de la page Écran, comme un branchement à chaud. Entrées : aucune.
         // Sortie : aucune. Erreurs : aucune. Dépendances : EtatLuminosite.reperer.
         function reperer(): void { EtatLuminosite.reperer() }

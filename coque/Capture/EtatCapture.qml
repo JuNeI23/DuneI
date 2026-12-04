@@ -207,14 +207,14 @@ Singleton {
     }
 
     // touche — action d'une touche reçue par un calque. Entrée : cle, code Qt de la touche (Qt.Key_*). Échap annule,
-    // Entrée enregistre la fenêtre survolée, les flèches parcourent les fenêtres (mode fenêtre). La sélection d'une
+    // Entrée enregistre la fenêtre survolée, les flèches, Tab et Maj+Tab parcourent les fenêtres (mode fenêtre). La sélection d'une
     // zone, geste de pointage continu, reste au pointeur : seule exception au clavier.
     // Sortie : aucune. Erreurs : aucune ; une autre touche ne fait rien. Dépendances : annuler, cliquer, parcourir.
     function touche(cle: int) {
         if (cle === Qt.Key_Escape) annuler()
         else if (cle === Qt.Key_Return || cle === Qt.Key_Enter) cliquer()
-        else if (cle === Qt.Key_Down || cle === Qt.Key_Right) parcourir(1)
-        else if (cle === Qt.Key_Up || cle === Qt.Key_Left) parcourir(-1)
+        else if (cle === Qt.Key_Down || cle === Qt.Key_Right || cle === Qt.Key_Tab) parcourir(1)
+        else if (cle === Qt.Key_Up || cle === Qt.Key_Left || cle === Qt.Key_Backtab) parcourir(-1)
     }
 
     // echouer — une capture perdue ne l'est jamais en silence : journal, notification « Capture échouée », puis

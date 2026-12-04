@@ -1260,6 +1260,26 @@ class HoteTest(HoteBase, unittest.TestCase):
         self.curseur_jusqua(lambda c: c["porteur"] == "arret2", "le curseur ne suit pas le focus")
         self.sans_erreur()
 
+    def test_premiere_touche_ne_fait_que_montrer(self):
+        # L2-32, D321 amendée : ouvert à la souris, le premier arrêt est silencieux ; la première touche (ici Espace,
+        # qui activerait le bouton) ne fait que montrer le curseur et est avalée, la seconde agit.
+        for nom in ("espace", "entree", "droite", "bas", "majtab"):
+            with self.subTest(nom):
+                self.panneaux_prets()
+                self.ipc("avecArrets", "a")
+                self.ouvrir("a")
+                self.forme_atteinte(self.OUVERT_A, "a")
+                self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "", "arrêt silencieux")
+                avant = self.curseur()["actions"]
+                self.ipc("touche", nom)
+                c = self.curseur_jusqua(lambda c: c["porteur"] == "arret1", "la première touche ne montre pas le curseur")
+                self.assertEqual((c["focus"], c["actions"]), ("arret1", avant), "la première touche ne doit rien faire")
+                self.ipc("touche", "espace")
+                self.curseur_jusqua(lambda c: c["actions"] == avant + 1, "la seconde touche n'agit pas")
+                self.ouvrir("a", False)
+                self.ferme_au_repos()
+        self.sans_erreur()
+
 
 class HoteReduitTest(HoteBase, unittest.TestCase):
     """Mouvement réduit : le cadre paraît à sa forme finale et s'efface en fondu court ; le verre n'est estompé que là."""

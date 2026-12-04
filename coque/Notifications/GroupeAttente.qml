@@ -176,7 +176,7 @@ Item {
                 readonly property bool visualFocus: activeFocus
                 Keys.onPressed: event => {
                     event.accepted = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)
-                    if (event.accepted) groupe.hote.deplier(groupe.identifiant)
+                    if (event.accepted && !event.isAutoRepeat) groupe.hote.deplier(groupe.identifiant)
                 }
                 HoverHandler { id: survolAutres }
                 Etat {

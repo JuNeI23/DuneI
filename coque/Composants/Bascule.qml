@@ -22,6 +22,9 @@ import "etats.js" as Etats
 // celui du Wi-Fi, qui suit la force du signal (D182) ; cote et tailleGlyphe, diamètre du disque et côté du glyphe,
 // density.toggleSize et icons.sizes.default par défaut, réduits là où le disque doit tenir dans une hauteur plus
 // courte (les boutons de la proposition de teinte, dans la presqu'île, L2-26).
+// marquePropre, vrai par défaut : la bascule marque elle-même le curseur du clavier (glyphe ou disque à l'accent
+// autonome) ; faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), elle
+// reste hors de l'arbitre de la vue et garde les couleurs neutres de son état.
 // Sorties : avecLibelle, vrai si text n'est pas vide ; etat, l'Etat de la bascule ; disque, glyphe et libelle,
 // lus par les essais ; sortant, le glyphe sortant d'un fondu, et ancienne, le nom qu'il peint.
 // Erreurs : aucune ; un glyphe absent du thème laisse le disque vide ; avant le chargement des tokens, les cotes sont
@@ -43,6 +46,7 @@ T.Button {
     readonly property alias libelle: libelle
     readonly property alias sortant: sortant
     property bool fondu: false
+    property bool marquePropre: true
     property real cote: Theme.density?.toggleSize ?? 0
     property int tailleGlyphe: Theme.icons?.sizes.default ?? 0
     // Nom du glyphe montré avant le dernier changement, peint par le glyphe sortant pendant un fondu.
@@ -79,7 +83,7 @@ T.Button {
     Etat {
         id: curseur
         controle: bascule
-        suitCurseur: true
+        suitCurseur: bascule.marquePropre
         peintFond: false
         peintTexte: false
     }

@@ -25,8 +25,12 @@ import "forme.js" as Forme
 // remis à neuf par reinitialiser(). Une ouverture faite avant la fin de la construction attend le contenu.
 // Clavier (L2-32) : le contenu qui s'ouvre donne le focus à son premier arrêt de tabulation, sans marque (focaliser) :
 // un popover ouvert à la souris ne montre aucun curseur. La première touche Tab ne fait alors que montrer le curseur
-// sur ce premier arrêt (reveler), les suivantes avancent ; une flèche, Entrée ou Espace agissent aussitôt sur lui.
-// Qt exécute Tab avant de livrer la touche à Keys.onTabPressed : reveler se branche donc sur ShortcutOverride.
+// sur ce premier arrêt (reveler), les suivantes avancent. Le premier arrêt silencieux n'agit jamais (D321, amendée le
+// 2026-12-04) : la première touche parmi Tab, Maj+Tab, les flèches, Entrée et Espace ne fait que montrer le curseur ; les
+// touches autres que Tab sont avalées (premiereTouche, garde), si bien qu'un Espace ne coupe pas le son ni ne bascule la
+// radio sous un curseur invisible, et qu'une flèche ne règle pas le volume ; les suivantes agissent normalement.
+// Qt exécute Tab avant de livrer la touche à Keys.onTabPressed : reveler se branche donc sur ShortcutOverride, qui sert
+// aussi à passer le focus à la garde, élément qui reçoit la touche à la place de l'arrêt silencieux.
 // Entrées : popovers, les Overlay hébergés (heberge: true) de cette barre, liste qui peut changer en cours de vie
 // (un contenu n'est construit qu'une fois, même quand d'autres arrivent ou partent), dont le contenu offre sur sa racine
 // fonduContenu,
@@ -203,11 +207,47 @@ Item {
         for (let e = arret; e && e !== contenuMuet; e = e.parent) e.focus = false
     }
 
+    // Vrai tant que la garde tient le focus à la place de l'arrêt silencieux, le temps d'avaler la première touche.
+    property bool avalement: false
+    // Touches qui agissent sur un arrêt : la première, après une ouverture à la souris, ne fait que montrer le curseur.
+    readonly property var touchesMuettes: [Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down,
+                                           Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space]
+
+    // premiereTouche — traite une touche au passage « ShortcutOverride », avant qu'elle n'atteigne l'arrêt silencieux.
+    // Rôle : Tab prépare sa propre exécution (reveler) ; les autres touches de touchesMuettes passent le focus à la garde,
+    // qui les reçoit à la place de l'arrêt (rendre). Les combinaisons avec Ctrl, Alt ou Méta ne sont pas concernées.
+    // Entrée : event, l'événement ShortcutOverride. Sortie : aucune ; l'événement n'est jamais accepté. Erreurs : aucune ;
+    // sans arrêt silencieux ou pour une autre touche, rien. Dépendances : arretMuet, reveler, garde, rendre.
+    function premiereTouche(event): void {
+        if (!arretMuet || !touchesMuettes.includes(event.key)
+            || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return
+        if (event.key === Qt.Key_Tab) return reveler()
+        avalement = true
+        garde.forceActiveFocus()
+        // Filet : si la touche n'arrive pas à la garde, le focus revient à la fin du tour.
+        Qt.callLater(rendre)
+    }
+
+    // rendre — reprend le focus à la garde, rend l'arrêt silencieux au focus avec la raison Qt.TabFocusReason, qui allume
+    // la marque, et montre le curseur d'une Liste (focusClavier). Idempotente : la touche avalée et le filet l'appellent.
+    // Entrées, sortie : aucune. Erreurs : aucune ; hors avalement, ne fait rien. Dépendances : arretMuet, avalement.
+    function rendre(): void {
+        if (!avalement) return
+        avalement = false
+        const arret = arretMuet
+        arretMuet = null
+        if (!arret) return
+        arret.forceActiveFocus(Qt.TabFocusReason)
+        for (let e = arret; e && e !== contenuMuet; e = e.parent)
+            if (e.focusClavier !== undefined) { e.focusClavier = true; return }
+    }
+
     Connections {
         target: racine.Window.window
         // Le focus a quitté l'arrêt silencieux (touche, clic, fermeture) : la prochaine touche Tab avance normalement.
         function onActiveFocusItemChanged() {
-            if (racine.arretMuet && racine.Window.window.activeFocusItem !== racine.arretMuet) racine.arretMuet = null
+            if (racine.arretMuet && !racine.avalement && racine.Window.window.activeFocusItem !== racine.arretMuet)
+                racine.arretMuet = null
         }
     }
 
@@ -262,7 +302,13 @@ Item {
         Keys.onEscapePressed: if (racine.courant) racine.courant.ouvert = false
         // Qt traite Tab avant de livrer la touche à Keys.onTabPressed : seul le passage « ShortcutOverride », qui le
         // précède, permet de préparer la première touche Tab d'une ouverture à la souris (reveler).
-        Keys.onShortcutOverride: event => { if (event.key === Qt.Key_Tab) racine.reveler() }
+        Keys.onShortcutOverride: event => racine.premiereTouche(event)
+
+        // Garde : reçoit la première touche d'un arrêt silencieux, qu'elle avale, puis rend le focus (rendre).
+        Item {
+            id: garde
+            Keys.onPressed: event => { racine.rendre(); event.accepted = true }
+        }
 
         OmbreElevation { cible: corps; niveau: "e3"; evidee: true }
 

@@ -78,11 +78,11 @@ Overlay {
         Binding on value { when: !jaugeNiveau.pressed; value: suivi.value; restoreMode: Binding.RestoreNone }
         onMoved: if (pressed) suivi.poser()
         // Entrée et Espace font ce que fait un clic sur l'icône (couper ou rétablir le son) : l'icône n'a pas d'autre
-        // chemin au clavier. Les flèches règlent la valeur, au pas du centième, par le gabarit.
+        // chemin au clavier ; une touche tenue (répétition automatique) n'agit qu'une fois. Les flèches règlent la valeur, au pas du centième, par le gabarit.
         Keys.onPressed: event => {
             const touche = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space
             if (!touche || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier) return
-            if (icone !== "" && iconeCliquable) iconeCliquee()
+            if (icone !== "" && iconeCliquable && !event.isAutoRepeat) iconeCliquee()
             event.accepted = true
         }
     }

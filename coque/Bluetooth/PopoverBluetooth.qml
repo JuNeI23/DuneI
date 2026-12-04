@@ -82,10 +82,10 @@ Overlay {
         focusPolicy: arret ? Qt.TabFocus : Qt.NoFocus
         hoverEnabled: true
         onClicked: clique()
-        // Entrée active le bouton comme Espace, que le gabarit traite seul.
+        // Entrée active le bouton comme Espace, que le gabarit traite seul ; une touche tenue n'agit qu'une fois.
         Keys.onPressed: event => {
             if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
-            clique()
+            if (!event.isAutoRepeat) clique()
             event.accepted = true
         }
 
@@ -535,7 +535,7 @@ Overlay {
                         nom: "view-refresh"
                         onClique: panneau.relancer()
                     }
-                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; visible: panneau.etat.enRecherche }
+                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; opacity: 1 - voileRecherche.value; visible: opacity > 0 }
                     Infobulle { cible: recherche; texte: "Rechercher les appareils" }
                 }
             }
