@@ -27,7 +27,7 @@ FocusScope {
     // État interne : membres recensés dans l'ordre visuel, membre courant, éléments déjà reliés à recenser.
     property var _liste: []
     property Item _courant: null
-    property var _suivis: new Set()
+    property var _suivis: new Map()
 
     implicitWidth: childrenRect.width
     implicitHeight: childrenRect.height
@@ -46,14 +46,15 @@ FocusScope {
     // Dépendances : _suivis, recenser.
     function relier(item, membre) {
         if (_suivis.has(item)) return
-        _suivis.add(item)
+        const suivre = () => { if (item.activeFocus) _courant = item }
+        _suivis.set(item, [membre, suivre])
         item.childrenChanged.connect(recenser)
         if (!membre) return
         item.visibleChanged.connect(recenser)
         item.enabledChanged.connect(recenser)
         item.xChanged.connect(recenser)
         item.yChanged.connect(recenser)
-        item.activeFocusChanged.connect(() => { if (item.activeFocus) _courant = item })
+        item.activeFocusChanged.connect(suivre)
         // Le secondaire n'est pas un arrêt de tabulation non plus : Tab sort du groupe, il n'y circule pas.
         if (item.dnSecondaire) item.dnSecondaire.activeFocusOnTab = false
     }
@@ -141,5 +142,23 @@ FocusScope {
         else if (!activeFocus && _courant?.dnSecondaire?.focus) _courant.focus = true
     }
 
+    // delier — débranche recenser des éléments suivis, à la destruction du groupe : un signal tardif d'un élément qui
+    // lui survit (le contenu d'un popover refermé) appellerait sinon une fonction déjà détruite (ReferenceError).
+    // Entrées : aucune. Sortie : aucune. Erreurs : un élément déjà détruit est ignoré. Dépendances : _suivis, recenser.
+    function delier() {
+        for (const [item, [membre, suivre]] of _suivis) {
+            try {
+                item.childrenChanged.disconnect(recenser)
+                if (!membre) continue
+                item.visibleChanged.disconnect(recenser)
+                item.enabledChanged.disconnect(recenser)
+                item.xChanged.disconnect(recenser)
+                item.yChanged.disconnect(recenser)
+                item.activeFocusChanged.disconnect(suivre)
+            } catch (e) {}
+        }
+    }
+
     Component.onCompleted: recenser()
+    Component.onDestruction: delier()
 }

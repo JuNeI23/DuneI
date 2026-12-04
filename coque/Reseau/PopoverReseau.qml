@@ -42,13 +42,19 @@ import "nmcli.js" as Nmcli
 // pendant une saisie ou une connexion suivie (retenu). Pour l'hôte, le panneau offre fonduContenu et fonduDisque,
 // deux fondus distincts (la bascule d'en-tête, posée sur un emplacement réservé hors de la colonne, ne suit que le
 // second), et reinitialiser(), qui rend à la vue l'aspect d'un popover neuf sans couper une connexion en cours.
+// Clavier (L2-55, bible, « Clavier ») : trois arrêts de tabulation, dans l'ordre de lecture et en boucle : la bascule
+// d'en-tête, le groupe des réseaux, le groupe des actions du pied (deux GroupeClavier, un arrêt chacun). Les flèches
+// parcourent un groupe sans en sortir, Entrée et Espace font ce que fait le clic, et la liste défile pour garder la
+// rangée du curseur à l'écran. Le curseur ne se montre que venu du clavier (visualFocus) : une ouverture à la souris
+// ne pose aucune marque. Une ligne de mot de passe dépliée garde ses propres arrêts, entre le groupe des réseaux et
+// celui des actions.
 // Entrées : ancre, l'indicateur de la barre ; ouvert, à affecter (voir Overlay) ; associees, voir Overlay ; etat,
 // la source de l'état et des actions, EtatReseau par défaut (la coque d'essai y met un factice).
 // Sorties : ferme(), voir Overlay ; panneau, le contenu construit (null tant qu'il ne l'est pas, ou une fois détruit),
 // lu par les essais ; fonduContenu, fonduDisque, reinitialiser(), voir ci-dessus.
 // Erreurs : un connectionFailed déplie la ligne de mot de passe avec « Mot de passe refusé » (raison
 // d'authentification) ou « Connexion impossible ». Le texte d'un mot de passe ne passe jamais au journal.
-// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, VueCurseur, Activite, Infobulle, Rangee, Bouton, BlocSecret, Jonction, Separateur,
+// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, GroupeClavier, VueCurseur, Activite, Infobulle, Rangee, Bouton, BlocSecret, Jonction, Separateur,
 // Icone, Texte, Theme (density, space, material, reglages, motion par Ressort), Ressort, EtatReseau, EtatParametres,
 // nmcli.js (profilsFenetre, repartir, resume), icones.js (iconeForce), Quickshell.Networking (ConnectionFailReason, ConnectionState, WifiSecurityType).
 // Cotes : surface de 72 × space.scale[0] (288 px) de large comme l'essai D5, panneau de 280 px dans le retrait de
@@ -280,6 +286,16 @@ Overlay {
         // Entrées : aucune. Sortie : aucune. Erreurs : voir Jonction.rejoindre. Dépendances : bloc, jonction.
         function rejoindre(): void { if (bloc) jonction.rejoindre(bloc.secret.text) }
 
+        // montrer — fait défiler la liste des réseaux pour que la rangée du curseur du clavier y soit entièrement visible.
+        // Entrée : rangee, une rangée de la liste. Sortie : aucune. Erreurs : aucune ; une rangée déjà visible ne
+        // déplace rien. Dépendances : liste, lignes.
+        function montrer(rangee: Item): void {
+            const haut = rangee.mapToItem(lignes, 0, 0).y
+            const bas = haut + rangee.height
+            if (haut < liste.contentY) liste.contentY = haut
+            else if (bas > liste.contentY + liste.height) liste.contentY = bas - liste.height
+        }
+
         // deconnecter — « Se déconnecter » du pied : déconnecte le réseau Wi-Fi joint et ferme le popover.
         // Entrées : aucune. Sortie : aucune. Erreurs : sans réseau joint, rien n'est fait. Dépendances : joint, fermer.
         function deconnecter(): void {
@@ -437,11 +453,14 @@ Overlay {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
-                // Chaque ligne se pose à son ordonnée (bases), plus son décalage de glissement.
-                Item {
+                // Chaque ligne se pose à son ordonnée (bases), plus son décalage de glissement. Les rangées des lignes forment
+                // un GroupeClavier, un seul arrêt de tabulation (L2-55) : les flèches les parcourent, Entrée et Espace
+                // rejoignent le réseau, et la liste défile pour garder la rangée du curseur à l'écran (montrer).
+                GroupeClavier {
                     id: lignes
                     width: parent.width
                     height: panneau.bases[""]
+                    onMembreCourantChanged: if (membreCourant) panneau.montrer(membreCourant)
 
                     Repeater {
                         model: panneau.listeVisible ? modele : null
@@ -586,22 +605,36 @@ Overlay {
                 Layout.bottomMargin: Theme.space?.scale[0] ?? 0
                 color: Theme.material?.glassLine ?? "transparent"
             }
-            Rangee {
-                index: 0
-                visible: panneau.joint !== null
+            // Les actions du pied forment un second GroupeClavier : un seul arrêt de tabulation, les flèches passent de
+            // l'une à l'autre (L2-55). « Se déconnecter » n'y compte que tant qu'un réseau est joint.
+            GroupeClavier {
+                id: actions
                 Layout.fillWidth: true
-                implicitHeight: panneau.hauteurLigne
-                hoverEnabled: true
-                text: "Se déconnecter"
-                onActive: panneau.deconnecter()
-            }
-            Rangee {
-                index: 0
-                Layout.fillWidth: true
-                implicitHeight: panneau.hauteurLigne
-                hoverEnabled: true
-                text: "Réglages réseau…"
-                onActive: { EtatParametres.ouvrir("wifi", []); panneau.fermer() }
+                implicitHeight: colonneActions.implicitHeight
+
+                ColumnLayout {
+                    id: colonneActions
+                    width: actions.width
+                    spacing: 0
+
+                    Rangee {
+                        index: 0
+                        visible: panneau.joint !== null
+                        Layout.fillWidth: true
+                        implicitHeight: panneau.hauteurLigne
+                        hoverEnabled: true
+                        text: "Se déconnecter"
+                        onActive: panneau.deconnecter()
+                    }
+                    Rangee {
+                        index: 0
+                        Layout.fillWidth: true
+                        implicitHeight: panneau.hauteurLigne
+                        hoverEnabled: true
+                        text: "Réglages réseau…"
+                        onActive: { EtatParametres.ouvrir("wifi", []); panneau.fermer() }
+                    }
+                }
             }
         }
     }

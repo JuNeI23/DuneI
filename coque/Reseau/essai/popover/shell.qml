@@ -220,6 +220,25 @@ ShellRoot {
                     })
                 }
 
+                // touche — frappe une touche dans la fenêtre du popover, comme le clavier (L2-55). Entrée : nom, « tab »,
+                // « majtab », « haut », « bas », « droite », « gauche », « entree » ou « espace ». Sortie : aucune.
+                // Erreurs : popover fermé ou nom inconnu, TypeError au journal. Dépendances : QtTest (TestEvent).
+                function touche(nom: string): void {
+                    const cles = { tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, haut: Qt.Key_Up, bas: Qt.Key_Down,
+                                   droite: Qt.Key_Right, gauche: Qt.Key_Left, entree: Qt.Key_Return, espace: Qt.Key_Space }
+                    const e = Qt.createQmlObject("import QtTest; TestEvent {}", porteur.item.panneau)
+                    e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+                    e.destroy()
+                }
+                // focus — nom de l'élément qui a le focus actif de la fenêtre du popover : « bascule » pour l'interrupteur
+                // d'en-tête, le libellé de la rangée sinon, vide si le focus est ailleurs ou nulle part. Entrées :
+                // aucune. Sortie : texte. Erreurs : aucune ; popover fermé, vide.
+                function focus(): string {
+                    let o = porteur.item?.panneau?.Window.window?.activeFocusItem ?? null
+                    while (o && o.objectName !== "bascule" && !(o.dnMembre === true && o.text !== undefined)) o = o.parent
+                    return o ? (o.objectName === "bascule" ? "bascule" : o.text) : ""
+                }
+
                 // puisLire — appelle une fonction de cette cible puis rend l'état du panneau dans la même passe,
                 // avant toute image : un état en plein mouvement se lit sans dépendre de la charge de la machine.
                 // Entrées : fonction, son nom ; argument, passé tel quel (ignoré par une fonction sans argument).

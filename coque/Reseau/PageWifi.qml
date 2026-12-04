@@ -340,15 +340,19 @@ Item {
                                 implicitHeight: contenuActualiser.height
                                 // Clavier (bible, « Clavier ») : la tabulation l'atteint, Entrée et Espace l'activent ; un
                                 // clic ne donne pas le focus, si bien que la plaque ne suit le focus que venu du clavier.
-                                // Pendant la recherche, il est inactif : ni curseur, ni clic, ni tabulation.
-                                enabled: !page.balayage
+                                // Il ne devient jamais inactif pendant la recherche : un élément désactivé perd le focus et ne le
+                                // retrouve pas (L2-77). Il reste donc activé et focalisé, et seule la recherche en cours
+                                // refuse une nouvelle demande (demander).
                                 activeFocusOnTab: true
+                                // demander — relance la recherche, sauf si elle est déjà en cours. Entrées : aucune. Sortie :
+                                // aucune. Erreurs : aucune. Dépendances : page.balayage, page.rechercher.
+                                function demander() { if (!page.balayage) page.rechercher() }
                                 Keys.onPressed: event => {
                                     event.accepted = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)
-                                    if (event.accepted) page.rechercher()
+                                    if (event.accepted) demander()
                                 }
-                                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                TapHandler { onTapped: page.rechercher() }
+                                HoverHandler { cursorShape: page.balayage ? Qt.ArrowCursor : Qt.PointingHandCursor }
+                                TapHandler { onTapped: actualiser.demander() }
                                 Row {
                                     id: contenuActualiser
                                     spacing: Theme.space?.scale[0] ?? 0

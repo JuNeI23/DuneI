@@ -962,6 +962,51 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(p["bascule"], {"visible": True, "actif": False, "allumee": True})
         self.assertEqual(p["reseaux"], [])
 
+    def test_popover_reseau_tab(self):
+        # L2-55 : trois arrêts de tabulation, dans l'ordre de lecture et en boucle : l'interrupteur d'en-tête, le groupe
+        # des réseaux (un seul arrêt, sur sa première rangée), le groupe des actions du pied ; les flèches parcourent
+        # un groupe sans en sortir.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        self.ipc("heberger")
+        self.ouvrir()
+        fin = time.monotonic() + DELAI
+        while not (p := self.panneau())["reseaux"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        p = self.attendre_repos()
+        suite = []
+        for _ in range(4):
+            self.ipc("touche", "tab")
+            suite.append(self.ipc("focus"))
+        self.assertEqual(suite, ["bascule", p["reseaux"][0], "Se déconnecter", "bascule"])
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.ipc("focus"), "Réglages réseau…")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.ipc("focus"), "Réglages réseau…", "les flèches ne bouclent pas")
+        self.ipc("touche", "majtab")
+        self.assertEqual(self.ipc("focus"), p["reseaux"][0], "Maj+Tab revient au groupe précédent")
+
+    def test_popover_reseau_entree_rejoint(self):
+        # L2-55 : Entrée sur une rangée de réseau fait ce que fait le clic, Espace de même, et Entrée sur une action
+        # du pied appelle son action.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        self.ipc("heberger")
+        self.ouvrir()
+        fin = time.monotonic() + DELAI
+        while not (p := self.panneau())["reseaux"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.attendre_repos()
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.assertEqual(self.ipc("focus"), "Connu")
+        self.ipc("touche", "entree")
+        self.attendre("essai : connect Connu")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "bas")
+        self.ipc("touche", "espace")
+        self.assertEqual(json.loads(self.ipc("parametres")), {"ouverte": True, "page": "wifi"})
+
     def test_popover_ouvre_parametres(self):
         # « Réglages réseau… » ouvre l'application Paramètres à la page Wi-Fi et referme le popover ; l'ancienne
         # fenêtre Réseau n'est plus demandée.
@@ -2455,6 +2500,29 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         self.ipc("essai", "regler", "hotspot-1", "oublier")
         self.depliant(lambda d: d["confirmer"], "confirmation demandée", "hotspot-1")
         self.assertTrue(json.loads(self.ipc("essai", "danger", "hotspot-1", "confirmer")))
+
+    def test_actualiser_garde_le_focus(self):
+        # L2-77 : « Actualiser » garde le focus du clavier pendant la recherche (il ne devient pas inactif) et le montre
+        # encore à la fin ; Entrée le relance.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "fenêtre construite")
+        fin = time.monotonic() + DELAI
+        while not json.loads(self.ipc("essai", "actualiser"))["present"]:
+            self.assertLess(time.monotonic(), fin, "« Actualiser » présent")
+            time.sleep(0.05)
+        self.ipc("essai", "focaliserActualiser")
+        a = json.loads(self.ipc("essai", "actualiser"))
+        self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True))
+        self.ipc("essai", "entree")
+        self.assertTrue(json.loads(self.ipc("essai", "actualiser"))["balayage"], "recherche lancée")
+        a = json.loads(self.ipc("essai", "actualiser"))
+        self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True), "focus gardé pendant la recherche")
+        fin = time.monotonic() + DELAI
+        while json.loads(self.ipc("essai", "actualiser"))["balayage"]:
+            self.assertLess(time.monotonic(), fin, "recherche finie")
+            time.sleep(0.05)
+        a = json.loads(self.ipc("essai", "actualiser"))
+        self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True), "focus gardé à la fin")
 
     def test_medaillon_connecte_neutre(self):
         # L2-73 : le médaillon du réseau connecté est un indicateur, jamais la plaque du curseur : fond neutre
