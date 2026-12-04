@@ -83,9 +83,16 @@ T.Button {
         peintFond: false
         peintTexte: false
     }
+    // Éteinte, le glyphe prend l'accent autonome sous le curseur ; allumée, il garde le texte sur accent de l'état (l'accent
+    // autonome sur le disque d'accent se lirait mal) et c'est le disque qui passe à l'accent autonome, par encreDisque.
+    readonly property bool sousCurseurClavier: curseur.sousCurseur && visualFocus
     ColorSpring {
         id: encreGlyphe
-        target: (curseur.sousCurseur && bascule.visualFocus ? Theme.color?.accentStandalone : etat.texteCible) ?? "transparent"
+        target: (sousCurseurClavier && !checked ? Theme.color?.accentStandalone : etat.texteCible) ?? "transparent"
+    }
+    ColorSpring {
+        id: encreDisque
+        target: (sousCurseurClavier && checked ? Theme.color?.accentStandalone : etat.couleurs?.fill) ?? "transparent"
     }
 
     contentItem: Item {
@@ -98,7 +105,7 @@ T.Button {
             width: bascule.cote
             height: width
             radius: width / 2
-            color: etat.fond
+            color: encreDisque.value
             border.width: Theme.controls?.outline && Etats.contoure(etat.selection) ? Theme.hairline(QsWindow.window?.devicePixelRatio ?? 1) ?? 0 : 0
             border.color: Theme.controls?.outline ?? "transparent"
 

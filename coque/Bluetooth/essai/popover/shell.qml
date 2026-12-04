@@ -117,13 +117,14 @@ ShellRoot {
                     while (o && !noms[o.objectName] && !(o.dnMembre === true && o.text !== undefined)) o = o.parent
                     return !o ? "" : noms[o.objectName] ?? o.text
                 }
-                // marque — couleur du glyphe de la bascule d'en-tête et accent autonome du thème, en JSON : {couleur,
-                // accent}. Entrées : aucune. Sortie : texte. Erreurs : TypeError si le panneau n'existe pas.
+                // marque — couleurs de la bascule d'en-tête en JSON : {couleur (glyphe), disque, texte (texte de l'état,
+                // sur accent quand elle est allumée), accent (accent autonome du thème)}. Entrées : aucune. Sortie : texte. Erreurs : TypeError si le panneau n'existe pas.
                 function marque(): string {
                     const b = essai.trouver(porteur.item.panneau, o => o.objectName === "bascule")
-                    return JSON.stringify({ couleur: String(b.glyphe.couleur), accent: String(Theme.color.accentStandalone) })
+                    return JSON.stringify({ couleur: String(b.glyphe.couleur), disque: String(b.disque.color),
+                                            texte: String(b.etat.texteCible), accent: String(Theme.color.accentStandalone) })
                 }
-                // finirRecherche —la recherche de l'état factice s'arrête, comme l'adaptateur qui cesse de balayer.
+                // finirRecherche — la recherche de l'état factice s'arrête, comme l'adaptateur qui cesse de balayer.
                 // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : faux.
                 function finirRecherche(): void { faux.recherche = false }
                 // detruire — détruit le popover, ouvert ou non. Entrées : aucune. Sortie : aucune.

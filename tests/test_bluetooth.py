@@ -260,22 +260,30 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.ouvrir()
         self.toutes_ouvertes()
 
-        def attendre(accent: bool, message: str) -> None:
+        def attendre(condition, message: str) -> dict:
             fin = time.monotonic() + DELAI
             while time.monotonic() < fin:
-                m = json.loads(self.ipc("marque"))
-                if (m["couleur"].lower() == m["accent"].lower()) == accent:
-                    return
+                m = {k: v.lower() for k, v in json.loads(self.ipc("marque")).items()}
+                if condition(m):
+                    return m
                 time.sleep(0.05)
             self.fail(f"{message} : {m}")
 
-        attendre(False, "glyphe à l'accent avant tout clavier")
+        # Allumée : le glyphe garde le texte sur accent, c'est le disque qui prend l'accent autonome.
+        attendre(lambda m: m["disque"] != m["accent"] and m["couleur"] != m["accent"], "marque avant tout clavier")
         self.touche("tab")
         self.attendre_focus("bascule")
-        attendre(True, "glyphe sans l'accent sous le curseur")
+        m = attendre(lambda m: m["disque"] == m["accent"], "disque sans l'accent sous le curseur")
+        attendre(lambda m: m["couleur"] == m["texte"] != m["accent"], "glyphe de la bascule allumée changé")
         self.touche("tab")
         self.attendre_focus("Bose NC 700 Headphones")
-        attendre(False, "glyphe resté à l'accent après le départ du focus")
+        attendre(lambda m: m["disque"] != m["accent"], "disque resté à l'accent après le départ du focus")
+        # Éteinte : le disque est neutre et le glyphe prend l'accent autonome.
+        self.ipc("couper")
+        self.jusqua(lambda p: not p["bascule"]["allumee"], "radio non coupée")
+        self.touche("tab")
+        self.attendre_focus("bascule")
+        attendre(lambda m: m["couleur"] == m["accent"] and m["disque"] != m["accent"], "glyphe de la bascule éteinte")
 
     def test_popover_bluetooth_oublier_au_clavier(self):
         # Le chevron est l'action secondaire de la rangée : flèche droite y entre, gauche en revient, Entrée déplie
