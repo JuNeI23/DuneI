@@ -1321,8 +1321,9 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         """Lit la marque du curseur d'un élément de la coque d'essai (voir marque dans la coque d'essai).
 
         Rôle : relit jusqu'à ce que la condition attendu soit remplie, le temps que les ressorts rejoignent leur
-        cible. Entrées : nom — élément ("C", "R", "Z", "T", "rr0", "menu"…) ; attendu — fonction qui reçoit les champs
-        lus (couleurs en minuscules, rôle tel quel), et rend vrai quand l'état visé est atteint, ou None pour une seule lecture.
+        cible, avec une courte pause entre deux lectures. Entrées : nom — élément ("C", "R", "Z", "T", "rr0",
+        "menu"…) ; attendu — fonction qui reçoit les champs lus (couleurs en minuscules, rôle tel quel), et rend vrai
+        quand l'état visé est atteint, ou None pour une seule lecture.
         Sortie : les derniers champs lus. Erreurs : celles de valeur. Dépendances : valeur, DELAI.
         """
         fin = time.monotonic() + DELAI
@@ -1330,18 +1331,21 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
             lu = [c if i == 1 else c.lower() for i, c in enumerate(self.valeur("marque", nom).split())]
             if attendu is None or attendu(lu) or time.monotonic() >= fin:
                 return lu
+            time.sleep(0.05)
 
     def test_p2_plaque_neutre(self):
         # Marque P2 (L2-32) : sous le curseur, le fond d'une Rangee hors liste, de la plaque d'une Liste, d'un Onglet et
         # d'une ZoneCurseur est la plaque neutre K2, le gris de survol de la sélection inactive de son rôle, jamais
-        # l'accent.
+        # l'accent. Le rôle attendu de chaque élément est écrit ici, pour qu'un rôle de fond erroné ne passe pas.
         self.demarrer()
         accent = self.tokens55()[0]["color"]["accent"].lower()
-        for nom, survol in (("C", "C"), ("menu", "1"), ("T", "T"), ("Z", "Z")):
+        for nom, survol, role in (("C", "C", "surfaceWindow"), ("menu", "1", "surfaceWindow"),
+                                  ("T", "T", "surfacePanel"), ("Z", "Z", "surfacePanel")):
             with self.subTest(element=nom):
                 self.ipc("survol", survol)
-                lu = self.marque(nom, lambda v: v[0] == "true" and v[2] == self.k2(v[1]))
-                self.assertEqual((lu[0], lu[2]), ("true", self.k2(lu[1])), lu)
+                k2 = self.k2(role)
+                lu = self.marque(nom, lambda v: v[0] == "true" and v[2] == k2)
+                self.assertEqual(lu[:3], ["true", role, k2], lu)
                 self.assertNotEqual(lu[2], accent)
 
     def test_p2_icone_accent(self):
@@ -1350,9 +1354,10 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.demarrer()
         t = self.tokens55()[0]
         accent = t["color"]["accentStandalone"].lower()
+        texte = t["states"]["surfaceWindow"]["inactive"]["hover"]["text"].lower()
         self.ipc("survol", "C")
-        lu = self.marque("C", lambda v: v[3] == accent and v[4] == t["states"][v[1]]["inactive"]["hover"]["text"].lower())
-        self.assertEqual(lu[3:5], [accent, t["states"][lu[1]]["inactive"]["hover"]["text"].lower()], lu)
+        lu = self.marque("C", lambda v: v[3] == accent and v[4] == texte)
+        self.assertEqual((lu[1], lu[3], lu[4]), ("surfaceWindow", accent, texte), lu)
         self.assertNotEqual(lu[4], t["color"]["onAccent"].lower())
         self.ipc("survol", "aucun")
         lu = self.marque("C", lambda v: v[0] == "false" and v[3] == v[4])
@@ -1374,10 +1379,11 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # fond levé revient.
         self.demarrer()
         leve = self.tokens55()[0]["states"]["controlRaised"]["none"]["rest"]["fill"].lower()
+        k2 = self.k2("surfaceWindow")
         self.ipc("listeNavigation", "true")
         self.ipc("survol", "1")
-        lu = self.marque("menu", lambda v: v[0] == "true" and v[2] == self.k2(v[1]))
-        self.assertEqual((lu[0], lu[2], lu[5]), ("true", self.k2(lu[1]), "true"), lu)
+        lu = self.marque("menu", lambda v: v[0] == "true" and v[2] == k2)
+        self.assertEqual((lu[0], lu[1], lu[2], lu[5]), ("true", "surfaceWindow", k2, "true"), lu)
         self.ipc("survol", "aucun")
         lu = self.marque("menu", lambda v: v[0] == "false")
         self.assertEqual((lu[0], lu[2], lu[5]), ("false", leve, "true"), lu)
@@ -1387,8 +1393,9 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # la 3 porte la plaque K2 ; une touche ↓, dernier mouvement, la donne à la 2 seule.
         self.vers_rangees()
         self.ipc("survol", "rr2")
+        marquee = ["true", "surfaceWindow", self.k2("surfaceWindow")]
         def fonds() -> list:
-            return [(v := self.marque(n))[2] == self.k2(v[1]) and v[0] == "true" for n in ("rr0", "rr1", "rr2")]
+            return [self.marque(n)[:3] == marquee for n in ("rr0", "rr1", "rr2")]
         fin = time.monotonic() + DELAI
         while (lu := fonds()) != [False, False, True] and time.monotonic() < fin:
             time.sleep(0.05)
@@ -1836,7 +1843,8 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # La valeur copiable n'a plus de contour de focus orange (L2-73) : atteinte au clavier ou survolée, elle porte
         # la plaque du curseur, la plaque neutre K2 de la marque P2 (L2-32) ; aucun de ses enfants ne peint de contour.
         self.demarrer()
-        k2 = self.k2(self.marque("V")[1])
+        k2 = self.k2("surfacePanel")
+        self.assertEqual(self.marque("V")[1], "surfacePanel")
         self.assertEqual(self.valeur("valeurCurseur").split()[0::2], ["false", "0"])
         # Le curseur s'établit après l'appel (focus, puis arbitre du curseur) : la valeur est relue jusqu'à l'attendu.
         self.ipc("focaliser", "valeur")
