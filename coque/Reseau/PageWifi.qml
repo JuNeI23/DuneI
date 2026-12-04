@@ -108,6 +108,7 @@ Item {
     readonly property alias modele: modele
     readonly property alias liste: liste
     readonly property alias jonction: jonction
+    readonly property alias chargeActualiser: chargeActualiser
     readonly property alias enTete: enTete
 
     implicitHeight: colonne.implicitHeight
@@ -440,9 +441,15 @@ Item {
                 id: chargeActualiser
                 // La section des autres réseaux, à sa place finale (tracer) : « Actualiser » se pose sur son en-tête.
                 readonly property var plan: page.plans.find(p => p.groupe === "Autres réseaux") ?? null
+                // Ordonnée finale de l'en-tête ; le bouton y glisse par le ressort « reflow », comme les rangées de la liste,
+                // et se pose d'un coup à sa première apparition.
+                readonly property real ordonnee: (plan?.y ?? 0) - page.hauteurSection + (Theme.space?.scale[3] ?? 0)
+                readonly property alias glisse: glisseActualiser
                 active: plan !== null
                 x: parent.width - width - (Theme.space?.scale[0] ?? 0)
-                y: (plan?.y ?? 0) - page.hauteurSection + (Theme.space?.scale[3] ?? 0)
+                y: glisseActualiser.value
+                onLoaded: glisseActualiser.poser()
+                Ressort { id: glisseActualiser; transition: "reflow"; cible: chargeActualiser.ordonnee }
                 sourceComponent: ZoneCurseur {
                     id: zoneActualiser
                     Item {

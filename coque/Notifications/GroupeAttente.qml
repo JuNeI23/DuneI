@@ -186,7 +186,6 @@ Item {
                     suitCurseur: true
                     fondReposTransparent: true
                     fondSurvolTransparent: true
-                    peintTexte: false
                 }
                 Rectangle {
                     id: plaqueAutres
@@ -199,8 +198,10 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     x: lienAutres.garde
                     echelon: 1
-                    color: Theme.color?.textTertiary ?? "transparent"
+                    // Texte tertiaire hors du curseur, texte de l'état sous lui, en fondu.
+                    color: encre.value
                     text: groupe._autres
+                    ColorSpring { id: encre; target: etatAutres.sousCurseur ? etatAutres.texteCible : Theme.color?.textTertiary ?? "transparent" }
                     TapHandler {
                         gesturePolicy: TapHandler.ReleaseWithinBounds
                         onTapped: groupe.hote.deplier(groupe.identifiant)

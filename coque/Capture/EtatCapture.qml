@@ -190,11 +190,31 @@ Singleton {
         valider()
     }
 
-    // touche — action d'une touche reçue par un calque. Entrée : cle, code Qt de la touche (Qt.Key_*).
-    // Sortie : aucune. Erreurs : aucune ; une autre touche ne fait rien. Dépendances : annuler, cliquer.
+    // parcourir — au clavier, fait passer le survol à la fenêtre voisine, dans l'ordre de l'écran (de haut en bas, puis de
+    // gauche à droite) ; sans survol, la première ou la dernière. Le survol clavier est le survol du pointeur : même
+    // découpe, même marque. Entrée : sens, 1 vers la suivante, -1 vers la précédente. Sortie : aucune. Erreurs : aucune ;
+    // hors du mode fenêtre, pendant l'écriture ou sans fenêtre, rien ; aux extrémités, la fenêtre reste. Dépendances :
+    // listes, ecran, pointeur, survol, borne.
+    function parcourir(sens: int) {
+        if (mode !== "fenetre" || attente) return
+        const nom = ecran !== "" ? ecran : pointeur?.ecran ?? Object.keys(listes)[0] ?? ""
+        const l = fenetresDe(nom).slice().sort((a, b) => a.y - b.y || a.x - b.x)
+        if (!l.length) return
+        const i = l.findIndex(f => f.adresse === survol?.adresse)
+        const f = l[i < 0 ? (sens > 0 ? 0 : l.length - 1) : Math.max(0, Math.min(l.length - 1, i + sens))]
+        ecran = nom
+        survol = Object.assign(borne(nom, f.x, f.y, f.x + f.w, f.y + f.h), { adresse: f.adresse, pleinEcran: f.pleinEcran })
+    }
+
+    // touche — action d'une touche reçue par un calque. Entrée : cle, code Qt de la touche (Qt.Key_*). Échap annule,
+    // Entrée enregistre la fenêtre survolée, les flèches parcourent les fenêtres (mode fenêtre). La sélection d'une
+    // zone, geste de pointage continu, reste au pointeur : seule exception au clavier.
+    // Sortie : aucune. Erreurs : aucune ; une autre touche ne fait rien. Dépendances : annuler, cliquer, parcourir.
     function touche(cle: int) {
         if (cle === Qt.Key_Escape) annuler()
         else if (cle === Qt.Key_Return || cle === Qt.Key_Enter) cliquer()
+        else if (cle === Qt.Key_Down || cle === Qt.Key_Right) parcourir(1)
+        else if (cle === Qt.Key_Up || cle === Qt.Key_Left) parcourir(-1)
     }
 
     // echouer — une capture perdue ne l'est jamais en silence : journal, notification « Capture échouée », puis

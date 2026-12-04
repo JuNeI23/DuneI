@@ -276,6 +276,13 @@ ShellRoot {
             return String(y >= c.defilement.contentY - 0.5 && y + f.height <= c.defilement.contentY + c.defilement.height + 0.5)
         }
 
+        // ordonneeActualiser — ordonnée de « Actualiser » et celle de l'en-tête de section qu'il vise, en JSON {y, attendu,
+        // glisse (le ressort bouge)}, vide sans bouton. Entrées : aucune. Sortie : texte. Erreurs : aucune.
+        function ordonneeActualiser(): string {
+            const c = fenetre.conteneur.mere?.chargeActualiser
+            return c && c.active ? JSON.stringify({y: c.y, attendu: c.ordonnee, glisse: c.glisse.moving}) : ""
+        }
+
         // focaliserActualiser — donne à « Actualiser » le focus du clavier, comme une tabulation. Entrées : aucune.
         // Sortie : aucune. Erreurs : bouton absent, TypeError au journal. Dépendances : trouver.
         function focaliserActualiser(): void {

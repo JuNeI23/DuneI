@@ -334,6 +334,29 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
                 self.jusqua(lambda: f"rogner {self.chemin}.plein.png {self.chemin} 375 310 500 375" in self.journal_appels(), "rogner")
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
 
+    def test_fenetre_au_clavier(self):
+        """L2-32 : les flèches parcourent les fenêtres dans l'ordre de l'écran ; Entrée enregistre celle du curseur."""
+        adresse = lambda: (json.loads(self.appel("essai", "survol")) or {}).get("adresse")
+        self.appel("capture", "fenetre")
+        self.survoler_flottante()
+        self.appel("essai", "touche", "Up")
+        self.jusqua(lambda: adresse() == "0xa", "↑ passe à la fenêtre du dessus")
+        self.appel("essai", "touche", "Up")
+        self.assertEqual(adresse(), "0xa", "aux extrémités, la fenêtre reste")
+        self.appel("essai", "touche", "Down")
+        self.jusqua(lambda: adresse() == "0xb", "↓ revient à la flottante")
+        self.appel("essai", "touche", "Left")
+        self.jusqua(lambda: adresse() == "0xa", "← précède")
+        avant = len(self.enregistrements())
+        self.appel("essai", "touche", "Return")
+        self.jusqua(lambda: len(self.enregistrements()) > avant and self.mode() == "", "enregistrement")
+        self.assertEqual(self.enregistrements()[-1]["selection"], {"x": 0, "y": 0, "w": 800, "h": 600, "pw": 1000, "ph": 750})
+        self.appel("capture", "fenetre")
+        self.appel("essai", "touche", "Down")
+        self.appel("essai", "touche", "Escape")
+        self.jusqua(lambda: self.mode() == "", "Échap annule")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
+
     def test_survol_sans_mouvement(self):
         """Pointeur posé en mode zone, puis bascule vers le mode fenêtre : la fenêtre sous lui est découpée au relevé
         ou à la bascule, sans nouveau survol."""

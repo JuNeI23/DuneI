@@ -319,7 +319,8 @@ FocusScope {
         Keys.onPressed: event => event.accepted = panneau.touche(event.key)
         onActiveFocusChanged: {
             if (activeFocus && !panneau.visibles.includes(panneau.courante)) panneau.courante = panneau.visibles[0] ?? null
-            if (!activeFocus) panneau.extra = null
+            // Le focus quitte la liste : l'élément de la ligne le rend aussi, sinon Qt le lui redonnerait au retour.
+            if (!activeFocus && panneau.extra) { panneau.extra.focus = false; panneau.extra = null }
         }
 
         Flickable {

@@ -72,11 +72,12 @@ ShellRoot {
     // Entrées : aucune. Sortie : texte, vide sans focus actif. Erreurs : aucune. Dépendances : panneau.
     function nomFocus() {
         let o = panneau.Window?.window?.activeFocusItem ?? null
+        const porteur = o
         while (o && o !== panneau) {
             if (o === panneau.effacer) return "effacer"
             if (o === panneau.bascule) return "bascule"
             if (o === panneau.lienReglages) return "reglages"
-            if (o === panneau.liste) return panneau.extra ? "liste:" + (panneau.extra.text ?? "autres") : "liste"
+            if (o === panneau.liste) return porteur === o ? "liste" : "liste:" + (porteur.text ?? "autres")
             o = o.parent
         }
         return ""

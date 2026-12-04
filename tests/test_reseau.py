@@ -2680,6 +2680,17 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         time.sleep(0.8)
         self.assertEqual(self.etat()["defilement"][0], y, "la page est restée où le focus l'a conduite")
 
+    def test_actualiser_glisse_vers_son_en_tete(self):
+        # L2-32 : « Actualiser » suit l'en-tête des autres réseaux par le ressort « reflow », sans saut, et s'y pose.
+        self.ipc("parametres", "ouvrir", "wifi")
+        fin = time.monotonic() + DELAI
+        while not self.ipc("essai", "ordonneeActualiser") and time.monotonic() < fin:
+            time.sleep(0.05)
+        time.sleep(1.5)
+        o = json.loads(self.ipc("essai", "ordonneeActualiser"))
+        self.assertAlmostEqual(o["y"], o["attendu"], delta=0.6)
+        self.assertFalse(o["glisse"])
+
     def test_medaillon_connecte_neutre(self):
         # L2-73 : le médaillon du réseau connecté est un indicateur, jamais la plaque du curseur : fond neutre
         # (controlRaised au repos), glyphe à l'accent autonome.

@@ -1723,6 +1723,26 @@ class PanneauTest(EssaiCoque, unittest.TestCase):
         e = self.frapper("bas")
         self.assertEqual((e["extra"], e["focus"]), ("", "liste"), "↓ depuis une action revient à la liste")
         self.assertNotEqual(e["courante"], premier, "et passe à la carte voisine d'un seul geste")
+        # Le focus quitte la liste depuis une action : au retour, il revient à la liste, jamais au bouton.
+        self.jusqua(lambda: self.frapper("droite")["extra"] == "Ouvrir", "→ de nouveau")
+        vus = []
+        for _ in range(8):
+            vus.append(self.frapper("tab")["focus"])
+            if vus[-1] == "liste":
+                break
+        e = self.etat()
+        self.assertIn("reglages", vus)
+        self.assertEqual((e["focus"], e["extra"]), ("liste", ""), f"retour à la liste, sans bouton resté focalisé : {vus}")
+        self.jusqua(lambda: self.frapper("droite")["extra"] == "Ouvrir", "→ de nouveau")
+        e = self.frapper("majtab")
+        self.assertNotEqual(e["focus"], "liste:Ouvrir", "Maj+Tab depuis une action ne reste pas sur elle")
+        vus = [e["focus"]]
+        for _ in range(8):
+            if vus[-1] == "liste":
+                break
+            vus.append(self.frapper("majtab")["focus"])
+        e = self.etat()
+        self.assertEqual((e["focus"], e["extra"]), ("liste", ""), vus)
         # Entrée sur « Effacer » du premier groupe écarte ses cartes.
         self.frapper("haut")
         premier_groupe = self.groupes()[0][0]
