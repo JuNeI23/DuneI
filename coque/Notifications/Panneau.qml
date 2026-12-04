@@ -425,7 +425,7 @@ FocusScope {
             width: parent.width
             implicitHeight: panneau.hauteurLigne
             hoverEnabled: true
-            activeFocusOnTab: true
+            arret: true
             text: qsTr("Réglages des notifications…")
             onActive: panneau.reglages()
         }

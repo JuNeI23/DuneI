@@ -25,7 +25,7 @@ import "etats.js" as Etats
 // contrôle secondaire qu'elle porte se déclare par « property Item dnSecondaire » chez l'appelant (flèche droite y
 // entre, flèche gauche en revient, voir GroupeClavier). Un clic en fait la rangée courante, donne le focus à la liste sans le
 // compter comme clavier, puis émet active().
-// Entrées : index, requis, rang dans le modèle (fourni par la ListView) ; text, libellé ; icone, nom
+// Entrées : arret, faux par défaut : vrai, une rangée isolée (hors liste et hors groupe) est un arrêt de tabulation ; index, requis, rang dans le modèle (fourni par la ListView) ; text, libellé ; icone, nom
 // freedesktop d'une icône symbolique, vide par défaut (pas d'icône) ; selectionnee, sélection fournie par
 // l'appelant quand la liste ne la fait pas suivre currentIndex ; accessoire, composant facultatif posé en tête
 // de la rangée, avant l'icône, comme la colonne des coches d'un menu de macOS (le Deroulant y pose sa Coche) ;
@@ -93,7 +93,9 @@ T.ItemDelegate {
     focusPolicy: dansListe ? Qt.NoFocus : Qt.TabFocus
     // Qt 6.12 : focusPolicy recalcule activeFocusOnTab quand il change, une valeur déclarée ici serait écrasée ; seule
     // une affectation à la fin de la construction tient.
-    Component.onCompleted: activeFocusOnTab = false
+    // Une rangée isolée qui doit s'atteindre à Tab (lien de pied de panneau) le demande par arret.
+    property bool arret: false
+    Component.onCompleted: activeFocusOnTab = arret
     readonly property bool dnMembre: !dansListe
     width: vue?.width ?? implicitWidth
     implicitWidth: implicitContentWidth + leftPadding + rightPadding

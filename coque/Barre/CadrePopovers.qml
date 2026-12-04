@@ -27,7 +27,7 @@ import "forme.js" as Forme
 // un popover ouvert à la souris ne montre aucun curseur. La première touche Tab ne fait alors que montrer le curseur
 // sur ce premier arrêt (reveler), les suivantes avancent. Le premier arrêt silencieux n'agit jamais (D321, amendée le
 // 2026-12-04) : la première touche parmi Tab, Maj+Tab, les flèches, Entrée et Espace ne fait que montrer le curseur ; les
-// touches autres que Tab sont avalées (premiereTouche, garde), si bien qu'un Espace ne coupe pas le son ni ne bascule la
+// touches autres que Tab sont avalées (premiereTouche, garde), sauf les flèches d'une Liste, qui ne font que déplacer son curseur visible, si bien qu'un Espace ne coupe pas le son ni ne bascule la
 // radio sous un curseur invisible, et qu'une flèche ne règle pas le volume ; les suivantes agissent normalement.
 // Qt exécute Tab avant de livrer la touche à Keys.onTabPressed : reveler se branche donc sur ShortcutOverride, qui sert
 // aussi à passer le focus à la garde, élément qui reçoit la touche à la place de l'arrêt silencieux.
@@ -222,10 +222,19 @@ Item {
         if (!arretMuet || !touchesMuettes.includes(event.key)
             || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) return
         if (event.key === Qt.Key_Tab) return reveler()
+        // Les flèches d'une Liste ne font que déplacer son curseur, qu'elle montre aussitôt : rien n'agit sans se voir.
+        if (event.key >= Qt.Key_Left && event.key <= Qt.Key_Down && porteUneListe(arretMuet)) { arretMuet = null; return }
         avalement = true
         garde.forceActiveFocus()
         // Filet : si la touche n'arrive pas à la garde, le focus revient à la fin du tour.
         Qt.callLater(rendre)
+    }
+
+    // porteUneListe — dit si un élément est, ou est porté par, une Liste (qui montre son curseur par focusClavier).
+    // Entrée : arret, l'élément qui a le focus. Sortie : booléen. Erreurs : aucune. Dépendances : contenuMuet.
+    function porteUneListe(arret): bool {
+        for (let e = arret; e && e !== contenuMuet; e = e.parent) if (e.focusClavier !== undefined) return true
+        return false
     }
 
     // rendre — reprend le focus à la garde, rend l'arrêt silencieux au focus avec la raison Qt.TabFocusReason, qui allume
