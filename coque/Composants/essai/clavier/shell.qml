@@ -807,14 +807,15 @@ ShellRoot {
                     ({ A: boutonA, B: boutonB })[nom].danger = valeur
                 }
 
-                // boutonCouleurs — journalise la couleur peinte du fond du bouton A ou B, celle de son texte, puis le
-                // fond visé par son Etat. Entrée : nom, "A" ou "B". Sortie : aucune ; « essai : boutonCouleurs <#fond>
-                // <#texte> <#fond d'état> ». Erreurs : TypeError pour un nom inconnu. Dépendances : boutonA, boutonB
-                // (le texte, second enfant de la rangée centrée de son contenu), journal.
+                // boutonCouleurs — journalise la couleur peinte du fond du bouton A ou B, celle de son texte, le fond
+                // visé par son Etat, puis la couleur peinte de son filet (le contour du jour). Entrée : nom, "A" ou
+                // "B". Sortie : aucune ; « essai : boutonCouleurs <#fond> <#texte> <#fond d'état> <#filet> ».
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : boutonA, boutonB (le texte, second enfant de
+                // la rangée centrée de son contenu), journal.
                 function boutonCouleurs(nom: string): void {
                     const b = ({ A: boutonA, B: boutonB })[nom]
                     essai.journal("boutonCouleurs", [b.background.color, b.contentItem.children[0].children[1].color,
-                                                     b.etat.couleurs?.fill].join(" "))
+                                                     b.etat.couleurs?.fill, b.background.border.color].join(" "))
                 }
 
                 // appuyer — enfonce ou relâche le bouton de la souris au centre du bouton A ou B, ou de la case de

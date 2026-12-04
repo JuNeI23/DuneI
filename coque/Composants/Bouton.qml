@@ -12,8 +12,9 @@ import "etats.js" as Etats
 // (le gris de survol de la sélection inactive), son texte au texte de l'état et son icône, seule, à l'accent autonome
 // (Etat.icone) ; aucun anneau de focus. Hors du curseur, il reste neutre. Quand le thème donne un contour aux
 // contrôles blancs (controls.outline, au jour), le bouton non plat porte un filet d'un pixel physique, comme la case,
-// à la couleur du contour, qui le dessine aussi sous le curseur ; sa couleur suit le ressort des états, comme le
-// fond, et son épaisseur ne change pas d'un état à l'autre.
+// à la couleur du contour hors du curseur ; sous le curseur, le filet rejoint le fond visé et se fond dans la plaque
+// neutre, comme celui de l'onglet. Sa couleur suit le ressort des états, comme le fond, et son épaisseur ne change
+// pas d'un état à l'autre.
 // Un bouton destructeur (danger) actif écrit son texte et son icône en color.error, sous le curseur comme hors de
 // lui : la plaque neutre le laisse lisible, et aucun aplat rouge ni orange ne marque le curseur. Posé dans une ligne
 // qui porte le curseur, un bouton garde ses propres couleurs. Ses couleurs passent par des ColorSpring.
@@ -72,12 +73,13 @@ T.AbstractButton {
         target: (!bouton.danger ? "transparent" : bouton.rouge ? Theme.color?.error : etat.texteCible) ?? "transparent"
     }
 
-    // Filet du jour : sa couleur rejoint le contour quand la sélection laisse le fond clair, le fond visé sinon ; sans
-    // contour (la nuit) ou pour un bouton plat, sa cible reste transparente et le ressort ne démarre jamais (sobriété,
-    // D80).
+    // Filet du jour : sa couleur rejoint le contour quand la sélection laisse le fond clair, hors du curseur, et le
+    // fond visé sinon, où il se fond dans la plaque neutre (comme l'Onglet) ; sans contour (la nuit) ou pour un bouton
+    // plat, sa cible reste transparente et le ressort ne démarre jamais (sobriété, D80).
     ColorSpring {
         id: filet
-        target: (!Theme.controls?.outline || bouton.plat ? "transparent" : Etats.contoure(etat.selection)
+        target: (!Theme.controls?.outline || bouton.plat ? "transparent"
+                 : Etats.contoure(etat.selection) && !etat.sousCurseur
                  ? Theme.controls.outline : etat.couleurs?.fill) ?? "transparent"
     }
 

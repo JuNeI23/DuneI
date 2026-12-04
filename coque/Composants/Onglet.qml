@@ -11,7 +11,8 @@ import "etats.js" as Etats
 // retrait de la barre, concentrique à la piste. Hors d'une barre, il garde son fond dans tous les états, au
 // rayon radius.control. L'onglet suit le curseur de sa vue (L2-73) : survolé ou focalisé au clavier, il porte la
 // marque P2 de l'Etat (L2-32), la plaque neutre K2 (le gris de survol de la sélection inactive), sans accent : un
-// onglet n'a pas d'icône propre, la plaque suffit ; dans une barre, son filet du jour se fond alors dans la plaque.
+// onglet n'a pas d'icône propre, la plaque suffit ; son filet du jour se fond alors dans la plaque, dans une barre
+// comme hors d'elle.
 // L'onglet coché est la valeur choisie : hors du curseur, il garde le fond neutre teinté de la sélection inactive ; au
 // focus clavier de la barre, c'est lui qui porte le curseur, seul arrêt de tabulation.
 // Une barre est un seul arrêt de tabulation, comme une liste (§ 7.3) : seul l'onglet coché accepte la
@@ -72,8 +73,8 @@ T.TabButton {
     }
 
     // Filet du jour : sa couleur rejoint le contour hors du curseur et le fond visé sous lui, où il se fond dans la
-    // plaque neutre (la maquette P2 ne cerne pas le segment sous le curseur), au ressort des états, comme le fond ;
-    // sans contour (la nuit), sa cible reste transparente (sobriété, D80).
+    // plaque neutre (la maquette P2 ne cerne pas l'onglet sous le curseur, segment d'une barre ou onglet seul), au
+    // ressort des états, comme le fond ; sans contour (la nuit), sa cible reste transparente (sobriété, D80).
     ColorSpring {
         id: filet
         target: (!Theme.controls?.outline ? "transparent" : Etats.contoure(etat.selection) && !etat.sousCurseur

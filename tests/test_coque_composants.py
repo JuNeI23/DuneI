@@ -1892,6 +1892,22 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.relire_si("A", lambda v: v[0] == presse)[:2], [presse, erreur])
         self.ipc("appuyer", "A", "false")
 
+    def test_bouton_sans_filet_sous_le_curseur(self):
+        # Au jour, le bouton non plat est cerné du contour controls.outline hors du curseur ; sous le curseur, son filet
+        # rejoint le fond visé et se fond dans la plaque neutre K2, comme celui de l'onglet ; le curseur parti, le
+        # contour revient. Les couleurs rejoignent leur cible au ressort des états.
+        self.demarrer()
+        self.choisir("dominante", "jour")
+        self.attendre("Theme : thème dominante/jour appliqué")
+        contour = self.vue(55, "dominante", "jour")["controls"]["outline"].lower()
+        self.assertEqual(self.relire_si("A", lambda v: v[3] == contour)[3], contour)
+        self.ipc("survol", "A")
+        v = self.relire_si("A", lambda v: v[3] == v[2] == v[0] != contour)
+        self.assertEqual((v[3], v[0]), (v[2], v[2]))
+        self.assertNotEqual(v[3], contour)
+        self.ipc("survol", "B")
+        self.assertEqual(self.relire_si("A", lambda v: v[3] == contour)[3], contour)
+
     def test_pression_sous_le_curseur(self):
         # Sous le curseur, la marque est la plaque K2 (inactive/hover), mais la pression n'est pas avalée : le bouton
         # pressé vise le fond inactive/pressed, distinct de la plaque, puis y revient relâché (marque P2, L2-32).
