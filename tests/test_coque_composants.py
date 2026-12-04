@@ -2140,9 +2140,26 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("touche", "gauche")
         self.assertEqual(self.groupe()["focus"], "gv2")
 
+    def test_groupe_retrait_apres_glissement(self):
+        # L2-91 : le membre courant qui disparaît passe le focus à son voisin du dessous à l'écran, ou à celui du
+        # dessus s'il était le dernier, même quand les membres ont glissé depuis le dernier recensement. Ici V1 glisse
+        # sous V3, le courant : retiré, V3 passe le focus à V1, désormais au-dessous de lui, et non au premier (V2).
+        self.vers_groupe()
+        self.ipc("touche", "bas")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.groupe()["focus"], "gv3")
+        self.ipc("groupeGlisser", "gv1", "200")
+        self.ipc("groupeCacher", "gv3", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"], g["visuel"]), ("gv1", "gv1", 2, True))
+        # Le dernier à l'écran (V1) retiré, le focus remonte à son voisin du dessus, V2.
+        self.ipc("groupeCacher", "gv1", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"]), ("gv2", "gv2", 1))
+
     def test_groupe_membre_retire(self):
-        # Le membre courant qui disparaît passe le focus à son suivant, ou au premier s'il n'y en a plus ; le membre
-        # courant n'est jamais nul tant que le groupe a des membres.
+        # Le membre courant qui disparaît passe le focus à son voisin du dessous, ou à celui du dessus s'il était le
+        # dernier ; le membre courant n'est jamais nul tant que le groupe a des membres.
         self.vers_groupe()
         self.ipc("touche", "bas")
         self.ipc("groupeCacher", "gv2", "false")
@@ -2274,7 +2291,9 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
                 self.assertEqual(self.groupe()["focus"], retour)
 
     def test_rangee_repeater_retiree(self):
-        # Les rangées issues d'un Repeater sont recensées dans l'ordre et leur disparition passe le focus au voisin.
+        # Les rangées issues d'un Repeater sont recensées dans l'ordre et leur disparition passe le focus au voisin du
+        # dessous, ou à celui du dessus pour la dernière (L2-91) : R2, la dernière, cachée quand R1 reparaît, le
+        # passe à R1.
         self.vers_rangees()
         self.ipc("touche", "bas")
         self.ipc("rangeesCacher", "1")
@@ -2282,7 +2301,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((r["focus"], r["courant"], r["nombre"], r["visuel"]), ("rr2", "rr2", 2, True))
         self.ipc("rangeesCacher", "2")
         r = self.rangees()
-        self.assertEqual((r["focus"], r["courant"], r["nombre"]), ("rr0", "rr0", 2))
+        self.assertEqual((r["focus"], r["courant"], r["nombre"]), ("rr1", "rr1", 2))
         self.ipc("rangeesCacher", "-1")
         self.assertEqual(self.rangees()["nombre"], 3)
 

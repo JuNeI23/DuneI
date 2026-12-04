@@ -98,6 +98,10 @@ ShellRoot {
                     component MembreEssai: Bouton {
                         property bool dnMembre: true
                         property int activations: 0
+                        // Déplacement vertical par transformation, comme une rangée qui glisse : aucun changement
+                        // d'enfants ne prévient le groupe.
+                        property real glissement: 0
+                        transform: Translate { y: glissement }
                         hoverEnabled: true
                         onClicked: activations++
                     }
@@ -921,6 +925,13 @@ ShellRoot {
                 function groupeCacher(nom: string, visible: bool): void {
                     const cibles = ({ gv1: [gv1], gv2: [gv2], gv3: [gv3], vide: [gvide1, gvide2, gvide3] })[nom]
                     cibles.forEach(c => c.visible = visible)
+                }
+
+                // groupeGlisser — déplace un membre du groupe vertical de dy pixels vers le bas, sans changer ses
+                // enfants ni ceux du groupe. Entrées : nom, « gv1 », « gv2 » ou « gv3 » ; dy. Sortie : aucune.
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : gv1, gv2, gv3.
+                function groupeGlisser(nom: string, dy: real): void {
+                    ({ gv1: gv1, gv2: gv2, gv3: gv3 })[nom].glissement = dy
                 }
 
                 // groupeClic — pose le pointeur sur un membre d'un groupe d'essai et le clique.

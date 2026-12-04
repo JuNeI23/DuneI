@@ -6,8 +6,11 @@ import QtQuick
 // activeFocusOnTab, ses membres ne le sont plus. Tab y entre sur le membre courant, c'est-à-dire le dernier
 // qui a eu le focus (le premier au départ), et Maj + Tab y revient de même. Un membre qui déclare « property Item
 // dnSecondaire » porte une action secondaire : dans un groupe vertical, flèche droite y entre et flèche gauche en
-// revient, et ↑ ou ↓ en reviennent aussi, en passant d'un seul geste au membre voisin. Un membre qui disparaît (caché ou désactivé) passe le focus à son suivant, ou au premier s'il n'y en a
-// plus ; un groupe sans membre n'est pas un arrêt et Tab le saute. Le groupe ne pose aucune marque : ses membres se
+// revient, et ↑ ou ↓ en reviennent aussi, en passant d'un seul geste au membre voisin. Un membre courant qui
+// disparaît (caché, désactivé ou détruit) passe le focus à son voisin du dessous à l'écran, ou à celui du dessus s'il
+// était le dernier : le groupe retient la place du courant quand il prend le focus, et la compare à l'ordre de
+// l'écran relu au retrait, si bien qu'un réordonnancement (rangées qui glissent) ne l'égare pas. Un groupe sans
+// membre n'est pas un arrêt et Tab le saute. Le groupe ne pose aucune marque : ses membres se
 // marquent eux-mêmes par leur Etat quand ils reçoivent un focus de clavier (visualFocus), si bien qu'un clic ne
 // montre rien. Les flèches donnent le focus avec la raison Qt.TabFocusReason pour que visualFocus s'allume.
 // Entrées : orientation, Qt.Vertical (par défaut : ↑ et ↓ parcourent, → et ← entrent dans le secondaire et en
@@ -25,9 +28,11 @@ FocusScope {
     readonly property Item membreCourant: _courant
     readonly property int nombre: _liste.length
 
-    // État interne : membres recensés dans l'ordre visuel, membre courant, éléments déjà reliés à recenser.
+    // État interne : membres recensés dans l'ordre visuel, membre courant et sa place dans le groupe (point {x, y},
+    // relevé quand il prend le focus et à chaque recensement qui le garde), éléments déjà reliés à recenser.
     property var _liste: []
     property Item _courant: null
+    property var _place: null
     property var _suivis: new Map()
     property bool _vivant: true
 
@@ -58,7 +63,7 @@ FocusScope {
     // deplacer). Sortie : aucune. Erreurs : aucune. Dépendances : _suivis, demander.
     function relier(item, membre) {
         if (_suivis.has(item)) return
-        const suivre = () => { if (item.activeFocus) _courant = item }
+        const suivre = () => { if (item.activeFocus) { _courant = item; _place = item.mapToItem(groupe, 0, 0) } }
         _suivis.set(item, [membre, suivre])
         item.childrenChanged.connect(demander)
         if (!membre) return
@@ -84,30 +89,35 @@ FocusScope {
         }
     }
 
-    // ordonner — compare deux membres dans l'ordre visuel : y d'abord (à un pixel près), puis x.
+    // comparer — compare deux places dans l'ordre visuel : y d'abord (à un pixel près), puis x.
+    // Entrées : pa, pb, deux points dans le repère du groupe. Sortie : un nombre négatif, nul ou positif.
+    // Erreurs : aucune. Dépendances : aucune.
+    function comparer(pa, pb) { return Math.abs(pa.y - pb.y) > 1 ? pa.y - pb.y : pa.x - pb.x }
+
+    // ordonner — compare deux membres dans l'ordre visuel, par leur place dans le groupe (comparer).
     // Entrées : a, b, deux membres. Sortie : un nombre négatif, nul ou positif. Erreurs : aucune.
-    // Dépendances : mapToItem.
-    function ordonner(a, b) {
-        const pa = a.mapToItem(groupe, 0, 0), pb = b.mapToItem(groupe, 0, 0)
-        return Math.abs(pa.y - pb.y) > 1 ? pa.y - pb.y : pa.x - pb.x
-    }
+    // Dépendances : mapToItem, comparer.
+    function ordonner(a, b) { return comparer(a.mapToItem(groupe, 0, 0), b.mapToItem(groupe, 0, 0)) }
 
     // recenser — relit les membres visibles et activés, dans l'ordre visuel, et garde le membre courant valide.
-    // Rôle : si le membre courant a disparu, le courant devient le membre qui le suivait, ou le premier ; le membre
-    // courant porte le focus de la portée, pour que Tab y entre ; si le groupe tenait le focus sans qu'aucun
-    // membre ne l'ait plus (le membre vient de disparaître), le nouveau courant le reprend.
-    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : parcourir, ordonner, _liste, _courant.
+    // Rôle : si le membre courant a disparu, le courant devient, dans l'ordre de l'écran relu, le premier membre placé
+    // à sa dernière place connue ou après elle (son voisin du dessous), sinon le dernier (celui du dessus), et le
+    // premier faute de place connue ; le membre courant porte le focus de la portée, pour que Tab y entre ; si le
+    // groupe tenait le focus sans qu'aucun membre ne l'ait plus (le membre vient de disparaître), le nouveau courant le
+    // reprend.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : parcourir, ordonner, comparer, _liste, _courant, _place.
     function recenser() {
         if (!_vivant) return
         const tous = []
         parcourir(groupe, tous)
-        const avant = _liste
         const apres = tous.filter(m => m.visible && m.enabled).sort(ordonner)
         _liste = apres
-        if (_courant && apres.includes(_courant)) return
-        const ancien = _courant
-        _courant = avant.slice(avant.indexOf(ancien) + 1).find(m => apres.includes(m)) ?? apres[0] ?? null
+        if (_courant && apres.includes(_courant)) { _place = _courant.mapToItem(groupe, 0, 0); return }
+        _courant = !_place ? apres[0] ?? null
+            : apres.find(m => comparer(m.mapToItem(groupe, 0, 0), _place) >= 0) ?? apres[apres.length - 1] ?? null
         if (!_courant) return
+        _place = _courant.mapToItem(groupe, 0, 0)
         const tenait = groupe.activeFocus && !apres.some(m => m.activeFocus || m.dnSecondaire?.activeFocus)
         // Poser focus sur un groupe actif lui donnerait le focus avec une autre raison : la reprise passe donc seule.
         if (tenait) _courant.forceActiveFocus(Qt.TabFocusReason)
@@ -150,7 +160,8 @@ FocusScope {
         }
     }
 
-    // Entrée par Tab : la portée elle-même a reçu le focus sans qu'aucun membre ne le porte, le membre courant le prend.
+    // Entrée par Tab : la portée elle-même a reçu le focus sans qu'aucun membre ne le porte, le membre courant le
+    // prend.
     // Sortie par Tab depuis le secondaire : la portée y garderait le focus, le membre courant le reprend en repos.
     onActiveFocusChanged: {
         if (activeFocus && !_liste.some(m => m.activeFocus || m.dnSecondaire?.activeFocus)) entrer()
@@ -160,7 +171,8 @@ FocusScope {
     // delier — débranche demander des éléments suivis, à la destruction du groupe : un signal tardif d'un élément qui
     // lui survit (le contenu d'un popover refermé) appellerait sinon une fonction déjà détruite (ReferenceError) ;
     // _vivant éteint aussi un recensement déjà programmé. Entrées : aucune. Sortie : aucune.
-    // Erreurs : un élément déjà détruit est ignoré. Dépendances : _suivis, demander, _vivant.
+    // Erreurs : un élément déjà détruit, dont les signaux ne se lisent plus (TypeError), est ignoré ; toute autre
+    // erreur est relancée. Dépendances : _suivis, demander, _vivant.
     function delier() {
         _vivant = false
         for (const [item, [membre, suivre]] of _suivis) {
@@ -170,7 +182,9 @@ FocusScope {
                 item.visibleChanged.disconnect(demander)
                 item.enabledChanged.disconnect(demander)
                 item.activeFocusChanged.disconnect(suivre)
-            } catch (e) {}
+            } catch (e) {
+                if (!(e instanceof TypeError)) throw e
+            }
         }
     }
 
