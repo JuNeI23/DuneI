@@ -692,6 +692,14 @@ ShellRoot {
                     essai.journal("depliable", [d.ouvert, d.bloc.visible, d.etat.sousCurseur].join(" "))
                 }
 
+                // chevronDepliable — journalise la couleur du chevron de la section et l'accent autonome du thème, pour
+                // la marque P2 du chevron (D330). Entrées : aucune. Sortie : aucune ; « essai : chevronDepliable
+                // <couleur> <accent> ». Erreurs : aucune. Dépendances : depliableEssai (chevron), journal, Theme.
+                function chevronDepliable(): void {
+                    essai.journal("chevronDepliable", [String(depliableEssai.chevron.couleur),
+                                                       String(Theme.color.accentStandalone)].join(" "))
+                }
+
                 // cliquerDepliable — clique au centre de l'en-tête de la section, comme la souris.
                 // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : depliableEssai, clavier.
                 function cliquerDepliable(): void {

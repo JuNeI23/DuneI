@@ -127,6 +127,11 @@ ShellRoot {
                 // finirRecherche — la recherche de l'état factice s'arrête, comme l'adaptateur qui cesse de balayer.
                 // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : faux.
                 function finirRecherche(): void { faux.recherche = false }
+                // rechercher — le clic du bouton « Rechercher les appareils ». Entrées : aucune. Sortie : aucune.
+                // Erreurs : TypeError si le panneau n'existe pas. Dépendances : porteur.
+                function rechercher(): void { porteur.item.panneau.relancer() }
+                // duree — raccourcit la durée de la recherche, pour l'essai de son arrêt. Entrée : ms. Sortie : aucune.
+                function duree(ms: int): void { porteur.item.dureeRecherche = ms }
                 // detruire — détruit le popover, ouvert ou non. Entrées : aucune. Sortie : aucune.
                 function detruire(): void { porteur.active = false }
                 // recherche — demande de recherche de l'état factice, en JSON. Sortie : texte.

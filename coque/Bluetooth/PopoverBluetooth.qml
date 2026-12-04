@@ -15,7 +15,8 @@ import "bluetooth.js" as Bt
 // « Désactivé ») ; « Mes appareils », les appareils appairés, connectés d'abord, une ligne chacun (icône du type,
 // nom affiché sans préfixe « LE- », état) : un clic connecte ou déconnecte, le chevron déplie sous la ligne « Oublier cet appareil », un second
 // clic replie ; « Appareils à proximité », petite étiquette au texte secondaire avec l'indicateur d'activité tant que
-// la recherche tourne, le bouton de nouvelle recherche sinon, puis les appareils voisins nommés : un clic lance
+// la recherche tourne, le bouton de recherche sinon (la recherche ne part qu'à ce bouton, jamais à l'ouverture, et
+// s'arrête d'elle-même après dureeRecherche, comme celle du Wi-Fi), puis les appareils voisins nommés : un clic lance
 // l'appairage, que l'état poursuit (confiance, connexion) même popover fermé. Une ligne en cours montre « Appairage… »,
 // « Connexion… » ou « Déconnexion… » et l'indicateur d'activité ; « Connecté » ne vaut, pour un appareil audio, que si
 // PipeWire a sa sortie (EtatBluetooth.pret) ; un échec remplace l'état par « Appairage
@@ -58,10 +59,22 @@ Overlay {
     exclusif: true
     fermeAuDepart: true
     retenu: panneau !== null && (panneau.deplie !== "" || panneau.occupe)
-    // La recherche n'est demandée que popover ouvert et radio allumée ; seul un popover qui l'a demandée la rend.
-    readonly property bool demande: ouvert && etat.allume
+    // La recherche ne part qu'à la demande, comme celle du Wi-Fi (recette de L2-32) : jamais à l'ouverture, mais au
+    // bouton « Rechercher les appareils », popover ouvert et radio allumée ; elle s'arrête d'elle-même après
+    // dureeRecherche, ou à la fermeture. Seul un popover qui l'a demandée la rend.
+    property int dureeRecherche: 10000
+    property bool voulue: false
+    readonly property bool demande: ouvert && etat.allume && voulue
     onDemandeChanged: etat.recherche = demande
+    onOuvertChanged: if (!ouvert) voulue = false
     Component.onDestruction: if (demande) etat.recherche = false
+    // Le minuteur court tant que la recherche est demandée : une nouvelle demande le relance, la fermeture l'arrête.
+    // Il est tenu par une propriété : la propriété par défaut d'Overlay est le contenu (un Component), pas une liste.
+    property Timer finRecherche: Timer {
+        interval: popover.dureeRecherche
+        running: popover.demande
+        onTriggered: popover.voulue = false
+    }
 
     // BoutonIcone — bouton réduit à une icône, sans fond, comme les boutons d'outil de macOS (copie du popover réseau).
     // Rôle : icône au texte secondaire, au texte primaire survolée, en fondu au ressort des états ; le clic, Entrée et
@@ -267,11 +280,8 @@ Overlay {
         // Une fonction propre à chaque appel : Qt.callLater fusionne les appels d'une même fonction, et plusieurs lignes
         // peuvent sortir ensemble.
         onPartieChanged: if (partie) Qt.callLater(() => conteneur.retirer(cle))
-        // Les membres de la liste se rangent par position : quand la ligne grandit (dépliage) ou glisse vers sa place,
-        // celle de ses membres et de ceux des lignes voisines change sans que leur propre y bouge, et l'ordre des
-        // flèches est relu (GroupeClavier.recenser).
-        onHeightChanged: conteneur.recenser()
-        onYChanged: conteneur.recenser()
+        // L'ordre des flèches suit la position des lignes, qui glissent et se déplient : GroupeClavier le relit à
+        // chaque flèche (deplacer), jamais à chaque image, ce qui coûtait un parcours complet par ligne et par image.
 
         // glisser — fait partir la ligne de sa place d'avant un tri vers la nouvelle (ressort reflow),
         // sans effet tant que la ligne est cachée (popover fermé).
@@ -424,11 +434,13 @@ Overlay {
             deplie = ""
         }
 
-        // relancer — relance la recherche arrêtée. Entrées : aucune. Sortie : aucune. Dépendances : etat.
+        // relancer — lance la recherche des appareils voisins pour dureeRecherche ; une demande pendant qu'elle tourne
+        // est ignorée. Entrées : aucune. Sortie : aucune. Dépendances : etat, popover.voulue (dont la bascule relance
+        // aussi le minuteur de fin).
         function relancer(): void {
             if (etat.enRecherche) return
-            etat.recherche = false
-            etat.recherche = true
+            popover.voulue = false
+            popover.voulue = true
         }
 
         Connections {

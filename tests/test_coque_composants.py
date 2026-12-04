@@ -1550,6 +1550,11 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
             self.ipc("touche", "tab")
         self.assertEqual(self.valeur("focus").split()[0], "entete")
         self.assertEqual(self.valeur("depliable"), "false false true")
+        # Sous le curseur, le chevron rejoint l'accent autonome par son ressort (D330).
+        fin = time.monotonic() + DELAI
+        while len(set((lu := self.valeur("chevronDepliable")).lower().split())) != 1 and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(len(set(lu.lower().split())), 1, f"chevron sans l'accent sous le curseur : {lu}")
         self.ipc("touche", "espace")
         self.assertEqual(self.relire("depliable", "true true true"), "true true true")
         self.ipc("touche", "entree")

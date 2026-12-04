@@ -14,6 +14,8 @@ import Quickshell
 // index de toutes les pages. Fonction : page.
 // Erreurs : aucune.
 // Dépendances : Quickshell (Singleton) ; les fichiers de page nommés par composant.
+// Ordre (D328) : le groupe « Système » (Notifications, Écran) vient avant « Réseau » (Wi-Fi, Filaire, VPN), pour que
+// la page la plus lourde à construire, Wi-Fi, ne soit pas celle qui ouvre l'application.
 // Pages du réseau : PageWifi, PageFilaire et PageVpn du module Reseau, nommées par leur URL (aucun import : le
 // registre ne charge rien). L'index de la page Wi-Fi déclare l'interrupteur, le réseau joint et ses tuiles (proposés
 // seulement quand un réseau est joint : exige « joint »), les réseaux enregistrés et le réseau masqué ; celui de la
@@ -25,6 +27,17 @@ import Quickshell
 // « clavier », L2-88). Les conditions sont déclarées par les services, voir EtatParametres.declarer.
 Singleton {
     property var pages: [
+        { id: "notifications", groupe: "Système", libelle: "Notifications", glyphe: "preferences-system-notifications", teinte: 0,
+          composant: Qt.resolvedUrl("../Notifications/PageNotifications.qml"), index: [
+            { page: "notifications", chemin: ["notifications", "ne-pas-deranger"], libelle: "Ne pas déranger", motsCles: ["silence", "cartes", "retenir"], exige: "" },
+            { page: "notifications", chemin: ["notifications", "son"], libelle: "Son", motsCles: ["volume", "sonnerie", "volume des notifications"], exige: "" },
+            { page: "notifications", chemin: ["notifications", "retirees"], libelle: "Applications retirées", motsCles: ["ne plus garder", "remettre", "exclure"], exige: "" }
+          ] },
+        { id: "ecran", groupe: "Système", libelle: "Écran", glyphe: "video-display", teinte: 4,
+          composant: Qt.resolvedUrl("../Luminosite/PageEcran.qml"), index: [
+            { page: "ecran", chemin: ["ecran", "luminosite"], libelle: "Luminosité", motsCles: ["écran", "clarté", "rétroéclairage de l'écran"], exige: "ecran" },
+            { page: "ecran", chemin: ["ecran", "clavier"], libelle: "Rétroéclairage du clavier", motsCles: ["touches", "éclairage"], exige: "clavier" }
+          ] },
         { id: "wifi", groupe: "Réseau", libelle: "Wi-Fi", glyphe: "network-wireless-signal-excellent", teinte: 3,
           composant: Qt.resolvedUrl("../Reseau/PageWifi.qml"), index: [
             { page: "wifi", chemin: ["wifi", "radio"], libelle: "Wi-Fi", motsCles: ["sans fil", "activer", "désactiver", "radio"], exige: "" },
@@ -43,17 +56,6 @@ Singleton {
         { id: "vpn", groupe: "Réseau", libelle: "VPN", glyphe: "network-vpn", teinte: 1,
           composant: Qt.resolvedUrl("../Reseau/PageVpn.qml"), index: [
             { page: "vpn", chemin: ["vpn", "connexions"], libelle: "Connexions VPN", motsCles: ["tunnel", "WireGuard", "OpenVPN"], exige: "" }
-          ] },
-        { id: "notifications", groupe: "Système", libelle: "Notifications", glyphe: "preferences-system-notifications", teinte: 0,
-          composant: Qt.resolvedUrl("../Notifications/PageNotifications.qml"), index: [
-            { page: "notifications", chemin: ["notifications", "ne-pas-deranger"], libelle: "Ne pas déranger", motsCles: ["silence", "cartes", "retenir"], exige: "" },
-            { page: "notifications", chemin: ["notifications", "son"], libelle: "Son", motsCles: ["volume", "sonnerie", "volume des notifications"], exige: "" },
-            { page: "notifications", chemin: ["notifications", "retirees"], libelle: "Applications retirées", motsCles: ["ne plus garder", "remettre", "exclure"], exige: "" }
-          ] },
-        { id: "ecran", groupe: "Système", libelle: "Écran", glyphe: "video-display", teinte: 4,
-          composant: Qt.resolvedUrl("../Luminosite/PageEcran.qml"), index: [
-            { page: "ecran", chemin: ["ecran", "luminosite"], libelle: "Luminosité", motsCles: ["écran", "clarté", "rétroéclairage de l'écran"], exige: "ecran" },
-            { page: "ecran", chemin: ["ecran", "clavier"], libelle: "Rétroéclairage du clavier", motsCles: ["touches", "éclairage"], exige: "clavier" }
           ] }
     ]
     readonly property var index: [].concat(...pages.map(p => p.index))

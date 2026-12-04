@@ -13,8 +13,8 @@ import "../Theme"
 // focus d'un champ (Qt.TabFocus, § 7.3). Il se comporte comme une rangée (L2-73) : il suit le curseur de sa vue, et
 // survolé ou focalisé au clavier, il en porte la marque P2 de l'Etat (L2-32), la plaque neutre K2 (le gris de survol
 // de la sélection inactive), sans anneau de focus ; hors du curseur, il n'a pas de fond. Le libellé prend le texte de
-// l'Etat de l'en-tête, terni désactivé ; le chevron, indicateur de dépliage et non icône propre de l'en-tête, garde
-// le texte secondaire sous le curseur comme hors de lui : la plaque suffit.
+// l'Etat de l'en-tête, terni désactivé ; le chevron, au texte secondaire hors du curseur, prend sous lui l'accent
+// autonome, la seule touche d'accent de la marque P2 (recette de L2-32), par le ressort encreChevron.
 // Entrées : text, le libellé ; ouvert, vrai si la section est dépliée, faux par défaut ; retrait, vrai par défaut : le
 // bloc est aligné sur le libellé ; faux, il part du bord gauche de la section (une carte pleine largeur) ; contenu,
 // propriété par défaut : les éléments déclarés dans la Depliable, posés en colonne dans le bloc.
@@ -71,6 +71,12 @@ Column {
             fondSurvolTransparent: true
         }
 
+        // Couleur du chevron : une seule cible, que le ressort rejoint, l'accent autonome sous le curseur.
+        ColorSpring {
+            id: encreChevron
+            target: etat.sousCurseur ? Theme.color?.accentStandalone ?? "transparent" : Theme.color?.textSecondary ?? "transparent"
+        }
+
         background: Rectangle {
             id: fond
             color: etat.fond
@@ -87,7 +93,7 @@ Column {
                 height: width
                 sens: "bas"
                 rotation: pivot.value
-                couleur: Theme.color?.textSecondary ?? "transparent"
+                couleur: encreChevron.value
             }
 
             Texte {

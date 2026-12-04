@@ -23,9 +23,9 @@ import "../Theme"
 // icone, nom freedesktop de l'icône, vide par défaut (aucune icône, donc aucune zone cliquable) ; iconeCliquable,
 // vrai par défaut : faux, l'icône n'est qu'un symbole et sa zone ne prend aucun clic, qui revient à T.Slider (jauge
 // sans sourdine, comme la luminosité de la page Écran, D144) ; coupe, faux par défaut, l'état coupé.
-// marquePropre, vrai par défaut : la jauge marque elle-même le curseur du clavier (l'icône prend l'accent autonome) ;
-// faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), la jauge reste
-// hors de l'arbitre de la vue et son icône garde la couleur neutre de l'état.
+// marquePropre, vrai par défaut : la jauge marque elle-même le curseur du clavier (sa partie remplie passe à l'accent
+// pressé) ; faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), la
+// jauge reste hors de l'arbitre de la vue et garde ses couleurs.
 // Signal : iconeCliquee(), émis par un clic sur l'icône cliquable.
 // L'orientation verticale n'est pas habillée.
 // Sorties : etat, l'Etat de la jauge (rôle, interaction, sélection, couleurs de la partie remplie et de l'icône) ;
@@ -67,15 +67,9 @@ T.Slider {
         selectionne: true
     }
 
-    // Couleurs de la partie remplie et de l'icône : celles de l'Etat, ou, coupée, text-disabled et error.
-    ColorSpring {
-        id: fondRemplie
-        target: !jauge.coupe ? etat.fond : Theme.color?.textDisabled ?? "transparent"
-    }
-
-    // Marque du curseur du clavier (L2-32) : sans plaque, la seule icône prend l'accent autonome tant que la jauge porte le
-    // curseur de sa vue par le focus du clavier (visualFocus, jamais le survol) ; coupée, elle reste à l'erreur. Une seule
-    // cible, que le ressort fondIcone rejoint.
+    // Marque du curseur du clavier (L2-32, recette) : sans plaque, la partie remplie passe à l'accent pressé de son Etat
+    // tant que la jauge porte le curseur de sa vue par le focus du clavier (visualFocus, jamais le survol), comme le
+    // glyphe des notifications sous le pointeur ; l'icône garde le sur-accent. Coupée, la jauge ne change pas.
     Etat {
         id: curseur
         controle: jauge
@@ -83,11 +77,19 @@ T.Slider {
         peintFond: false
         peintTexte: false
     }
+    readonly property bool marquee: curseur.sousCurseur && jauge.visualFocus
+
+    // Couleurs de la partie remplie et de l'icône : celles de l'Etat (l'accent pressé sous le curseur du clavier), ou,
+    // coupée, text-disabled et error. Une seule cible par ressort.
+    ColorSpring {
+        id: fondRemplie
+        target: jauge.coupe ? Theme.color?.textDisabled ?? "transparent"
+            : jauge.marquee ? Theme.stateColors(etat.role, etat.selection, "pressed")?.fill ?? "transparent" : etat.fond
+    }
 
     ColorSpring {
         id: fondIcone
-        target: jauge.coupe ? Theme.color?.error ?? "transparent"
-            : curseur.sousCurseur && jauge.visualFocus ? Theme.color?.accentStandalone ?? "transparent" : etat.texteCible
+        target: jauge.coupe ? Theme.color?.error ?? "transparent" : etat.texteCible
     }
 
     // Zone cliquable de l'icône, au-dessus du gabarit : elle prend le clic avant T.Slider, qui garde tout le reste.

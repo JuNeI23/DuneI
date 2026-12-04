@@ -230,23 +230,17 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
 
     def test_popover_bluetooth_tab(self):
         # L2-32 : les arrêts, dans l'ordre de lecture et en boucle : la bascule, « Mes appareils » (un groupe, sur sa première
-        # rangée), le bouton de recherche, « Appareils à proximité » (un groupe). La recherche tourne à l'ouverture : Tab
-        # saute alors le bouton, qui reparaît dans la boucle quand elle s'arrête.
+        # rangée), le bouton de recherche, « Appareils à proximité » (un groupe). La recherche ne tourne pas à l'ouverture
+        # (D329) : le bouton est dans la boucle ; pendant une recherche, Tab le saute.
         # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
         self.ipc("heberger")
         self.ouvrir()
         self.toutes_ouvertes()
         suite = []
-        for _ in range(4):
+        for _ in range(5):
             self.touche("tab")
             suite.append(self.ipc("focus"))
-        self.assertEqual(suite, ["bascule", "Bose NC 700 Headphones", "Enceinte", "bascule"])
-        self.ipc("finirRecherche")
-        suite = []
-        for _ in range(4):
-            self.touche("tab")
-            suite.append(self.ipc("focus"))
-        self.assertEqual(suite, ["Bose NC 700 Headphones", "recherche", "Enceinte", "bascule"])
+        self.assertEqual(suite, ["bascule", "Bose NC 700 Headphones", "recherche", "Enceinte", "bascule"])
         self.touche("majtab", "majtab")
         self.assertEqual(self.ipc("focus"), "recherche", "Maj+Tab revient à l'arrêt précédent")
         self.touche("tab", "bas")
@@ -371,14 +365,31 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.02)
         self.assertEqual(self.panneau()["lignes"], {})
 
-    def test_recherche_suit_ouverture(self):
+    def test_recherche_a_la_demande(self):
+        # D329 : la recherche ne part jamais à l'ouverture, seulement au bouton ; la fermeture et la destruction la rendent,
+        # et une réouverture ne la relance pas.
         self.assertEqual(self.ipc("recherche"), "false")
         self.ouvrir()
+        self.assertEqual(self.ipc("recherche"), "false")
+        self.ipc("rechercher")
         self.assertEqual(self.ipc("recherche"), "true")
         self.ipc("ouvrir", "false")
         self.assertEqual(self.ipc("recherche"), "false")
         self.ouvrir()
+        self.assertEqual(self.ipc("recherche"), "false", "une réouverture ne relance pas la recherche")
+        self.ipc("rechercher")
         self.ipc("detruire")
+        self.assertEqual(self.ipc("recherche"), "false")
+
+    def test_recherche_s_arrete_seule(self):
+        # D329 : la recherche s'arrête d'elle-même au bout de dureeRecherche (10 s ; raccourcie ici).
+        self.ouvrir()
+        self.ipc("duree", "300")
+        self.ipc("rechercher")
+        self.assertEqual(self.ipc("recherche"), "true")
+        fin = time.monotonic() + DELAI
+        while self.ipc("recherche") != "false" and time.monotonic() < fin:
+            time.sleep(0.05)
         self.assertEqual(self.ipc("recherche"), "false")
 
     def test_reinitialiser(self):
@@ -444,6 +455,7 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         # Recharger la coque avec un popover ouvert détruit son contenu : la recherche est rendue, comme avant le
         # contenu permanent.
         self.ouvrir()
+        self.ipc("rechercher")
         self.assertEqual(self.ipc("recherche"), "true")
         self.ipc("detruire")
         self.assertEqual(self.ipc("recherche"), "false")

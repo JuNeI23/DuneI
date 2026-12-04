@@ -14,7 +14,8 @@ import QtQuick
 // reviennent) ou Qt.Horizontal (← et →) ; le contenu du groupe, déclaré dans ses enfants.
 // Sorties : membreCourant, le membre qui reçoit le focus à l'entrée (null sans membre) ; nombre, le nombre de
 // membres visibles et activés ; entrer(), qui donne le focus au membre courant ; recenser(), qui relit les membres
-// (appelé tout seul à chaque changement d'enfants, de visibilité, d'activation ou de position).
+// (programmé une fois par tour de boucle par demander() à chaque changement d'enfants, de visibilité ou
+// d'activation ; l'ordre visuel est relu à chaque flèche).
 // Erreurs : aucune ; un membre détruit sort du recensement au changement d'enfants suivant.
 // Dépendances : QtQuick (FocusScope, Keys).
 FocusScope {
@@ -28,6 +29,7 @@ FocusScope {
     property var _liste: []
     property Item _courant: null
     property var _suivis: new Map()
+    property bool _vivant: true
 
     implicitWidth: childrenRect.width
     implicitHeight: childrenRect.height
@@ -42,20 +44,26 @@ FocusScope {
         if (m) m.forceActiveFocus(raison)
     }
 
-    // relier — branche recenser sur les signaux d'un élément du groupe, une seule fois par élément.
+    // demander — programme un seul recensement pour le tour suivant de la boucle d'événements.
+    // Rôle : la construction ou la destruction d'une liste émet un changement d'enfants par délégué ; recenser à
+    // chacun parcourait tout le sous-arbre autant de fois, ce qui bloquait la coque plusieurs secondes à l'ouverture
+    // de la page Wi-Fi (recette de L2-32). Qt.callLater fond les demandes d'un même tour en un seul appel.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; rien après la destruction du groupe.
+    // Dépendances : Qt.callLater, recenser, _vivant.
+    function demander() { if (_vivant) Qt.callLater(recenser) }
+
+    // relier — branche demander sur les signaux d'un élément du groupe, une seule fois par élément.
     // Entrées : item, l'élément ; membre, vrai s'il déclare dnMembre (il suit alors aussi sa visibilité, son
-    // activation, sa position et son focus). Sortie : aucune. Erreurs : aucune.
-    // Dépendances : _suivis, recenser.
+    // activation et son focus ; sa position n'est pas suivie, l'ordre visuel étant relu à chaque flèche par
+    // deplacer). Sortie : aucune. Erreurs : aucune. Dépendances : _suivis, demander.
     function relier(item, membre) {
         if (_suivis.has(item)) return
         const suivre = () => { if (item.activeFocus) _courant = item }
         _suivis.set(item, [membre, suivre])
-        item.childrenChanged.connect(recenser)
+        item.childrenChanged.connect(demander)
         if (!membre) return
-        item.visibleChanged.connect(recenser)
-        item.enabledChanged.connect(recenser)
-        item.xChanged.connect(recenser)
-        item.yChanged.connect(recenser)
+        item.visibleChanged.connect(demander)
+        item.enabledChanged.connect(demander)
         item.activeFocusChanged.connect(suivre)
         // Le secondaire n'est pas un arrêt de tabulation non plus : Tab sort du groupe, il n'y circule pas.
         if (item.dnSecondaire) item.dnSecondaire.activeFocusOnTab = false
@@ -90,6 +98,7 @@ FocusScope {
     // membre ne l'ait plus (le membre vient de disparaître), le nouveau courant le reprend.
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : parcourir, ordonner, _liste, _courant.
     function recenser() {
+        if (!_vivant) return
         const tous = []
         parcourir(groupe, tous)
         const avant = _liste
@@ -148,18 +157,18 @@ FocusScope {
         else if (!activeFocus && _courant?.dnSecondaire?.focus) _courant.focus = true
     }
 
-    // delier — débranche recenser des éléments suivis, à la destruction du groupe : un signal tardif d'un élément qui
-    // lui survit (le contenu d'un popover refermé) appellerait sinon une fonction déjà détruite (ReferenceError).
-    // Entrées : aucune. Sortie : aucune. Erreurs : un élément déjà détruit est ignoré. Dépendances : _suivis, recenser.
+    // delier — débranche demander des éléments suivis, à la destruction du groupe : un signal tardif d'un élément qui
+    // lui survit (le contenu d'un popover refermé) appellerait sinon une fonction déjà détruite (ReferenceError) ;
+    // _vivant éteint aussi un recensement déjà programmé. Entrées : aucune. Sortie : aucune.
+    // Erreurs : un élément déjà détruit est ignoré. Dépendances : _suivis, demander, _vivant.
     function delier() {
+        _vivant = false
         for (const [item, [membre, suivre]] of _suivis) {
             try {
-                item.childrenChanged.disconnect(recenser)
+                item.childrenChanged.disconnect(demander)
                 if (!membre) continue
-                item.visibleChanged.disconnect(recenser)
-                item.enabledChanged.disconnect(recenser)
-                item.xChanged.disconnect(recenser)
-                item.yChanged.disconnect(recenser)
+                item.visibleChanged.disconnect(demander)
+                item.enabledChanged.disconnect(demander)
                 item.activeFocusChanged.disconnect(suivre)
             } catch (e) {}
         }

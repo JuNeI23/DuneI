@@ -279,27 +279,31 @@ class PopoverAudioTest(EssaiCoque, unittest.TestCase):
         self.attendre_journal("essai : choisirEntree Prise casque")
 
     def test_popover_son_marque_jauge(self):
-        # Marque P2 d'une jauge : tant qu'elle porte le curseur du clavier, son icône est à l'accent autonome (sans plaque) ;
-        # le focus parti, elle retrouve sa couleur d'état.
+        # Marque d'une jauge (D330) : tant qu'elle porte le curseur du clavier, sa partie remplie passe à l'accent pressé de
+        # son état et l'icône garde le sur-accent (jamais l'accent autonome) ; le focus parti, la partie remplie revient au
+        # fond de l'état.
         self.ipc("heberger")
         self.ouvrir()
 
-        def attendre(accent: bool, message: str) -> None:
+        def attendre(marquee: bool, message: str) -> dict:
             fin = time.monotonic() + DELAI
             while time.monotonic() < fin:
                 m = json.loads(self.ipc("marque", "jaugeSon"))
-                if (m["couleur"].lower() == m["accent"].lower()) == accent:
-                    return
+                cible = m["pressee"] if marquee else m["repos"]
+                if m["remplie"].lower() == cible.lower() and m["couleur"].lower() == m["sur"].lower():
+                    return m
                 time.sleep(0.05)
             self.fail(f"{message} : {m}")
 
-        attendre(False, "icône à l'accent avant tout clavier")
+        m = attendre(False, "partie remplie marquée avant tout clavier")
+        self.assertNotEqual(m["pressee"].lower(), m["repos"].lower(), "l'accent pressé se distingue du repos")
         self.touche("tab")
         self.attendre_focus("jaugeSon")
-        attendre(True, "icône sans l'accent sous le curseur")
+        m = attendre(True, "partie remplie sans l'accent pressé sous le curseur")
+        self.assertNotEqual(m["couleur"].lower(), m["accent"].lower(), "l'icône ne prend plus l'accent autonome")
         self.touche("tab")
         self.attendre_focus("Haut-parleurs")
-        attendre(False, "icône restée à l'accent après le départ du focus")
+        attendre(False, "partie remplie restée marquée après le départ du focus")
 
     def attendre_journal(self, ligne: str) -> None:
         """Attend qu'une ligne paraisse au journal. Entrée : ligne. Erreurs : échec du test au-delà du délai."""

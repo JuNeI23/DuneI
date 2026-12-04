@@ -100,11 +100,16 @@ ShellRoot {
                     e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
                     e.destroy()
                 }
-                // marque — couleur de l'icône d'une jauge et accent autonome du thème, en JSON : {couleur, accent}.
+                // marque — couleurs d'une jauge, en JSON : {couleur (icône), accent (accent autonome du thème), remplie
+                // (partie remplie peinte), sur (sur-accent de l'état), pressee (accent pressé de l'état), repos (fond de
+                // l'état)}.
                 // Entrée : nom, « jaugeSon » ou « jaugeMicro ». Sortie : texte. Erreurs : TypeError si introuvable.
                 function marque(nom: string): string {
                     const j = essai.trouver(porteur.item.panneau, o => o.objectName === nom)
-                    return JSON.stringify({ couleur: String(j.symbole.couleur), accent: String(Theme.color.accentStandalone) })
+                    return JSON.stringify({ couleur: String(j.symbole.couleur), accent: String(Theme.color.accentStandalone),
+                                            remplie: String(j.fondRemplie.value), sur: String(j.etat.texteCible),
+                                            pressee: String(Theme.stateColors(j.etat.role, j.etat.selection, "pressed").fill),
+                                            repos: String(j.etat.fond) })
                 }
                 // focus — nom de l'élément qui a le focus actif de la fenêtre du popover : le nom d'objet d'une jauge
                 // (« jaugeSon », « jaugeMicro »), le libellé d'une rangée, vide si le focus est ailleurs ou nulle part.
