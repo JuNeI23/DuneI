@@ -143,7 +143,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         # Le registre nomme la vraie page Wi-Fi (le banc la remplace par une page factice pour ne pas lire le réseau
         # de la machine) et déclare son index : l'interrupteur, le réseau joint et ses tuiles, qui exigent un réseau
         # joint, les réseaux enregistrés et le réseau masqué.
-        wifi, filaire, vpn, notifications, ecran = json.loads(self.ipc("essai", "registre"))
+        notifications, ecran, wifi, filaire, vpn = json.loads(self.ipc("essai", "registre"))
         self.assertTrue(wifi["composant"].endswith("/Reseau/PageWifi.qml"), wifi["composant"])
         self.assertTrue((ROOT / "coque" / "Reseau" / "PageWifi.qml").is_file())
         self.assertEqual([(e["chemin"], e["exige"]) for e in wifi["index"]], [
@@ -221,6 +221,31 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual((p["jauge"], p["libelles"], p["clavier"]), (True, [], False))
 
+    def test_jauge_luminosite_une_seule_marque(self):
+        # L2-32 : la plaque K2 de la zone est la seule marque de la jauge de luminosité. Au survol comme au clavier,
+        # la zone porte le curseur et l'icône de la jauge reste neutre (marquePropre faux la tient hors de l'arbitre),
+        # quel que soit l'ordre des gestes.
+        self.sysfs()
+        self.ouvrir("ecran")
+        self.jusqua(lambda e: "ecran" in e["chargees"], "page Écran construite")
+        fin = time.monotonic() + DELAI
+        while not self.ecran()["jauge"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        for modes in (("survol", "clavier"), ("clavier", "survol")):
+            for mode in modes:
+                self.ipc("essai", "marqueJauge", "rien")
+                fin = time.monotonic() + DELAI
+                while True:
+                    m = json.loads(self.ipc("essai", "marqueJauge", mode))
+                    if (m["zone"] and m["icone"] == m["neutre"]) or time.monotonic() > fin:
+                        break
+                    time.sleep(0.05)
+                self.assertFalse(m["marquePropre"])
+                self.assertTrue(m["zone"], mode)
+                self.assertEqual(m["icone"], m["neutre"], mode)
+                self.assertNotEqual(m["icone"], m["accent"], mode)
+            self.ipc("essai", "marqueJauge", "rien")
+
     def test_recherche_retroeclairage(self):
         # « clavier » trouve le rétroéclairage du clavier, sur la page Écran, une fois le clavier repéré.
         self.sysfs()
@@ -284,15 +309,27 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         time.sleep(0.3)
         self.assertTrue(self.etat()["fenetre"])
 
+    def test_montrer_ouvre(self):
+        """« montrer » rouvre l'application fermée sur la dernière page vue ; ouverte, elle la laisse en place (L2-32)."""
+        self.ouvrir("vpn")
+        self.ipc("parametres", "fermer")
+        self.jusqua(lambda e: not e["ouverte"] and not e["fenetre"], "application fermée")
+        self.ipc("parametres", "montrer")
+        e = self.jusqua(lambda e: e["fenetre"] and e["chargees"], "fenêtre reconstruite")
+        self.assertEqual((e["ouverte"], e["page"]), (True, "vpn"))
+        self.ipc("parametres", "montrer")
+        self.assertEqual((self.etat()["ouverte"], self.etat()["page"]), (True, "vpn"))
+
     def test_ouvrir_page(self):
         e = self.etat()
-        self.assertEqual((e["ouverte"], e["fenetre"], e["page"]), (False, False, "wifi"))
+        # Notifications est la page par défaut, la plus légère, et le groupe « Système » vient en tête (D328).
+        self.assertEqual((e["ouverte"], e["fenetre"], e["page"]), (False, False, "notifications"))
         e = self.ouvrir("vpn")
         self.assertEqual((e["ouverte"], e["page"], e["titre"]), (True, "vpn", "Paramètres"))
         # Seule la page affichée est construite ; les autres le sont à leur première visite, puis gardées.
         self.assertEqual(e["chargees"], ["vpn"])
-        self.assertEqual(e["entrees"], ["Wi-Fi", "Filaire", "VPN", "Notifications", "Écran"])
-        self.assertEqual(e["groupes"], ["Réseau", "Système"])
+        self.assertEqual(e["entrees"], ["Notifications", "Écran", "Wi-Fi", "Filaire", "VPN"])
+        self.assertEqual(e["groupes"], ["Système", "Réseau"])
         self.ipc("parametres", "ouvrir", "wifi")
         e = self.jusqua(lambda e: e["page"] == "wifi" and len(e["chargees"]) == 2, "seconde page construite")
         self.assertEqual(e["chargees"], ["wifi", "vpn"])
@@ -301,7 +338,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.etat()["page"], "wifi")
 
     def test_derniere_page(self):
-        self.assertEqual(self.ouvrir()["page"], "wifi")
+        self.assertEqual(self.ouvrir()["page"], "notifications")
         self.ipc("parametres", "ouvrir", "filaire")
         self.ipc("parametres", "fermer")
         self.jusqua(lambda e: not e["fenetre"], "fenêtre détruite")
@@ -319,26 +356,27 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
     def test_plaque_suit_la_page(self):
         e = self.ouvrir("wifi")
         ys = e["ys"]
-        self.assertEqual([ys[1] - ys[0], ys[2] - ys[1]], [self.entree, self.entree])
+        # Les entrées du groupe « Réseau » sont aux rangs 2, 3 et 4, sous le groupe « Système » (D328).
+        self.assertEqual([ys[3] - ys[2], ys[4] - ys[3]], [self.entree, self.entree])
         # Sous charge, la plaque peut ne pas être encore posée au premier relevé : on attend sa première pose.
         e = self.jusqua(lambda e: e["plaque"]["hauteur"] == self.entree, "plaque posée")
-        self.assertEqual((e["plaque"]["y"], e["plaque"]["hauteur"], e["gras"]), (ys[0], self.entree, "Wi-Fi"))
+        self.assertEqual((e["plaque"]["y"], e["plaque"]["hauteur"], e["gras"]), (ys[2], self.entree, "Wi-Fi"))
         self.ipc("parametres", "ouvrir", "vpn")
         # La plaque vise aussitôt la nouvelle entrée, puis la rejoint par son ressort.
         e = self.etat()
-        self.assertEqual((e["plaque"]["cible"], e["gras"]), (ys[2], "VPN"))
-        self.jusqua(lambda e: e["plaque"]["y"] == ys[2], "plaque arrivée")
+        self.assertEqual((e["plaque"]["cible"], e["gras"]), (ys[4], "VPN"))
+        self.jusqua(lambda e: e["plaque"]["y"] == ys[4], "plaque arrivée")
         # Les flèches du clavier changent de page, comme une barre latérale de macOS.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "filaire", "page suivie au clavier")
-        self.assertEqual(e["plaque"]["cible"], ys[1])
+        self.assertEqual(e["plaque"]["cible"], ys[3])
 
     def test_page_courante_sans_ombre(self):
         # La page courante est marquée par la seule plaque de la liste, au fond neutre, sans ombre (D195).
         e = self.ouvrir("filaire")
         c = e["curseur"]
         self.assertEqual(c["ombres"], 0)
-        self.assertEqual((c["pages"]["courant"], c["pages"]["dedans"], c["pages"]["teinte"]), (1, False, c["neutre"]))
+        self.assertEqual((c["pages"]["courant"], c["pages"]["dedans"], c["pages"]["teinte"]), (3, False, c["neutre"]))
 
     def test_barre_laterale_un_curseur(self):
         # Le survol d'une autre entrée y porte la plaque d'accent, sans ouvrir sa page.
@@ -350,20 +388,20 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertNotEqual(p["teinte"], e["curseur"]["neutre"])
         # Le pointeur sorti de la liste, la plaque revient, neutre, à la page courante, et non à la dernière survolée.
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 1, "plaque rendue à la page courante")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "plaque rendue à la page courante")
         self.assertEqual((e["curseur"]["pages"]["dedans"], e["curseur"]["pages"]["teinte"]),
                          (False, e["curseur"]["neutre"]))
         # Au clavier, la flèche ouvre la page voisine, qui porte la plaque d'accent.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "wifi", "page suivie au clavier")
-        self.assertEqual((e["curseur"]["pages"]["courant"], e["curseur"]["pages"]["dedans"]), (0, True))
+        self.assertEqual((e["curseur"]["pages"]["courant"], e["curseur"]["pages"]["dedans"]), (2, True))
         # Après le clavier, le survol déplace encore le curseur seul : il n'ouvre aucune page.
-        self.ipc("essai", "survoler", "3")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "plaque sur l'entrée survolée")
+        self.ipc("essai", "survoler", "0")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 0, "plaque sur l'entrée survolée")
         time.sleep(0.2)
         self.assertEqual(self.etat()["page"], "wifi")
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 0, "plaque rendue à la page courante")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 2, "plaque rendue à la page courante")
         self.assertEqual((e["page"], e["curseur"]["pages"]["dedans"]), ("wifi", False))
 
     def test_resultat_retenu_porte_le_curseur(self):

@@ -669,14 +669,15 @@ class CarteTest(EssaiCoque, unittest.TestCase):
 
     def test_action_prend_la_plaque_au_survol(self):
         # Les cartes de la pile ont leur propre arbitre du curseur : une action, plate au repos, y prend la plaque
-        # d'accent sous le curseur, et la rend en le quittant (L2-73).
-        accent = self.vue(55)["color"]["accent"].lower()
+        # neutre K2 sous le curseur (marque P2, L2-32), et la rend en le quittant (L2-73).
+        etats = self.vue(55)["states"]
         self.regler(actions="default:Activer,x:Plus tard")
         self.jusqua(lambda: len(json.loads(self.appel("actionsCouleurs"))) == 2, "actions rendues")
         self.assertTrue(all(not b["sous"] and b["fond"].startswith("#00")
                             for b in json.loads(self.appel("actionsCouleurs"))))
         self.appel("curseurAction", 1)
-        self.jusqua(lambda: json.loads(self.appel("actionsCouleurs"))[1]["fond"].lower() == accent, "plaque d'accent")
+        k2 = lambda b: etats[b["role"]]["inactive"]["hover"]["fill"].lower()
+        self.jusqua(lambda: (b := json.loads(self.appel("actionsCouleurs"))[1])["fond"].lower() == k2(b), "plaque neutre")
         self.assertEqual([b["sous"] for b in json.loads(self.appel("actionsCouleurs"))], [False, True])
         self.appel("curseurAction", -1)
         self.jusqua(lambda: not any(b["sous"] for b in json.loads(self.appel("actionsCouleurs"))), "plaque retirée")
@@ -1682,6 +1683,87 @@ class PanneauTest(EssaiCoque, unittest.TestCase):
         self.appel("touche", "entree")
         self.assertEqual(self.appel("appels"), "2:dismiss,3:invoke:default")
 
+    def frapper(self, nom: str) -> dict:
+        """Frappe une vraie touche dans la fenêtre du panneau, puis rend l'état. Dépendances : appel, etat."""
+        self.appel("frapper", nom)
+        return self.etat()
+
+    def test_panneau_groupe_cartes(self):
+        # L2-32 : les cartes forment un seul arrêt (la liste) ; ↓ et ↑ passent d'une carte à l'autre, → atteint l'action de
+        # la carte puis celles de son groupe (« Ne plus garder », « Effacer », « N autres »), ← en revient, et ↓ depuis une
+        # action passe d'un geste à la carte voisine. Entrée sur « Effacer » écarte le groupe de la carte.
+        self.creer("A")
+        self.creer("A")
+        self.creer("B")
+        self.jusqua(lambda: len(self.groupes()) == 2, "deux groupes")
+        self.jusqua(lambda: self.appel("clavier") == "true", "la liste a le focus du clavier")
+        premier = self.etat()["courante"]
+        e = self.frapper("bas")
+        self.assertNotEqual(e["courante"], premier, "↓ passe à la carte suivante")
+        e = self.frapper("haut")
+        self.assertEqual(e["courante"], premier, "↑ revient à la première carte")
+        # → : l'action de la carte (« Ouvrir »), qui se déplie avec le curseur du clavier, puis celles de son groupe.
+        self.jusqua(lambda: self.frapper("droite")["extra"] == "Ouvrir", "→ atteint l'action de la carte")
+        self.assertEqual(self.etat()["focus"], "liste:Ouvrir", "le focus du clavier est sur l'action")
+        attendu = ["Ouvrir", "Ne plus garder", "Effacer"] + (["autres"] if self.groupes()[0][3] else [])
+        suite = ["Ouvrir"]
+        while len(suite) < len(attendu):
+            self.jusqua(lambda: self.frapper("droite")["extra"] != suite[-1], "→ passe à l'élément suivant")
+            suite.append(self.etat()["extra"])
+        self.assertEqual(suite, attendu)
+        self.assertEqual(self.frapper("droite")["extra"], attendu[-1], "→ ne boucle pas")
+        # ← revient d'un élément à l'autre, puis à la carte ; ↓ depuis une action passe à la carte voisine.
+        for _ in range(len(attendu) - 1):
+            self.frapper("gauche")
+        self.assertEqual(self.etat()["extra"], "Ouvrir")
+        e = self.frapper("gauche")
+        self.assertEqual((e["extra"], e["focus"]), ("", "liste"), "← ramène le focus sur la liste")
+        self.assertEqual(e["courante"], premier)
+        self.jusqua(lambda: self.frapper("droite")["extra"] == "Ouvrir", "→ de nouveau")
+        e = self.frapper("bas")
+        self.assertEqual((e["extra"], e["focus"]), ("", "liste"), "↓ depuis une action revient à la liste")
+        self.assertNotEqual(e["courante"], premier, "et passe à la carte voisine d'un seul geste")
+        # Le focus quitte la liste depuis une action : au retour, il revient à la liste, jamais au bouton.
+        self.jusqua(lambda: self.frapper("droite")["extra"] == "Ouvrir", "→ de nouveau")
+        vus = []
+        for _ in range(8):
+            vus.append(self.frapper("tab")["focus"])
+            if vus[-1] == "liste":
+                break
+        e = self.etat()
+        self.assertIn("reglages", vus)
+        self.assertEqual((e["focus"], e["extra"]), ("liste", ""), f"retour à la liste, sans bouton resté focalisé : {vus}")
+        self.jusqua(lambda: self.frapper("droite")["extra"] == "Ouvrir", "→ de nouveau")
+        e = self.frapper("majtab")
+        self.assertNotEqual(e["focus"], "liste:Ouvrir", "Maj+Tab depuis une action ne reste pas sur elle")
+        vus = [e["focus"]]
+        for _ in range(8):
+            if vus[-1] == "liste":
+                break
+            vus.append(self.frapper("majtab")["focus"])
+        e = self.etat()
+        self.assertEqual((e["focus"], e["extra"]), ("liste", ""), vus)
+        # Entrée sur « Effacer » du premier groupe écarte ses cartes.
+        self.frapper("haut")
+        premier_groupe = self.groupes()[0][0]
+        self.jusqua(lambda: self.frapper("droite")["extra"] == "Ouvrir", "→ sur la première carte")
+        for _ in range(6):
+            if self.etat()["extra"] == "Effacer":
+                break
+            self.frapper("droite")
+        self.assertEqual(self.etat()["extra"], "Effacer")
+        self.frapper("entree")
+        self.jusqua(lambda: premier_groupe not in [g[0] for g in self.groupes()], "le groupe est écarté")
+
+    def test_panneau_tab_ordre_de_lecture(self):
+        # L2-32 : Tab suit l'ordre de lecture, en boucle : « Tout effacer », la bascule, la liste des cartes, le lien des
+        # réglages, puis de nouveau « Tout effacer » (plus de KeyNavigation en boucle).
+        self.creer("A")
+        self.jusqua(lambda: self.etat()["toutEffacer"], "« Tout effacer » offert")
+        self.jusqua(lambda: self.appel("clavier") == "true", "la liste a le focus du clavier")
+        arrets = [self.frapper("tab")["focus"] for _ in range(4)]
+        self.assertEqual(arrets, ["reglages", "effacer", "bascule", "liste"])
+
     def test_demontage_libere_les_sortantes(self):
         # Fermée par son application pendant ou après un panneau monté, une entrée ne reste jamais retenue.
         self.creer("A")
@@ -1723,21 +1805,22 @@ class PanneauTest(EssaiCoque, unittest.TestCase):
         self.jusqua(neutres, "texte neutre, sans fond")
 
     def test_ligne_sous_le_curseur(self):
-        # Une ligne n'a ni contour ni fond au repos ; sous le curseur, elle prend l'aplat d'accent et ses textes passent
-        # au sur-accent. Le curseur d'une vue n'est porté que par une ligne à la fois (L2-73).
-        jetons = self.jetons()["color"]
+        # Une ligne n'a ni contour ni fond au repos ; sous le curseur, elle prend la plaque neutre K2 (marque P2, L2-32)
+        # et ses textes gardent leurs couleurs. Le curseur d'une vue n'est porté que par une ligne à la fois (L2-73).
+        jetons = self.jetons()
         self.creer("A")
         self.creer("B")
         repos = json.loads(self.appel("plaques"))
         self.assertEqual([(p["sous"], p["fond"][:3]) for p in repos.values()], [(False, "#00")] * 2)
         premier = {"A": 1, "B": 2}[self.groupes()[0][0]]  # la ligne dont boutons() lit les actions
         self.appel("curseur", premier)
-        self.jusqua(lambda: json.loads(self.appel("plaques"))[str(premier)]["fond"].lower() == jetons["accent"].lower()
-                    and json.loads(self.appel("plaques"))[str(premier)]["encre"].lower() == jetons["onAccent"].lower(),
-                    "plaque d'accent et texte sur-accent")
-        # Les actions dépliées sur la ligne qui porte la plaque s'y écrivent au sur-accent, jamais en neutre.
-        self.jusqua(lambda: all(b["texte"].lower() == jetons["onAccent"].lower() for b in self.boutons()["actions"]),
-                    "actions au sur-accent sur la plaque")
+        k2 = lambda p: jetons["states"][p["role"]]["inactive"]["hover"]["fill"].lower()
+        self.jusqua(lambda: (p := json.loads(self.appel("plaques"))[str(premier)])["fond"].lower() == k2(p)
+                    and p["encre"].lower() == jetons["color"]["textPrimary"].lower(),
+                    "plaque neutre et titre au texte principal")
+        # Les actions dépliées sur la ligne qui porte la plaque gardent leur texte neutre, jamais le sur-accent.
+        self.jusqua(lambda: all(b["texte"] == b["neutre"] for b in self.boutons()["actions"]),
+                    "actions au texte neutre sur la plaque")
         autre = 3 - premier
         self.appel("curseur", autre)
         self.assertEqual({k: p["sous"] for k, p in json.loads(self.appel("plaques")).items()},
@@ -2002,10 +2085,34 @@ class PageNotificationsTest(EssaiCoque, unittest.TestCase):
         self.appel("poser", "false")
         self.assertTrue(self.etat()["interrupteur"])
 
+    def test_remettre_groupe_clavier(self):
+        # L2-32 : les boutons « Remettre » forment un GroupeClavier, un seul arrêt de tabulation ; les flèches passent de
+        # l'un à l'autre sans boucler, et Tab en sort vers l'arrêt suivant (ici, la boucle jusqu'à l'interrupteur).
+        self.appel("retirer", "Signal")
+        self.appel("retirer", "inconnue.desktop.absente")
+        self.jusqua(lambda: len(json.loads(self.appel("remettres"))) == 2, "deux rangées")
+        time.sleep(1.5)
+        self.appel("focaliser", "curseurVolume")
+        self.assertEqual(self.appel("arret"), "curseurVolume")
+        self.appel("frapper", "tab")
+        self.assertEqual(self.appel("arret"), "remettre:0", "Tab entre dans le groupe, sur sa première rangée")
+        self.appel("frapper", "bas")
+        self.assertEqual(self.appel("arret"), "remettre:1", "↓ passe à la rangée suivante")
+        self.appel("frapper", "bas")
+        self.assertEqual(self.appel("arret"), "remettre:1", "les flèches ne bouclent pas")
+        self.appel("frapper", "haut")
+        self.assertEqual(self.appel("arret"), "remettre:0")
+        self.appel("frapper", "tab")
+        self.assertNotIn("remettre", self.appel("arret"), "un seul arrêt : Tab sort du groupe")
+        self.appel("frapper", "majtab")
+        self.assertEqual(self.appel("arret"), "remettre:0", "Maj+Tab y revient")
+        self.appel("frapper", "entree")
+        self.jusqua(lambda: len(self.etat()["retirees"]) == 1, "Entrée remet l'application du curseur")
+
     def test_remettre_plat_et_un_seul_curseur(self):
-        # « Remettre » est un bouton plat au texte neutre, sans fond au repos ; la plaque d'accent n'est que sous le curseur,
-        # et la vue ne la porte que sur un bouton à la fois (L2-73).
-        accent = self.vue(55)["color"]["accent"].lower()
+        # « Remettre » est un bouton plat au texte neutre, sans fond au repos ; la plaque neutre K2 (marque P2, L2-32)
+        # n'est que sous le curseur, et la vue ne la porte que sur un bouton à la fois (L2-73).
+        etats = self.vue(55)["states"]
         self.appel("retirer", "Signal")
         self.appel("retirer", "inconnue.desktop.absente")
         boutons = self.jusqua(lambda: b if len(b := json.loads(self.appel("remettres"))) == 2 else None, "deux rangées")
@@ -2014,7 +2121,8 @@ class PageNotificationsTest(EssaiCoque, unittest.TestCase):
         self.jusqua(lambda: all(b["couleur"] == b["neutre"] and b["fond"].startswith("#00")
                                 for b in json.loads(self.appel("remettres"))), "texte neutre, sans fond")
         self.appel("curseur", 0)
-        self.jusqua(lambda: json.loads(self.appel("remettres"))[0]["fond"].lower() == accent, "plaque d'accent")
+        self.jusqua(lambda: (b := json.loads(self.appel("remettres"))[0])["fond"].lower()
+                    == etats[b["role"]]["inactive"]["hover"]["fill"].lower(), "plaque neutre")
         self.appel("curseur", 1)
         self.assertEqual([b["sous"] for b in json.loads(self.appel("remettres"))], [False, True])
         self.appel("curseur", -1)

@@ -84,6 +84,7 @@ def expected() -> dict[str, tuple[str, str]]:
         "SUPER + ALT + R": ("dsp.exec_cmd(hyprctl reload)", "{}"),
         "SUPER + L": ("dsp.exec_cmd(loginctl lock-session)", "{}"),
         "SUPER + W": ("dsp.exec_cmd(qs ipc -c dunei call galerie basculer)", "{}"),
+        "SUPER + Home": ("dsp.exec_cmd(qs ipc -c dunei call parametres montrer)", "{}"),
         "SUPER + Escape": ("dsp.exec_cmd(qs ipc -c dunei call deconnexion basculer)", "{}"),
         "SUPER + slash": ("dsp.exec_cmd(qs ipc -c dunei call raccourcis basculer)", "{}"),
         "SUPER + SHIFT + V": ("dsp.exec_cmd(qs ipc -c dunei call pressepapiers basculer)", "{}"),
@@ -167,6 +168,16 @@ class ClavierTest(unittest.TestCase):
         bound = {l[1]: l for l in self.apply_real() if l[0] == "bind"}
         self.assertEqual(bound["SUPER + SHIFT + V"][2], "dsp.exec_cmd(qs ipc -c dunei call pressepapiers basculer)")
         self.assertEqual(bound["SUPER + SHIFT + V"][4], "Applications : Presse-papiers")
+
+    def test_parametres_lie(self):
+        """SUPER + Home ouvre Paramètres ou va vers sa fenêtre, dans le groupe Session (L2-32)."""
+        bound = {l[1]: l for l in self.apply_real() if l[0] == "bind"}
+        self.assertEqual(bound["SUPER + Home"][2], "dsp.exec_cmd(qs ipc -c dunei call parametres montrer)")
+        self.assertEqual(bound["SUPER + Home"][4], "Session : Paramètres")
+
+    def test_home_seul_jamais_lie(self):
+        """La touche Home dédiée du clavier reste libre : aucune entrée ne la lie sans modificateur (L2-32)."""
+        self.assertNotIn("Home", {l[1] for l in self.apply_real() if l[0] == "bind"})
 
     def test_control_reservee_non_liee(self):
         self.assertNotIn("Control_L", self.descriptions())

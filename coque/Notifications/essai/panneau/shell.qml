@@ -68,6 +68,21 @@ ShellRoot {
     // Erreurs : aucune. Dépendances : attenteEssai.
     function attendue(id) { return attenteEssai.entrees.find(a => a.notification && a.notification.id === id) }
 
+    // nomFocus — nom de l'arrêt de tabulation qui a le focus actif de la fenêtre du panneau (voir etat, focus).
+    // Entrées : aucune. Sortie : texte, vide sans focus actif. Erreurs : aucune. Dépendances : panneau.
+    function nomFocus() {
+        let o = panneau.Window?.window?.activeFocusItem ?? null
+        const porteur = o
+        while (o && o !== panneau) {
+            if (o === panneau.effacer) return "effacer"
+            if (o === panneau.bascule) return "bascule"
+            if (o === panneau.lienReglages) return "reglages"
+            if (o === panneau.liste) return porteur === o ? "liste" : "liste:" + (porteur.text ?? "autres")
+            o = o.parent
+        }
+        return ""
+    }
+
     IpcHandler {
         target: "essai"
 
@@ -96,7 +111,9 @@ ShellRoot {
         // texteEtat (état de « ne pas déranger »), nePasDeranger, retirees, nombre (celui de l'attente), courante
         // (identifiant de la notification de l'entrée courante au clavier, 0 sans elle), defilable, montree, entrees
         // (nombre d'entrées de l'attente, sortantes comprises), vue (position de la ligne courante dans la vue),
-        // bascule {allumee, glyphe}, lien (libellé du lien des réglages), parametres {ouverte, page} (EtatParametres)
+        // bascule {allumee, glyphe}, lien (libellé du lien des réglages), extra (texte de l'élément de la ligne courante qui
+        // a le focus, « autres » pour « N autres »), clavier (la liste a le focus actif), focus (arrêt qui a le focus actif
+        // de la fenêtre : « effacer », « bascule », « liste », « reglages », ou le texte d'une action, vide ailleurs), parametres {ouverte, page} (EtatParametres)
         // et fermetures (demandes de fermeture du panneau).
         // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : panneau, attente, EtatNotifications.
         function etat(): string {
@@ -108,6 +125,8 @@ ShellRoot {
                 vue: panneau.vueCourante?.() ?? null,
                 bascule: {allumee: panneau.bascule?.checked ?? null, glyphe: panneau.bascule?.icone ?? null},
                 lien: panneau.lienReglages?.text ?? null,
+                extra: panneau.extra ? (panneau.extra.text ?? panneau.extra.objectName) : "", clavier: panneau.clavier ?? false,
+                focus: essai.nomFocus(),
                 parametres: {ouverte: EtatParametres.ouverte, page: EtatParametres.page},
                 fermetures: essai.fermetures})
         }
@@ -152,14 +171,15 @@ ShellRoot {
             souris.mouseMove(l, l.width / 2, l.height / 2, -1, Qt.NoButton, Qt.NoModifier)
         }
 
-        // plaques — JSON {id: {sous, fond}} des lignes montrées : vrai quand la ligne porte le curseur, et son fond.
+        // plaques — JSON {id: {sous, fond, encre, role}} des lignes montrées : vrai quand la ligne porte le curseur, son
+        // fond, la couleur de son titre et le rôle de fond de son Etat.
         // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : panneau, attenteEssai.
         function plaques(): string {
             const sortie = {}
             for (const a of attenteEssai.entrees) {
                 const l = panneau.ligneDe(a)
                 if (l) sortie[a.notification.id] = {sous: l.etat.sousCurseur, fond: String(l.etat.fond),
-                                                    encre: String(l.contenuNotification.couleurTitre)}
+                                                    encre: String(l.contenuNotification.couleurTitre), role: l.etat.role}
             }
             return JSON.stringify(sortie)
         }
@@ -185,7 +205,26 @@ ShellRoot {
         // touche — touche reçue par la liste : « bas », « haut », « entree » ou « suppr ». Entrée : nom.
         // Sortie : aucune. Erreurs : aucune. Dépendances : panneau.touche.
         function touche(nom: string): void {
-            panneau.touche({bas: Qt.Key_Down, haut: Qt.Key_Up, entree: Qt.Key_Return, suppr: Qt.Key_Delete}[nom])
+            panneau.touche({bas: Qt.Key_Down, haut: Qt.Key_Up, entree: Qt.Key_Return, suppr: Qt.Key_Delete,
+                            droite: Qt.Key_Right, gauche: Qt.Key_Left}[nom])
+        }
+
+        // clavier — donne le focus du clavier à la liste, comme l'ouverture du panneau. Entrées : aucune. Sortie :
+        // « true » si la liste a le focus actif. Erreurs : TypeError au journal sans panneau. Dépendances : panneau.
+        function clavier(): string {
+            panneau.liste.forceActiveFocus(Qt.TabFocusReason)
+            return String(panneau.clavier)
+        }
+
+        // frapper — frappe une vraie touche dans la fenêtre du panneau, qui suit le chemin du focus. Entrée : nom,
+        // « tab », « majtab », « bas », « haut », « droite », « gauche », « entree » ou « suppr ». Sortie : aucune.
+        // Erreurs : nom inconnu, TypeError au journal. Dépendances : QtTest (TestEvent).
+        function frapper(nom: string): void {
+            const cles = {tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, bas: Qt.Key_Down, haut: Qt.Key_Up, droite: Qt.Key_Right,
+                          gauche: Qt.Key_Left, entree: Qt.Key_Return, suppr: Qt.Key_Delete}
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", panneau)
+            e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+            e.destroy()
         }
     }
 }

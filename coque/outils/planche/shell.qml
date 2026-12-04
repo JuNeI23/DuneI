@@ -409,7 +409,7 @@ ShellRoot {
                                     }
                                     // Anneau de focus : hors du bouton, à l'écart offset, atténué en conteneur inactif.
                                     // C'est une démonstration des jetons focus.*, que la coque ne montre plus (L2-73) :
-                                    // le curseur de chaque vue est une plaque d'accent.
+                                    // le curseur de chaque vue est une plaque neutre (marque P2, L2-32).
                                     Rectangle {
                                         visible: essai.activeFocus
                                         anchors.fill: parent

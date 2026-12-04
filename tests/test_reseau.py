@@ -669,11 +669,12 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.ouvrir()
         self.ipc("activer", "rechercher")
         self.attendre('essai : executer ["device","wifi","rescan"]')
-        p = self.panneau()
-        self.assertTrue(p["balayage"] and p["activite"])
+        # L'indicateur paraît et s'efface par le ressort des fondus (voileRecherche), non d'un saut : on attend ses bornes.
+        self.assertTrue(self.panneau()["balayage"])
+        self.jusqua(lambda p: p["activite"], "indicateur d'activité non montré")
         self.ipc("ajouterReseau")
-        p = self.panneau()
-        self.assertFalse(p["balayage"] or p["activite"])
+        p = self.jusqua(lambda p: not p["activite"], "indicateur d'activité non effacé")
+        self.assertFalse(p["balayage"])
 
     def test_recherche_bornee(self):
         # Un balayage qui ne change pas la liste ne laisse pas l'indicateur tourner : il s'arrête de lui-même, au
@@ -689,7 +690,8 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         while self.journal().count("Theme : mouvement chargé") == charges and time.monotonic() < fin:
             time.sleep(0.05)
         self.ouvrir()
-        self.assertTrue(self.puis_lire("activer", "rechercher")["activite"])
+        self.puis_lire("activer", "rechercher")
+        self.jusqua(lambda p: p["activite"], "indicateur d'activité non montré")
         fin = time.monotonic() + DELAI
         while self.panneau()["activite"] and time.monotonic() < fin:
             time.sleep(0.05)
@@ -701,6 +703,19 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         Entrées : fonction, argument. Sortie : l'état du panneau, décodé. Dépendances : ipc (puisLire).
         """
         return json.loads(self.ipc("puisLire", fonction, argument))
+
+    def jusqua(self, condition, message: str = "") -> dict:
+        """Attend qu'une condition sur l'état du panneau devienne vraie.
+
+        Entrées : condition, fonction(panneau) → bool ; message, ajouté à l'échec. Sortie : l'état qui la vérifie.
+        Erreurs : échec du test au délai, avec l'état. Dépendances : panneau.
+        """
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if condition(p := self.panneau()):
+                return p
+            time.sleep(0.05)
+        self.fail(f"{message}\n{p}")
 
     def attendre_repos(self) -> dict:
         """Attend qu'aucune ligne ne glisse, ne se déplie, ne se replie, n'entre ni ne sorte.
@@ -961,6 +976,122 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((p["titre"], p["etat"]), ("Réseau filaire", "Connecté"))
         self.assertEqual(p["bascule"], {"visible": True, "actif": False, "allumee": True})
         self.assertEqual(p["reseaux"], [])
+
+    def test_popover_reseau_tab(self):
+        # L2-55 : trois arrêts de tabulation, dans l'ordre de lecture et en boucle : l'interrupteur d'en-tête, le groupe
+        # des réseaux (un seul arrêt, sur sa première rangée), le groupe des actions du pied ; les flèches parcourent
+        # un groupe sans en sortir.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        self.ipc("heberger")
+        self.ouvrir()
+        fin = time.monotonic() + DELAI
+        while not (p := self.panneau())["reseaux"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        p = self.attendre_repos()
+        suite = []
+        for _ in range(5):
+            self.ipc("touche", "tab")
+            suite.append(self.ipc("focus"))
+        self.assertEqual(suite, ["bascule", "recherche", p["reseaux"][0], "Se déconnecter", "bascule"])
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.ipc("focus"), "Réglages réseau…")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.ipc("focus"), "Réglages réseau…", "les flèches ne bouclent pas")
+        self.ipc("touche", "majtab")
+        self.assertEqual(self.ipc("focus"), p["reseaux"][0], "Maj+Tab revient au groupe précédent")
+
+    def test_popover_reseau_recherche_clavier(self):
+        # Le bouton « Rechercher les réseaux » est un arrêt de tabulation : Entrée et Espace lancent la recherche, et il
+        # garde le focus pendant et après la recherche (l'indicateur d'activité le recouvre sans le masquer).
+        self.ipc("heberger")
+        self.ouvrir()
+        self.attendre_repos()
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.assertEqual(self.ipc("focus"), "recherche")
+        for touche in ("entree", "espace"):
+            self.ipc("touche", touche)
+            p = self.jusqua(lambda p: p["balayage"], "recherche lancée")
+            self.assertTrue(p["activite"])
+            self.assertEqual(self.ipc("focus"), "recherche", "focus gardé pendant la recherche")
+            self.jusqua(lambda p: not p["balayage"], "recherche finie")
+            self.assertEqual(self.ipc("focus"), "recherche", "focus gardé à la fin")
+        self.assertEqual(self.journal().count('essai : executer ["device","wifi","rescan"]'), 2)
+
+    def test_popover_reseau_recherche_icone_p2(self):
+        # Marque P2 du bouton de recherche : sous le curseur du clavier, son icône est à l'accent autonome et il n'a
+        # aucun fond ; quand le pointeur prend le curseur à une rangée, le focus reste sur le bouton mais l'icône revient
+        # à l'encre neutre, jamais transparente.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.attendre_repos()
+        for _ in range(2):
+            self.ipc("touche", "tab")
+        self.assertEqual(self.ipc("focus"), "recherche")
+
+        def icone(condition, message):
+            fin = time.monotonic() + DELAI
+            while time.monotonic() < fin:
+                if condition(i := json.loads(self.ipc("iconeRecherche"))):
+                    return i
+                time.sleep(0.05)
+            self.fail(f"{message}\n{i}")
+
+        i = icone(lambda i: i["curseur"] and i["couleur"] == i["accent"], "icône à l'accent sous le curseur du clavier")
+        self.assertEqual(i["fond"], "#00000000", "aucune plaque")
+        self.ipc("survoler", "Connu")
+        i = icone(lambda i: not i["curseur"] and i["couleur"] == i["secondaire"], "icône à l'encre neutre, curseur pris")
+        self.assertEqual(self.ipc("focus"), "recherche", "le focus reste sur le bouton")
+        self.ipc("survoler", "")
+
+    def test_popover_reseau_defile_au_clavier(self):
+        # Les flèches vers le bas dans une liste plus haute que sa fenêtre la font défiler, en glissant : la rangée du
+        # curseur finit entièrement visible.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.ipc("remplir")
+        self.ipc("enregistrerVoisins")
+        fin = time.monotonic() + DELAI
+        while len((p := self.attendre_repos())["reseaux"]) < 12 and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        for _ in range(10):
+            self.ipc("touche", "bas")
+        nom = self.ipc("focus")
+        p = self.jusqua(lambda p: p["defile"] > 0 and not p["lignes"][nom]["depliage"] and
+                        abs(p["lignes"][nom]["y"] + p["hauteurLigne"] - p["defile"] - p["hauteurListe"]) < 1,
+                        "liste défilée jusqu'à la rangée du curseur")
+        self.assertLessEqual(p["lignes"][nom]["y"] + p["hauteurLigne"], p["defile"] + p["hauteurListe"] + 1)
+        # Le ressort arrêté, la liste ne revient pas à sa position d'avant (Binding sans restoreMode).
+        time.sleep(0.8)
+        q = self.panneau()
+        self.assertGreater(q["defile"], 0, "la liste est revenue en arrière après le défilement")
+        self.assertLessEqual(q["lignes"][nom]["y"] + q["hauteurLigne"], q["defile"] + q["hauteurListe"] + 1)
+
+    def test_popover_reseau_entree_rejoint(self):
+        # L2-55 : Entrée sur une rangée de réseau fait ce que fait le clic, Espace de même, et Entrée sur une action
+        # du pied appelle son action.
+        # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
+        self.ipc("heberger")
+        self.ouvrir()
+        fin = time.monotonic() + DELAI
+        while not (p := self.panneau())["reseaux"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.attendre_repos()
+        for _ in range(3):
+            self.ipc("touche", "tab")
+        self.assertEqual(self.ipc("focus"), "Connu")
+        self.ipc("touche", "entree")
+        self.attendre("essai : connect Connu")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "bas")
+        self.ipc("touche", "espace")
+        self.assertEqual(json.loads(self.ipc("parametres")), {"ouverte": True, "page": "wifi"})
 
     def test_popover_ouvre_parametres(self):
         # « Réglages réseau… » ouvre l'application Paramètres à la page Wi-Fi et referme le popover ; l'ancienne
@@ -2455,6 +2586,112 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         self.ipc("essai", "regler", "hotspot-1", "oublier")
         self.depliant(lambda d: d["confirmer"], "confirmation demandée", "hotspot-1")
         self.assertTrue(json.loads(self.ipc("essai", "danger", "hotspot-1", "confirmer")))
+
+    def test_actualiser_garde_le_focus(self):
+        # L2-77 : « Actualiser » garde le focus du clavier pendant la recherche (il ne devient pas inactif) et le montre
+        # encore à la fin ; Entrée le relance.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "fenêtre construite")
+        fin = time.monotonic() + DELAI
+        while not json.loads(self.ipc("essai", "actualiser"))["present"]:
+            self.assertLess(time.monotonic(), fin, "« Actualiser » présent")
+            time.sleep(0.05)
+        self.ipc("essai", "focaliserActualiser")
+        a = json.loads(self.ipc("essai", "actualiser"))
+        self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True))
+        self.ipc("essai", "entree")
+        self.assertTrue(json.loads(self.ipc("essai", "actualiser"))["balayage"], "recherche lancée")
+        a = json.loads(self.ipc("essai", "actualiser"))
+        self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True), "focus gardé pendant la recherche")
+        fin = time.monotonic() + DELAI
+        while json.loads(self.ipc("essai", "actualiser"))["balayage"]:
+            self.assertLess(time.monotonic(), fin, "recherche finie")
+            time.sleep(0.05)
+        a = json.loads(self.ipc("essai", "actualiser"))
+        self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True), "focus gardé à la fin")
+
+    def test_parametres_tab_boucle(self):
+        # L2-32 : de la barre latérale à la dernière section de la page Wi-Fi et retour. Chaque section est un seul arrêt :
+        # l'interrupteur de la radio, le groupe des réseaux, le groupe de fin (« Réseaux enregistrés », « Réseau masqué ») ;
+        # Tab boucle de la dernière section à la barre latérale, Maj+Tab fait le chemin inverse, les flèches du groupe de
+        # fin le parcourent sans boucler et Entrée ouvre la sous-page de la rangée du curseur.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "page Wi-Fi construite")
+        fin = time.monotonic() + DELAI
+        while not self.ipc("essai", "arret") and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(self.ipc("essai", "arret"), "pages", "la liste des pages a le focus à l'ouverture")
+        vus = []
+        for _ in range(8):
+            self.ipc("essai", "tab")
+            vus.append(self.ipc("essai", "arret").split(":")[0])
+            if vus[-1] == "pages":
+                break
+        self.assertEqual(vus[0], "radio")
+        self.assertEqual(vus[-3:], ["groupeFin", "recherche", "pages"], vus)
+        self.assertEqual(vus.count("groupeFin"), 1, vus)
+        self.assertLessEqual(vus.count("groupeReseaux"), 1, vus)
+        # Maj+Tab : de la liste des pages à la recherche, puis au groupe de fin.
+        self.ipc("essai", "retourArriere")
+        self.assertEqual(self.ipc("essai", "arret"), "recherche")
+        self.ipc("essai", "retourArriere")
+        self.assertEqual(self.ipc("essai", "arret"), "groupeFin:Réseaux enregistrés")
+        self.ipc("essai", "bas")
+        self.assertEqual(self.ipc("essai", "arret"), "groupeFin:Rejoindre un réseau masqué…")
+        self.ipc("essai", "bas")
+        self.assertEqual(self.ipc("essai", "arret"), "groupeFin:Rejoindre un réseau masqué…", "les flèches ne bouclent pas")
+        self.ipc("essai", "entree")
+        self.jusqua(lambda e: e["niveau"] == 1 and e["retour"] == "‹ Wi-Fi", "sous-page du réseau masqué")
+
+    def test_parametres_sous_page_groupe(self):
+        # L2-32 : dans la sous-page « Réseaux enregistrés », la rangée de retour et le groupe des profils sont deux arrêts
+        # (un par profil dans le groupe : les flèches les parcourent) ; Tab y suit l'ordre de lecture et boucle.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "page Wi-Fi construite")
+        self.ipc("essai", "enregistres")
+        self.jusqua(lambda e: e["niveau"] == 1, "sous-page ouverte")
+        time.sleep(0.8)
+        vus = []
+        for _ in range(8):
+            self.ipc("essai", "tab")
+            vus.append(self.ipc("essai", "arret").split(":")[0])
+            if vus[-1] == "pages":
+                break
+        self.assertEqual(vus, ["retour", "groupeProfils", "recherche", "pages"])
+        self.ipc("essai", "retourArriere")
+        self.ipc("essai", "retourArriere")
+        premier = self.ipc("essai", "arret")
+        self.assertTrue(premier.startswith("groupeProfils:"), premier)
+        self.ipc("essai", "bas")
+        self.assertNotEqual(self.ipc("essai", "arret"), premier, "↓ passe au profil suivant")
+
+    def test_parametres_defilement_au_clavier(self):
+        # L2-32 : l'élément qui prend le focus du clavier reste entier dans la vue ; la page glisse jusqu'à lui (animation de
+        # la molette) et n'en revient pas.
+        self.deplier_joint(lambda d: d.get("charge") and d.get("lu"), "dépliant ouvert et profil lu")
+        time.sleep(1.0)
+        for _ in range(12):
+            self.ipc("essai", "tab")
+            if self.ipc("essai", "arret").startswith("groupeFin"):
+                break
+        self.assertTrue(self.ipc("essai", "arret").startswith("groupeFin"))
+        time.sleep(0.8)
+        self.assertEqual(self.ipc("essai", "visibleDansLaVue"), "true", "le groupe de fin est entier dans la vue")
+        y = self.etat()["defilement"][0]
+        self.assertGreater(y, 0, "la page a glissé jusqu'au groupe de fin")
+        time.sleep(0.8)
+        self.assertEqual(self.etat()["defilement"][0], y, "la page est restée où le focus l'a conduite")
+
+    def test_actualiser_glisse_vers_son_en_tete(self):
+        # L2-32 : « Actualiser » suit l'en-tête des autres réseaux par le ressort « reflow », sans saut, et s'y pose.
+        self.ipc("parametres", "ouvrir", "wifi")
+        fin = time.monotonic() + DELAI
+        while not self.ipc("essai", "ordonneeActualiser") and time.monotonic() < fin:
+            time.sleep(0.05)
+        time.sleep(1.5)
+        o = json.loads(self.ipc("essai", "ordonneeActualiser"))
+        self.assertAlmostEqual(o["y"], o["attendu"], delta=0.6)
+        self.assertFalse(o["glisse"])
 
     def test_medaillon_connecte_neutre(self):
         # L2-73 : le médaillon du réseau connecté est un indicateur, jamais la plaque du curseur : fond neutre

@@ -16,7 +16,9 @@ import "../Composants"
 // rangées s'appellent profils : le nom rangees est celui des enfants de Carte.
 // Sorties : ouvert ; uuids, les uuids montrés, dans l'ordre.
 // Erreurs : celles de chaque ProfilReseau, sous ses réglages ; une carte sans rangée est vide.
-// Dépendances : Groupe, DepliantReseau, Separateur, Theme (reglages, space), EtatReseau.
+// Clavier (L2-32) : les têtes des dépliants forment un GroupeClavier, un seul arrêt de tabulation ; les flèches haut et
+// bas les parcourent, Entrée et Espace déplient celle du curseur.
+// Dépendances : Groupe, GroupeClavier, DepliantReseau, Separateur, Theme (reglages, space), EtatReseau.
 Groupe {
     id: racine
     // Sans garde : les têtes des dépliants touchent les bords de la carte, que leur plaque du curseur couvre en entier.
@@ -37,29 +39,40 @@ Groupe {
     onProfilsChanged: garder()
     Component.onCompleted: garder()
 
-    Repeater {
-        model: racine.uuids
-
+    // Les têtes des profils forment un GroupeClavier : un seul arrêt de tabulation, les flèches les parcourent (L2-32).
+    GroupeClavier {
+        objectName: "groupeProfils"
+        Layout.fillWidth: true
+        implicitHeight: colonneProfils.implicitHeight
         ColumnLayout {
-            id: profil
-            required property string modelData
-            required property int index
-            Layout.fillWidth: true
+            id: colonneProfils
+            width: parent.width
             spacing: 0
+            Repeater {
+                model: racine.uuids
 
-            Separateur {
-                visible: profil.index > 0
-                Layout.fillWidth: true
-                retraitGauche: Theme.reglages?.textColumn ?? 0
-                retraitDroit: Theme.space?.scale[3] ?? 0
-            }
-            DepliantReseau {
-                rangee: racine.profils.find(r => r.uuid === profil.modelData) ?? null
-                portee: rangee?.portee ?? false
-                ouvert: racine.ouvert === profil.modelData
-                etat: racine.etat
-                onBasculer: racine.ouvert = ouvert ? "" : profil.modelData
-                onRelu: (u, p) => racine.panneau.factures = Object.assign({}, racine.panneau.factures, {[u]: p.facture})
+                ColumnLayout {
+                    id: profil
+                    required property string modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    Separateur {
+                        visible: profil.index > 0
+                        Layout.fillWidth: true
+                        retraitGauche: Theme.reglages?.textColumn ?? 0
+                        retraitDroit: Theme.space?.scale[3] ?? 0
+                    }
+                    DepliantReseau {
+                        rangee: racine.profils.find(r => r.uuid === profil.modelData) ?? null
+                        portee: rangee?.portee ?? false
+                        ouvert: racine.ouvert === profil.modelData
+                        etat: racine.etat
+                        onBasculer: racine.ouvert = ouvert ? "" : profil.modelData
+                        onRelu: (u, p) => racine.panneau.factures = Object.assign({}, racine.panneau.factures, {[u]: p.facture})
+                    }
+                }
             }
         }
     }

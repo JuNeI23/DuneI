@@ -9,8 +9,9 @@ import "../Composants"
 // d'accent ; puis « Suggestions », les puces des commandes. Les tuiles, puis les titres et les puces, entrent en
 // cascade. Médaillons et puces montrent le curseur de la même façon, sur l'élément lui-même : la tuile choisie (zone
 // « medaillons » de la sélection) grandit à l'échelle galerie.echelle, la mise en avant des éléments choisis, et son
-// médaillon passe à l'accent (Medaillon actif), au ressort des états, son nom passant du texte secondaire au texte
-// principal ; la puce choisie (zone « puces ») prend de même le fond d'accent et grandit (Puce choisie). Aucune plaque
+// glyphe passe à l'accent (Medaillon actif et indicateur : fond neutre, jamais d'aplat d'accent), au ressort des
+// états, son nom passant du texte secondaire au texte principal ; la puce choisie (zone « puces ») grandit de même et
+// prend l'accent pour son contenu, sans fond d'accent (Puce choisie), les autres restant au texte secondaire. Aucune plaque
 // ne glisse entre elles. « Éteindre », « Redémarrer » et « Quitter Hyprland » n'ont pas de confirmation ici : ils ouvrent le
 // menu de déconnexion, qui s'arme seul. Un clic choisit et exécute. Une tuile survolée se soulève un peu.
 // Entrées : donnees, {medaillons, puces} (Lanceur.accueil par défaut) ; sel, la sélection (Lanceur.sel).
@@ -31,12 +32,18 @@ Item {
     readonly property real ecart: n > 1 ? (rangee.width - n * tuile) / (n - 1) : 0
     readonly property real marge: Theme.reglages?.pageMargin ?? 0
 
-    // puceChoisie — libellé de la puce sous le curseur (lue par les essais).
-    // Entrées : aucune. Sortie : {texte}, ou null hors de la zone « puces ». Erreurs : aucune.
-    // Dépendances : puces (Repeater), sel.
+    // puceChoisie — la puce sous le curseur et sa voisine, telles que peintes (lue par les essais).
+    // Entrées : aucune. Sortie : {texte, aplat, accent, echelle, voisineGrise}, ou null hors de la zone « puces » :
+    // aplat, vrai si son fond est color.accent ; accent, vrai si son contenu est color.accentStandalone ; echelle, sa
+    // croissance ; voisineGrise, vrai si la puce voisine est au texte secondaire (null sans voisine). Erreurs : aucune.
+    // Dépendances : puces (Repeater), sel, Theme.color, Qt.colorEqual.
     function puceChoisie() {
         const p = sel.zone === "puces" ? puces.itemAt(sel.index) : null
-        return p ? { texte: p.texte } : null
+        if (!p) return null
+        const v = puces.itemAt(sel.index + 1) ?? puces.itemAt(sel.index - 1)
+        return { texte: p.texte, aplat: Qt.colorEqual(p.fondPeint, Theme.color?.accent ?? "transparent"),
+                 accent: Qt.colorEqual(p.encrePeinte, Theme.color?.accentStandalone ?? "transparent"), echelle: p.echelle,
+                 voisineGrise: v ? Qt.colorEqual(v.encrePeinte, Theme.color?.textSecondary ?? "transparent") : null }
     }
 
     Column {
@@ -102,6 +109,7 @@ Item {
                         width: Lanceur.cotes.medaillonAccueil
                         image: Applications.icone(t.modelData.icone)
                         actif: t.choisie
+                        indicateur: true
                         refletRepos: true
                     }
                     Texte {

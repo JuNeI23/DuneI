@@ -13,11 +13,8 @@ import "../Theme"
 // jauge (survol, pression, et désactivé, qui la ternit), par les ressorts de couleur de l'Etat. L'icône facultative,
 // centrée dans le disque minimal, prend le texte de ce même Etat, le sur-accent : elle se lit sur l'accent comme la
 // coche d'une case. Le focus clavier n'a pas d'anneau (L2-73), la rangée qui porte la jauge le montre ; un clic ne
-// vole pas le focus d'un champ (focusPolicy Qt.TabFocus, § 7.3). Sur la plaque d'accent du curseur
-// (Etat.inverseSurPlaque), elle s'inverse : partie remplie au sur-accent, icône à l'accent (L2-73) ; coupée sur la
-// plaque, jamais d'erreur rouge ni de gris sur l'orange : la partie remplie s'évide (elle garde le sur-accent mais
-// son opacité rejoint 0 au ressort des états, en fondu ; aucune couleur n'est dérivée), la barre enfoncée paraît, et
-// l'icône, posée sur cette barre, prend le texte secondaire.
+// vole pas le focus d'un champ (focusPolicy Qt.TabFocus, § 7.3). Sous la plaque neutre du curseur d'une rangée
+// (marque P2, L2-32), la jauge garde ses couleurs, accent ou coupure : l'inversion de L2-73 (D198) est retirée.
 // Quand la jauge pilote une sourdine, l'icône est cliquable : un clic sur le carré de la hauteur de la barre, à
 // gauche, émet iconeCliquee sans toucher à value, et la jauge peut être coupée : son remplissage prend alors
 // text-disabled et son icône error, en fondu (ColorSpring).
@@ -26,16 +23,18 @@ import "../Theme"
 // icone, nom freedesktop de l'icône, vide par défaut (aucune icône, donc aucune zone cliquable) ; iconeCliquable,
 // vrai par défaut : faux, l'icône n'est qu'un symbole et sa zone ne prend aucun clic, qui revient à T.Slider (jauge
 // sans sourdine, comme la luminosité de la page Écran, D144) ; coupe, faux par défaut, l'état coupé.
+// marquePropre, vrai par défaut : la jauge marque elle-même le curseur du clavier (sa partie remplie passe à l'accent
+// pressé) ; faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), la
+// jauge reste hors de l'arbitre de la vue et garde ses couleurs.
 // Signal : iconeCliquee(), émis par un clic sur l'icône cliquable.
 // L'orientation verticale n'est pas habillée.
 // Sorties : etat, l'Etat de la jauge (rôle, interaction, sélection, couleurs de la partie remplie et de l'icône) ;
 // down, copie de pressed, que lit Etats.interaction (T.Slider n'a pas de down) ; barre, remplie et symbole, la
 // barre, sa partie remplie et l'icône, lus par les essais ; zoneIcone, la zone cliquable de
-// l'icône ; fondRemplie et fondIcone, les ressorts de couleur de la partie remplie et de l'icône ; evidement, le
-// ressort d'opacité de la partie remplie (0 coupée sur la plaque, 1 sinon).
+// l'icône ; fondRemplie et fondIcone, les ressorts de couleur de la partie remplie et de l'icône.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes ; un nom
 // d'icône introuvable ne peint rien.
-// Dépendances : QtQuick.Templates, Theme (density, elevation, color, ColorSpring, Ressort), Etat, Icone.
+// Dépendances : QtQuick.Templates, Theme (density, elevation, color, ColorSpring), Etat, Icone.
 // Cotes : largeur implicite density.sliderWidth, hauteur implicite density.controlHeight, comme le curseur,
 // pour s'aligner sur une rangée de contrôles ; barre de density.sliderBar de haut ; icône de density.sliderBarIcon ;
 // rayons en demi-hauteur.
@@ -45,6 +44,7 @@ T.Slider {
     property string icone
     property bool iconeCliquable: true
     property bool coupe: false
+    property bool marquePropre: true
     signal iconeCliquee()
     readonly property alias etat: etat
     readonly property bool down: pressed
@@ -54,7 +54,6 @@ T.Slider {
     readonly property alias zoneIcone: zoneIcone
     readonly property alias fondRemplie: fondRemplie
     readonly property alias fondIcone: fondIcone
-    readonly property alias evidement: evidement
 
     focusPolicy: Qt.TabFocus
     stepSize: (to - from) / 10
@@ -66,23 +65,31 @@ T.Slider {
         controle: jauge
         role: "controlRaised"
         selectionne: true
-        inverseSurPlaque: true
     }
 
-    // Couleurs de la partie remplie et de l'icône : celles de l'Etat, ou, coupée, text-disabled et error.
+    // Marque du curseur du clavier (L2-32, recette) : sans plaque, la partie remplie passe à l'accent pressé de son Etat
+    // tant que la jauge porte le curseur de sa vue par le focus du clavier (visualFocus, jamais le survol), comme le
+    // glyphe des notifications sous le pointeur ; l'icône garde le sur-accent. Coupée, la jauge ne change pas.
+    Etat {
+        id: curseur
+        controle: jauge
+        suitCurseur: jauge.marquePropre
+        peintFond: false
+        peintTexte: false
+    }
+    readonly property bool marquee: curseur.sousCurseur && jauge.visualFocus
+
+    // Couleurs de la partie remplie et de l'icône : celles de l'Etat (l'accent pressé sous le curseur du clavier), ou,
+    // coupée, text-disabled et error. Une seule cible par ressort.
     ColorSpring {
         id: fondRemplie
-        target: !jauge.coupe ? etat.fond
-            : (etat.surPlaque ? Theme.color?.onAccent : Theme.color?.textDisabled) ?? "transparent"
+        target: jauge.coupe ? Theme.color?.textDisabled ?? "transparent"
+            : jauge.marquee ? Theme.stateColors(etat.role, etat.selection, "pressed")?.fill ?? "transparent" : etat.fond
     }
-
-    // Opacité de la partie remplie : coupée sur la plaque, elle s'évide en fondu ; partout ailleurs, elle est pleine.
-    Ressort { id: evidement; transition: "state"; nature: "fondu"; cible: jauge.coupe && etat.surPlaque ? 0 : 1 }
 
     ColorSpring {
         id: fondIcone
-        target: !jauge.coupe ? etat.texteCible
-            : (etat.surPlaque ? Theme.color?.textSecondary : Theme.color?.error) ?? "transparent"
+        target: jauge.coupe ? Theme.color?.error ?? "transparent" : etat.texteCible
     }
 
     // Zone cliquable de l'icône, au-dessus du gabarit : elle prend le clic avant T.Slider, qui garde tout le reste.
@@ -112,7 +119,6 @@ T.Slider {
             height: barre.height
             radius: height / 2
             color: fondRemplie.value
-            opacity: evidement.value
         }
 
         Icone {

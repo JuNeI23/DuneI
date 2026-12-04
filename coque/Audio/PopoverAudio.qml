@@ -24,14 +24,20 @@ import "../Barre/icones.js" as Icones
 // (D108) : en ouvrir un autre le ferme ; il se ferme 1,5 s après le départ de la souris, sauf pendant le glisser d'une
 // jauge (retenu). Pour l'hôte, le panneau offre fonduContenu, fonduDisque, disque (faux : aucune bascule ronde) et
 // reinitialiser().
+// Clavier (L2-32, bible, « Clavier ») : quatre arrêts de tabulation, dans l'ordre de lecture et en boucle : la jauge du
+// volume, le groupe des sorties, la jauge du micro, le groupe des entrées (un GroupeClavier chacun, flèches haut et
+// bas), puis le groupe des actions du pied, que Tab saute tant que « Réglages du son… » est inactif. Sur une jauge,
+// les flèches règlent le niveau au centième et Entrée ou Espace coupent ou rétablissent (l'icône n'a pas d'autre
+// chemin au clavier) ; sur une rangée, Entrée et Espace font ce que fait le clic. Le curseur ne se montre que venu du
+// clavier (visualFocus) ; les jauges, isolées sans plaque (recette de L2-73), n'en portent aucune.
 // Entrées : ancre, l'indicateur de la barre ; ouvert, à affecter (voir Overlay) ; etat, la source de l'état et des
 // actions, EtatAudio par défaut (la coque d'essai y met un factice).
 // Sorties : ferme(), voir Overlay ; panneau, le contenu construit (null tant qu'il ne l'est pas, ou une fois détruit),
 // lu par les essais ; fonduContenu, fonduDisque, disque, reinitialiser(), voir le panneau.
 // Erreurs : aucune ; sans sortie ou sans entrée par défaut, le sous-titre est vide et aucune ligne n'est active. Un
 // nœud qui ne peut devenir défaut (micro d'une prise sans fiche) garde sa ligne : la choisir ne change rien.
-// Dépendances : QtQuick.Templates (Slider.SnapAlways), Overlay (famille contextuel), Jauge, ZoneCurseur, Rangee,
-// Separateur, Texte, VueCurseur, Ressort, Theme (density, space, color,
+// Dépendances : QtQuick.Templates (Slider.SnapAlways), Overlay (famille contextuel), Jauge, ZoneCurseur, GroupeClavier,
+// Rangee, Separateur, Texte, VueCurseur, Ressort, Theme (density, space, color,
 // material), EtatAudio, audio.js (libelle, iconeAppareil), Barre/icones.js (iconeAudio, iconeMicro).
 // Cotes : celles du popover Bluetooth ; surface de 288 px, panneau de 70 * space.scale[0] (280), contenu à
 // space.scale[2] (12) du bord, rangées de density.controlHeight plus space.scale[0] (32 px).
@@ -71,6 +77,14 @@ Overlay {
         Ressort { id: suivi; transition: "reflow"; cible: jaugeNiveau.pressed ? jaugeNiveau.value : jaugeNiveau.niveau }
         Binding on value { when: !jaugeNiveau.pressed; value: suivi.value; restoreMode: Binding.RestoreNone }
         onMoved: if (pressed) suivi.poser()
+        // Entrée et Espace font ce que fait un clic sur l'icône (couper ou rétablir le son) : l'icône n'a pas d'autre
+        // chemin au clavier ; une touche tenue (répétition automatique) n'agit qu'une fois. Les flèches règlent la valeur, au pas du centième, par le gabarit.
+        Keys.onPressed: event => {
+            const touche = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space
+            if (!touche || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier) return
+            if (icone !== "" && iconeCliquable && !event.isAutoRepeat) iconeCliquee()
+            event.accepted = true
+        }
     }
 
     // Appareils — liste des appareils d'un sens, une rangée chacun, dans l'ordre de l'état.
@@ -80,7 +94,7 @@ Overlay {
     // sourdine ; hauteurLigne. Sorties : signal choisi(n) ; implicitHeight, qui suit le nombre de lignes. Erreurs :
     // aucune.
     // Dépendances : Rangee, audio.js (libelle, iconeAppareil), Theme (color).
-    component Appareils: Column {
+    component Appareils: GroupeClavier {
         id: appareils
         property var noeuds: []
         property var actif: null
@@ -90,23 +104,26 @@ Overlay {
         signal choisi(var n)
 
         Layout.fillWidth: true
-        Repeater {
-            model: appareils.noeuds
-            delegate: Rangee {
-                required property var modelData
-                readonly property bool estActif: modelData === appareils.actif
-                width: appareils.width
-                implicitHeight: appareils.hauteurLigne
-                hoverEnabled: true
-                icone: Audio.iconeAppareil(modelData, appareils.entree)
-                text: Audio.libelle(modelData)
-                pleine: estActif
-                gras: estActif
-                teinteIcone: (!estActif ? Theme.color?.textSecondary : appareils.coupe ? Theme.color?.error
-                    : Theme.color?.accentStandalone) ?? "transparent"
-                teinteTexte: (!estActif ? Theme.color?.textSecondary : appareils.coupe ? Theme.color?.textTertiary
-                    : Theme.color?.textEmphasis) ?? "transparent"
-                onActive: appareils.choisi(modelData)
+        Column {
+            width: appareils.width
+            Repeater {
+                model: appareils.noeuds
+                delegate: Rangee {
+                    required property var modelData
+                    readonly property bool estActif: modelData === appareils.actif
+                    width: appareils.width
+                    implicitHeight: appareils.hauteurLigne
+                    hoverEnabled: true
+                    icone: Audio.iconeAppareil(modelData, appareils.entree)
+                    text: Audio.libelle(modelData)
+                    pleine: estActif
+                    gras: estActif
+                    teinteIcone: (!estActif ? Theme.color?.textSecondary : appareils.coupe ? Theme.color?.error
+                        : Theme.color?.accentStandalone) ?? "transparent"
+                    teinteTexte: (!estActif ? Theme.color?.textSecondary : appareils.coupe ? Theme.color?.textTertiary
+                        : Theme.color?.textEmphasis) ?? "transparent"
+                    onActive: appareils.choisi(modelData)
+                }
             }
         }
     }
@@ -248,13 +265,19 @@ Overlay {
                 Layout.bottomMargin: Theme.space?.scale[0] ?? 0
                 color: Theme.material?.glassLine ?? "transparent"
             }
-            Rangee {
-                objectName: "reglages"
-                index: 0
-                enabled: false
+            // Les actions du pied forment un GroupeClavier, un arrêt de tabulation à elles seules : tant que « Réglages du
+            // son… » est inactif (L2-65), le groupe n'a aucun membre et Tab le saute.
+            GroupeClavier {
                 Layout.fillWidth: true
                 implicitHeight: panneau.hauteurLigne
-                text: "Réglages du son…"
+                Rangee {
+                    objectName: "reglages"
+                    index: 0
+                    enabled: false
+                    width: parent.width
+                    implicitHeight: panneau.hauteurLigne
+                    text: "Réglages du son…"
+                }
             }
         }
     }

@@ -7,11 +7,11 @@ import "../Barre/icones.js" as Icones
 // RangeeReseau — rangée compacte d'un réseau Wi-Fi à portée, dans la liste de la page Wi-Fi.
 // Rôle : une Ligne cliquable (clavier et plaque du curseur compris) qui porte, de gauche à droite, le glyphe du réseau
 // dans la colonne des médaillons (force du signal, ou partage de connexion pour un profil vu facturé), son nom, puis
-// l'invite « Rejoindre », qui paraît en fondu quand la rangée porte le curseur, à l'encre de la plaque, jamais à
-// l'accent (L2-73), et le cadenas d'un réseau sécurisé (un réseau ouvert ne porte rien, D170). Sous le curseur,
-// glyphe et cadenas passent à l'encre de la plaque avec le libellé. Pendant la connexion, la rangée reste à sa place :
-// son glyphe et la ligne « Connexion… » passent à l'accent autonome (l'encre de la plaque sous le curseur), et
-// l'indicateur d'activité remplace l'invite et le cadenas. Sous la rangée, le mot de
+// l'invite « Rejoindre », qui paraît en fondu quand la rangée porte le curseur, au texte secondaire de l'aide, jamais
+// à l'accent (L2-73), et le cadenas d'un réseau sécurisé (un réseau ouvert ne porte rien, D170). Sous le curseur
+// (marque P2, L2-32), seul le glyphe prend l'accent autonome (Ligne.encreIcone) ; libellé, invite et cadenas gardent
+// leurs couleurs sur la plaque neutre. Pendant la connexion, la rangée reste à sa place : son glyphe et la ligne
+// « Connexion… » passent à l'accent autonome, et l'indicateur d'activité remplace l'invite et le cadenas. Sous la rangée, le mot de
 // passe (BlocSecret) se déplie et se replie en animant sa hauteur, sur le ressort reveal ; il n'est chargé que
 // déplié ou en mouvement, et sa saisie disparaît avec lui.
 // Entrées : nom ; force, signal de 0 à 1 ; securise, vrai si le réseau demande un mot de passe ; partage, vrai pour
@@ -65,7 +65,7 @@ ColumnLayout {
                     nom: rangee.partage ? "network-wireless-hotspot" : Icones.iconeForce(rangee.force)
                     pleine: true
                     taille: Theme.reglages?.medallionGlyph ?? 0
-                    couleur: ligne.encreAide
+                    couleur: ligne.encreIcone
                 }
             }
         }
@@ -82,7 +82,7 @@ ColumnLayout {
             text: "Rejoindre"
             echelon: 1
             moyen: true
-            color: ligne.encrePlaque
+            color: ligne.encreAide
         }
         Icone {
             visible: rangee.securise && !rangee.enConnexion

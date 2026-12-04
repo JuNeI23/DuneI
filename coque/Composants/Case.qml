@@ -12,8 +12,9 @@ import "../Theme"
 // tracé vectoriel à la manière de macOS et non icône du thème (§ 7.10), dont les points et le trait sont des
 // fractions du côté de la boîte. Un état mixte (tiret) viendra par le même moyen. Le focus clavier n'a pas
 // d'anneau (L2-73) : la rangée qui porte la case le montre par sa plaque ; un clic ne vole pas le focus d'un
-// champ (focusPolicy Qt.TabFocus, § 7.3). Cochée sur la plaque d'accent du curseur (Etat.inverseSurPlaque), elle
-// s'inverse : boîte au sur-accent, coche à l'accent, libellé à l'encre de la plaque (L2-73).
+// champ (focusPolicy Qt.TabFocus, § 7.3). Sous la plaque neutre du curseur d'une rangée (marque P2, L2-32), cochée,
+// elle garde sa boîte à l'accent : l'inversion de L2-73 (D198) est retirée. Le libellé suit le texte non sélectionné
+// de l'état en fondu (Etat.peintLibelle).
 // Entrées : text, checked et le reste de l'API de T.CheckBox.
 // Sorties : etat, l'Etat de la boîte (rôle, interaction, sélection, couleurs).
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
@@ -36,7 +37,7 @@ T.CheckBox {
         id: etat
         controle: caseACocher
         selectionne: caseACocher.checked
-        inverseSurPlaque: true
+        peintLibelle: true
     }
 
     indicator: Rectangle {

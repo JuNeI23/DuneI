@@ -15,6 +15,7 @@ Curseur 1.0 Curseur.qml
 Depliable 1.0 Depliable.qml
 Deroulant 1.0 Deroulant.qml
 Etat 1.0 Etat.qml
+GroupeClavier 1.0 GroupeClavier.qml
 Icone 1.0 Icone.qml
 Infobulle 1.0 Infobulle.qml
 Interrupteur 1.0 Interrupteur.qml

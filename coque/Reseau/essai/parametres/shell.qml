@@ -77,7 +77,7 @@ ShellRoot {
     // « valeur: »), la section « Réglages avancés » d'un dépliant (pliAvances), le retour de la sous-page ou l'un des
     // boutons du dépliant. Entrée : o, un Item. Sortie : booléen. Erreurs : aucune.
     function reperable(o) {
-        return !!o.libelle || ["retour", "rejoindre", "toutCopier", "pliAvances"].includes(o.objectName) || /^(copier|valeur):/.test(String(o.objectName))
+        return !!o.libelle || ["retour", "rejoindre", "toutCopier", "pliAvances", "actualiser"].includes(o.objectName) || /^(copier|valeur):/.test(String(o.objectName))
     }
 
     // fiche — les réglages avancés dépliés (AvancesReseau) de la fenêtre, null sans eux : ils tiennent lieu de
@@ -158,6 +158,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: ipc
         target: "essai"
 
         // etat — état de la fenêtre, en JSON : {fenetre (construite), visible, demandee (EtatParametres.ouverte),
@@ -248,6 +249,56 @@ ShellRoot {
         // focus — libellé de la Ligne (ou objectName du contrôle, comme « retour » ou « connexion ») qui a le focus actif de la fenêtre, vide si c'est autre chose. Entrées :
         // aucune. Sortie : texte. Erreurs : fenêtre fermée, TypeError au journal.
         function focus(): string { let o = fenetre.conteneur.Window.window.activeFocusItem; while (o && !essai.reperable(o)) o = o.parent; return o?.libelle || o?.objectName || "" }
+
+        // arret — arrêt de tabulation qui porte le focus actif de la fenêtre (L2-32) : « recherche » ou « pages » pour la barre
+        // latérale, « retour » pour la rangée de retour d'une sous-page, « radio » pour l'interrupteur de la radio, sinon le
+        // nom (objectName) du GroupeClavier qui le porte suivi de « : » et du libellé du membre, vide si le focus est ailleurs.
+        // Entrées : aucune. Sortie : texte. Erreurs : fenêtre fermée, TypeError au journal. Dépendances : fenetre.
+        function arret(): string {
+            let o = fenetre.conteneur.Window.window.activeFocusItem
+            const membre = ipc.focus()
+            while (o) {
+                if (o === fenetre.barre.champ) return "recherche"
+                if (o === fenetre.barre.liste) return "pages"
+                if (["retour", "radio"].includes(o.objectName)) return o.objectName
+                if (o.objectName?.startsWith("groupe")) return o.objectName + ":" + membre
+                o = o.parent
+            }
+            return ""
+        }
+
+        // visibleDansLaVue — vrai si l'élément qui a le focus est entier dans la vue de la page (ou plus haut qu'elle et
+        // en tête), pour éprouver le défilement au clavier. Entrées : aucune. Sortie : « true » ou « false ». Erreurs :
+        // fenêtre fermée, TypeError au journal. Dépendances : fenetre.conteneur.
+        function visibleDansLaVue(): string {
+            const c = fenetre.conteneur, f = c.Window.window.activeFocusItem
+            const y = f.mapToItem(c.defilement.contentItem, 0, 0).y
+            return String(y >= c.defilement.contentY - 0.5 && y + f.height <= c.defilement.contentY + c.defilement.height + 0.5)
+        }
+
+        // ordonneeActualiser — ordonnée de « Actualiser » et celle de l'en-tête de section qu'il vise, en JSON {y, attendu,
+        // glisse (le ressort bouge)}, vide sans bouton. Entrées : aucune. Sortie : texte. Erreurs : aucune.
+        function ordonneeActualiser(): string {
+            const c = fenetre.conteneur.mere?.chargeActualiser
+            return c && c.active ? JSON.stringify({y: c.y, attendu: c.ordonnee, glisse: c.glisse.moving}) : ""
+        }
+
+        // focaliserActualiser — donne à « Actualiser » le focus du clavier, comme une tabulation. Entrées : aucune.
+        // Sortie : aucune. Erreurs : bouton absent, TypeError au journal. Dépendances : trouver.
+        function focaliserActualiser(): void {
+            essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser").forceActiveFocus(Qt.TabFocusReason)
+        }
+        // actualiser — état de « Actualiser », en JSON : {present, focus (nom du focus actif, voir focus), visuel (la zone
+        // du bouton montre le focus du clavier), balayage (la page montre « Recherche… »)}. Entrées : aucune. Sortie : texte.
+        // Erreurs : bouton absent, present faux et le reste vide. Dépendances : trouver, focus.
+        function actualiser(): string {
+            const o = essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser")
+            // Le bouton qui tient le focus, non le premier trouvé : la section peut en porter deux le temps d'une relecture.
+            let f = fenetre.conteneur.Window.window.activeFocusItem
+            while (f && f.objectName !== "actualiser") f = f.parent
+            return JSON.stringify({ present: o !== null, focus: ipc.focus(), visuel: f?.parent.visualFocus ?? false,
+                                    balayage: fenetre.conteneur.mere?.balayage ?? false })
+        }
 
         // defiler — pose le défilement des pages à y pixels. Entrée : y. Sortie : aucune.
         function defiler(y: int): void { fenetre.conteneur.poser(y) }

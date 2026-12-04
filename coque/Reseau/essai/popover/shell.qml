@@ -215,11 +215,53 @@ ShellRoot {
                         retenu: porteur.item.retenu,
                         saisie: p.bloc ? p.bloc.secret.length : -1,
                         revele: p.bloc ? p.bloc.secret.revele : false,
-                        enCours: p.enCours !== null, defile: objet("liste").contentY,
+                        enCours: p.enCours !== null, defile: objet("liste").contentY, hauteurListe: objet("liste").height,
+                        hauteurLigne: p.hauteurLigne,
                         fonduContenu: p.fonduContenu, fonduDisque: p.fonduDisque, pretAMontrer: p.pretAMontrer,
                     })
                 }
 
+                // touche — frappe une touche dans la fenêtre du popover, comme le clavier (L2-55). Entrée : nom, « tab »,
+                // « majtab », « haut », « bas », « droite », « gauche », « entree » ou « espace ». Sortie : aucune.
+                // Erreurs : popover fermé ou nom inconnu, TypeError au journal. Dépendances : QtTest (TestEvent).
+                function touche(nom: string): void {
+                    const cles = { tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, haut: Qt.Key_Up, bas: Qt.Key_Down,
+                                   droite: Qt.Key_Right, gauche: Qt.Key_Left, entree: Qt.Key_Return, espace: Qt.Key_Space }
+                    const e = Qt.createQmlObject("import QtTest; TestEvent {}", porteur.item.panneau)
+                    e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+                    e.destroy()
+                }
+                // focus — nom de l'élément qui a le focus actif de la fenêtre du popover : « bascule » pour l'interrupteur
+                // d'en-tête, « recherche » pour le bouton de nouvelle recherche, le libellé de la rangée sinon, vide si le focus est ailleurs ou nulle part. Entrées :
+                // aucune. Sortie : texte. Erreurs : aucune ; popover fermé, vide.
+                function focus(): string {
+                    let o = porteur.item?.panneau?.Window.window?.activeFocusItem ?? null
+                    while (o && o.objectName !== "bascule" && o.objectName !== "boutonRecherche" && !(o.dnMembre === true && o.text !== undefined)) o = o.parent
+                    return !o ? "" : o.objectName === "bascule" ? "bascule" : o.objectName === "boutonRecherche" ? "recherche" : o.text
+                }
+
+                // iconeRecherche — couleurs du bouton de recherche, en JSON : {couleur (celle de son icône), fond (celui de son
+                // Etat, transparent sans plaque), accent (color.accentStandalone), secondaire (color.textSecondary), curseur
+                // (le bouton porte le curseur)}. Entrées : aucune. Sortie : texte. Erreurs : popover fermé, TypeError au journal.
+                function iconeRecherche(): string {
+                    const p = porteur.item.panneau
+                    const b = essai.trouver(p, o => o.objectName === "boutonRecherche")
+                    const icone = essai.trouver(b, o => o.couleur !== undefined)
+                    const etat = essai.trouver(b, o => o.peintFond !== undefined)
+                    return JSON.stringify({ couleur: String(icone.couleur), fond: String(etat.fond), curseur: etat.sousCurseur,
+                                            accent: String(Theme.color.accentStandalone), secondaire: String(Theme.color.textSecondary) })
+                }
+                // survoler — pose le pointeur au milieu de la rangée d'un réseau, ou hors du panneau. Entrée : nom de la
+                // rangée, vide pour quitter. Sortie : aucune. Erreurs : rangée absente, TypeError au journal.
+                // Dépendances : QtTest (TestEvent).
+                function survoler(nom: string): void {
+                    const p = porteur.item.panneau
+                    const e = Qt.createQmlObject("import QtTest; TestEvent {}", p)
+                    const r = nom === "" ? null : essai.trouver(p, o => o.text === nom && o.dnMembre === true)
+                    if (r) e.mouseMove(r, r.width / 2, r.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    else e.mouseMove(p, 1, 1, -1, Qt.NoButton, Qt.NoModifier)
+                    e.destroy()
+                }
                 // puisLire — appelle une fonction de cette cible puis rend l'état du panneau dans la même passe,
                 // avant toute image : un état en plein mouvement se lit sans dépendre de la charge de la machine.
                 // Entrées : fonction, son nom ; argument, passé tel quel (ignoré par une fonction sans argument).
@@ -250,6 +292,13 @@ ShellRoot {
                 function remplir(): void {
                     const c = proprietes => fabriqueReseau.createObject(essai, proprietes)
                     faux.reseaux = faux.reseaux.concat(Array.from({ length: 12 }, (_, i) => c({ name: "Voisin " + i, signalStrength: 0.2, known: true })))
+                }
+                // enregistrerVoisins — donne un profil enregistré aux douze réseaux de remplir : la règle des cinq les montre
+                // tous, si bien que la liste dépasse sa fenêtre. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : faux.
+                function enregistrerVoisins(): void {
+                    faux.profils = faux.profils.concat(Array.from({ length: 12 }, (_, i) =>
+                        ({nom: "Voisin " + i, uuid: "voisin-" + i, type: "802-11-wireless", appareil: "", actif: false})))
                 }
                 // reinitialiser, defiler — rendent le panneau à neuf ; font défiler la liste. Entrée : y (defiler).
                 function reinitialiser(): void { porteur.item.panneau.reinitialiser() }

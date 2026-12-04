@@ -75,12 +75,50 @@ ShellRoot {
                 sourceComponent: Component { PopoverAudio { ancre: cible; etat: faux } }
             }
 
+            // Contenu tenu comme par l'hôte des popovers : posé dans cette fenêtre, la seule qui soit active.
+            Loader { id: hebergeur; active: false; sourceComponent: porteur.item?.contenu ?? null }
+
             IpcHandler {
                 id: ipc
                 target: "popover"
 
+                // heberger — passe le popover au contenu permanent, comme hébergé dans la barre : la fenêtre d'un popover
+                // non hébergé n'est jamais active et ne reçoit aucune touche. Entrées : aucune. Sortie : aucune.
+                // Erreurs : aucune. Dépendances : porteur, hebergeur.
+                function heberger(): void { porteur.item.heberge = true; hebergeur.active = true }
+
                 // ouvrir — ouvre ou ferme le popover. Entrée : valeur. Sortie : aucune. Dépendances : porteur.
                 function ouvrir(valeur: bool): void { porteur.item.ouvert = valeur }
+
+                // touche — frappe une touche dans la fenêtre du popover, comme le clavier (L2-32). Entrée : nom, « tab »,
+                // « majtab », « haut », « bas », « droite », « gauche », « entree » ou « espace ». Sortie : aucune.
+                // Erreurs : popover fermé ou nom inconnu, TypeError au journal. Dépendances : QtTest (TestEvent).
+                function touche(nom: string): void {
+                    const cles = { tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, haut: Qt.Key_Up, bas: Qt.Key_Down,
+                                   droite: Qt.Key_Right, gauche: Qt.Key_Left, entree: Qt.Key_Return, espace: Qt.Key_Space }
+                    const e = Qt.createQmlObject("import QtTest; TestEvent {}", porteur.item.panneau)
+                    e.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+                    e.destroy()
+                }
+                // marque — couleurs d'une jauge, en JSON : {couleur (icône), accent (accent autonome du thème), remplie
+                // (partie remplie peinte), sur (sur-accent de l'état), pressee (accent pressé de l'état), repos (fond de
+                // l'état)}.
+                // Entrée : nom, « jaugeSon » ou « jaugeMicro ». Sortie : texte. Erreurs : TypeError si introuvable.
+                function marque(nom: string): string {
+                    const j = essai.trouver(porteur.item.panneau, o => o.objectName === nom)
+                    return JSON.stringify({ couleur: String(j.symbole.couleur), accent: String(Theme.color.accentStandalone),
+                                            remplie: String(j.fondRemplie.value), sur: String(j.etat.texteCible),
+                                            pressee: String(Theme.stateColors(j.etat.role, j.etat.selection, "pressed").fill),
+                                            repos: String(j.etat.fond) })
+                }
+                // focus — nom de l'élément qui a le focus actif de la fenêtre du popover : le nom d'objet d'une jauge
+                // (« jaugeSon », « jaugeMicro »), le libellé d'une rangée, vide si le focus est ailleurs ou nulle part.
+                // Entrées : aucune. Sortie : texte. Erreurs : aucune ; popover fermé, vide.
+                function focus(): string {
+                    let o = porteur.item?.panneau?.Window.window?.activeFocusItem ?? null
+                    while (o && !o.objectName.startsWith("jauge") && !(o.dnMembre === true && o.text !== undefined)) o = o.parent
+                    return !o ? "" : o.objectName.startsWith("jauge") ? o.objectName : o.text
+                }
 
                 // panneau — état du panneau construit, en JSON ; {} s'il n'existe pas.
                 // Sortie : {titre, sousTitre, sectionSortie, sectionMicro et leurs couleurs, sorties et entrees (lignes
@@ -168,7 +206,8 @@ ShellRoot {
     // lignes — description des rangées d'une liste d'appareils, dans l'ordre. Entrée : liste, l'Item de la liste.
     // Sortie : tableau de {nom, icone, pleine, gras, teinteIcone, teinteTexte}. Erreurs : aucune.
     function lignes(liste) {
-        return Array.from(liste.children).filter(r => r.active !== undefined).sort((a, b) => a.y - b.y).map(r => ({
+        const rangees = (parent) => Array.from(parent.children).reduce((l, e) => l.concat(e.active !== undefined ? [e] : rangees(e)), [])
+        return rangees(liste).sort((a, b) => a.y - b.y).map(r => ({
             nom: r.text, icone: r.icone, pleine: r.pleine, gras: r.gras,
             teinteIcone: String(r.teinteIcone), teinteTexte: String(r.teinteTexte),
         }))

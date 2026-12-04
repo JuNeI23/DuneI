@@ -9,7 +9,7 @@ import "zone.js" as Zone
 // Rôle : contenu du PopoverZone, hébergé par CadrePopovers. En tête, l'icône de l'application (icons.sizes.default,
 // 20 px, intacte, avec l'ombre légère de la barre, par ImageTierce) et son nom (Zone.nom) en graisse moyenne ; au
 // niveau 2 et au-delà, l'en-tête devient le chevron de retour suivi du libellé parent, et un clic sur lui remonte. Les lignes sont une Liste de Rangee, au curseur de la
-// plaque d'accent de la Liste (variante C1) : séparateur (filet Separateur), ligne simple, case (Case) ou bouton radio
+// plaque de la Liste (variante C1, neutre depuis la marque P2 de L2-32) : séparateur (filet Separateur), ligne simple, case (Case) ou bouton radio
 // (Radio) en fin de ligne, chevron d'une ligne à enfants, icône fournie par l'application en tête (Image, intacte).
 // Une ligne désactivée est grisée et ne prend pas le curseur ; les séparateurs en tête, en fin ou doublés sont omis.
 // Clic ou Entrée : une ligne simple émet triggered() puis demande la fermeture (fermer) ; une case ou un radio émet
@@ -25,8 +25,9 @@ import "zone.js" as Zone
 // haut et bas sautent les séparateurs et les lignes désactivées, Entrée active, droite pousse une ligne à enfants,
 // gauche ou Échap remonte ; Échap à la racine n'est pas consommé et parvient au cadre, qui ferme le popover.
 // Entrées : item, le SystemTrayItem ; ouvert, vrai tant que le popover est ouvert (la lecture du menu commence à la
-// première ouverture) ; auClavier, vrai si le popover a été ouvert au clavier : la Liste garde alors le curseur à
-// l'ouverture, sinon il lui est retiré comme après un clic.
+// première ouverture). La Liste prend le focus sans le curseur : il lui est retiré dès qu'elle l'obtient, comme après un
+// clic, et ne lui revient qu'à la première touche. La barre ne prend pas le clavier (L2-89 a abandonné l'ouverture d'un
+// menu au clavier) : le menu s'ouvre toujours à la souris.
 // Sorties : niveaux, profondeur de la pile (1 à la racine) ; lignes, lignes affichées du niveau courant, objets
 // {texte, separateur, actif, type ("simple", "case" ou "radio"), coche, enfants, icone, entree, attente} ;
 // aucuneAction, vrai quand le menu chargé n'a aucune ligne d'action ; enTete, {retour, texte} de la page courante ;
@@ -46,7 +47,6 @@ FocusScope {
 
     property var item: null
     property bool ouvert: false
-    property bool auClavier: false
 
     // Arbitre du curseur du popover : une seule rangée porte le curseur à la fois (L2-73). Une rangée désactivée
     // (séparateur, ligne grisée, « Aucune action ») ne le prend jamais, même quand la Liste le donne à sa rangée
@@ -328,8 +328,8 @@ FocusScope {
                 cible: page.lignes.length && !page.lignes[0].attente ? 1 : 0
             }
 
-            // Ouvert à la souris, le popover retire le curseur que la Liste prend avec le focus.
-            onActiveFocusChanged: if (activeFocus && !menu.auClavier) Qt.callLater(() => liste.focusClavier = false)
+            // Le menu s'ouvre à la souris : le popover retire le curseur que la Liste prend avec le focus.
+            onActiveFocusChanged: if (activeFocus) Qt.callLater(() => liste.focusClavier = false)
             Keys.onUpPressed: page.pas(-1)
             Keys.onDownPressed: page.pas(1)
             Keys.onRightPressed: event => {

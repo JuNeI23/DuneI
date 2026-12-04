@@ -2,8 +2,8 @@ import QtQuick
 import "../Theme"
 
 // Plaque — plaque qui marque la ligne retenue d'une liste : celle du lanceur, et celle de toute Liste de la coque.
-// Rôle : un aplat de la teinte demandée (l'accent sous le curseur, un fond neutre quand le curseur est ailleurs : le
-// survol neutre au lanceur, controlRaised dans une Liste), au reflet des médaillons (dégradé de material.highlight, à l'opacité material.medallionSheen, sur la part
+// Rôle : un aplat de la teinte demandée (au lanceur, l'accent sous le curseur et le survol neutre ailleurs ; dans une
+// Liste, la plaque neutre K2 de la marque P2 sous le curseur et controlRaised ailleurs, L2-32), au reflet des médaillons (dégradé de material.highlight, à l'opacité material.medallionSheen, sur la part
 // material.medallionSheenReach de la hauteur) et au liseré haut material.edgeLight, sans ombre ni halo (recette 2 :
 // une ombre décalée vers le bas bavait sous la ligne), sans opacité numérique sur la couleur. Elle glisse vers la
 // géométrie cible au ressort reflow, et s'étire un peu dans le sens du trajet tant qu'elle va vite, puis se pose. Sa
@@ -31,7 +31,7 @@ Item {
     // ne pose rien. Dépendances : rx, ry, rw, rh (poser).
     onCibleChanged: if (!posee && cible.width > 0) { posee = true; Qt.callLater(() => [rx, ry, rw, rh].forEach(r => r?.poser?.())) }
 
-    // La teinte (accent sous le curseur, fond neutre ailleurs) change en fondu, au ressort des états.
+    // La teinte change en fondu, au ressort des états.
     ColorSpring { id: fondu; target: plaque.teinte }
     Ressort { id: rx; transition: "reflow"; cible: plaque.cible.x }
     Ressort { id: ry; transition: "reflow"; cible: plaque.cible.y }

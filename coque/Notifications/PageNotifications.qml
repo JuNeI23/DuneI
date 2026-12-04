@@ -187,28 +187,40 @@ Item {
             objectName: "retirees"
             width: parent.width
 
-            Repeater {
-                id: retirees
-                model: ScriptModel { values: EtatNotifications.retirees }
-                delegate: Item {
-                    id: rangee
-                    required property string modelData
-                    required property int index
-                    readonly property alias bouton: remettre
-                    width: carteRetirees.width
-                    height: Math.max(0, apparition.value) * ligne.implicitHeight
-                    clip: apparition.moving
-                    Ressort { id: apparition; transition: "reveal"; cible: 1; Component.onCompleted: reprendre(0, 0) }
-                    Ligne {
-                        id: ligne
-                        width: parent.width
-                        filet: rangee.index > 0
-                        libelle: page.nom(rangee.modelData)
-                        Bouton {
-                            id: remettre
-                            plat: true
-                            text: qsTr("Remettre")
-                            onClicked: page.remettre(rangee.modelData)
+            // Les boutons « Remettre » forment un GroupeClavier : un seul arrêt de tabulation, les flèches les
+            // parcourent de rangée en rangée (L2-32).
+            GroupeClavier {
+                Layout.fillWidth: true
+                implicitHeight: colonneRetirees.implicitHeight
+                Column {
+                    id: colonneRetirees
+                    width: parent.width
+                    Repeater {
+                        id: retirees
+                        model: ScriptModel { values: EtatNotifications.retirees }
+                        delegate: Item {
+                            id: rangee
+                            required property string modelData
+                            required property int index
+                            readonly property alias bouton: remettre
+                            width: carteRetirees.width
+                            height: Math.max(0, apparition.value) * ligne.implicitHeight
+                            clip: apparition.moving
+                            Ressort { id: apparition; transition: "reveal"; cible: 1; Component.onCompleted: reprendre(0, 0) }
+                            Ligne {
+                                id: ligne
+                                width: parent.width
+                                filet: rangee.index > 0
+                                libelle: page.nom(rangee.modelData)
+                                Bouton {
+                                    id: remettre
+                                    // Membre du GroupeClavier des rangées : le groupe en retire l'arrêt de tabulation.
+                                    readonly property bool dnMembre: true
+                                    plat: true
+                                    text: qsTr("Remettre")
+                                    onClicked: page.remettre(rangee.modelData)
+                                }
+                            }
                         }
                     }
                 }

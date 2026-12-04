@@ -13,14 +13,18 @@ import "etats.js" as Etats
 // réduire (bible, annexe E). Le libellé se tient sur le conteneur, hors du disque : il prend le texte non sélectionné
 // du même état, comme celui de l'interrupteur. Un clic ou Espace bascule ; c'est un arrêt de tabulation, et un clic
 // ne vole pas le focus d'un champ (focusPolicy Qt.TabFocus, § 7.3) ; le focus clavier n'a pas d'anneau (L2-73), la
-// rangée qui porte la bascule le montre par sa plaque. Allumée sur la plaque d'accent du curseur
-// (Etat.inverseSurPlaque), elle s'inverse : disque au sur-accent, glyphe à l'accent, libellé à l'encre de la plaque.
+// rangée qui porte la bascule le montre par sa plaque. Sous la plaque neutre du curseur d'une rangée (marque P2,
+// L2-32), allumée, elle garde son disque à l'accent : l'inversion de L2-73 (D198) est retirée. Le libellé suit le
+// texte non sélectionné de l'état en fondu (Etat.peintLibelle).
 // Entrées : icone, nom freedesktop du glyphe ; text, libellé facultatif ; checked, toggled et le reste de l'API de
 // T.Button ; fondu, vrai pour qu'un changement de glyphe passe par un fondu croisé au ressort « state » (glyphe qui
 // dit un état : la cloche des notifications, le Bluetooth), faux par défaut : le glyphe change alors d'un coup, comme
 // celui du Wi-Fi, qui suit la force du signal (D182) ; cote et tailleGlyphe, diamètre du disque et côté du glyphe,
 // density.toggleSize et icons.sizes.default par défaut, réduits là où le disque doit tenir dans une hauteur plus
 // courte (les boutons de la proposition de teinte, dans la presqu'île, L2-26).
+// marquePropre, vrai par défaut : la bascule marque elle-même le curseur du clavier (glyphe ou disque à l'accent
+// autonome) ; faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), elle
+// reste hors de l'arbitre de la vue et garde les couleurs neutres de son état.
 // Sorties : avecLibelle, vrai si text n'est pas vide ; etat, l'Etat de la bascule ; disque, glyphe et libelle,
 // lus par les essais ; sortant, le glyphe sortant d'un fondu, et ancienne, le nom qu'il peint.
 // Erreurs : aucune ; un glyphe absent du thème laisse le disque vide ; avant le chargement des tokens, les cotes sont
@@ -42,6 +46,7 @@ T.Button {
     readonly property alias libelle: libelle
     readonly property alias sortant: sortant
     property bool fondu: false
+    property bool marquePropre: true
     property real cote: Theme.density?.toggleSize ?? 0
     property int tailleGlyphe: Theme.icons?.sizes.default ?? 0
     // Nom du glyphe montré avant le dernier changement, peint par le glyphe sortant pendant un fondu.
@@ -66,12 +71,34 @@ T.Button {
         id: etat
         controle: bascule
         selectionne: bascule.checked
-        inverseSurPlaque: true
+        peintLibelle: true
         role: Theme.controls?.offTrack ? "controlOff" : Etats.cran(Etats.herite(bascule, "dnRole", "surfaceWindow"))
     }
 
     // Le disque, centré en haut, et dessous le libellé, posés à la main et non par un Column : leur position ne
     // dépend pas du polissage d'une fenêtre. Sans libellé, la bascule n'est que son disque.
+    // Marque du curseur du clavier (L2-32) : sans plaque, le seul glyphe prend l'accent autonome tant que la bascule porte le
+    // curseur de sa vue par le focus du clavier (visualFocus, jamais le survol) ; hors du curseur, il garde le texte de l'état. Une seule cible,
+    // que ce ressort rejoint : le glyphe ne passe jamais d'une source à l'autre sans glisser.
+    Etat {
+        id: curseur
+        controle: bascule
+        suitCurseur: bascule.marquePropre
+        peintFond: false
+        peintTexte: false
+    }
+    // Éteinte, le glyphe prend l'accent autonome sous le curseur ; allumée, il garde le texte sur accent de l'état (l'accent
+    // autonome sur le disque d'accent se lirait mal) et c'est le disque qui passe à l'accent autonome, par encreDisque.
+    readonly property bool sousCurseurClavier: curseur.sousCurseur && visualFocus
+    ColorSpring {
+        id: encreGlyphe
+        target: (sousCurseurClavier && !checked ? Theme.color?.accentStandalone : etat.texteCible) ?? "transparent"
+    }
+    ColorSpring {
+        id: encreDisque
+        target: (sousCurseurClavier && checked ? Theme.color?.accentStandalone : etat.couleurs?.fill) ?? "transparent"
+    }
+
     contentItem: Item {
         implicitWidth: Math.max(disque.width, bascule.avecLibelle ? libelle.implicitWidth : 0)
         implicitHeight: disque.height + (bascule.avecLibelle ? bascule.spacing + libelle.implicitHeight : 0)
@@ -82,7 +109,7 @@ T.Button {
             width: bascule.cote
             height: width
             radius: width / 2
-            color: etat.fond
+            color: encreDisque.value
             border.width: Theme.controls?.outline && Etats.contoure(etat.selection) ? Theme.hairline(QsWindow.window?.devicePixelRatio ?? 1) ?? 0 : 0
             border.color: Theme.controls?.outline ?? "transparent"
 
@@ -95,7 +122,7 @@ T.Button {
                 opacity: croise.value
                 nom: bascule.icone
                 taille: bascule.tailleGlyphe
-                couleur: etat.texte
+                couleur: encreGlyphe.value
             }
             Icone {
                 id: sortant
@@ -104,7 +131,7 @@ T.Button {
                 opacity: 1 - croise.value
                 nom: bascule.ancienne
                 taille: bascule.tailleGlyphe
-                couleur: etat.texte
+                couleur: encreGlyphe.value
             }
         }
 

@@ -37,6 +37,7 @@ Item {
     readonly property bool rejoint: Math.abs(EtatLuminosite.percu - EtatLuminosite.cible) < 0.5
     readonly property alias enTete: enTete
     readonly property alias jauge: jauge
+    readonly property alias zoneJauge: zoneJauge
     readonly property alias onglets: onglets
     readonly property alias carteLuminosite: carteLuminosite
     readonly property alias carteClavier: carteClavier
@@ -106,7 +107,9 @@ Item {
                     Row {
                         spacing: Theme.space?.scale[2] ?? 0
                         // Contrôle isolé : sa zone porte la plaque du curseur, au survol comme au focus clavier (L2-73).
+                        // La plaque de la zone est la seule marque : la jauge reste hors de l'arbitre (marquePropre faux).
                         ZoneCurseur {
+                            id: zoneJauge
                             anchors.verticalCenter: parent.verticalCenter
                             Jauge {
                                 id: jauge
@@ -114,6 +117,7 @@ Item {
                                 from: 0; to: 100; stepSize: 1
                                 icone: "display-brightness-high"
                                 iconeCliquable: false
+                                marquePropre: false
                                 onMoved: page.deplacer(value)
                                 onPressedChanged: page.relacher()
                                 Binding on value {

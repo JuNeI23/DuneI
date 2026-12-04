@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Quickshell.Networking
 import "../Theme"
 import "../Composants"
-import "../Composants/etats.js" as Etats
 import "../Parametres"
 import "../Barre/icones.js" as Icones
 import "nmcli.js" as Nmcli
@@ -43,13 +43,19 @@ import "nmcli.js" as Nmcli
 // pendant une saisie ou une connexion suivie (retenu). Pour l'hôte, le panneau offre fonduContenu et fonduDisque,
 // deux fondus distincts (la bascule d'en-tête, posée sur un emplacement réservé hors de la colonne, ne suit que le
 // second), et reinitialiser(), qui rend à la vue l'aspect d'un popover neuf sans couper une connexion en cours.
+// Clavier (L2-55, bible, « Clavier ») : trois arrêts de tabulation, dans l'ordre de lecture et en boucle : la bascule
+// d'en-tête, le groupe des réseaux, le groupe des actions du pied (deux GroupeClavier, un arrêt chacun). Les flèches
+// parcourent un groupe sans en sortir, Entrée et Espace font ce que fait le clic, et la liste défile pour garder la
+// rangée du curseur à l'écran. Le curseur ne se montre que venu du clavier (visualFocus) : une ouverture à la souris
+// ne pose aucune marque. Une ligne de mot de passe dépliée garde ses propres arrêts, entre le groupe des réseaux et
+// celui des actions.
 // Entrées : ancre, l'indicateur de la barre ; ouvert, à affecter (voir Overlay) ; associees, voir Overlay ; etat,
 // la source de l'état et des actions, EtatReseau par défaut (la coque d'essai y met un factice).
 // Sorties : ferme(), voir Overlay ; panneau, le contenu construit (null tant qu'il ne l'est pas, ou une fois détruit),
 // lu par les essais ; fonduContenu, fonduDisque, reinitialiser(), voir ci-dessus.
 // Erreurs : un connectionFailed déplie la ligne de mot de passe avec « Mot de passe refusé » (raison
 // d'authentification) ou « Connexion impossible ». Le texte d'un mot de passe ne passe jamais au journal.
-// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, VueCurseur, Activite, Infobulle, Rangee, Bouton, BlocSecret, Jonction, Separateur,
+// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, GroupeClavier, VueCurseur, Activite, Infobulle, Rangee, Bouton, BlocSecret, Jonction, Separateur,
 // Icone, Texte, Theme (density, space, material, reglages, motion par Ressort), Ressort, EtatReseau, EtatParametres,
 // nmcli.js (profilsFenetre, repartir, resume), icones.js (iconeForce), Quickshell.Networking (ConnectionFailReason, ConnectionState, WifiSecurityType).
 // Cotes : surface de 72 × space.scale[0] (288 px) de large comme l'essai D5, panneau de 280 px dans le retrait de
@@ -81,32 +87,50 @@ Overlay {
     Component.onDestruction: if (ouvert) etat.recherche = false
 
     // BoutonIcone — bouton réduit à une icône, sans fond, comme les boutons d'outil de macOS.
-    // Rôle : icône au texte secondaire, au texte primaire survolée, en fondu au ressort des états ; posée sur une
-    // plaque du curseur (un ancêtre déclare dnSurPlaque), elle passerait au sur-accent (color.onAccent), ce que la
-    // zone neutre du popover ne fait jamais ; le clic émet clique().
-    // Entrées : nom, l'icône. Sorties : signal clique() ; surPlaque, vrai sur la plaque. Erreurs : aucune.
-    // Dépendances : Icone, Theme (density, icons, color, ColorSpring), etats.js (herite).
-    component BoutonIcone: Item {
+    // Rôle : icône au texte secondaire, au texte primaire survolée, en fondu au ressort des états ; le clic, Entrée et
+    // Espace émettent clique(). Il est un arrêt de tabulation à lui seul (focus du clavier seulement, jamais au clic) ;
+    // sous le curseur du clavier, sa seule marque est l'icône à l'accent autonome (marque P2 de l'Etat, sans plaque :
+    // pas de plaque autour d'un glyphe en popover).
+    // Entrées : nom, l'icône. Sorties : signal clique(). Erreurs : aucune.
+    // Dépendances : QtQuick.Templates (Button), Etat (sousCurseur), Icone, Theme (density, icons, color, ColorSpring).
+    component BoutonIcone: T.Button {
         id: boutonIcone
         property string nom
-        readonly property bool surPlaque: Etats.herite(boutonIcone, "dnSurPlaque", false)
         signal clique()
         implicitWidth: Theme.density?.controlHeight ?? 0
         implicitHeight: implicitWidth
-
-        Icone {
-            anchors.centerIn: parent
-            nom: boutonIcone.nom
-            taille: Theme.icons?.sizes.dense ?? 0
-            couleur: encre.value
+        focusPolicy: Qt.TabFocus
+        hoverEnabled: true
+        onClicked: clique()
+        // Entrée active le bouton comme Espace, que le gabarit traite seul ; une touche tenue n'agit qu'une fois.
+        Keys.onPressed: event => {
+            if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
+            if (!event.isAutoRepeat) clique()
+            event.accepted = true
         }
+
+        Etat {
+            id: etat
+            controle: boutonIcone
+            suitCurseur: true
+            peintFond: false
+            peintTexte: false
+        }
+        contentItem: Item {
+            Icone {
+                anchors.centerIn: parent
+                nom: boutonIcone.nom
+                taille: Theme.icons?.sizes.dense ?? 0
+                couleur: encre.value
+            }
+        }
+        // Une seule cible pour l'icône, que ce ressort rejoint : l'accent sous le curseur, l'encre du survol ou l'encre
+        // neutre sinon. Jamais deux sources entre lesquelles la couleur sauterait.
         ColorSpring {
             id: encre
-            target: (boutonIcone.surPlaque ? Theme.color?.onAccent : survol.hovered ? Theme.color?.textPrimary
-                     : Theme.color?.textSecondary) ?? "transparent"
+            target: (etat.sousCurseur ? Theme.color?.accentStandalone
+                : boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
         }
-        HoverHandler { id: survol }
-        TapHandler { onTapped: boutonIcone.clique() }
     }
 
     // Encadre — cadre de l'avis de portail captif, au fond du panneau et au filet subtil.
@@ -284,6 +308,23 @@ Overlay {
         // Entrées : aucune. Sortie : aucune. Erreurs : voir Jonction.rejoindre. Dépendances : bloc, jonction.
         function rejoindre(): void { if (bloc) jonction.rejoindre(bloc.secret.text) }
 
+        // montrer — fait défiler la liste des réseaux, au ressort reflow, pour que la rangée du curseur du clavier y soit
+        // entièrement visible ; le ressort part de la position courante, même en plein défilement.
+        // Entrée : rangee, une rangée de la liste. Sortie : aucune. Erreurs : aucune ; une rangée déjà visible ne
+        // déplace rien. Dépendances : liste, lignes, defilement (Ressort).
+        function montrer(rangee: Item): void {
+            const haut = rangee.mapToItem(lignes, 0, 0).y
+            const bas = haut + rangee.height
+            const but = haut < liste.contentY ? haut : bas > liste.contentY + liste.height ? bas - liste.height : liste.contentY
+            if (but === liste.contentY) return
+            defilement.cible = liste.contentY
+            defilement.poser()
+            defilement.cible = but
+        }
+        // Le défilement mené par le ressort ne tient la liste que tant qu'il avance : le geste de l'utilisateur reprend ensuite.
+        Ressort { id: defilement; transition: "reflow" }
+        Binding { target: liste; property: "contentY"; value: defilement.value; when: defilement.moving; restoreMode: Binding.RestoreNone }
+
         // deconnecter — « Se déconnecter » du pied : déconnecte le réseau Wi-Fi joint et ferme le popover.
         // Entrées : aucune. Sortie : aucune. Erreurs : sans réseau joint, rien n'est fait. Dépendances : joint, fermer.
         function deconnecter(): void {
@@ -419,14 +460,18 @@ Overlay {
                     objectName: "recherche"
                     implicitWidth: Theme.density?.controlHeight ?? 0
                     implicitHeight: implicitWidth
-                    // Bouton isolé : sa zone reste neutre (marque faux), le bouton garde son propre survol (recette de L2-73).
-                    ZoneCurseur {
-                        marque: false
+                    // Il reste en place sous l'indicateur d'activité, transparent : masqué, il perdrait le focus du clavier
+                    // (L2-77), et une demande pendant la recherche est ignorée (rechercher). Le bouton s'efface et reparaît, et
+                    // l'indicateur d'activité l'accompagne en sens inverse, par le ressort des fondus (reveal), sans saut.
+                    Ressort { id: voileRecherche; transition: "reveal"; nature: "fondu"; cible: panneau.balayage ? 0 : 1 }
+                    BoutonIcone {
+                        objectName: "boutonRecherche"
                         anchors.fill: parent
-                        visible: !panneau.balayage
-                        BoutonIcone { nom: "view-refresh"; onClique: panneau.rechercher() }
+                        opacity: voileRecherche.value
+                        nom: "view-refresh"
+                        onClique: if (!panneau.balayage) panneau.rechercher()
                     }
-                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; visible: panneau.balayage }
+                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; opacity: 1 - voileRecherche.value; visible: opacity > 0 }
                     Infobulle { objectName: "infobulleRecherche"; cible: recherche; texte: "Rechercher les réseaux" }
                 }
             }
@@ -441,11 +486,14 @@ Overlay {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
-                // Chaque ligne se pose à son ordonnée (bases), plus son décalage de glissement.
-                Item {
+                // Chaque ligne se pose à son ordonnée (bases), plus son décalage de glissement. Les rangées des lignes forment
+                // un GroupeClavier, un seul arrêt de tabulation (L2-55) : les flèches les parcourent, Entrée et Espace
+                // rejoignent le réseau, et la liste défile pour garder la rangée du curseur à l'écran (montrer).
+                GroupeClavier {
                     id: lignes
                     width: parent.width
                     height: panneau.bases[""]
+                    onMembreCourantChanged: if (membreCourant) panneau.montrer(membreCourant)
 
                     Repeater {
                         model: panneau.listeVisible ? modele : null
@@ -590,22 +638,36 @@ Overlay {
                 Layout.bottomMargin: Theme.space?.scale[0] ?? 0
                 color: Theme.material?.glassLine ?? "transparent"
             }
-            Rangee {
-                index: 0
-                visible: panneau.joint !== null
+            // Les actions du pied forment un second GroupeClavier : un seul arrêt de tabulation, les flèches passent de
+            // l'une à l'autre (L2-55). « Se déconnecter » n'y compte que tant qu'un réseau est joint.
+            GroupeClavier {
+                id: actions
                 Layout.fillWidth: true
-                implicitHeight: panneau.hauteurLigne
-                hoverEnabled: true
-                text: "Se déconnecter"
-                onActive: panneau.deconnecter()
-            }
-            Rangee {
-                index: 0
-                Layout.fillWidth: true
-                implicitHeight: panneau.hauteurLigne
-                hoverEnabled: true
-                text: "Réglages réseau…"
-                onActive: { EtatParametres.ouvrir("wifi", []); panneau.fermer() }
+                implicitHeight: colonneActions.implicitHeight
+
+                ColumnLayout {
+                    id: colonneActions
+                    width: actions.width
+                    spacing: 0
+
+                    Rangee {
+                        index: 0
+                        visible: panneau.joint !== null
+                        Layout.fillWidth: true
+                        implicitHeight: panneau.hauteurLigne
+                        hoverEnabled: true
+                        text: "Se déconnecter"
+                        onActive: panneau.deconnecter()
+                    }
+                    Rangee {
+                        index: 0
+                        Layout.fillWidth: true
+                        implicitHeight: panneau.hauteurLigne
+                        hoverEnabled: true
+                        text: "Réglages réseau…"
+                        onActive: { EtatParametres.ouvrir("wifi", []); panneau.fermer() }
+                    }
+                }
             }
         }
     }

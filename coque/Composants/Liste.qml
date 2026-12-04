@@ -7,8 +7,9 @@ import "etats.js" as Etats
 // currentIndex (keyNavigationEnabled) ; ses rangées n'acceptent aucun focus (conception, § 7.3). La sélection
 // suit currentIndex par défaut (§ 7.5) ; Entrée active la rangée courante. Le survol d'une rangée en fait la rangée
 // courante (Rangee s'en charge), comme dans un menu de macOS. Une seule Plaque, celle du lanceur, se tient sous la
-// rangée courante et glisse d'une rangée à l'autre : à l'accent quand le curseur de la vue est dans la liste (une
-// rangée survolée, ou la liste atteinte ou parcourue au clavier), au fond neutre controlRaised sinon ; les rangées
+// rangée courante et glisse d'une rangée à l'autre : quand le curseur de la vue est dans la liste (une rangée
+// survolée, ou la liste atteinte ou parcourue au clavier), elle prend la plaque neutre K2 de la marque P2 (L2-32),
+// Theme.stateColors(rôle, "inactive", "hover"), jamais l'accent ; au fond neutre controlRaised sinon ; les rangées
 // ne peignent pas leur propre fond (conception L2-73). Le curseur suit l'arbitre de la vue (dnVue, VueCurseur)
 // hérité des ancêtres ; une liste hors de toute vue munie d'un arbitre porte le sien, pour elle seule. Comme une
 // ListView n'a pas de visualFocus, la liste retient la dernière façon dont on l'a atteinte dans focusClavier : une
@@ -79,8 +80,7 @@ ListView {
         rayon: Theme.radius?.control ?? 0
         cible: liste.currentItem ? Qt.rect(liste.currentItem.x + retrait, liste.currentItem.y,
             liste.currentItem.width - 2 * retrait, liste.currentItem.height) : Qt.rect(0, 0, 0, 0)
-        teinte: (liste.curseurDedans
-            ? Theme.stateColors(role, Etats.herite(liste, "dnInactive", false) ? "activeMuted" : "active", "rest")?.fill
+        teinte: (liste.curseurDedans ? Theme.stateColors(role, "inactive", "hover")?.fill
             : Theme.stateColors("controlRaised", "none", "rest")?.fill) ?? "transparent"
     }
 }

@@ -9,23 +9,23 @@ import "etats.js" as Etats
 // les filets en retrait tombent juste. Bible : « Rangées de liste » (hauteur de rangée, aide sous le titre) ;
 // « Interrupteur » et « Compteur » se déclarent comme contrôle de droite ; « Formes » : médaillon et plaque aux rayons
 // des jetons. La rangée suit le curseur de sa vue (L2-73) : survolée, ou quand le contrôle qu'elle porte a le focus
-// clavier (visualFocus), elle prend la plaque d'accent sur toute sa largeur (l'aplat color.accent, ou l'accent sans
-// chroma sous inactive), qui paraît et s'efface au ressort des états ; le contrôle garde ses propres couleurs (un
-// interrupteur allumé reste à l'accent) et n'a pas d'anneau de focus. Hors du curseur, la plaque est transparente.
-// Sur la plaque, le titre et l'aide passent au sur-accent de l'état, en fondu au même ressort, et la rangée déclare
-// dnSurPlaque : un contrôle allumé qu'elle porte s'y inverse (Etat.inverseSurPlaque).
+// clavier (visualFocus), elle prend sur toute sa largeur la marque P2 de l'Etat (L2-32), la plaque neutre K2 (le
+// gris de survol de la sélection inactive), qui paraît et s'efface au ressort des états ; le contrôle garde ses
+// propres couleurs (un interrupteur allumé reste à l'accent, sans inversion) et n'a pas d'anneau de focus. Hors du
+// curseur, la plaque est transparente. La rangée n'a pas d'icône propre (le médaillon garde ses couleurs) : la plaque
+// suffit ; le titre prend le texte de l'état, l'aide reste au texte secondaire.
 // Entrées : titre ; aide ; icone et iconeActive, transmis au Medaillon, un indicateur (fond neutre, glyphe à l'accent
 // autonome quand il est actif) qui reste lisible sur la plaque ; erreur, ligne d'erreur sous la rangée ; le
 // contrôle, déclaré comme enfant.
 // Sorties : texteX, abscisse de la colonne de texte ; base, hauteur sans l'erreur ; corps, hauteur du corps (base,
 // ou celle d'un contrôle plus haut, bordée de space.scale[1]) ; largeurLibre, largeur laissée au contrôle ; survole
 // et hovered, la rangée est survolée ; visualFocus, un élément porté par la rangée a le focus clavier ; etat, l'Etat
-// de la plaque, lu par les essais ; dnSurPlaque, vrai sous le curseur, hérité par le contrôle porté.
+// de la plaque, lu par les essais.
 // Hauteur : reglages.row, ou reglages.rowHelp avec une aide, ou celle du contrôle s'il est plus haut ; l'erreur
 // s'ajoute dessous. Le texte sans médaillon reste sur
 // la même colonne (rangée alignée). La rangée remplit la largeur de sa Carte (Layout.fillWidth).
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles.
-// Dépendances : Medaillon, Texte, Etat, VueCurseur (par Etat), Theme (reglages, space, color, radius, ColorSpring),
+// Dépendances : Medaillon, Texte, Etat, VueCurseur (par Etat), Theme (reglages, space, color, radius),
 // etats.js, QtQuick (propriété attachée Window : activeFocusItem).
 Item {
     id: ligne
@@ -42,7 +42,6 @@ Item {
     readonly property bool down: false
     readonly property bool visualFocus: porte(Window.activeFocusItem)
     readonly property alias etat: etat
-    readonly property bool dnSurPlaque: etat.sousCurseur
     default property alias controle: emplacement.data
 
     Layout.fillWidth: true
@@ -76,14 +75,8 @@ Item {
         controle: ligne
         role: Etats.cran(Etats.herite(ligne, "dnRole", "surfaceRaised"))
         suitCurseur: true
-        curseurAplat: true
         fondReposTransparent: true
         fondSurvolTransparent: true
-    }
-    // Teinte de l'aide : le texte secondaire hors du curseur, le sur-accent de l'état sous lui.
-    ColorSpring {
-        id: teinteAide
-        target: (etat.sousCurseur ? etat.couleurs?.text : Theme.color?.textSecondary) ?? "transparent"
     }
     Rectangle {
         anchors.fill: parent
@@ -110,7 +103,7 @@ Item {
             visible: ligne.aide !== ""
             text: ligne.aide
             echelon: 0
-            color: teinteAide.value
+            color: Theme.color?.textSecondary ?? "transparent"
         }
     }
     Item {

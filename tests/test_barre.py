@@ -1228,6 +1228,58 @@ class HoteTest(HoteBase, unittest.TestCase):
         e = self.ouvrir("b")
         self.assertEqual((e["panneaux"]["a"]["focus"], e["panneaux"]["b"]["focus"]), (False, True))
 
+    def curseur(self, nom: str = "a") -> dict:
+        """Arrêt qui a le focus et élément qui porte le curseur du contenu nommé. Dépendances : ipc."""
+        return json.loads(self.ipc("curseur", nom))
+
+    def curseur_jusqua(self, condition, message: str, nom: str = "a") -> dict:
+        """Attend que le relevé de curseur vérifie une condition. Erreurs : échec du test au délai, avec le relevé."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if condition(c := self.curseur(nom)):
+                return c
+            time.sleep(0.05)
+        self.fail(f"{message} : {c}")
+
+    def test_popover_ouvert_souris_sans_marque(self):
+        # L2-32 : un popover ouvert à la souris donne le focus à son premier arrêt sans montrer de curseur ; la première
+        # touche Tab montre le curseur sur ce premier arrêt, la suivante avance au second, Maj+Tab revient.
+        self.panneaux_prets()
+        self.ipc("avecArrets", "a")
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        c = self.curseur_jusqua(lambda c: c["focus"] == "arret1", "premier arrêt sans focus")
+        self.assertEqual(c["porteur"], "", "aucune marque tant qu'aucune touche n'a servi")
+        time.sleep(0.3)
+        self.assertEqual(self.curseur()["porteur"], "")
+        self.ipc("tab")
+        c = self.curseur_jusqua(lambda c: c["porteur"] == "arret1", "la touche Tab ne montre pas le curseur")
+        self.assertEqual(c["focus"], "arret1", "la première touche Tab ne fait que montrer le curseur")
+        self.ipc("tab")
+        c = self.curseur_jusqua(lambda c: c["focus"] == "arret2", "Tab n'avance pas")
+        self.curseur_jusqua(lambda c: c["porteur"] == "arret2", "le curseur ne suit pas le focus")
+        self.sans_erreur()
+
+    def test_premiere_touche_ne_fait_que_montrer(self):
+        # L2-32, D321 amendée : ouvert à la souris, le premier arrêt est silencieux ; la première touche (ici Espace,
+        # qui activerait le bouton) ne fait que montrer le curseur et est avalée, la seconde agit.
+        for nom in ("espace", "entree", "droite", "bas", "majtab"):
+            with self.subTest(nom):
+                self.panneaux_prets()
+                self.ipc("avecArrets", "a")
+                self.ouvrir("a")
+                self.forme_atteinte(self.OUVERT_A, "a")
+                self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "", "arrêt silencieux")
+                avant = self.curseur()["actions"]
+                self.ipc("touche", nom)
+                c = self.curseur_jusqua(lambda c: c["porteur"] == "arret1", "la première touche ne montre pas le curseur")
+                self.assertEqual((c["focus"], c["actions"]), ("arret1", avant), "la première touche ne doit rien faire")
+                self.ipc("touche", "espace")
+                self.curseur_jusqua(lambda c: c["actions"] == avant + 1, "la seconde touche n'agit pas")
+                self.ouvrir("a", False)
+                self.ferme_au_repos()
+        self.sans_erreur()
+
 
 class HoteReduitTest(HoteBase, unittest.TestCase):
     """Mouvement réduit : le cadre paraît à sa forme finale et s'efface en fondu court ; le verre n'est estompé que là."""

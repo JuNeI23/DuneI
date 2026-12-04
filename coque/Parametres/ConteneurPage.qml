@@ -179,8 +179,29 @@ Item {
         aller(borner(cadre.y))
     }
 
+    // montrerFocus — fait défiler la page, par l'animation de la molette, juste assez pour que l'élément qui prend le
+    // focus du clavier soit entier dans la vue (son haut seul s'il est plus haut qu'elle), à une marge de page de
+    // son bord. Un élément hors de la page (barre latérale, retour d'une sous-page) ne la fait pas défiler.
+    // Entrée : item, l'élément qui a le focus actif. Sortie : aucune. Erreurs : aucune ; un élément nul, caché ou
+    // déjà visible ne déplace rien. Dépendances : defilement, contenu, aller, borner, marge.
+    function montrerFocus(item) {
+        let o = item
+        while (o && o !== contenu) o = o.parent
+        if (!o || !item.visible) return
+        const haut = item.mapToItem(defilement.contentItem, 0, 0).y
+        const bas = haut + item.height
+        const vue = elan.running ? cible : defilement.contentY
+        if (haut < vue) aller(borner(haut - marge))
+        else if (bas > vue + defilement.height) aller(borner(item.height > defilement.height ? haut - marge : bas - defilement.height + marge))
+    }
+
     onEmplacementChanged: basculer()
     Component.onCompleted: basculer()
+    // Le focus du clavier fait suivre la page : la tabulation et les flèches d'un groupe gardent l'élément à l'écran.
+    Connections {
+        target: conteneur.Window.window
+        function onActiveFocusItemChanged() { conteneur.montrerFocus(conteneur.Window.window.activeFocusItem) }
+    }
     Connections {
         target: EtatParametres
         function onCheminChanged() { conteneur.suivre() }

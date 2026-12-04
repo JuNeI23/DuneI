@@ -6465,3 +6465,237 @@ L2-89 tombe avec L2-21. Le composant et ses quatre emplois restent ; la ligne de
 toujours le composant, et non une obligation de le poser.
 
 *Documents touchés : backlog (2.00), notes de direction (1.93).*
+
+### D316 · La molette transmise aux icônes tierces garde le sens du système
+
+4 décembre 2026 · L2-89 (b), vérifié à l'écran sur l'icône de Steam, en écoutant les appels `Scroll` sur le bus de
+session. À la souris, un cran vers le haut envoie `Scroll(1, "vertical")`, comme Plasma. Au pavé tactile, un glissé
+à deux doigts vers le haut envoie `Scroll(-1, "vertical")`, parce que le défilement naturel est actif
+(`config/hypr/modules/entree.lua`) : les doigts poussent le contenu, comme partout ailleurs dans le système. Ce sens
+est gardé, et `IconeTierce.defiler` ne change pas.
+
+- **Raison.** Un geste doit aller dans le même sens sur une icône que dans une page ; inverser le pavé ici seul
+  ferait de la zone d'état une exception au réglage que Nicolas a choisi pour toute la session.
+- **Reste ouvert.** Un glissé court au pavé produit une vingtaine de crans. Aucune application de Nicolas n'en fait
+  usage aujourd'hui (Steam et Bitwarden ignorent la molette sur leur icône) ; l'amplitude est notée en L2-89 (e),
+  à traiter quand une application s'en servira.
+
+*Documents touchés : backlog (2.01).*
+
+### D317 · Un seul repère du curseur : la plaque neutre K2, l'accent en touche sur l'icône (P2)
+
+4 décembre 2026 · L2-32, maquette v2 validée par Nicolas le jour même. Jusqu'ici, la marque du curseur variait d'une
+surface à l'autre (plaque d'accent, agrandissement, relief), et Nicolas ne supportait plus l'aplat orange sur les
+éléments fins : « l'orange était pénible sur des éléments fins », mais « tu peux mettre une couleur accent, pas la
+spammer ». Parmi les variantes de la maquette, il a retenu **P2 pour toute la coque** : sous le curseur, une plaque
+neutre, l'icône seule à l'accent autonome, le libellé dans sa couleur neutre. La plaque est **K2**, le gris de survol
+existant, `Theme.stateColors(rôle, "inactive", "hover")`, contre `color.controlOff` (fondu dans le popover la nuit) et
+`color.borderDefault` (rôle de filet). Là où l'élément n'a pas d'icône propre (ligne de menu, onglet, résultat du
+lanceur), la plaque neutre suffit. Des choix côte à côte (puces du lanceur, vignettes de Déconnexion, D205) suivent
+une règle distincte, la règle B : le choix visé s'agrandit en couleur, les autres se grisent.
+
+- **Raison.** Le survol et le clavier ne font qu'un seul curseur (D197) : la plaque neutre vaut donc pour les deux, et
+  la souris perd elle aussi l'aplat orange. L'accent n'est plus répandu, il désigne l'unique élément sous le curseur.
+- **Écart de lecture.** De jour, K2 est proche de la sélection neutre de la colonne de Paramètres
+  (`Etat.selectionNeutre`) ; la plaque du curseur doit s'en distinguer, ce que la recette vérifie.
+- **Icônes d'application en couleur.** Une icône d'application du lanceur garde ses propres couleurs : l'accent ne
+  se pose que sur les glyphes symboliques.
+
+*Documents touchés : bible (0.63), spécification (0.6).*
+
+### D318 · `GroupeClavier` : un arrêt de tabulation, les flèches à l'intérieur ; renommé pour ne pas masquer `Reseau/Groupe`
+
+4 décembre 2026 · L2-32, L2-55. Pour que les rangées hors `Liste` (réseaux, actions et sorties du son) deviennent
+atteignables, la feature pose un composant partagé, `coque/Composants/GroupeClavier.qml` : un `FocusScope` qui ne
+compte que pour un seul arrêt de tabulation, dont les flèches circulent entre les membres selon son orientation, que
+l'on quitte par Tab ou `Maj + Tab`, et qui rend le dernier membre visité quand on y revient. Il ne boucle pas à ses
+bords, comme une `Liste`, et remplit le même contrat qu'elle envers l'arbitre du curseur. Un membre est une `Rangee`
+(devenue focalisable au clavier hors `Liste`) ; un contrôle secondaire d'une rangée, comme « Oublier », s'atteint par
+→ depuis elle et se quitte par ←. L'ordre de tabulation de chaque surface est posé explicitement, en lecture
+d'écran, et boucle du dernier arrêt au premier. Le défilement vers le curseur glisse au ressort `reflow` (liaison
+`Binding` en `restoreMode: RestoreNone`) au lieu de sauter.
+
+- **Le renommage.** Le plan nommait le composant `Groupe`. Or `Reseau/Groupe` désigne déjà une section visuelle de la
+  fenêtre Réseau (six usages) et le nouveau composant, ajouté à `Composants/`, la masquait. Il a été nommé
+  `GroupeClavier` à la tâche 3, nom explicite qui n'oblige pas à toucher les pages existantes ; le coût d'un
+  renommage de plus, s'il était faux, restait faible.
+- **Reste noté.** Le recensement des membres est quadratique et les suivis ne sont pas libérés ; sans effet sur les
+  listes actuelles, à revoir si un groupe devient long (L2-90).
+
+*Documents touchés : bible (0.63), spécification (0.6), plan (1.2).*
+
+### D319 · L'inversion sur la plaque (D198) est retirée
+
+4 décembre 2026 · L2-32. La règle de L2-73 faisait s'inverser un contrôle allumé posé sur la plaque d'accent (piste en
+`onAccent`, bouton ou glyphe à l'accent), comme les coches blanches des menus de macOS. Avec P2 (D317), la plaque est
+neutre et le libellé garde sa couleur de texte : il n'y a plus de plaque colorée sur laquelle inverser. `Etat.inverseSurPlaque`
+et ses emplois sont retirés ; les suffixes d'une rangée (chevrons, compteurs, débits) gardent leurs encres neutres, et
+une jauge coupée ne s'évide plus sous le curseur.
+
+- **Raison.** Une inversion n'a de sens que sur un aplat de couleur ; la conserver sur une plaque grise aurait rendu
+  les contrôles allumés moins lisibles sans rien marquer de plus.
+
+*Documents touchés : bible (0.63).*
+
+### D320 · Jauges et interrupteurs d'en-tête : le glyphe à l'accent sous le curseur, sans plaque ; disque de la bascule allumée à l'accent autonome
+
+4 décembre 2026 · L2-32, tâche 6, arbitrage du contrôleur confirmé conforme à P2. D199 interdit toute plaque autour des
+petits contrôles dans un popover : jauges, bascules d'en-tête, « Tout effacer ». Ces contrôles n'avaient donc aucune
+marque au clavier. La marque est l'icône ou le glyphe qui passe à l'accent autonome sous le curseur, sans plaque, ce qui
+respecte D199 et P2 à la fois. Une **bascule allumée** porte déjà un disque d'accent : sous le curseur du clavier, le
+disque passe de `accent` à `accentStandalone` par son ressort, et le glyphe garde `onAccent` (`texteCible`) ; éteinte, le
+glyphe prend `accentStandalone`. Une seule touche d'accent, lisible, jamais un glyphe d'accent sur un disque d'accent.
+
+> **Amendement du 4 décembre 2026 (recette, D330).** La jauge ne se marque plus par son icône : sous le curseur du
+> clavier, sa partie remplie passe à l'accent pressé de son état, et l'icône garde sa couleur sur accent. Les bascules
+> d'en-tête gardent la règle ci-dessus.
+
+- **Contrepartie.** Le survol d'une bascule ou d'une jauge prend désormais l'arbitre du curseur, comme celui d'une
+  rangée : changement voulu, à noter à la recette.
+- **Coût si faux.** Une retouche à la recette, sur captures du jour et de la nuit.
+
+*Documents touchés : bible (0.63).*
+
+### D321 · Le premier focus d'un popover ouvert à la souris est silencieux
+
+4 décembre 2026 · L2-32, tâche 6. À l'ouverture d'un popover, le premier groupe reçoit le focus pour que le premier
+Tab n'ait rien à chercher, mais aucune marque ne paraît tant que le clavier n'a pas servi : `CadrePopovers` prend le
+focus avec la raison `Qt.OtherFocusReason`, que Qt ne compte pas comme du clavier (pas de `visualFocus`), et c'est le premier Tab qui rend la marque visible
+(`visualFocus`). Entrée ou Espace agissent sur cet arrêt silencieux sans le montrer d'abord.
+
+> **Amendement du 4 décembre 2026 (relecture finale).** Un arrêt silencieux n'agit jamais : la première touche parmi
+> Tab, Maj + Tab, les flèches, Entrée (ou celle du pavé) et Espace ne fait que montrer le curseur, et, sauf Tab, qui avance
+> ensuite d'elle-même au même arrêt, elle est avalée ; les suivantes agissent normalement. Avant, ←/→ réglaient le
+> volume et Espace coupait le son ou basculait la radio Bluetooth sans que rien ne se voie. Mécanisme : au passage
+> `ShortcutOverride`, `CadrePopovers` confie le focus à une garde qui reçoit la touche à la place de l'arrêt, puis le
+> rend avec la raison Tab (marque allumée). Maj + Tab, jusque-là différé, révèle donc aussi la marque. Exception
+> (correctif de la même relecture) : dans une `Liste`, comme le menu d'une icône tierce, la première flèche n'est pas
+> avalée ; elle montre le curseur en le déplaçant, ce qui ne change aucun état. Entrée et Espace y restent avalés.
+
+- **Raison.** Une surface ouverte à la souris doit rester nue ; la feature échouerait si une marque paraissait sans que
+  Nicolas ait touché le clavier (anti-objectif de la fiche).
+- **Reste ouvert.** Aucun : `Maj + Tab` révèle la marque depuis l'amendement ci-dessus.
+
+*Documents touchés : bible (0.64), spécification (0.6).*
+
+### D322 · La barre et la presqu'île restent hors du clavier ; L2-89 (a) est abandonné et `auClavier` retiré
+
+4 décembre 2026 · L2-32. Nicolas ne cherche pas à piloter la barre au clavier : macOS ne le fait que derrière un
+réglage caché (`Ctrl + F2`, `Ctrl + F8`), et la barre comme la presqu'île sont des surfaces d'état. Le point (a) de
+L2-89, « ouvrir une icône tierce au clavier », est donc abandonné, et la propriété `auClavier` de `PopoverZone` et de
+`MenuZone`, qu'aucun raccourci ne câblait, est retirée. Aucun raccourci n'ouvre non plus les popovers
+Réseau, Bluetooth, Son ou Énergie : leurs réglages s'atteignent au clavier par Paramètres (D325).
+
+- **Raison.** Garder une propriété sans appelant aurait laissé croire que la barre prend le clavier.
+
+*Documents touchés : backlog (2.02), spécification (0.6).*
+
+### D323 · Le panneau des notifications garde son propre modèle `courante` / `touche`
+
+4 décembre 2026 · L2-32, tâche 7, déviation du plan acceptée par le contrôleur. Le plan rangeait le panneau dans des
+`GroupeClavier`. Mais une carte de notification porte plusieurs contrôles secondaires (une action, plusieurs boutons,
+« N autres »), et un `GroupeClavier` n'a qu'un seul `dnSecondaire` par membre : il ne sait pas modéliser plusieurs
+extras. Le panneau conserve donc son modèle `courante` / `touche`, étendu aux cartes, aux actions et au libellé
+« N autres », avec la même marque P2 ; la condition posée était qu'un Tab depuis un extra sorte du panneau comme
+depuis un membre, ce qui a été corrigé.
+
+- **Raison.** Forcer le composant partagé sur un cas qu'il ne modélise pas aurait coûté plus de code que le modèle
+  existant. Les actions d'un toast, éphémère, n'ont pas d'arrêt Tab, noté en L2-90.
+
+*Documents touchés : bible (0.63), plan (1.2).*
+
+### D324 · Capture d'écran : le choix de fenêtre se fait au clavier, la sélection de zone au glisser reste à la souris
+
+4 décembre 2026 · L2-32, tâche 7. Nicolas veut toutes les fonctions au clavier : le choix d'une fenêtre à capturer
+reçoit un chemin clavier (les flèches ou Tab parcourent les fenêtres, marque P2, Entrée capture, Échap annule). La
+sélection d'une zone, elle, est un geste de pointage continu (tracer un rectangle) ; la rendre au clavier demanderait de
+déplacer et de redimensionner un cadre pas à pas, sans que Nicolas en ait exprimé l'usage. **Exception** à la règle « tout se
+fait au clavier » de la bible : la sélection de zone au glisser reste à la souris.
+
+- **Coût si faux.** Un retrait du chemin clavier de la fenêtre, ou l'ajout d'un cadre déplaçable plus tard.
+
+*Documents touchés : bible (0.63).*
+
+### D325 · `SUPER + Home` ouvre Paramètres ou va vers sa fenêtre
+
+4 décembre 2026 · L2-32, tâche 8. `Home` seul n'est jamais lié : relevé par `wev` le 4 décembre 2026, la touche
+« Home » du clavier de Nicolas envoie le `Home` ordinaire, que toutes les applications emploient (début de ligne dans
+un éditeur, un terminal, un navigateur). Avec `SUPER`, elle suit la grammaire de la bible (`SUPER` agit ou va).
+`SUPER + Home` appelle `qs ipc -c dunei call parametres montrer` : Paramètres s'ouvre sur la dernière page vue, ou,
+s'il est déjà ouvert, la coque va vers sa fenêtre, même sur un autre bureau, par la focalisation par adresse
+Hyprland (`Hyprland.dispatch('hl.dsp.focus({ window = "address:0x…" })')`), comme macOS va vers l'espace des
+Réglages au lieu de l'arracher à son bureau. Le raccourci pourra changer plus tard.
+
+- **Raison.** Une adresse désigne la fenêtre sans ambiguïté, contrairement à la fenêtre active (mémoire « fenêtres par
+  adresse »). La normalisation d'adresse est copiée de `PastillesFenetre` ; une action commune est notée en L2-90.
+- **Reste.** La focalisation d'une fenêtre ouverte sur un autre bureau est à valider à l'écran.
+
+*Documents touchés : bible (0.63), backlog (2.02), spécification (0.6).*
+
+### D326 · « Actualiser » sort du délégué de section et reste actif pendant une recherche (L2-77)
+
+4 décembre 2026 · L2-32, L2-77, tâche 7. Dans la page Wi-Fi de Paramètres, « Actualiser » perdait le focus pendant une
+recherche parce qu'il vivait dans le délégué de la section, que la mise à jour du modèle recrée, et parce qu'il se
+désactivait pendant le balayage ; sa disparition retirait le focus que rien ne rendait. Il est désormais posé sur la
+liste, hors du délégué, et reste actif pendant la recherche : son indicateur d'activité le remplace sans le retirer. Dans
+l'ordre de Tab, il vient après le groupe des réseaux. Une glissade accompagne son apparition.
+
+- **Raison.** Le focus d'un élément qui n'est jamais détruit n'a rien à retrouver ; c'est la cause de L2-77, soldé.
+- **Plaque de survol.** Pendant la recherche, la plaque de survol d'« Actualiser » est notée en L2-90.
+
+*Documents touchés : bible (0.63), backlog (2.02).*
+
+### D327 · `GroupeClavier` relit ses membres une fois par tour de boucle, et leur ordre à la flèche seulement
+
+4 décembre 2026 · L2-32, recette. Nicolas a trouvé l'ouverture et la fermeture de Paramètres par `SUPER + Home` lentes
+de plusieurs secondes, et les pages et popovers Wi-Fi et Bluetooth saccadés. Mesure : ouvrir Paramètres sur la page
+Wi-Fi bloquait le fil principal de la coque 11,9 s, et la fermer 1 s, contre 70 ms pour la page Notifications (sonde :
+l'action IPC, puis des appels répétés à un accesseur bon marché, `deconnexion etat`, dont la plus longue attente mesure
+le blocage). Cause : `GroupeClavier` reliait `recenser`, qui parcourt tout son sous-arbre et trie les membres, au
+changement d'enfants de chaque élément et à la position de chaque membre ; chaque délégué créé ou détruit, chaque image
+d'une ligne qui glisse relançait donc le parcours entier. Les demandes passent désormais par `demander`, que
+`Qt.callLater` fond en un seul recensement par tour de boucle ; la position n'est plus suivie, l'ordre visuel étant relu
+à chaque flèche (`deplacer`, D318). Le popover Bluetooth ne relance plus le recensement à chaque image de ses lignes.
+Après correction : 0,3 s à l'ouverture sur Wi-Fi, moins de 0,1 s à la fermeture et à l'ouverture sur Notifications.
+
+- **Raison.** Une surface doit s'ouvrir et se fermer d'un geste ; un coût en O(n) par signal de délégué devient
+  quadratique à la construction d'une liste, et les essais offscreen ne le voient pas.
+- **Contrepartie.** Un membre retiré n'est remplacé qu'au tour de boucle suivant, sans effet visible.
+- **Reste ouvert.** Le recensement d'un très long groupe reste en O(n log n) par tour (L2-90 a).
+
+*Documents touchés : bible (0.65), backlog (2.04), notes de direction (1.95).*
+
+### D328 · Paramètres s'ouvre sur Notifications ; le groupe « Système » passe avant « Réseau »
+
+4 décembre 2026 · L2-32, recette, à la demande de Nicolas. La page par défaut de Paramètres était Wi-Fi, la plus lourde à
+construire ; elle devient Notifications, et la barre latérale range le groupe « Système » (Notifications, Écran) avant
+« Réseau » (Wi-Fi, Filaire, VPN). Rouvrir Paramètres rend toujours la dernière page vue de la session.
+
+- **Raison.** L'ouverture et la fermeture doivent être immédiates ; Wi-Fi n'est plus la page qui les paie.
+
+*Documents touchés : bible (0.65), backlog (2.04).*
+
+### D329 · La recherche Bluetooth ne part qu'au bouton, comme celle du Wi-Fi
+
+4 décembre 2026 · L2-32, recette, à la demande de Nicolas. Le popover Bluetooth lançait la recherche des appareils
+voisins (`discovering`) dès son ouverture et jusqu'à sa fermeture. Elle ne part plus qu'au bouton « Rechercher les
+appareils », popover ouvert et radio allumée, et s'arrête d'elle-même au bout de 10 s (`dureeRecherche`) ou à la
+fermeture. La durée de 10 s est un choix de Claude, à confirmer par Nicolas.
+
+- **Raison.** Une sonde ne coûte qu'à la demande, comme le balayage Wi-Fi ; l'ouverture du popover reste légère.
+- **Contrepartie.** « Appareils à proximité » ne montre, avant une recherche, que les appareils déjà connus de BlueZ.
+
+*Documents touchés : bible (0.65).*
+
+### D330 · Recette de la marque P2 : jauge à l'accent pressé, chevron des dépliants à l'accent, trois choix confirmés
+
+4 décembre 2026 · L2-32, recette de Nicolas. De jour, la jauge du son marquée au clavier se lisait par son icône ; Nicolas
+préfère que **la partie remplie de la jauge passe à l'accent pressé** de son état (`stateColors(rôle, sélection,
+"pressed")`), comme le glyphe des notifications sous le pointeur ; l'icône garde sa couleur sur accent (amende D320).
+**Le chevron d'un dépliant passe à l'accent autonome sous le curseur**, par un seul ressort. Trois choix sont
+confirmés : le texte rouge d'un bouton destructeur est invariant sous la plaque ; le médaillon d'une rangée de réglage
+garde ses couleurs ; les icônes d'application en couleur gardent les leurs.
+
+- **Raison.** Une seule touche d'accent par élément, à l'endroit où elle se lit le mieux.
+
+*Documents touchés : bible (0.65), backlog (2.04).*

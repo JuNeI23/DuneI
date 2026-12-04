@@ -27,7 +27,8 @@ import "Composants"
 // courante du menu> <rangée courante du témoin> », « essai : ongletSurvole <interaction> <fond> » et « essai : jauge
 // <valeur> <focus clavier> », ainsi que contours, attention, anneaux, reglageCurseur, compteur, deroulant, pastilles,
 // pastillesCouleurs, bascule, activite, materiauDpr, contextuel, ancrage, curseurBoutons, plaqueListe, rangeeSeule,
-// inversion, valeurCurseur et caseActive (voir chaque fonction) ; « essai touche
+// allumes, marque et valeurCurseur (voir chaque fonction) ; « essai caseActive <bool> » active ou désactive la case de
+// la zone Z, « essai listeNavigation <bool> » fait de la liste du menu une colonne de navigation ; « essai touche
 // <tab|majtab|gauche|droite|haut|bas|espace|entree|echap> » frappe une touche, « essai activiteMarche <bool> » lance
 // ou arrête l'indicateur d'activité, « essai activiteCliches <dossier> <nombre> <pas> <affichage> <pause> » le
 // photographie à intervalle régulier, « essai molette <1|-1> » tourne la molette sur le compteur, « essai
@@ -42,8 +43,9 @@ import "Composants"
 // et « essai survolerMobile » créent, détruisent ou survolent la cible de l'infobulle mobile ; recherche, depliable,
 // bulle, survolerBulle et mobile journalisent (voir chaque fonction), « essai survoler <rang> » pose le pointeur sur
 // une rangée de chaque liste, « essai survolerOnglet » sur l'onglet « tokens » et « essai ongletActif <bool> » active
-// ou désactive l'onglet « composants », « essai survol <A|B|C|D|E|R|Z|V|rang|aucun> » pose le pointeur sur le bouton
-// A, B, la rangée C, D, son bouton E, la rangée R, la zone Z, la valeur V, une rangée du menu ou ailleurs, « essai
+// ou désactive l'onglet « composants », « essai survol <A|B|C|D|E|R|Z|V|T|rr0|rr1|rr2|rang|aucun> » pose le pointeur
+// sur le bouton A, B, la rangée C, D, son bouton E, la rangée R, la zone Z, la valeur V, l'onglet « tokens », une
+// rangée du groupe de rangées, une rangée du menu ou ailleurs, « essai
 // curseurVisible <A|B|vue|menu> <bool> » montre ou cache l'un d'eux, leur vue ou le menu, « essai curseurAutreVue »
 // leur donne un autre arbitre, « essai boutonDanger <A|B> <bool> » fait de l'un d'eux un bouton destructeur, « essai
 // appuyer <A|B> <bool> » l'enfonce ou le relâche, « essai boutonCouleurs <A|B> » journalise ses couleurs, « essai
@@ -85,7 +87,50 @@ ShellRoot {
                     Onglet { id: composants; objectName: "composants"; text: "Composants" }
                     Component.onCompleted: currentIndex = 1
                 }
-                Bouton { objectName: "apres"; text: "Après" }
+                Bouton { id: boutonApres; objectName: "apres"; text: "Après" }
+
+                // Groupes d'essai (L2-32), dans une vue munie de son arbitre du curseur : un groupe vertical de trois
+                // membres dont le deuxième porte une action secondaire, un groupe horizontal de trois membres, puis un
+                // groupe dont tous les membres sont cachés. Chaque membre compte ses activations.
+                Column {
+                    id: vueGroupes
+                    property VueCurseur dnVue: VueCurseur {}
+                    component MembreEssai: Bouton {
+                        property bool dnMembre: true
+                        property int activations: 0
+                        hoverEnabled: true
+                        onClicked: activations++
+                    }
+
+                    GroupeClavier {
+                        id: groupeV
+                        Column {
+                            MembreEssai { id: gv1; objectName: "gv1"; text: "V1" }
+                            Row {
+                                MembreEssai { id: gv2; objectName: "gv2"; text: "V2"; property Item dnSecondaire: gs2 }
+                                Bouton { id: gs2; objectName: "gs2"; text: "S2"; hoverEnabled: true }
+                            }
+                            MembreEssai { id: gv3; objectName: "gv3"; text: "V3" }
+                        }
+                    }
+                    GroupeClavier {
+                        id: groupeH
+                        orientation: Qt.Horizontal
+                        Row {
+                            MembreEssai { id: gh1; objectName: "gh1"; text: "H1" }
+                            MembreEssai { id: gh2; objectName: "gh2"; text: "H2" }
+                            MembreEssai { id: gh3; objectName: "gh3"; text: "H3" }
+                        }
+                    }
+                    GroupeClavier {
+                        id: groupeVide
+                        Column {
+                            MembreEssai { id: gvide1; objectName: "gvide1"; text: "X1"; visible: false }
+                            MembreEssai { id: gvide2; objectName: "gvide2"; text: "X2"; visible: false }
+                            MembreEssai { id: gvide3; objectName: "gvide3"; text: "X3"; visible: false }
+                        }
+                    }
+                }
                 Champ { id: champ; objectName: "champ" }
                 Jauge { id: jaugeEssai; objectName: "jauge"; value: 0.5 }
                 Compteur { id: compteurEssai; objectName: "compteur"; from: 0; to: 3; value: 1 }
@@ -168,7 +213,7 @@ ShellRoot {
                     Bouton { id: boutonA; text: "A"; hoverEnabled: true; etat.suitCurseur: true }
                     Bouton { id: boutonB; text: "B"; hoverEnabled: true; etat.suitCurseur: true }
                     Rangee {
-                        id: rangeeSeule; index: 0; width: 120; text: "C"; hoverEnabled: true
+                        id: rangeeSeule; index: 0; width: 120; text: "C"; icone: "network-wireless"; hoverEnabled: true
                         Bouton { id: boutonE; anchors.right: parent.right; text: "E"; hoverEnabled: true }
                     }
                 }
@@ -198,7 +243,7 @@ ShellRoot {
                 }
 
                 // Zone du curseur Z autour d'une Case cochée, contrôle isolé : son focus clavier ou son survol y pose
-                // le curseur, et la case cochée s'inverse sur la plaque (L2-73).
+                // le curseur, sous lequel la case cochée garde son accent (marque P2, L2-32).
                 ZoneCurseur {
                     id: zoneEssai
                     Case { id: caseZone; checked: true }
@@ -211,6 +256,44 @@ ShellRoot {
                     implicitWidth: valeurEssai.implicitWidth
                     implicitHeight: valeurEssai.implicitHeight
                     Valeur { id: valeurEssai; text: "192.168.1.10" }
+                }
+
+                // GroupeClavier vertical de trois Rangee hors de toute Liste (L2-32), dernier arrêt de tabulation : la
+                // première est écrite à la main et porte le bouton « Oublier » en action secondaire, les deux autres
+                // naissent d'un Repeater. La propriété rangeesCachee masque la rangée de ce rang dans le Repeater.
+                Column {
+                    id: vueRangees
+                    property VueCurseur dnVue: VueCurseur {}
+                    property int rangeesCachee: -1
+
+                    GroupeClavier {
+                        id: groupeR
+                        Column {
+                            Rangee {
+                                id: rr0; objectName: "rr0"; index: 0; width: 200; text: "R0"; hoverEnabled: true
+                                property int activations: 0
+                                property Item dnSecondaire: oublier
+                                onActive: activations++
+                                Bouton {
+                                    id: oublier; objectName: "oublier"; anchors.right: parent.right; text: "Oublier"
+                                    hoverEnabled: true
+                                    property int clics: 0
+                                    onClicked: clics++
+                                }
+                            }
+                            Repeater {
+                                id: repeteurR
+                                model: 2
+                                Rangee {
+                                    objectName: "rr" + (index + 1)
+                                    width: 200; text: "R" + (index + 1); hoverEnabled: true
+                                    visible: index + 1 !== vueRangees.rangeesCachee
+                                    property int activations: 0
+                                    onActive: activations++
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -283,13 +366,14 @@ ShellRoot {
 
                 // touche — frappe une touche dans la fenêtre, comme le clavier.
                 // Entrée : nom, "tab", "majtab" (Maj+Tab, reçu comme Backtab), "gauche", "droite", "haut", "bas",
-                // "espace", "entree" ou "echap".
+                // "espace", "entree", "entreepave" (Entrée du pavé numérique, avec le modificateur Keypad) ou "echap".
                 // Sortie : aucune. Erreurs : TypeError pour un nom inconnu. Dépendances : clavier (TestEvent).
                 function touche(nom: string): void {
                     const cle = ({ tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, gauche: Qt.Key_Left, droite: Qt.Key_Right,
                                    haut: Qt.Key_Up, bas: Qt.Key_Down, espace: Qt.Key_Space, entree: Qt.Key_Return,
-                                   echap: Qt.Key_Escape })[nom]
-                    clavier.keyClick(cle, nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
+                                   echap: Qt.Key_Escape, entreepave: Qt.Key_Enter })[nom]
+                    clavier.keyClick(cle, nom === "majtab" ? Qt.ShiftModifier : nom === "entreepave" ? Qt.KeypadModifier
+                                     : Qt.NoModifier, -1)
                 }
 
                 // ouvrirAttention — ouvre l'Overlay d'attention d'essai. Entrées : aucune. Sortie : aucune.
@@ -396,16 +480,51 @@ ShellRoot {
                             .length].join(" "))
                 }
 
-                // inversion — journalise, pour l'interrupteur de R puis la case de Z : vrai s'il s'inverse sur la
-                // plaque, puis vrai si la cible de son fond est l'encre de la plaque et celle de son texte l'accent
-                // de la plaque ; enfin vrai si Z porte le curseur. Entrées : aucune. Sortie : aucune ; « essai :
-                // inversion <bool> <bool> <bool> <bool> <bool> ». Erreurs : aucune. Dépendances :
-                // interrupteurReglage, caseZone, zoneEssai, journal.
-                function inversion(): void {
-                    const inverse = c => [c.etat.inverse, String(c.etat.children[0].target) === String(c.etat.encres.text)
-                                          && String(c.etat.children[1].target) === String(c.etat.encres.fill)]
-                    essai.journal("inversion", [...inverse(interrupteurReglage), ...inverse(caseZone),
-                                                zoneEssai.etat.sousCurseur].join(" "))
+                // arretRangee — dit si une rangée hors liste est un arrêt de tabulation. Entrée : nom, « C » ou « D » (la
+                // rangée seule, la rangée libre hors de tout groupe). Sortie : aucune ; « essai : arretRangee <bool> ».
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : rangeeSeule, rangeeLibre, journal.
+                function arretRangee(nom: string): void {
+                    essai.journal("arretRangee", String(({ C: rangeeSeule, D: rangeeLibre })[nom].activeFocusOnTab))
+                }
+
+                // allumes — journalise, pour la rangée R puis la zone Z : vrai si elle porte le curseur, puis la
+                // couleur visée par le ressort du fond du contrôle allumé qu'elle porte (l'interrupteur de R, la case
+                // cochée de Z). Entrées : aucune. Sortie : aucune ; « essai : allumes <bool> <#fond> <bool> <#fond> ».
+                // Erreurs : aucune. Dépendances : reglageEssai, interrupteurReglage, zoneEssai, caseZone (Etat,
+                // ressort de fond premier enfant), journal.
+                function allumes(): void {
+                    essai.journal("allumes", [reglageEssai.etat.sousCurseur, interrupteurReglage.etat.children[0].target,
+                                              zoneEssai.etat.sousCurseur, caseZone.etat.children[0].target].join(" "))
+                }
+
+                // marque — journalise la marque du curseur d'un élément (L2-32) : vrai s'il porte le curseur, le rôle de
+                // son Etat et la couleur visée par le ressort de son fond, puis, pour une rangée, la couleur peinte de
+                // son icône, celle de son libellé et vrai en graisse moyenne. Pour « menu », la plaque de la liste du
+                // menu : vrai si le curseur est dans la liste, le rôle et la teinte visée de la plaque, puis l'icône, le
+                // libellé et la graisse de la rangée courante.
+                // Entrée : nom, "C", "D", "R", "Z", "V", "T" (l'onglet « tokens »), "rr0", "rr1", "rr2" ou "menu".
+                // Sortie : aucune ; « essai : marque <bool> <rôle> <#fond> [<#icône> <#libellé> <gras>] ».
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : les éléments nommés, listeMenu (plaque,
+                // curseurDedans, currentItem), journal.
+                function marque(nom: string): void {
+                    const rangee = r => [r.glyphe.couleur, r.libelle.color, r.gras]
+                    if (nom === "menu") {
+                        const l = listeMenu
+                        essai.journal("marque", [l.curseurDedans, l.plaque.role, l.plaque.teinte,
+                                                 ...rangee(l.currentItem)].join(" "))
+                        return
+                    }
+                    const e = ({ C: rangeeSeule, D: rangeeLibre, R: reglageEssai, Z: zoneEssai, V: valeurEssai, T: tokens,
+                                 rr0: rr0, rr1: repeteurR.itemAt(0), rr2: repeteurR.itemAt(1) })[nom]
+                    essai.journal("marque", [e.etat.sousCurseur, e.etat.role, e.etat.children[0].target,
+                                             ...(e.glyphe ? rangee(e) : [])].join(" "))
+                }
+
+                // listeNavigation — fait de la liste du menu une colonne de navigation, ou l'en retire.
+                // Entrée : valeur, nouvelle propriété navigation. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : listeMenu.
+                function listeNavigation(valeur: bool): void {
+                    listeMenu.navigation = valeur
                 }
 
                 // materiauDpr — journalise le rapport de pixels que reçoit le Materiau du fond du champ, celui de la
@@ -573,6 +692,14 @@ ShellRoot {
                     essai.journal("depliable", [d.ouvert, d.bloc.visible, d.etat.sousCurseur].join(" "))
                 }
 
+                // chevronDepliable — journalise la couleur du chevron de la section et l'accent autonome du thème, pour
+                // la marque P2 du chevron (D330). Entrées : aucune. Sortie : aucune ; « essai : chevronDepliable
+                // <couleur> <accent> ». Erreurs : aucune. Dépendances : depliableEssai (chevron), journal, Theme.
+                function chevronDepliable(): void {
+                    essai.journal("chevronDepliable", [String(depliableEssai.chevron.couleur),
+                                                       String(Theme.color.accentStandalone)].join(" "))
+                }
+
                 // cliquerDepliable — clique au centre de l'en-tête de la section, comme la souris.
                 // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : depliableEssai, clavier.
                 function cliquerDepliable(): void {
@@ -712,12 +839,14 @@ ShellRoot {
                 // survol — pose le pointeur au centre du bouton A ou B, ou d'une rangée de la liste du menu, ou l'en
                 // retire en le posant sur la recherche. Entrée : nom, "A", "B", "C" (la rangée seule), "D" (la rangée
                 // libre), "E" (le bouton d'action de C), "R" (la rangée de réglage), "Z" (la zone du curseur), "V" (la
-                // valeur), un rang de rangée du menu ("0", "1", "2") ou "aucun". Sortie : aucune. Erreurs : TypeError
-                // pour un nom inconnu. Dépendances : boutonA, boutonB, rangeeSeule, rangeeLibre, boutonE,
-                // reglageEssai, zoneEssai, valeurEssai, listeMenu, rechercheEssai, clavier (TestEvent).
+                // valeur), "T" (l'onglet « tokens »), "rr0", "rr1", "rr2" (le groupe de rangées), un rang de rangée du
+                // menu ("0", "1", "2") ou "aucun". Sortie : aucune. Erreurs : TypeError pour un nom inconnu.
+                // Dépendances : boutonA, boutonB, rangeeSeule, rangeeLibre, boutonE, reglageEssai, zoneEssai,
+                // valeurEssai, tokens, rr0, repeteurR, listeMenu, rechercheEssai, clavier (TestEvent).
                 function survol(nom: string): void {
                     const c = ({ A: boutonA, B: boutonB, C: rangeeSeule, D: rangeeLibre, E: boutonE, R: reglageEssai,
-                                 Z: zoneEssai, V: valeurEssai, aucun: rechercheEssai })[nom]
+                                 Z: zoneEssai, V: valeurEssai, T: tokens, rr0: rr0, rr1: repeteurR.itemAt(0),
+                                 rr2: repeteurR.itemAt(1), aucun: rechercheEssai })[nom]
                         ?? listeMenu.itemAtIndex(Number(nom))
                     clavier.mouseMove(c, c.width / 2, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
                 }
@@ -767,6 +896,69 @@ ShellRoot {
                     const elu = elus[elus.length - 1]
                     essai.journal("focus", [elu?.objectName ?? "aucun", barre.currentIndex, tokens.etat.selection,
                                             composants.etat.selection, elu?.visualFocus ?? false].join(" "))
+                }
+
+                // groupe — journalise l'état des groupes d'essai : l'élément focalisé parmi « apres », les membres des
+                // groupes, « champ » (« aucun » sinon), sa marque de clavier (visualFocus), le membre courant et le nombre
+                // de membres du groupe vertical, du groupe horizontal, le nombre de membres du groupe vide, le porteur du
+                // curseur de leur vue, puis les activations de V1, V2, V3, H1, H2 et H3.
+                // Entrées : aucune. Sortie : aucune ; « essai : groupe <focus> <visuel> <courantV> <nV> <courantH> <nH>
+                // <nVide> <porteur> <activations>… ». Erreurs : aucune.
+                // Dépendances : les groupes et leurs membres, boutonApres, champ, vueGroupes, journal.
+                function groupe(): void {
+                    const nom = o => o?.objectName ?? "aucun"
+                    const tous = [boutonApres, gv1, gv2, gs2, gv3, gh1, gh2, gh3, gvide1, gvide2, gvide3, champ]
+                    const elu = tous.find(e => e.activeFocus)
+                    essai.journal("groupe", [nom(elu), elu?.visualFocus ?? false, nom(groupeV.membreCourant), groupeV.nombre,
+                        nom(groupeH.membreCourant), groupeH.nombre, groupeVide.nombre, nom(vueGroupes.dnVue.porteur),
+                        ...[gv1, gv2, gv3, gh1, gh2, gh3].map(m => m.activations)].join(" "))
+                }
+
+                // groupeCacher — montre ou cache un membre d'un groupe d'essai, ou tous ceux du groupe vide.
+                // Entrées : nom, « gv1 », « gv2 », « gv3 » ou « vide » ; visible, vrai pour montrer. Sortie : aucune.
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : gv1, gv2, gv3, gvide1, gvide2, gvide3.
+                function groupeCacher(nom: string, visible: bool): void {
+                    const cibles = ({ gv1: [gv1], gv2: [gv2], gv3: [gv3], vide: [gvide1, gvide2, gvide3] })[nom]
+                    cibles.forEach(c => c.visible = visible)
+                }
+
+                // groupeClic — pose le pointeur sur un membre d'un groupe d'essai et le clique.
+                // Entrée : nom, « gv1 », « gv2 » ou « gv3 ». Sortie : aucune. Erreurs : TypeError pour un nom inconnu.
+                // Dépendances : gv1, gv2, gv3, clavier (TestEvent).
+                function groupeClic(nom: string): void {
+                    const c = ({ gv1: gv1, gv2: gv2, gv3: gv3 })[nom]
+                    clavier.mouseMove(c, c.width / 2, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    clavier.mouseClick(c, c.width / 2, c.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+                }
+
+                // rangees — journalise l'état du groupe de rangées d'essai : l'élément focalisé (« aucun » sinon), sa
+                // marque de clavier (visualFocus), le membre courant, le nombre de membres, le porteur du curseur de leur
+                // vue, les activations de R0, R1 et R2, puis les clics du bouton « Oublier ».
+                // Entrées : aucune. Sortie : aucune ; « essai : rangees <focus> <visuel> <courant> <n> <porteur>
+                // <a0> <a1> <a2> <clics> ». Erreurs : aucune. Dépendances : rr0, oublier, repeteurR, groupeR, vueRangees,
+                // journal.
+                function rangees(): void {
+                    const nom = o => o?.objectName ?? "aucun"
+                    const rr = [rr0, repeteurR.itemAt(0), repeteurR.itemAt(1)]
+                    const elu = [...rr, oublier, boutonApres, champ].find(e => e?.activeFocus)
+                    essai.journal("rangees", [nom(elu), elu?.visualFocus ?? false, nom(groupeR.membreCourant), groupeR.nombre,
+                        nom(vueRangees.dnVue.porteur), ...rr.map(r => r?.activations ?? -1), oublier.clics].join(" "))
+                }
+
+                // rangeesCacher — montre ou cache la rangée de rang donné issue du Repeater (1 ou 2).
+                // Entrées : rang, 1, 2 ou -1 pour tout montrer. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : vueRangees.
+                function rangeesCacher(rang: int): void {
+                    vueRangees.rangeesCachee = rang
+                }
+
+                // rangeesClic — pose le pointeur sur une rangée du groupe d'essai et la clique.
+                // Entrée : nom, « rr0 », « rr1 » ou « rr2 ». Sortie : aucune. Erreurs : TypeError pour un nom inconnu.
+                // Dépendances : rr0, repeteurR, clavier (TestEvent).
+                function rangeesClic(nom: string): void {
+                    const c = ({ rr0: rr0, rr1: repeteurR.itemAt(0), rr2: repeteurR.itemAt(1) })[nom]
+                    clavier.mouseMove(c, 20, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    clavier.mouseClick(c, 20, c.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
                 }
 
                 // onglets — journalise la géométrie de la barre d'onglets : fond et rayon de la piste, hauteur,

@@ -10,7 +10,7 @@ import "Composants"
 // deux panneaux identiques, dont l'un porte dnInactive, pour juger le modificateur inactive et l'accent muet ; deux
 // boutons qui ouvrent un overlay de chaque famille. Les états figés ne passent par aucune valeur de design :
 // Etat.forcer remplace l'interaction lue, la sélection s'écrit dans l'Etat de l'exemplaire, le curseur est pris dans
-// l'arbitre propre de chaque case (VueCurseur, un seul porteur par case), la plaque d'accent d'un contrôle isolé est
+// l'arbitre propre de chaque case (VueCurseur, un seul porteur par case), la plaque neutre d'un contrôle isolé est
 // une ZoneCurseur montrée sous le curseur, et désactivé est un vrai enabled faux. Aucun anneau de focus n'existe plus
 // (L2-73) : le curseur, à la souris comme au clavier, est la plaque. Mise en page : la page prend la largeur qu'on lui
 // donne et ses rangées passent à la ligne (Flow), si bien qu'elle tient sans défilement horizontal dans une fenêtre
@@ -63,8 +63,9 @@ Surface {
     // Rôle : charge le modèle une fois par case, une ligne par état (une interaction, ou « plaque ») et une
     // colonne par variante (décoché, coché, sélection…), et fige chaque exemplaire par force(). Chaque case porte
     // son arbitre du curseur (VueCurseur) : l'état « sous le curseur » y donne le curseur à l'exemplaire, qui
-    // montre alors la plaque d'accent ; la ligne « plaque » enveloppe l'exemplaire d'une ZoneCurseur sous le curseur,
-    // pour juger un contrôle allumé inversé sur la plaque (dnSurPlaque). Les états sont
+    // montre alors la marque P2 (plaque neutre K2, icône à l'accent, L2-32) ; la ligne « plaque » enveloppe
+    // l'exemplaire d'une ZoneCurseur sous le curseur, pour juger un contrôle allumé sur la plaque neutre, qui garde son
+    // accent. Les états sont
     // en lignes pour que la grille reste étroite ; l'exemplaire vivant, précédé d'un filet vertical, passe sous
     // la grille quand la largeur manque. Ce composant en ligne ne lit rien hors de lui : il ne partage pas la
     // portée de la page ; sa largeur est celle de son parent.
@@ -653,7 +654,7 @@ Surface {
             }
         }
 
-        // L'état de l'en-tête se fige par son Etat (etat) ; sous le curseur, une plaque d'accent le marque.
+        // L'état de l'en-tête se fige par son Etat (etat) ; sous le curseur, la plaque neutre K2 le marque.
         Grille {
             titre: "Section dépliable"
             variantes: [{ libelle: "repliée" }, { libelle: "dépliée", proprietes: { ouvert: true } }]
@@ -718,8 +719,8 @@ Surface {
                 { libelle: "sélectionnée", selection: "oui" },
                 { libelle: "sélectionnée, navigation", selection: "neutre" }
             ]
-            // Sélectionnée hors du curseur, la rangée est neutre (sélectionné inactif) ; sous le curseur, la plaque
-            // d'accent la marque : c'est la sélection active (L2-73).
+            // Sélectionnée hors du curseur, la rangée est neutre (sélectionné inactif) ; sous le curseur, la marque P2
+            // la porte : plaque neutre K2 et icône à l'accent autonome (L2-32).
             modele: Component { Rangee { index: 0; width: 5 * Theme.space.scale[5]; text: "Rangée"; icone: "folder" } }
 
             Liste {

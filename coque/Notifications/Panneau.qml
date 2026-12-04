@@ -23,14 +23,17 @@ import "garde.js" as Garde
 // « Tout effacer » écarte les groupes en cascade, du haut vers le bas, à panneau.cascade ms l'un de l'autre.
 // Curseur : le panneau déclare l'arbitre dnVue (VueCurseur) : une seule plaque à la fois, sur la ligne, l'action ou la
 // bascule que la souris ou le clavier désigne en dernier ; aucun anneau de focus.
-// Clavier : la liste est un seul arrêt de tabulation ; les flèches déplacent l'entrée courante parmi les entrées
-// montrées, Entrée l'ouvre, Suppr l'écarte (l'entrée courante passe alors à la suivante). Tab va de la bascule à la
-// liste, puis à « Tout effacer », puis aux réglages. Le survol d'une ligne en fait l'entrée courante (LigneAttente).
+// Clavier : la liste est un seul arrêt de tabulation ; les flèches haut et bas déplacent l'entrée courante parmi les
+// entrées montrées, Entrée l'ouvre, Suppr l'écarte (l'entrée courante passe alors à la suivante). La flèche droite
+// entre dans les éléments de la ligne courante, dans l'ordre de l'écran (extras) : les actions de sa notification, puis
+// « Ne plus garder » et « Effacer » de son groupe, puis « N autres » ; la flèche gauche en revient, haut et bas aussi,
+// en passant à la ligne voisine (L2-32). Tab suit l'ordre de lecture et boucle : « Tout effacer », la bascule, la liste,
+// puis les réglages. Le survol d'une ligne en fait l'entrée courante (LigneAttente).
 // Entrées : attente, l'Attente ; hauteurMax, posée par la fenêtre (infinie par défaut).
 // Sorties : implicitHeight ; vide ; effacable, vrai quand « Tout effacer » est offert ; texteEtat, l'état de « ne pas
 // déranger » ; groupes, les entrées rangées par application, sortantes comprises ; deplies, identifiants des groupes
 // dépliés ; visibles, les entrées montrées dans l'ordre de l'écran ; courante, l'entrée courante au clavier ;
-// lienReglages, la rangée « Réglages des notifications… » ; signal fermer(), la demande de fermeture du panneau ;
+// lienReglages, la rangée « Réglages des notifications… » ; extra, l'élément de la ligne courante qui a le focus ; signal fermer(), la demande de fermeture du panneau ;
 // clavier, vrai tant que la liste a le focus ; defilable ; pret, vrai une fois le panneau monté (les lignes et groupes
 // qui naissent ensuite se déplient) ; bascule, effacer (« Tout effacer ») et groupesVus (le Repeater des groupes), lus
 // par les essais. Fonctions : deplier, effacerGroupe, nePlusGarder, toutEffacer, reglages, touche, releve.
@@ -57,6 +60,9 @@ FocusScope {
         return deplies[g.identifiant] ? v : v.slice(0, 1)
     }))
     property QtObject courante: null
+    // Élément de la ligne courante (action, « Ne plus garder », « Effacer », « N autres ») qui porte le focus du
+    // clavier, null quand le focus est sur la liste elle-même.
+    property Item extra: null
     readonly property bool clavier: liste.activeFocus
     readonly property bool vide: (attente?.nombre ?? 0) === 0
     readonly property bool effacable: !vide
@@ -66,6 +72,7 @@ FocusScope {
     readonly property bool defilable: defilement.contentHeight > defilement.height + 0.5
     readonly property alias bascule: bascule
     readonly property alias lienReglages: lienReglages
+    readonly property alias liste: liste
     readonly property alias effacer: effacer
     readonly property alias groupesVus: vues
     // Hauteur d'une rangée d'action en texte, celle du pied du popover de réglage rapide.
@@ -131,16 +138,52 @@ FocusScope {
         if (_cascade.length > 0) cascade.restart()
     }
 
-    // touche — applique une touche à la liste. Entrée : cle, une touche de Qt (Key_Down, Key_Up, Key_Return,
-    // Key_Enter, Key_Delete). Sortie : vrai si la touche est consommée. Erreurs : aucune.
-    // Dépendances : visibles, courante, Attente.ouvrir, Attente.ecarter.
+    // extras — éléments que le clavier atteint depuis la ligne courante par la flèche droite, dans l'ordre de l'écran :
+    // les actions de sa notification, puis celles de son groupe (« Ne plus garder », « Effacer », « N autres »).
+    // Entrées : aucune. Sortie : tableau d'éléments, vide sans ligne courante. Erreurs : aucune.
+    // Dépendances : ligneDe, vues (GroupeAttente.extras), courante.
+    function extras() {
+        const l = ligneDe(courante)
+        if (!l) return []
+        const groupe = Array.from({length: vues.count}, (_, i) => vues.itemAt(i)).find(g => g?.entrees.includes(courante))
+        return l.extras().concat(groupe?.extras() ?? [])
+    }
+
+    // aller — donne le focus du clavier à un élément de la ligne courante, ou le rend à la liste quand il est nul.
+    // Entrée : e, l'élément, ou null. Sortie : aucune. Erreurs : aucune. Dépendances : extra, liste.
+    function aller(e) {
+        const avant = extra
+        extra = e
+        if (e) e.forceActiveFocus(Qt.TabFocusReason)
+        else if (avant) {
+            avant.focus = false
+            liste.forceActiveFocus(Qt.TabFocusReason)
+        }
+    }
+
+    // touche — applique une touche à la liste. Entrée : cle, une touche de Qt (Key_Down, Key_Up, Key_Right, Key_Left,
+    // Key_Return, Key_Enter, Key_Delete). Sortie : vrai si la touche est consommée. Erreurs : aucune. La flèche droite
+    // entre dans les éléments de la ligne courante (extras), la flèche gauche en revient, et les flèches haut et bas
+    // en sortent d'abord pour passer à la ligne voisine ; Entrée, quand un de ces éléments a le focus, est le sien.
+    // Dépendances : visibles, courante, extra, extras, aller, Attente.ouvrir, Attente.ecarter.
     function touche(cle) {
         const i = visibles.indexOf(courante)
+        if (extra && !extra.visible) extra = null
+        if (cle === Qt.Key_Right || cle === Qt.Key_Left) {
+            if (i < 0 || (cle === Qt.Key_Left && !extra)) return false
+            const tous = extras()
+            const r = extra ? tous.indexOf(extra) + (cle === Qt.Key_Right ? 1 : -1) : cle === Qt.Key_Right ? 0 : -1
+            if (cle === Qt.Key_Right && !tous.length) return false
+            aller(r >= 0 && r < tous.length ? tous[r] : cle === Qt.Key_Right ? extra : null)
+            return true
+        }
+        if (extra && (cle === Qt.Key_Down || cle === Qt.Key_Up)) aller(null)
         if (cle === Qt.Key_Down || cle === Qt.Key_Up) {
             const j = i < 0 ? (cle === Qt.Key_Down ? 0 : visibles.length - 1)
                             : Math.max(0, Math.min(visibles.length - 1, i + (cle === Qt.Key_Down ? 1 : -1)))
             courante = visibles[j] ?? null
-        } else if (i >= 0 && (cle === Qt.Key_Return || cle === Qt.Key_Enter)) attente.ouvrir(courante)
+        } else if (extra && (cle === Qt.Key_Return || cle === Qt.Key_Enter)) return false
+        else if (i >= 0 && (cle === Qt.Key_Return || cle === Qt.Key_Enter)) attente.ouvrir(courante)
         else if (i >= 0 && cle === Qt.Key_Delete) {
             const a = courante
             courante = visibles[i + 1] ?? visibles[i - 1] ?? null
@@ -185,7 +228,7 @@ FocusScope {
         elan.restart()
     }
 
-    onCouranteChanged: Qt.callLater(suivreCourante)
+    onCouranteChanged: { if (extra && !extras().includes(extra)) aller(null); Qt.callLater(suivreCourante) }
 
     // releve — relevé des groupes montrés, pour les essais. Entrées : aucune. Sortie : tableau de { nom, nombre,
     // deplie, autres, retirable, lignes }, dans l'ordre de l'écran, groupes en cours de repli exclus.
@@ -223,7 +266,6 @@ FocusScope {
             enabled: panneau.effacable
             plat: true
             danger: true
-            KeyNavigation.tab: lienReglages
             text: qsTr("Tout effacer")
             onClicked: panneau.toutEffacer()
             Ressort { id: efface; transition: "state"; nature: "fondu"; cible: panneau.effacable ? 1 : 0 }
@@ -244,7 +286,6 @@ FocusScope {
                 id: bascule
                 icone: EtatNotifications.icone
                 fondu: true
-                KeyNavigation.tab: liste
                 onToggled: EtatNotifications.poser(!checked)
                 Binding { target: bascule; property: "checked"; value: !EtatNotifications.nePasDeranger }
             }
@@ -275,10 +316,12 @@ FocusScope {
         width: entete.width
         height: panneau.height - panneau.fixe - pied.height
         activeFocusOnTab: !panneau.vide
-        KeyNavigation.tab: effacer
         Keys.onPressed: event => event.accepted = panneau.touche(event.key)
-        onActiveFocusChanged: if (activeFocus && !panneau.visibles.includes(panneau.courante))
-                                  panneau.courante = panneau.visibles[0] ?? null
+        onActiveFocusChanged: {
+            if (activeFocus && !panneau.visibles.includes(panneau.courante)) panneau.courante = panneau.visibles[0] ?? null
+            // Le focus quitte la liste : l'élément de la ligne le rend aussi, sinon Qt le lui redonnerait au retour.
+            if (!activeFocus && panneau.extra) { panneau.extra.focus = false; panneau.extra = null }
+        }
 
         Flickable {
             id: defilement
@@ -382,8 +425,7 @@ FocusScope {
             width: parent.width
             implicitHeight: panneau.hauteurLigne
             hoverEnabled: true
-            activeFocusOnTab: true
-            KeyNavigation.tab: bascule
+            arret: true
             text: qsTr("Réglages des notifications…")
             onActive: panneau.reglages()
         }

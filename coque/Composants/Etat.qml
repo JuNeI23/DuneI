@@ -31,34 +31,39 @@ import "etats.js" as Etats
 // invisible (par un ancêtre compris) ou est détruit ; il le reprend aussi à la pression (down, la souris ou Espace
 // sur le contrôle focalisé), et quand le curseur de la vue redevient libre alors qu'il est encore survolé (une ligne
 // que le pointeur retrouve en quittant son bouton d'action) ou, à défaut d'un élément survolé, focalisé au clavier,
-// pour que le focus clavier ne reste jamais sans marque ; sa sélection vaut alors celle d'un élément sélectionné dans
-// un groupe qui a le focus (l'accent, ou l'accent sans chroma sous inactive) sous le curseur, et hors du curseur une
-// sélection fournie (selectionne) reste toujours « inactive », jamais à l'accent (L2-73). Faux, la sélection suit
-// selectionne comme avant, à l'accent, si bien que les contrôles allumés gardent leur accent ; curseurAplat,
-// faux par défaut : vrai, sous le curseur, les couleurs sont celles du repos au survol, pour que la marque du
-// curseur garde l'aplat unique de la plaque des listes (color.accent, ou l'accent muet sous inactive) ; la pression
-// garde ses couleurs (active/pressed), pour que le geste se lise ; inverseSurPlaque, faux par défaut : vrai pour un
-// contrôle qui dit « allumé » par l'accent (interrupteur, bascule, case, radio, jauge, curseur). Posé sur la plaque
-// d'accent du curseur (un ancêtre déclare dnSurPlaque vrai : ReglageLigne, Rangee, Ligne, ZoneCurseur sous le
-// curseur), un tel contrôle sélectionné s'inverse, comme les coches blanches d'un menu surligné de macOS : son fond
-// prend l'encre de la plaque (color.onAccent) et son texte, glyphe ou bouton, l'accent de la plaque (L2-73) ; sinon
-// l'orange se fondrait dans l'orange. L'inversion suit le même ressort que la plaque.
-// Sorties : interaction, selection, inactif (clés des tokens) ; levee, vrai pour une sélection neutre (selectionNeutre)
-// peinte en controlRaised, hors du curseur ; vue, l'arbitre du curseur hérité (null sans suitCurseur ou sans vue) ;
-// sousCurseur, vrai quand le contrôle porte le curseur (toujours faux sans suitCurseur), pour un composant qui peint
-// la marque du curseur ailleurs que sur ce fond ; fond, texte, couleurs affichées ; texteCible, la cible du texte
-// sans ressort, que vise tout ressort qui suit le texte de l'état ; texteNeutre, le
-// texte du même rôle et de la même interaction sans sélection, sans ressort, pour un libellé posé à côté d'une
-// marque sélectionnable (case, radio, interrupteur, bascule) ou d'un en-tête sans fond (section dépliable) ;
-// surPlaque, vrai quand inverseSurPlaque est posé et qu'un ancêtre porte la plaque du curseur ; inverse, vrai quand
-// le contrôle sélectionné s'y inverse ; encres, les couleurs de la plaque (fill : l'accent, text : le sur-accent, ou
-// celles de l'accent sans chroma sous inactive, désactivées pour un contrôle désactivé) ; libelle, la couleur du
-// libellé posé à côté de la marque : texteNeutre hors de la plaque, l'encre de la plaque sur elle, en fondu.
+// pour que le focus clavier ne reste jamais sans marque. Hors du curseur, une sélection fournie (selectionne) reste
+// toujours « inactive », jamais à l'accent (L2-73). Faux, la sélection suit selectionne comme avant, à l'accent, si
+// bien que les contrôles allumés (interrupteur, bascule, case, radio, jauge, curseur) gardent leur accent, sous le
+// curseur d'une rangée comme ailleurs : il n'y a plus d'inversion sur la plaque (D198 retirée par L2-32) ;
+// peintLibelle, faux par défaut : vrai pour un contrôle qui pose un libellé à côté de sa marque sélectionnable (case,
+// radio, interrupteur, bascule), dont la couleur suit alors texteNeutre en fondu ; peintIcone, faux par défaut : vrai
+// pour un composant qui peint une icône à la couleur icone, dont le ressort ne démarre sinon jamais (sobriété, D80).
+// Marque P2 du curseur (L2-32, choisie par Nicolas), décidée ici pour toute la coque : sous le curseur, la sélection
+// vaut « inactive » et l'interaction, au repos comme au survol, est lue comme « hover », si bien que le fond est la
+// plaque neutre K2, Theme.stateColors(role, "inactive", "hover"), et le texte la couleur de texte de cet état, jamais
+// le sur-accent ; la pression et la désactivation gardent leurs couleurs (inactive/pressed, inactive/disabled), pour
+// que le geste se lise. Seule l'icône de l'élément sous le curseur prend l'accent, color.accentStandalone (sortie
+// icone). La sélection neutre levée (selectionNeutre) cède à K2 sous le curseur ; le libellé y garde sa graisse
+// moyenne, que décide le composant. Survol et clavier portent la même marque, et chaque changement glisse par les
+// ColorSpring de l'état.
+// Sorties : interaction, selection, inactif (clés des tokens) ; interactionLue, l'interaction lue pour les couleurs
+// (« hover » sous le curseur au repos) ; levee, vrai pour une sélection neutre (selectionNeutre) peinte en
+// controlRaised, hors du curseur ; vue, l'arbitre du curseur hérité (null sans suitCurseur ou sans vue) ; sousCurseur,
+// vrai quand le contrôle porte le curseur (toujours faux sans suitCurseur), pour un composant qui peint la marque du
+// curseur ailleurs que sur ce fond ; couleurs, le couple {fill, text} visé ; fond, texte, couleurs affichées ;
+// texteCible, la cible du texte sans ressort, que vise tout ressort qui suit le texte de l'état ; iconeCible, la cible
+// de l'icône sans ressort : color.accentStandalone sous le curseur, texteCible hors de lui, pour un composant qui
+// mêle l'icône de l'état à une teinte imposée dans son propre ressort ; icone, cette couleur en fondu (transparente
+// sans peintIcone) ; texteNeutre, le texte du même rôle et de la même interaction sans sélection, sans ressort, pour
+// un libellé posé à côté d'une marque sélectionnable ou d'un en-tête sans fond (section dépliable) ; libelle,
+// texteNeutre en fondu (transparente sans peintLibelle) ; encres, les couleurs de la sélection active au repos (fill :
+// l'accent, text : le sur-accent, ou celles de l'accent sans chroma sous inactive, désactivées pour un contrôle
+// désactivé), pour un contrôle qui peint son accent hors de son fond (la partie remplie du Curseur).
 // Erreurs : aucune ; avant le chargement des tokens ou pour une combinaison absente, les couleurs restent
 // transparentes.
-// Dépendances : Theme (stateColors, motion), ColorSpring (module Theme), VueCurseur, Qt.callLater, etats.js (herite,
-// cran, interaction, selection, sousCurseur). Les deux ColorSpring sont les premiers enfants de l'élément, dans cet
-// ordre (fond, texte), le ressort du libellé les suit : la coque d'essai les lit ainsi.
+// Dépendances : Theme (stateColors, color.accentStandalone, motion), ColorSpring (module Theme), VueCurseur,
+// Qt.callLater, etats.js (herite, cran, interaction, selection, sousCurseur). Les ColorSpring sont les premiers
+// enfants de l'élément, dans cet ordre : fond, texte, libellé, icône ; la coque d'essai les lit ainsi.
 Item {
     id: etat
 
@@ -71,25 +76,24 @@ Item {
     property bool fondSurvolTransparent: false
     property bool selectionNeutre: false
     property bool suitCurseur: false
-    property bool curseurAplat: false
-    property bool inverseSurPlaque: false
+    property bool peintLibelle: false
+    property bool peintIcone: false
     property string role: Etats.cran(Etats.herite(controle, "dnRole", "surfaceWindow"))
     readonly property bool inactif: Etats.herite(controle, "dnInactive", false)
     readonly property string interaction: forcer || Etats.interaction(controle)
     readonly property VueCurseur vue: suitCurseur ? Etats.herite(controle, "dnVue", null) : null
     readonly property bool sousCurseur: suitCurseur && Etats.sousCurseur(controle, vue)
-    readonly property string selection: sousCurseur ? Etats.selection(true, true, inactif)
-        : (suitCurseur || selectionNeutre) && selectionne ? "inactive"
+    // Marque P2 : sous le curseur, la sélection inactive et le survol, que le curseur vienne du pointeur ou du clavier.
+    readonly property string selection: sousCurseur || (suitCurseur || selectionNeutre) && selectionne ? "inactive"
         : Etats.selection(selectionne, true, inactif)
+    readonly property string interactionLue: sousCurseur && interaction === "rest" ? "hover" : interaction
     readonly property bool levee: selectionNeutre && selectionne && !sousCurseur
     readonly property var couleurs: levee ? Theme.stateColors("controlRaised", "none", "rest")
-        : Theme.stateColors(role, selection,
-                            curseurAplat && sousCurseur && interaction === "hover" ? "rest" : interaction)
-    readonly property bool surPlaque: inverseSurPlaque && Etats.herite(controle, "dnSurPlaque", false)
-    readonly property bool inverse: surPlaque && selectionne
+        : Theme.stateColors(role, selection, interactionLue)
     readonly property var encres: Theme.stateColors(role, inactif ? "activeMuted" : "active",
                                                     interaction === "disabled" ? "disabled" : "rest")
     readonly property color libelle: ressortLibelle.value
+    readonly property color icone: ressortIcone.value
     readonly property color fond: ressortFond.value
     readonly property color texte: ressortTexte.value
     readonly property color texteNeutre: Theme.stateColors(role, "none", interaction)?.text ?? "transparent"
@@ -99,8 +103,7 @@ Item {
     ColorSpring {
         id: ressortFond
         readonly property color plein: etat.peintFond ? (etat.couleurs?.fill ?? "transparent") : "transparent"
-        target: etat.inverse ? (etat.encres?.text ?? "transparent")
-            : etat.selection === "none" && (etat.fondReposTransparent
+        target: etat.selection === "none" && (etat.fondReposTransparent
             && (etat.interaction === "rest" || etat.interaction === "disabled")
             || etat.fondSurvolTransparent && etat.interaction === "hover")
             ? Qt.alpha(plein, 0) : plein
@@ -108,20 +111,30 @@ Item {
 
     // texteCible — la couleur que vise le texte, sans ressort : un ressort qui suit le texte d'un état doit viser
     // cette cible et non etat.texte, sans quoi deux ressorts s'enchaînent et le texte arrive avec un retard visible.
-    readonly property color texteCible: !etat.peintTexte ? "transparent"
-        : (etat.inverse ? etat.encres?.fill : etat.couleurs?.text) ?? "transparent"
+    readonly property color texteCible: !etat.peintTexte ? "transparent" : etat.couleurs?.text ?? "transparent"
+
+    // iconeCible — la couleur que vise l'icône, sans ressort : la seule touche d'accent de la marque P2 sous le
+    // curseur, le texte de l'état hors de lui ; même règle que texteCible pour un ressort qui la suit.
+    readonly property color iconeCible: etat.sousCurseur ? Theme.color?.accentStandalone ?? "transparent"
+        : etat.texteCible
 
     ColorSpring {
         id: ressortTexte
         target: etat.texteCible
     }
 
-    // Libellé d'une marque : hors de la plaque, il suit texteNeutre ; sur elle, l'encre de la plaque. Sans
-    // inverseSurPlaque, la cible reste transparente et le ressort ne démarre jamais (sobriété, D80).
+    // Libellé d'une marque sélectionnable : il suit texteNeutre en fondu. Sans peintLibelle, la cible reste
+    // transparente et le ressort ne démarre jamais (sobriété, D80).
     ColorSpring {
         id: ressortLibelle
-        target: !etat.inverseSurPlaque ? "transparent"
-            : etat.surPlaque ? etat.encres?.text ?? "transparent" : etat.texteNeutre
+        target: etat.peintLibelle ? etat.texteNeutre : "transparent"
+    }
+
+    // Icône de l'élément : l'accent autonome sous le curseur, le texte de l'état hors de lui, en fondu. Sans
+    // peintIcone, la cible reste transparente et le ressort ne démarre jamais (sobriété, D80).
+    ColorSpring {
+        id: ressortIcone
+        target: etat.peintIcone ? etat.iconeCible : "transparent"
     }
 
     // suivre — prend ou lâche le curseur de la vue pour le contrôle.
