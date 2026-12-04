@@ -1,6 +1,6 @@
 # L2-32 — Navigation clavier complète : conception
 
-Version 0.2 · 4 décembre 2026 · Historique en fin de document.
+Version 0.3 · 4 décembre 2026 · Historique en fin de document.
 
 ## Intention
 
@@ -31,8 +31,11 @@ agrandissement, relief), et Nicolas ne supporte plus la plaque orange sur les é
    - des **choix côte à côte** (boutons du menu de déconnexion, vignettes, médaillons) se marquent par
      **agrandissement en couleur, les autres grisés**, comme déjà au menu de déconnexion (D205), au sélecteur (D211)
      et au presse-papiers (D288) ;
-   - **plus d'orange pour le curseur nulle part**. L'accent reste aux états allumés (interrupteur, case cochée) et
-     aux éléments qui l'avaient hors curseur (réseau joint, par exemple).
+   - **l'accent reste permis, mais jamais en aplat ni répandu** (Nicolas : « tu peux mettre une couleur accent mais
+     pas la spammer »). Plus de plaque orange sous un élément fin. L'accent se pose en touche, sur le seul élément
+     sous le curseur : son icône et son libellé sur la plaque neutre d'une rangée, sa couleur pour un choix agrandi.
+     Il reste aussi aux états allumés (interrupteur, case cochée) et aux éléments qui l'avaient hors curseur (réseau
+     joint, par exemple). La maquette compare « icône et libellé à l'accent » et « icône seule à l'accent ».
 4. **`SUPER + Home` ouvre Paramètres**, choisi par Nicolas. La touche « Home » de son clavier envoie le `Home`
    ordinaire (relevé par `wev` le 4 décembre 2026) : seule, elle aurait été volée à toutes les applications (début de
    ligne dans un éditeur, un terminal, un navigateur) ; avec `SUPER`, elle suit la grammaire de la bible (`SUPER` agit
@@ -90,7 +93,7 @@ La feature échoue, même si elle fonctionne techniquement, si :
 ## Ce qui est décidé
 
 - Approche 2, `Groupe` partagé.
-- Règle de marque B, sans orange pour le curseur.
+- Règle de marque B : plaque neutre, accent en touche sur le seul élément sous le curseur, jamais en aplat.
 - `SUPER + Home` ouvre Paramètres.
 - Barre et presqu'île hors du clavier ; L2-89 (a) abandonné.
 
@@ -111,8 +114,8 @@ Les points suivants sont mes propositions, non des choix de Nicolas.
   clavier n'a pas servi (`visualFocus` de Qt), pour qu'une ouverture à la souris reste nue.
 - **Plaque neutre** : sa couleur se choisit sur maquette parmi les jetons existants. Elle doit se distinguer de la
   sélection neutre déjà employée dans la colonne de navigation de Paramètres (`control-raised` plus graisse moyenne,
-  `Etat.selectionNeutre`). Le libellé sous la plaque garde sa couleur de texte (plus de passage en `onAccent`), ce qui
-  rend caduque l'inversion des contrôles allumés sur la plaque (`Etat.inverseSurPlaque`, D198) : elle est à retirer.
+  `Etat.selectionNeutre`). Le libellé sous la plaque ne passe plus en `onAccent` (il prend l'accent ou le texte selon la
+  variante retenue sur maquette), ce qui rend caduque l'inversion des contrôles allumés sur la plaque (`Etat.inverseSurPlaque`, D198) : elle est à retirer.
 - **Surfaces touchées** : popovers Réseau, Bluetooth, Son, Énergie et menus de la zone d'état ; Paramètres (toutes
   les pages) ; panneau des notifications (son `KeyNavigation` actuel passe aux groupes) ; presse-papiers, galerie,
   capture et aide-mémoire, là où ils ont des éléments cliquables au-delà de ce que leurs touches couvrent déjà ;
@@ -124,9 +127,9 @@ Les points suivants sont mes propositions, non des choix de Nicolas.
 Une relecture faite dans la peau du constructeur a soulevé sept points. Le premier découle de ce que Nicolas a
 validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'il puisse les contester.
 
-1. **Survol et clavier portent la même marque** (validé : « sans orange nulle part »). Le moteur de L2-73 ne fait
-   qu'un curseur du survol et du focus clavier, le dernier mouvement l'emportant ; la plaque neutre vaut donc pour
-   les deux, et la souris perd elle aussi l'orange partout.
+1. **Survol et clavier portent la même marque**. Le moteur de L2-73 ne fait qu'un curseur du survol et du focus
+   clavier, le dernier mouvement l'emportant ; la plaque neutre et sa touche d'accent valent donc pour les deux, et
+   la souris perd elle aussi la plaque orange.
 2. **Petit contrôle isolé** (interrupteur d'en-tête, « Actualiser ») : *mon arbitrage*. `ZoneCurseur` reste le moyen
    de le marquer, avec la même plaque neutre que les rangées au lieu de l'aplat d'accent ; en popover, D199 tient
    toujours. Le moteur n'est pas réécrit : la couleur de l'aplat change à la source (`Etat.curseurAplat`), et les
@@ -169,3 +172,4 @@ validé ; les six autres sont **mes arbitrages**, signalés comme tels pour qu'i
 |---|---|---|
 | 0.1 | 2026-12-04 | Première rédaction après le brainstorming avec Nicolas |
 | 0.2 | 2026-12-04 | Réponses à la relecture du constructeur |
+| 0.3 | 2026-12-04 | L'accent reste permis en touche sur l'élément sous le curseur, jamais en aplat |
