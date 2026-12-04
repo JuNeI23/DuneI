@@ -1365,9 +1365,9 @@ class ClavierTest(FenetreTest):
             self.assertNotIn(motif, self.journal())
 
     def test_ligne_discrete_dans_l_apercu(self):
-        """Vérifie, par de vraies touches, que la plaque de la ligne retenue vise l'accent plein et son texte le
-        sur-accent tant que le curseur est dans la liste, puis un fond neutre sans accent et le texte normal quand →
-        le fait entrer dans l'aperçu, et de nouveau l'accent quand ← le ramène.
+        """Vérifie, par de vraies touches, que la plaque de la ligne retenue vise la plaque neutre K2 (jamais l'accent)
+        et que l'icône prend l'accent tant que le curseur est dans la liste, puis qu'une fois → entré dans l'aperçu la
+        plaque garde seulement le fond neutre du survol, sans touche d'accent, et que ← ramène la marque.
 
         Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : lanceur, taper, cle, essai_ipc,
         jusqua.
@@ -1377,13 +1377,43 @@ class ClavierTest(FenetreTest):
         self.taper("fire")
         reperes = lambda: json.loads(self.essai_ipc("reperes") or "null")
         r = self.jusqua(reperes, "liste affichée")
-        self.assertEqual((r["pleine"], r["surAccent"]), (True, True))
+        self.assertEqual((r["neutre"], r["sousCurseur"], r["toucheAccent"]), (True, True, True))
         self.cle("right")
         r = reperes()
-        self.assertEqual((r["pleine"], r["surAccent"]), (False, False))
+        self.assertEqual((r["pleine"], r["neutre"], r["sousCurseur"], r["toucheAccent"]), (False, False, False, False))
         self.cle("left")
         r = reperes()
-        self.assertEqual((r["pleine"], r["surAccent"]), (True, True))
+        self.assertEqual((r["neutre"], r["sousCurseur"], r["toucheAccent"]), (True, True, True))
+
+    def test_liste_lanceur_p2(self):
+        """Vérifie la marque P2 de la liste des résultats : sous le curseur, la plaque est la plaque neutre K2 et jamais
+        l'aplat d'accent, le libellé prend le texte de K2 (jamais le sur-accent) et l'icône prend color.accentStandalone.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : lanceur, taper, essai_ipc, jusqua.
+        """
+        self.lanceur("ouvrir")
+        self.jusqua(lambda: self.etat()["ouvert"], "lanceur ouvert")
+        self.taper("fire")
+        reperes = lambda: json.loads(self.essai_ipc("reperes") or "null")
+        r = self.jusqua(reperes, "liste affichée")
+        self.assertFalse(r["pleine"], r)
+        self.assertTrue(r["neutre"], r)
+        self.assertTrue(r["texteNeutre"], r)
+        self.assertTrue(r["toucheAccent"], r)
+
+    def test_puce_curseur_sans_aplat(self):
+        """Vérifie que la puce de l'accueil sous le curseur grandit, prend color.accentStandalone pour son contenu sans
+        aucun aplat d'accent, et que la puce voisine reste au texte secondaire.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : lanceur, cle, essai_ipc, jusqua.
+        """
+        self.lanceur("ouvrir")
+        self.jusqua(lambda: self.etat()["ouvert"], "lanceur ouvert")
+        self.cle("down")
+        puce = lambda: json.loads(self.essai_ipc("puce") or "null")
+        p = self.jusqua(lambda: (lambda q: q if q and q["accent"] and q["echelle"] > 1 else None)(puce()), "puce en couleur")
+        self.assertFalse(p["aplat"], p)
+        self.assertTrue(p["voisineGrise"], p)
 
     def test_puce_eteindre_ouvre_le_menu(self):
         """Vérifie que la puce « Éteindre » de l'accueil, placée en tête des suggestions par un faux poids d'usage,
@@ -1399,7 +1429,7 @@ class ClavierTest(FenetreTest):
         self.assertEqual(self.etat()["puces"][0], "cmd:eteindre")
         self.cle("down")
         self.assertEqual(self.etat()["sel"]["zone"], "puces")
-        self.assertEqual(json.loads(self.essai_ipc("puce") or "null"), {"texte": "Éteindre"})
+        self.assertEqual(json.loads(self.essai_ipc("puce") or "null")["texte"], "Éteindre")
         self.cle("return")
         self.attendre("essai : exécuté commande eteindre")
         self.jusqua(lambda: not self.etat()["ouvert"], "lanceur fermé")

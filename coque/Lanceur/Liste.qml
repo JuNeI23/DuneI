@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import "../Theme"
 import "../Applications"
 import "../Composants" as C
+import "../Composants/etats.js" as Etats
 import "lanceur.js" as Logique
 
 // Liste — colonne des résultats de la scission (L2-16, maquette v3).
@@ -10,15 +11,18 @@ import "lanceur.js" as Logique
 // application, une fenêtre ou une action ; symbolique pour une commande ou le calcul), le titre, dont les lettres
 // trouvées prennent color.accentStandalone hors de la plaque (soulignées sur elle), et le type en gris à droite. Une
 // fenêtre rangée sous son application est en retrait, à plus petite icône. Le calcul se lit « expression = valeur ».
-// La plaque d'accent glisse sous la ligne retenue (sel.rang), qui reste visible (la vue défile au besoin) ; les lignes
-// entrent en cascade à chaque nouvelle liste ; un clic choisit la ligne et l'exécute. Quand le curseur du clavier est
-// dans l'aperçu (actif faux), l'accent n'appartient plus à la ligne : la plaque passe au fond neutre du survol
-// (états surfaceRaised, sans sélection, survol), qui dit seulement quelle ligne est prévisualisée, et le texte revient
-// à ses couleurs normales, au ressort des états ; l'accent revient quand le curseur revient dans la liste.
+// Marque P2 du curseur (L2-32) : la plaque neutre K2, Theme.stateColors(rôle, "inactive", "hover"), glisse sous la
+// ligne retenue (sel.rang), qui reste visible (la vue défile au besoin) ; le libellé prend la couleur de texte de cet
+// état, jamais le sur-accent, et seule l'icône symbolique de la ligne prend color.accentStandalone : jamais d'aplat
+// d'accent. Les lignes entrent en cascade à chaque nouvelle liste ; un clic choisit la ligne et l'exécute. Quand le
+// curseur du clavier est dans l'aperçu (actif faux), la plaque passe au fond neutre du survol (états surfaceRaised,
+// sans sélection, survol), qui dit seulement quelle ligne est prévisualisée, et la touche d'accent s'éteint, au
+// ressort des états ; elle revient quand le curseur revient dans la liste.
 // Entrées : resultats (Lanceur.resultats) ; rang, la ligne retenue (Lanceur.sel.rang) ; saisie (Lanceur.saisie).
 // Sorties : aucune ; le pointeur appelle Lanceur.choisir. Erreurs : aucune ; une liste vide ne montre rien.
-// Dépendances : Lanceur (cotes, icone, choisir, sel), lanceur.js (surligner, expressionLisible), C.Plaque, Cascade, C.Icone, C.Texte,
-// ColorSpring, Quickshell.Widgets (IconImage), Theme (space, typo, color, radius, icons, stateColors).
+// Dépendances : Lanceur (cotes, icone, choisir, sel), lanceur.js (surligner, expressionLisible), etats.js (herite),
+// C.Plaque, Cascade, C.Icone, C.Texte, ColorSpring, Quickshell.Widgets (IconImage), Theme (space, typo, color, radius,
+// icons, stateColors).
 // Cotes : retrait des lignes space.scale[2] (12), fenêtre rangée à space.scale[5] (32, maquette 28) ; icône de
 // icons.sizes.comfortable (24, maquette 26), de icons.sizes.default (20) en retrait ; titre à l'échelon 2 (13) en
 // graisse moyenne ; type à l'échelon 1 (12) ; plaque aux coins radius.panel (10).
@@ -28,7 +32,7 @@ ListView {
     property var resultats: Lanceur.resultats
     property int rang: Lanceur.sel.rang
     property string saisie: Lanceur.saisie
-    // Vrai tant que le curseur du clavier est dans la liste (la plaque porte alors l'accent plein).
+    // Vrai tant que le curseur du clavier est dans la liste (la plaque porte alors la marque K2 et l'icône l'accent).
     property bool actif: Lanceur.sel.zone === "liste"
     readonly property real ligne: Lanceur.cotes.ligne
 
@@ -58,20 +62,30 @@ ListView {
         z: -1
         cible: liste.count > 0 ? Qt.rect(0, liste.originY + liste.rang * liste.ligne, liste.width, liste.ligne) : Qt.rect(0, 0, 0, 0)
         rayon: Theme.radius?.panel ?? 0
-        teinte: (liste.actif ? Theme.color?.accent : Theme.stateColors("surfaceRaised", "none", "hover")?.fill) ?? "transparent"
+        teinte: (liste.actif ? liste.k2?.fill : Theme.stateColors("surfaceRaised", "none", "hover")?.fill) ?? "transparent"
     }
 
+    // k2 — couple {fill, text} de la marque du curseur, la plaque neutre du rôle hérité (surfaceWindow par défaut).
+    readonly property var k2: Theme.stateColors(Etats.herite(liste, "dnRole", "surfaceWindow"), "inactive", "hover")
+
     // reperes — géométrie de la plaque et de la ligne retenue dans un repère commun, pour les essais.
-    // Entrée : repere, Item où mapper. Sortie : {rang, plaque, ligne, hauteur, haut, bas, pleine, surAccent} : plaque et
-    // ligne, ordonnées des bords hauts (ligne vaut null si la ligne n'est pas construite) ; hauteur, celle de la plaque
-    // peinte ; haut et bas, les bords de la zone visible de la liste ; pleine, vrai si la teinte visée de la plaque est
-    // color.accent ; surAccent, vrai si le texte de la ligne retenue vise color.onAccent. Erreurs : aucune.
+    // Entrée : repere, Item où mapper. Sortie : {rang, plaque, ligne, hauteur, haut, bas, pleine, neutre, sousCurseur,
+    // texteNeutre, toucheAccent} : plaque et ligne, ordonnées des bords hauts (ligne vaut null si la ligne n'est pas
+    // construite) ; hauteur, celle de la plaque peinte ; haut et bas, les bords de la zone visible de la liste ;
+    // pleine, vrai si la teinte visée de la plaque est color.accent ; neutre, vrai si elle est la plaque K2 ; sousCurseur,
+    // vrai si la ligne retenue porte le curseur ; texteNeutre, vrai si le libellé de la ligne retenue vise le texte de
+    // K2 ; toucheAccent, vrai si son icône vise color.accentStandalone (null si la ligne n'est pas construite).
+    // Erreurs : aucune.
     // Dépendances : itemAtIndex, mapToItem, Qt.colorEqual.
     function reperes(repere) {
         const l = itemAtIndex(rang), p = plaque.mapToItem(repere, 0, 0), q = plaque.mapToItem(repere, 0, plaque.height)
         return { rang, plaque: p.y, hauteur: q.y - p.y, ligne: l ? l.mapToItem(repere, 0, 0).y : null,
                  haut: mapToItem(repere, 0, 0).y, bas: mapToItem(repere, 0, height).y,
-                 pleine: Qt.colorEqual(plaque.teinte, Theme.color?.accent ?? "transparent"), surAccent: l ? l.surAccent : null }
+                 pleine: Qt.colorEqual(plaque.teinte, Theme.color?.accent ?? "transparent"),
+                 neutre: Qt.colorEqual(plaque.teinte, k2?.fill ?? "transparent"),
+                 sousCurseur: l ? l.sousCurseur : null,
+                 texteNeutre: l ? Qt.colorEqual(l.encre.target, k2?.text ?? "transparent") : null,
+                 toucheAccent: l ? Qt.colorEqual(l.touche.target, Theme.color?.accentStandalone ?? "transparent") : null }
     }
 
     // texteMarque — titre en texte riche, lettres trouvées teintées (hors plaque) ou soulignées (sur la plaque).
@@ -90,8 +104,10 @@ ListView {
         required property int index
         readonly property var modelData: liste.resultats[index] ?? ({})
         readonly property bool choisie: index === liste.rang
-        // Texte sur l'accent plein : ligne retenue, curseur dans la liste.
-        readonly property bool surAccent: choisie && liste.actif
+        // Marque du curseur : ligne retenue, curseur dans la liste.
+        readonly property bool sousCurseur: choisie && liste.actif
+        readonly property alias encre: encre
+        readonly property alias touche: touche
         readonly property bool symbolique: modelData.genre === "commande" || modelData.genre === "calcul"
         readonly property real retraitIcone: (modelData.retrait ? Theme.space?.scale[5] : Theme.space?.scale[2]) ?? 0
 
@@ -102,8 +118,10 @@ ListView {
 
         Cascade { id: entree; rang: l.index }
         Connections { target: liste; function onRejouer() { entree.rejouer() } }
-        ColorSpring { id: encre; target: (l.surAccent ? Theme.color?.onAccent : Theme.color?.textPrimary) ?? "transparent" }
-        ColorSpring { id: gris; target: (l.surAccent ? Theme.color?.onAccent : Theme.color?.textTertiary) ?? "transparent" }
+        ColorSpring { id: encre; target: (l.sousCurseur ? liste.k2?.text : Theme.color?.textPrimary) ?? "transparent" }
+        // Touche d'accent : l'icône symbolique de la seule ligne sous le curseur, le texte normal ailleurs.
+        ColorSpring { id: touche; target: (l.sousCurseur ? Theme.color?.accentStandalone : Theme.color?.textPrimary) ?? "transparent" }
+        ColorSpring { id: gris; target: Theme.color?.textTertiary ?? "transparent" }
 
         IconImage {
             id: image
@@ -120,7 +138,7 @@ ListView {
             visible: l.symbolique
             nom: !l.symbolique ? "" : l.modelData.genre === "calcul" ? "edit-copy" : l.modelData.icone
             taille: Theme.icons?.sizes.default ?? 0
-            couleur: encre.value
+            couleur: touche.value
         }
         C.Texte {
             anchors.left: parent.left
@@ -131,7 +149,7 @@ ListView {
             elide: Text.ElideRight
             textFormat: l.modelData.genre === "calcul" ? Text.PlainText : Text.StyledText
             text: l.modelData.genre === "calcul" ? Logique.expressionLisible(liste.saisie) + " = " + l.modelData.titre
-                : liste.texteMarque(l.modelData.titre, l.surAccent)
+                : liste.texteMarque(l.modelData.titre, l.sousCurseur)
             moyen: true
             color: encre.value
         }

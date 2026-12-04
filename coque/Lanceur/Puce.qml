@@ -7,12 +7,14 @@ import "../Composants"
 // icône symbolique facultative, un libellé et un rappel de touche (« ↵ » par défaut, « Ctrl ↵ » pour Nouvelle fenêtre),
 // qui apparaît et s'efface en fondu au ressort des états ; sa place est gardée si reserveRappel est vrai, pour que la
 // largeur de la puce ne saute pas quand le rappel passe d'un bouton à l'autre. Le curseur se montre comme sur les
-// médaillons de l'accueil, sur l'élément lui-même : choisie, la puce prend le fond color.accent, son contenu passe à
-// color.onAccent et elle grandit à galerie.echelle, au ressort des états ; seule la puce sous le curseur porte
+// médaillons de l'accueil, sur l'élément lui-même (choix côte à côte, L2-32) : choisie, la puce grandit à
+// galerie.echelle et son icône, son libellé et son rappel prennent color.accentStandalone, sans aucun aplat ; les
+// autres puces restent au texte secondaire, le tout au ressort des états. Seule la puce sous le curseur porte
 // l'accent. Un clic l'active.
 // Entrées : texte, libellé ; icone, nom freedesktop symbolique, vide par défaut ; rappel, vrai pour montrer le rappel ;
 // texteRappel, « ↵ » par défaut ; reserveRappel, vrai pour garder la place du rappel caché ; choisie, vrai sous le
-// curseur. Sorties : activee(), émis au clic. Erreurs : aucune ; avant le chargement des tokens, la puce est nulle
+// curseur. Sorties : activee(), émis au clic ; fondPeint, encrePeinte et echelle, les valeurs peintes, lues par les
+// essais. Erreurs : aucune ; avant le chargement des tokens, la puce est nulle
 // et transparente.
 // Dépendances : Icone, Texte, Ressort, ColorSpring, Theme (density, space, typo, icons, color, stateColors, material,
 // galerie).
@@ -38,16 +40,17 @@ Item {
     Ressort { id: montreRappel; transition: "state"; nature: "fondu"; cible: puce.rappel ? 1 : 0 }
     // Croissance de la puce choisie, à l'échelle des éléments choisis (galerie.echelle), comme les médaillons.
     Ressort { id: grandeur; transition: "state"; cible: puce.choisie ? Theme.galerie?.echelle ?? 1 : 1 }
-    // Fond : neutre au repos, accent sous le curseur.
+    readonly property color fondPeint: fond.value
+    readonly property color encrePeinte: encre.value
+    readonly property real echelle: grandeur.value
+    // Fond : toujours neutre, jamais d'aplat d'accent, même sous le curseur.
     ColorSpring {
         id: fond
-        target: (puce.choisie ? Theme.color?.accent : Theme.stateColors("controlRaised", "none", "rest")?.fill)
-                ?? "transparent"
+        target: Theme.stateColors("controlRaised", "none", "rest")?.fill ?? "transparent"
     }
-    // Rappel ↵ : texte secondaire sur une puce neutre, sur-accent sur l'accent (aucune opacité sur une couleur de
-    // rôle).
-    ColorSpring { id: rappelEncre; target: (puce.choisie ? Theme.color?.onAccent : Theme.color?.textSecondary) ?? "transparent" }
-    ColorSpring { id: encre; target: (puce.choisie ? Theme.color?.onAccent : Theme.color?.textPrimary) ?? "transparent" }
+    // Contenu (icône, libellé, rappel ↵) : accent autonome sous le curseur, texte secondaire ailleurs (aucune
+    // opacité sur une couleur de rôle).
+    ColorSpring { id: encre; target: (puce.choisie ? Theme.color?.accentStandalone : Theme.color?.textSecondary) ?? "transparent" }
 
     Rectangle {
         anchors.fill: parent
@@ -91,7 +94,7 @@ Item {
             opacity: montreRappel.value
             text: puce.texteRappel
             echelon: 0
-            color: rappelEncre.value
+            color: encre.value
         }
     }
 
