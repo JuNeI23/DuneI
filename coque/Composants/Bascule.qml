@@ -73,6 +73,21 @@ T.Button {
 
     // Le disque, centré en haut, et dessous le libellé, posés à la main et non par un Column : leur position ne
     // dépend pas du polissage d'une fenêtre. Sans libellé, la bascule n'est que son disque.
+    // Marque du curseur du clavier (L2-32) : sans plaque, le seul glyphe prend l'accent autonome tant que la bascule porte le
+    // curseur de sa vue par le focus du clavier (visualFocus, jamais le survol) ; hors du curseur, il garde le texte de l'état. Une seule cible,
+    // que ce ressort rejoint : le glyphe ne passe jamais d'une source à l'autre sans glisser.
+    Etat {
+        id: curseur
+        controle: bascule
+        suitCurseur: true
+        peintFond: false
+        peintTexte: false
+    }
+    ColorSpring {
+        id: encreGlyphe
+        target: (curseur.sousCurseur && bascule.visualFocus ? Theme.color?.accentStandalone : etat.texteCible) ?? "transparent"
+    }
+
     contentItem: Item {
         implicitWidth: Math.max(disque.width, bascule.avecLibelle ? libelle.implicitWidth : 0)
         implicitHeight: disque.height + (bascule.avecLibelle ? bascule.spacing + libelle.implicitHeight : 0)
@@ -96,7 +111,7 @@ T.Button {
                 opacity: croise.value
                 nom: bascule.icone
                 taille: bascule.tailleGlyphe
-                couleur: etat.texte
+                couleur: encreGlyphe.value
             }
             Icone {
                 id: sortant
@@ -105,7 +120,7 @@ T.Button {
                 opacity: 1 - croise.value
                 nom: bascule.ancienne
                 taille: bascule.tailleGlyphe
-                couleur: etat.texte
+                couleur: encreGlyphe.value
             }
         }
 

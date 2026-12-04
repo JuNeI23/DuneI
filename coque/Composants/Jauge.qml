@@ -69,9 +69,21 @@ T.Slider {
         target: !jauge.coupe ? etat.fond : Theme.color?.textDisabled ?? "transparent"
     }
 
+    // Marque du curseur du clavier (L2-32) : sans plaque, la seule icône prend l'accent autonome tant que la jauge porte le
+    // curseur de sa vue par le focus du clavier (visualFocus, jamais le survol) ; coupée, elle reste à l'erreur. Une seule
+    // cible, que le ressort fondIcone rejoint.
+    Etat {
+        id: curseur
+        controle: jauge
+        suitCurseur: true
+        peintFond: false
+        peintTexte: false
+    }
+
     ColorSpring {
         id: fondIcone
-        target: !jauge.coupe ? etat.texteCible : Theme.color?.error ?? "transparent"
+        target: jauge.coupe ? Theme.color?.error ?? "transparent"
+            : curseur.sousCurseur && jauge.visualFocus ? Theme.color?.accentStandalone ?? "transparent" : etat.texteCible
     }
 
     // Zone cliquable de l'icône, au-dessus du gabarit : elle prend le clic avant T.Slider, qui garde tout le reste.

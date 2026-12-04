@@ -1065,6 +1065,11 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
                         abs(p["lignes"][nom]["y"] + p["hauteurLigne"] - p["defile"] - p["hauteurListe"]) < 1,
                         "liste défilée jusqu'à la rangée du curseur")
         self.assertLessEqual(p["lignes"][nom]["y"] + p["hauteurLigne"], p["defile"] + p["hauteurListe"] + 1)
+        # Le ressort arrêté, la liste ne revient pas à sa position d'avant (Binding sans restoreMode).
+        time.sleep(0.8)
+        q = self.panneau()
+        self.assertGreater(q["defile"], 0, "la liste est revenue en arrière après le défilement")
+        self.assertLessEqual(q["lignes"][nom]["y"] + q["hauteurLigne"], q["defile"] + q["hauteurListe"] + 1)
 
     def test_popover_reseau_entree_rejoint(self):
         # L2-55 : Entrée sur une rangée de réseau fait ce que fait le clic, Espace de même, et Entrée sur une action

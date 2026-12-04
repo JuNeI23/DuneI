@@ -208,7 +208,7 @@ Overlay {
         }
         // Le défilement mené par le ressort ne tient le Flickable que tant qu'il avance : le geste de l'utilisateur reprend ensuite.
         Ressort { id: defilement; transition: "reflow" }
-        Binding { target: liste.flick; property: "contentY"; value: defilement.value; when: defilement.moving && liste.flick !== null }
+        Binding { target: liste.flick; property: "contentY"; value: defilement.value; when: defilement.moving && liste.flick !== null; restoreMode: Binding.RestoreNone }
 
         ListModel { id: modele }
         Repeater {
@@ -525,10 +525,12 @@ Overlay {
                     // Il reste en place sous l'indicateur d'activité, transparent : masqué, il perdrait le focus du
                     // clavier (L2-77). Pendant la recherche, Tab ne s'y arrête plus (arret) et une demande est ignorée
                     // (relancer).
+                    // Le bouton s'efface et reparaît par le ressort des fondus (reveal), sans saut.
+                    Ressort { id: voileRecherche; transition: "reveal"; nature: "fondu"; cible: panneau.etat.enRecherche ? 0 : 1 }
                     BoutonIcone {
                         objectName: "boutonRecherche"
                         anchors.fill: parent
-                        opacity: panneau.etat.enRecherche ? 0 : 1
+                        opacity: voileRecherche.value
                         arret: !panneau.etat.enRecherche
                         nom: "view-refresh"
                         onClique: panneau.relancer()

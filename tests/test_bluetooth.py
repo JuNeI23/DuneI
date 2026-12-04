@@ -253,6 +253,30 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.ipc("focus"), "Enceinte", "un groupe d'une seule rangée garde le focus")
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
 
+    def test_popover_bluetooth_marque_bascule(self):
+        # Marque P2 de la bascule d'en-tête : sous le curseur du clavier, son glyphe est à l'accent autonome (sans plaque) ;
+        # le focus parti, il retrouve la couleur de l'état.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+
+        def attendre(accent: bool, message: str) -> None:
+            fin = time.monotonic() + DELAI
+            while time.monotonic() < fin:
+                m = json.loads(self.ipc("marque"))
+                if (m["couleur"].lower() == m["accent"].lower()) == accent:
+                    return
+                time.sleep(0.05)
+            self.fail(f"{message} : {m}")
+
+        attendre(False, "glyphe à l'accent avant tout clavier")
+        self.touche("tab")
+        self.attendre_focus("bascule")
+        attendre(True, "glyphe sans l'accent sous le curseur")
+        self.touche("tab")
+        self.attendre_focus("Bose NC 700 Headphones")
+        attendre(False, "glyphe resté à l'accent après le départ du focus")
+
     def test_popover_bluetooth_oublier_au_clavier(self):
         # Le chevron est l'action secondaire de la rangée : flèche droite y entre, gauche en revient, Entrée déplie
         # « Oublier cet appareil », qui devient un membre du groupe, sous sa ligne ; Entrée l'active.
@@ -309,6 +333,11 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         p = self.jusqua(lambda p: p["defile"] > 0 and abs(p["lignes"][adresse]["y"] + p["hauteurLigne"] - p["defile"]
                                                            - p["hauteurMes"]) < 1, "liste défilée jusqu'à la rangée du curseur")
         self.assertLessEqual(p["lignes"][adresse]["y"] + p["hauteurLigne"], p["defile"] + p["hauteurMes"] + 1)
+        # Le ressort arrêté, la liste ne revient pas à sa position d'avant (Binding sans restoreMode).
+        time.sleep(0.8)
+        q = self.panneau()
+        self.assertGreater(q["defile"], 0, "la liste est revenue en arrière après le défilement")
+        self.assertLessEqual(q["lignes"][adresse]["y"] + q["hauteurLigne"], q["defile"] + q["hauteurMes"] + 1)
 
     def test_en_tete_et_listes(self):
         p = self.ouvrir()

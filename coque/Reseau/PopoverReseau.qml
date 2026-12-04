@@ -323,7 +323,7 @@ Overlay {
         }
         // Le défilement mené par le ressort ne tient la liste que tant qu'il avance : le geste de l'utilisateur reprend ensuite.
         Ressort { id: defilement; transition: "reflow" }
-        Binding { target: liste; property: "contentY"; value: defilement.value; when: defilement.moving }
+        Binding { target: liste; property: "contentY"; value: defilement.value; when: defilement.moving; restoreMode: Binding.RestoreNone }
 
         // deconnecter — « Se déconnecter » du pied : déconnecte le réseau Wi-Fi joint et ferme le popover.
         // Entrées : aucune. Sortie : aucune. Erreurs : sans réseau joint, rien n'est fait. Dépendances : joint, fermer.

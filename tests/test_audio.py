@@ -278,6 +278,29 @@ class PopoverAudioTest(EssaiCoque, unittest.TestCase):
         self.touche("bas", "espace")
         self.attendre_journal("essai : choisirEntree Prise casque")
 
+    def test_popover_son_marque_jauge(self):
+        # Marque P2 d'une jauge : tant qu'elle porte le curseur du clavier, son icône est à l'accent autonome (sans plaque) ;
+        # le focus parti, elle retrouve sa couleur d'état.
+        self.ipc("heberger")
+        self.ouvrir()
+
+        def attendre(accent: bool, message: str) -> None:
+            fin = time.monotonic() + DELAI
+            while time.monotonic() < fin:
+                m = json.loads(self.ipc("marque", "jaugeSon"))
+                if (m["couleur"].lower() == m["accent"].lower()) == accent:
+                    return
+                time.sleep(0.05)
+            self.fail(f"{message} : {m}")
+
+        attendre(False, "icône à l'accent avant tout clavier")
+        self.touche("tab")
+        self.attendre_focus("jaugeSon")
+        attendre(True, "icône sans l'accent sous le curseur")
+        self.touche("tab")
+        self.attendre_focus("Haut-parleurs")
+        attendre(False, "icône restée à l'accent après le départ du focus")
+
     def attendre_journal(self, ligne: str) -> None:
         """Attend qu'une ligne paraisse au journal. Entrée : ligne. Erreurs : échec du test au-delà du délai."""
         fin = time.monotonic() + DELAI
