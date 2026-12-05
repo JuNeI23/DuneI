@@ -20,8 +20,13 @@
 #   de l'appairage (20) ; DUNEI_BT_CONNEXION : borne de chacune des trois attentes de connexion (10) ;
 #   DUNEI_BT_PAS : intervalle de sondage en secondes (0,5).
 # Sortie : code 0 si l'appareil est appairé et connecté.
-# Erreurs : code 130, 143 ou 129 après INT, TERM ou HUP ; code 1 et « Appairage impossible » (refus, appareil à code, hors de portée) ; code 2 et « Connexion
-#   impossible » (appairé mais non connecté) ; code 64 et l'usage pour des arguments invalides.
+# Erreurs : code 130, 143 ou 129 après INT, TERM ou HUP ; code 1 et « Appairage impossible » (refus, appareil à code,
+#   hors de portée) ; code 2 et « Connexion impossible » (appairé mais non connecté) ; code 64 et l'usage pour des
+#   arguments invalides.
+# Limite : lancé d'un terminal dans un tube, le script est chef du groupe du tube et ne se relance pas ; un TERM ou un
+#   HUP adressé au seul script atteint alors aussi les autres commandes du tube. Ctrl-C et le raccrochage visent de
+#   toute façon tout le groupe, et dans la coque le groupe est toujours le sien grâce à setsid. À la fin normale, le
+#   veilleur ne tue rien.
 # Dépendances : bluetoothctl (bluez-utils), busctl (systemd), timeout (coreutils), grep, tr, date, sleep, mktemp,
 #   setsid et setpriv (util-linux), ps (procps-ng, lecture du groupe de processus).
 adresse=$1
@@ -73,10 +78,11 @@ trap 'rm -f "$resultat"' EXIT
 # shellcheck disable=SC2329  # Appelée par les pièges.
 # arreter — ménage sur INT, TERM ou HUP : tue les autres membres du groupe, efface le fichier temporaire (l'écrivain,
 # mort avant, ne peut plus le recréer) et sort avec le code conventionnel du signal.
-# Entrée : numéro du signal. Sortie : ne rend pas la main (exit 128 + numéro). Dépendances : kill, rm.
+# Entrée : numéro du signal. Sortie : ne rend pas la main (exit 128 + numéro).
+# Erreurs : aucune ; kill reste muet si le groupe est déjà vide. Dépendances : kill, wait, rm.
 arreter() {
     trap '' INT TERM HUP
-    kill -TERM -- "-$$" 2>/dev/null
+    kill -s TERM -- "-$$" 2>/dev/null
     wait
     rm -f "$resultat"
     exit $((128 + $1))
@@ -84,9 +90,12 @@ arreter() {
 trap 'arreter 2' INT
 trap 'arreter 15' TERM
 trap 'arreter 1' HUP
-# Veilleur : à la mort du script, quelle qu'en soit la cause, il achève tout le groupe (USR1 porté par setpriv).
+# Veilleur : à la mort du script, il achève tout le groupe (USR1 porté par setpriv), mais seulement si le fichier
+# temporaire existe encore : le piège EXIT l'efface à la fin normale, et SIGKILL le laisse. Sans cette condition, il
+# tuerait à la fin normale les frères d'un tube dont le script est chef de groupe.
 # shellcheck disable=SC2016  # Le $0 du sh interne doit s'étendre dans ce sh, pas ici.
-setpriv --pdeathsig USR1 sh -c 'trap "kill -KILL -- -$0" USR1; sleep infinity & wait $!' "$$" > /dev/null 2>&1 &
+setpriv --pdeathsig USR1 sh -c \
+    'trap "[ -e \"$1\" ] && kill -s KILL -- -$0" USR1; sleep infinity & wait $!' "$$" "$resultat" > /dev/null 2>&1 &
 # Les commandes sont écrites dans la session pendant que l'agent y reste enregistré ; les sondages passent par
 # d'autres appels de bluetoothctl. Le code de l'issue revient par le fichier resultat.
 {

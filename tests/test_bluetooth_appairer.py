@@ -229,3 +229,15 @@ class AppairerTest(unittest.TestCase):
         p = self.lancer_fond(BOSE, "bredr", DUNEI_BT_RECHERCHE="30")
         self.attendre_fichier("pid_btctl")
         self.assertEqual(int(self.attendre_fichier("pid_script")), p.pid)
+
+    def test_frere_de_tube_survit(self):
+        # Chef du groupe d'un tube (shell à contrôle de travaux), le script ne se relance pas et sa fin normale ne
+        # tue pas les autres commandes du tube.
+        coque = subprocess.Popen(
+            ["bash", "-c", 'set -m; "$0" "$@" 2>&1 | { cat > /dev/null; echo fin > "$FAKE_DIR/frere"; }; '
+             'echo "${PIPESTATUS[0]}" > "$FAKE_DIR/code"', str(SCRIPT), BOSE, "bredr"],
+            start_new_session=True, env={**self.env, "FAKE_PAIR": "non"})
+        self.lances.append(coque)
+        coque.wait(timeout=10)
+        self.assertEqual((self.dir / "code").read_text().strip(), "1")
+        self.assertEqual((self.dir / "frere").read_text().strip(), "fin")
