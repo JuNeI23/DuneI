@@ -396,8 +396,11 @@ Item {
                     onPretChanged: if (pret) racine.montrer(ov, vue)
                     // Le contenu qui se montre prend le focus au premier arrêt (sans marque), dès qu'il est visible :
                     // visible suit aussi le cadre, si bien qu'un contenu rouvert pendant la traîne de son fondu, déjà
-                    // montré quand le cadre refermé n'est pas encore redessiné, le reçoit quand le cadre reparaît.
-                    onVisibleChanged: if (visible) Qt.callLater(racine.focaliser, vue)
+                    // montré quand le cadre refermé n'est pas encore redessiné, le reçoit quand le cadre reparaît. Seul
+                    // un contenu ouvert le demande : Qt.callLater fond les appels de focaliser et ne garde que les
+                    // derniers arguments, si bien qu'un contenu fermé qui redevient visible avec le cadre (traîne
+                    // invisible de son fondu) remplacerait la demande du contenu ouvert.
+                    onVisibleChanged: if (visible && ouvert) Qt.callLater(racine.focaliser, vue)
                     onEffaceeChanged: if (effacee && !(ov?.ouvert ?? false)) item?.reinitialiser()
 
                     Ressort {
