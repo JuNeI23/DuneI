@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.97. Historique en fin de document.
+Version 1.98. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -819,7 +819,7 @@ L2-32 est fusionnée le 4 décembre 2026 (PR #94). Le menu contextuel du bureau 
 
 Avant l'élément suivant, les reliquats de L2-32 sont soldés sur une branche à part, avec L2-62 (D332 à D338). Sous le curseur, le filet de jour du bouton se fond dans la plaque, comme celui de l'onglet ; la croix d'écart du panneau des notifications passe à l'accent quand le pointeur la vise elle-même ; « Actualiser » ne prend plus de plaque au survol pendant une recherche Wi-Fi, mais garde sa marque au clavier ; quand l'élément qui a le focus disparaît d'une liste, le focus va à son voisin d'écran. Les actions d'un toast restent hors du clavier, et Nicolas n'a pas voulu de raccourci pour le panneau des notifications (D334). Le premier focus d'un popover est donné une fois par ouverture, ce qui corrige une course où la première touche agissait au lieu de montrer le curseur (D337). La hauteur de la barre n'a plus qu'un jeton, à 28 px, lu par la barre et par `dunei-fond` (D338). La coque en service lisant le dépôt par un lien, ce jeton neuf a d'abord porté la barre à 32 px, la valeur encore installée, jusqu'au `make install`. Le reste est de l'hygiène : en-têtes périmés, lignes trop longues, essais qui affirment ce qu'ils vérifient, attentes sur condition au lieu de pauses fixes.
 
-Prochaine étape : la recette à l'écran de ces reliquats (croix d'écart, filet de jour sous le curseur, « Actualiser » pendant une recherche, réouverture rapide d'un popover, barre à 28 px), puis les suites Bluetooth et Wi-Fi, choisies par Nicolas le 4 décembre 2026 : L2-57 (appairage, écouteurs LE Audio, micro, erreur au journal) avec L2-53 (recherche Wi-Fi partagée).
+Nicolas a validé ces reliquats à l'écran le 5 décembre 2026 (croix d'écart, filet de jour sous le curseur, « Actualiser » pendant une recherche, réouverture rapide d'un popover, barre à 28 px), et la PR #96 est fusionnée. Prochaine étape : les suites Bluetooth et Wi-Fi, choisies par Nicolas le 4 décembre 2026 : L2-57 (appairage, écouteurs LE Audio, micro, erreur au journal) avec L2-53 (recherche Wi-Fi partagée).
 
 ## Historique des versions
 
@@ -835,6 +835,7 @@ Prochaine étape : la recette à l'écran de ces reliquats (croix d'écart, file
 | 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
 | 1.95 | 2026-12-04 | Recette de L2-32 : navigation validée, retours soldés (D327 à D330) ; prochaine étape : vérification de l'ouverture express, fusion, puis L2-20 |
 | 1.96 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) ; prochaine étape : choix de l'élément suivant du lot 2 |
+| 1.98 | 2026-12-05 | Recette des reliquats de L2-32 et de L2-62 validée, PR #96 fusionnée ; prochaine étape : L2-57 avec L2-53 |
 | 1.97 | 2026-12-04 | Reliquats de L2-32 et L2-62 soldés (D332 à D338) ; prochaine étape : leur recette, puis L2-57 avec L2-53 |
 | 1.93 | 2026-12-03 | L2-21 retiré (D315) ; prochaine étape : élément suivant du lot 2 |
 | 1.92 | 2026-12-03 | Recette de L2-15 validée par Nicolas, fusion demandée ; prochaine étape : élément suivant du lot 2 |
