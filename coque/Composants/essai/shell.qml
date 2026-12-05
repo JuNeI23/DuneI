@@ -23,13 +23,14 @@ import "Composants/ancrage.js" as Ancrage
 // etat, ressort, ressortsFiges, image, controles, coches, cotes, glyphes, radios, jauge, jaugeIcone, jaugeHors,
 // jaugeCibles, progression, separateur,
 // champ, indicatif, tailleIcone, liste, arrets, rangee, rangeeImposees, bouton, boutonTexte, overlays, overlaysFermes, pastilles, compteur,
-// compteurLargeur, deroulant, recherche, rechercheCouleurs, secret, secretCopie, activite, depliable, depliableCotes, courbe, tuile, iconesControles,
+// compteurLargeur, deroulant, recherche, rechercheCouleurs, secret, secretCopie, activite, activiteBascule, activiteGrain, depliable, depliableCotes, courbe, tuile, iconesControles,
 // bascule, reglages, valeur, fenetreAttention, fondus, fondusFin, knobs, contours, materiauSurfaces, verre, cleVerre, champMateriau, ombres).
 // Commandes sans journal : « essai rechercheTexte <texte> », « essai secretTexte <texte> », « essai secretALire
 // <bool> », « essai secretOeil » (qui journalise « essai : revelationDemandee true » si le parent doit lire le
 // secret), « essai secretCopiable <bool> », « essai secretCopier » (qui journalise « essai : copieDemandee true »
 // et confirme la copie), « essai rechercheActive <bool> », « essai activiteEtat
-// <visible> <running> », « essai activitePhase <phase> », « essai activiteAncetre <bool> », « essai depliableOuvrir
+// <visible> <running> », « essai activitePhase <phase> », « essai activiteAncetre <bool> », « essai activiteDetruire »,
+// « essai depliableOuvrir
 // <bool> », « essai basculeCocher <bool> », « essai valeurCopier », « essai pastillesForcer <état> », « essai pastillesReduire <bool> »,
 // « essai knobsActifs <bool> », « essai interrupteurCocher <bool> », « essai compteurValeur <n> », « essai deroulantRang <n> », « essai decocher »,
 // « essai radioCocher <rang> », « essai jaugeActive <bool> », « essai jaugeCoupe <bool> », « essai rangeeImposer <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres », « essai boutonDanger <bool> », « essai inactif
@@ -188,6 +189,15 @@ ShellRoot {
             Item {
                 id: porteActivite
                 Activite { id: activiteEssai }
+            }
+
+            // Modèle d'un indicateur jetable, créé puis détruit par activiteDetruire.
+            Component {
+                id: activiteJetable
+                Item {
+                    property alias activite: jetable
+                    Activite { id: jetable }
+                }
             }
 
             Depliable {
@@ -934,6 +944,33 @@ ShellRoot {
         // Dépendances : porteActivite.
         function activiteAncetre(visible: bool): void {
             porteActivite.visible = visible
+        }
+
+        // activiteDetruire — crée un indicateur visible et en marche dans un conteneur, le masque (les animations
+        // s'arrêtent, donc onRunningChanged), puis détruit le conteneur dans la même passe : les gestionnaires de
+        // l'indicateur s'exécutent alors que lui ou ses grains sont déjà nuls.
+        // Entrées : aucune. Sortie : aucune. Erreurs : celles des gestionnaires de l'indicateur, dans le journal.
+        // Dépendances : activiteJetable, porteActivite.
+        function activiteDetruire(): void {
+            const conteneur = activiteJetable.createObject(porteActivite)
+            conteneur.activite.visible = false
+            conteneur.destroy()
+        }
+
+        // activiteBascule — pose le modificateur inactive sur la Surface fenêtre puis, dans la même passe, journalise
+        // la couleur du premier grain : sans saut, elle est encore celle d'avant la bascule.
+        // Entrées : inactif, nouveau modificateur. Sortie : aucune ; « essai : activiteBascule <couleur> ».
+        // Erreurs : aucune. Dépendances : fenetre, activiteEssai (repeteur), journal.
+        function activiteBascule(inactif: bool): void {
+            fenetre.dnInactive = inactif
+            essai.journal("activiteBascule", String(activiteEssai.repeteur.itemAt(0).color))
+        }
+
+        // activiteGrain — journalise la couleur du premier grain de l'indicateur d'essai.
+        // Entrées : aucune. Sortie : aucune ; « essai : activiteGrain <couleur> ». Erreurs : aucune.
+        // Dépendances : activiteEssai (repeteur), journal.
+        function activiteGrain(): void {
+            essai.journal("activiteGrain", String(activiteEssai.repeteur.itemAt(0).color))
         }
 
         // depliable — journalise l'état de la section dépliable : ouverte, rotation du chevron, visibilité du

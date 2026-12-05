@@ -856,6 +856,36 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         # Sous le modificateur inactive, les grains prennent l'accent sans chroma.
         self.ipc("inactif", "true")
         self.assertEqual(lire()[4], st["activeMuted"]["rest"]["fill"].lower())
+        # La couleur des grains rejoint cet accent par un ressort : on attend sa fin.
+        debut = time.monotonic()
+        while time.monotonic() - debut < 2 and self.valeur("activiteGrain").lower() != lire()[4]:
+            time.sleep(0.05)
+        self.assertEqual(self.valeur("activiteGrain").lower(), lire()[4])
+
+    def test_activite_detruite_en_marche(self):
+        # Un indicateur masqué puis détruit dans la même passe ne lit pas d'objet nul : ni « Cannot read » ni TypeError
+        # dans le journal (les gestionnaires onRunningChanged et la pose tenue s'exécutent pendant la destruction).
+        self.demarrer()
+        self.ipc("activiteDetruire")
+        self.valeur("activiteGrain")
+        time.sleep(0.3)
+        journal = self.journal()
+        self.assertNotIn("Cannot read", journal, journal)
+        self.assertNotIn("TypeError", journal, journal)
+
+    def test_activite_couleur_au_ressort(self):
+        # La couleur des grains suit l'accent par un ressort : lue dans la même passe que le passage à inactif, elle est
+        # encore celle de active (pas de saut), puis rejoint activeMuted en moins de 2 s ; le retour s'anime de même.
+        self.demarrer()
+        st = self.tokens55()[0]["states"]["surfacePanel"]
+        actif, attenue = st["active"]["rest"]["fill"].lower(), st["activeMuted"]["rest"]["fill"].lower()
+        for depart, arrivee, vers in ((actif, attenue, "true"), (attenue, actif, "false")):
+            with self.subTest(vers=vers):
+                self.assertEqual(self.valeur("activiteBascule", vers).lower(), depart)
+                debut = time.monotonic()
+                while time.monotonic() - debut < 2 and self.valeur("activiteGrain").lower() != arrivee:
+                    time.sleep(0.05)
+                self.assertEqual(self.valeur("activiteGrain").lower(), arrivee)
 
     def test_activite_reduit(self):
         # Mouvement réduit : l'échelle des grains est constante (1), seule l'opacité varie (spinner.rest_opacity au repos,
