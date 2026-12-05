@@ -4,6 +4,7 @@ rend l'état tenu dans deux fichiers, que « pair » et « connect » remplissen
 """
 
 import os
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -70,21 +71,32 @@ class AppairerTest(unittest.TestCase):
         """Tue le groupe de chaque processus lancé, y compris celui du script s'il s'est détaché dans sa propre
         session, puis échoue si un processus de ces sessions survit : des orphelins finiraient par atteindre les vrais
         outils."""
-        sessions = {p.pid for p in self.lances}
-        if (self.dir / "pid_script").exists():
-            sessions.add(int((self.dir / "pid_script").read_text()))
+        sessions = self.sessions()
         for pid in sessions:
             try:
                 os.killpg(pid, signal.SIGKILL)
             except OSError:
                 pass
-        survivants = [(s, v) for s in sessions if (v := self.vivants(s, 2))]
+        survivants = self.survivants(sessions)
         for p in self.lances:
             p.wait()
             for flux in (p.stdout, p.stderr):
                 flux and flux.close()
         self.tmp.cleanup()
         self.assertEqual(survivants, [], "processus survivants dans la session")
+
+    def sessions(self) -> set[int]:
+        """Sessions des processus lancés par le test : celle de chaque processus lancé, et celle du script, lue dans
+        pid_script, quand il s'est détaché par setsid. Sortie : l'ensemble de leurs numéros."""
+        sessions = {p.pid for p in self.lances}
+        if (self.dir / "pid_script").exists():
+            sessions.add(int((self.dir / "pid_script").read_text()))
+        return sessions
+
+    def survivants(self, sessions: set[int]) -> list[tuple[int, list[str]]]:
+        """Processus encore vivants dans ces sessions, relevés jusqu'à 2 s. Entrée : sessions. Sortie : liste de
+        couples (session, noms), vide quand aucun processus ne survit. Dépendances : vivants."""
+        return [(s, v) for s in sessions if (v := self.vivants(s, 2))]
 
     @staticmethod
     def vivants(session: int, borne: float = 0) -> list[str]:
@@ -123,9 +135,13 @@ class AppairerTest(unittest.TestCase):
         return p
 
     def lancer(self, *args: str, **env: str) -> subprocess.CompletedProcess:
-        """Lance l'exécutable avec le faux bluetoothctl et attend sa fin ; env complète les variables FAKE_*."""
+        """Lance l'exécutable avec le faux bluetoothctl et attend sa fin ; env complète les variables FAKE_*.
+        Erreurs : échec du test si un processus des sessions du script survit à sa fin, quel qu'en soit le code
+        (objectif 1 de la fiche : pas même le sleep du veilleur). Le relevé précède le ménage du tearDown, qui tue
+        les groupes avant de compter."""
         p = self.lancer_fond(*args, **env)
         sortie, erreur = p.communicate(timeout=30)
+        self.assertEqual(self.survivants(self.sessions()), [], "processus survivants après la fin de l'exécutable")
         return subprocess.CompletedProcess(p.args, p.returncode, sortie, erreur)
 
     def commandes(self) -> list[str]:
@@ -205,12 +221,58 @@ class AppairerTest(unittest.TestCase):
                 self.assertEqual(self.vivants(p.pid, 2), [])
                 self.assertEqual(list((self.dir / "tmp").iterdir()), [])
 
+    def test_interruption_pendant_la_connexion(self):
+        # Mêmes garanties pendant l'attente de connexion, appairage réussi et connexion qui ne vient pas : code
+        # conventionnel, aucun processus dans la session, aucun fichier temporaire (fiche, section 1).
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=sig.name):
+                for nom in ("connects", "paired"):
+                    (self.dir / nom).unlink(missing_ok=True)
+                p = self.lancer_fond(BOSE, "bredr", FAKE_CONNECT="non", DUNEI_BT_CONNEXION="30")
+                self.attendre_fichier("connects")
+                os.kill(p.pid, sig)
+                self.assertEqual(p.wait(timeout=5), 128 + sig)
+                self.assertEqual(self.vivants(p.pid, 2), [])
+                self.assertEqual(list((self.dir / "tmp").iterdir()), [])
+
     def test_sigkill_termine_les_descendants(self):
+        # Le veilleur achève le groupe et efface le fichier temporaire, que le piège EXIT n'a pas pu effacer.
         p = self.lancer_fond(BOSE, "bredr", DUNEI_BT_RECHERCHE="30")
         self.attendre_fichier("pid_btctl")
         os.kill(p.pid, signal.SIGKILL)
         p.wait(timeout=5)
         self.assertEqual(self.vivants(p.pid, 3), [])
+        self.assertEqual(list((self.dir / "tmp").iterdir()), [])
+
+    def test_pere_tue_net_emporte_le_script(self):
+        # D340 de bout en bout : un père qui n'est pas chef de son groupe lance l'exécutable sous « setpriv
+        # --pdeathsig TERM », comme la coque ; tué par SIGKILL, il emporte en moins de 3 s le script, relancé dans sa
+        # propre session, et tout ce qu'elle contient. La commande qui suit l'appel empêche le sh du père de se
+        # remplacer par setpriv.
+        externe = subprocess.Popen(
+            ["sh", "-c", 'sh -c \'setpriv --pdeathsig TERM "$0" "$@"; echo "code $?" > "$FAKE_DIR/pere"\' "$0" "$@" & '
+             'echo $! > "$FAKE_DIR/pid_pere"; wait', str(SCRIPT), BOSE, "bredr"],
+            start_new_session=True, env={**self.env, "DUNEI_BT_RECHERCHE": "30"})
+        self.lances.append(externe)
+        pere = int(self.attendre_fichier("pid_pere"))
+        self.attendre_fichier("pid_btctl")
+        script = int(self.attendre_fichier("pid_script"))
+        self.assertNotEqual(os.getpgid(pere), pere, "le père doit être hors de la tête de son groupe")
+        self.assertNotEqual(script, pere)
+        os.kill(pere, signal.SIGKILL)
+        self.assertEqual(self.vivants(script, 3), [])
+
+    def test_relance_unique_sans_ps(self):
+        # Un ps muet ne fait relancer l'exécutable qu'une fois. Le faux ps ne rend rien à ses trois premiers appels,
+        # puis passe la main au vrai : sans cette borne, un script qui relance à chaque tour ne finirait pas.
+        vrai_ps = shutil.which("ps")
+        faux_ps = self.dir / "bin" / "ps"
+        faux_ps.write_text(f'#!/bin/sh\necho x >> "$FAKE_DIR/ps"\n'
+                           f'[ "$(wc -l < "$FAKE_DIR/ps")" -gt 3 ] && exec {vrai_ps} "$@"\nexit 0\n', encoding="utf-8")
+        faux_ps.chmod(0o755)
+        r = self.lancer(BOSE, "bredr")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len((self.dir / "ps").read_text().splitlines()), 1, "ps appelé à chaque relance")
 
     def test_appelant_epargne(self):
         # Lancé hors de tout groupe qui lui soit propre, le script se détache sans tuer son appelant.

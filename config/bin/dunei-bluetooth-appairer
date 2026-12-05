@@ -12,9 +12,12 @@
 # suivante comme sa réponse. Chaque sonde est bornée, pour qu'un bluetoothd muet ne bloque pas le script.
 # Le script vit dans son propre groupe de processus : s'il n'en est pas le chef, il se relance en place par
 # « setsid --wait », qui garde son pid et son code de sortie, de sorte que son ménage ne touche jamais le groupe de
-# son appelant (la coque, un terminal). Sur INT, TERM ou HUP, il tue tout son groupe, efface son fichier temporaire et
-# sort avec 128 plus le numéro du signal. Un veilleur du même groupe, lié au script par « setpriv --pdeathsig »,
-# achève le groupe entier (bluetoothctl, écrivain, sondes) quand le script meurt, SIGKILL compris.
+# son appelant (la coque, un terminal) ; cette relance n'a lieu qu'une fois. Sur INT, TERM ou HUP, il tue tout son
+# groupe, efface son fichier temporaire et sort avec 128 plus le numéro du signal. Un veilleur du même groupe, lié au
+# script par « setpriv --pdeathsig », efface le fichier temporaire et achève le groupe entier (bluetoothctl et
+# l'écrivain de ses commandes) quand le script meurt, SIGKILL compris ; à la fin normale, il n'arrête que son propre
+# sleep. Une sonde de « bluetoothctl info » en cours échappe à ce ménage, car GNU timeout se place dans son propre
+# groupe : elle finit d'elle-même en 3 s au plus.
 # Entrées : adresse, l'adresse MAC ; transport, « auto », « bredr » (Bluetooth classique, pour l'audio) ou « le ».
 #   DUNEI_BT_RECHERCHE : secondes de recherche avant l'appairage (6) ; DUNEI_BT_DELAI : borne en secondes de l'attente
 #   de l'appairage (20) ; DUNEI_BT_CONNEXION : borne de chacune des trois attentes de connexion (10) ;
@@ -25,8 +28,9 @@
 #   arguments invalides.
 # Limite : lancé d'un terminal dans un tube, le script est chef du groupe du tube et ne se relance pas ; un TERM ou un
 #   HUP adressé au seul script atteint alors aussi les autres commandes du tube. Ctrl-C et le raccrochage visent de
-#   toute façon tout le groupe, et dans la coque le groupe est toujours le sien grâce à setsid. À la fin normale, le
-#   veilleur ne tue rien.
+#   toute façon tout le groupe, et dans la coque le groupe est toujours le sien grâce à setsid. Lancé d'un terminal
+#   sans être chef de groupe (« sh -c '…' »), le script passe par setsid dans une session neuve et quitte le terminal :
+#   Ctrl-C ne l'atteint plus. À la fin normale, le veilleur ne tue que son propre sleep.
 # Dépendances : bluetoothctl (bluez-utils), busctl (systemd), timeout (coreutils), grep, tr, date, sleep, mktemp,
 #   setsid et setpriv (util-linux), ps (procps-ng, lecture du groupe de processus).
 adresse=$1
@@ -36,7 +40,11 @@ printf '%s\n' "$adresse" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' || usa
 case "$transport" in auto|bredr|le) ;; *) usage ;; esac
 adresse=$(printf '%s' "$adresse" | tr a-f A-F)
 # Chef de son propre groupe, sinon relance en place : setsid n'a pas à forker un non-chef, donc pid et code restent.
-[ "$(ps -o pgid= -p $$ | tr -d ' ')" = "$$" ] || exec setsid --wait "$0" "$@"
+# La relance n'a lieu qu'une fois, marquée par DUNEI_BT_RELANCE : si ps ne rendait rien, chaque tour relancerait,
+# et setsid forke à chaque fois un script devenu chef. Le marqueur est retiré aussitôt, pour ses descendants.
+[ -n "$DUNEI_BT_RELANCE" ] || [ "$(ps -o pgid= -p $$ | tr -d ' ')" = "$$" ] \
+    || { export DUNEI_BT_RELANCE=1; exec setsid --wait "$0" "$@"; }
+unset DUNEI_BT_RELANCE
 recherche=${DUNEI_BT_RECHERCHE:-6}
 delai=${DUNEI_BT_DELAI:-20}
 connexion=${DUNEI_BT_CONNEXION:-10}
@@ -57,6 +65,8 @@ attendre() {
 
 # shellcheck disable=SC2329  # Sonde appelée par attendre.
 # vrai — sonde : « bluetoothctl info » montre « <champ>: yes ». Entrée : champ, « Paired » ou « Connected ».
+# Sortie : code 0 ou 1. Borne : 3 s, par GNU timeout, qui se place dans son propre groupe : la sonde en cours échappe
+# au ménage du groupe et finit d'elle-même dans cette borne. Dépendances : timeout, bluetoothctl, grep.
 vrai() { timeout 3 bluetoothctl info "$adresse" 2>/dev/null | grep -q "^[[:space:]]*$1: yes"; }
 
 # shellcheck disable=SC2329  # Sonde appelée par attendre.
@@ -90,12 +100,14 @@ arreter() {
 trap 'arreter 2' INT
 trap 'arreter 15' TERM
 trap 'arreter 1' HUP
-# Veilleur : à la mort du script, il achève tout le groupe (USR1 porté par setpriv), mais seulement si le fichier
-# temporaire existe encore : le piège EXIT l'efface à la fin normale, et SIGKILL le laisse. Sans cette condition, il
-# tuerait à la fin normale les frères d'un tube dont le script est chef de groupe.
+# Veilleur : à la mort du script (USR1 porté par setpriv), il efface le fichier temporaire puis achève tout le groupe,
+# lui compris, mais seulement si ce fichier existe encore : le piège EXIT l'efface à la fin normale, et SIGKILL le
+# laisse. Sans cette condition, il tuerait à la fin normale les frères d'un tube dont le script est chef de groupe. Il
+# attend sur un sleep qu'il arrête lui-même une fois réveillé : à la fin normale, il ne laisse aucun orphelin.
 # shellcheck disable=SC2016  # Le $0 du sh interne doit s'étendre dans ce sh, pas ici.
 setpriv --pdeathsig USR1 sh -c \
-    'trap "[ -e \"$1\" ] && kill -s KILL -- -$0" USR1; sleep infinity & wait $!' "$$" "$resultat" > /dev/null 2>&1 &
+    'trap "[ -e \"$1\" ] && { rm -f \"$1\"; kill -s KILL -- -$0; }" USR1; sleep infinity & wait $!; kill $!' \
+    "$$" "$resultat" > /dev/null 2>&1 &
 # Les commandes sont écrites dans la session pendant que l'agent y reste enregistré ; les sondages passent par
 # d'autres appels de bluetoothctl. Le code de l'issue revient par le fichier resultat.
 {
