@@ -9,7 +9,7 @@
 const ICONES = {
     "audio-headset": "audio-headphones", "audio-headphones": "audio-headphones", "audio-card": "audio-speakers",
     "input-mouse": "input-mouse", "input-keyboard": "input-keyboard", "input-gaming": "input-gaming",
-    "phone": "phone", "computer": "computer",
+    "phone": "phone", "computer": "computer", "audio-input-microphone": "microphone-sensitivity-high",
 }
 
 // nomAffiche — nom d'appareil sans le préfixe « LE- », « LE_ » ou « LE » que certains appareils doubles (classique et
@@ -26,11 +26,14 @@ function transport(icone) {
     return String(icone ?? "").startsWith("audio-") ? "bredr" : "auto"
 }
 
-// audioPret — dit si PipeWire a une sortie audio pour un appareil : WirePlumber nomme ses nœuds
-// « bluez_output.<adresse, deux-points en tirets bas>.<n> ». Entrées : noms, les noms des nœuds PipeWire ; adresse.
+// audioPret — dit si PipeWire a le nœud audio d'un appareil : un micro (icône « audio-input-* ») par son entrée,
+// « bluez_input.<adresse, deux-points en tirets bas>.<n> » ; tout autre appareil audio par sa sortie,
+// « bluez_output.<…>.<n> ». Un casque en profil mains libres, qui n'a qu'une entrée, n'est donc pas prêt.
+// Entrées : noms, les noms des nœuds PipeWire ; adresse ; icone, la valeur Icon de BlueZ (absente : une sortie).
 // Sortie : vrai ou faux. Erreurs : aucune. Dépendances : aucune.
-function audioPret(noms, adresse) {
-    const prefixe = "bluez_output." + String(adresse ?? "").replace(/:/g, "_") + "."
+function audioPret(noms, adresse, icone) {
+    const sens = String(icone ?? "").startsWith("audio-input-") ? "input" : "output"
+    const prefixe = "bluez_" + sens + "." + String(adresse ?? "").replace(/:/g, "_") + "."
     return (noms ?? []).some(n => String(n).startsWith(prefixe))
 }
 

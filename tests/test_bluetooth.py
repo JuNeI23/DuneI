@@ -59,7 +59,7 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         attendus = {"audio-headset": "audio-headphones", "audio-headphones": "audio-headphones",
                     "audio-card": "audio-speakers", "input-mouse": "input-mouse", "input-keyboard": "input-keyboard",
                     "input-gaming": "input-gaming", "phone": "phone", "computer": "computer",
-                    "xyz": "bluetooth-active", "": "bluetooth-active"}
+                    "audio-input-microphone": "microphone-sensitivity-high", "xyz": "bluetooth-active", "": "bluetooth-active"}
         for icone, nom in attendus.items():
             with self.subTest(icone=icone):
                 self.assertEqual(self.appeler("iconeAppareil", icone), nom)
@@ -80,7 +80,13 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         noms = ["alsa_output.pci-0000_04_00.6.analog-stereo", "bluez_output.4C_87_5D_A2_58_8A.1"]
         self.assertTrue(self.appeler("audioPret", noms, "4C:87:5D:A2:58:8A"))
         self.assertFalse(self.appeler("audioPret", noms, "11:22:33:44:55:66"))
-        self.assertFalse(self.appeler("audioPret", ["bluez_input.4C_87_5D_A2_58_8A.0"], "4C:87:5D:A2:58:8A"))
+        bose = "4C:87:5D:A2:58:8A"
+        entree, sortie = ["bluez_input.4C_87_5D_A2_58_8A.0"], ["bluez_output.4C_87_5D_A2_58_8A.1"]
+        # Un micro est prêt par son entrée, tout autre appareil audio par sa sortie (casque en mains libres : pas prêt).
+        self.assertTrue(self.appeler("audioPret", entree, bose, "audio-input-microphone"))
+        self.assertFalse(self.appeler("audioPret", entree, bose, "audio-headset"))
+        self.assertFalse(self.appeler("audioPret", sortie, bose, "audio-input-microphone"))
+        self.assertTrue(self.appeler("audioPret", sortie, bose, "audio-headset"))
 
     def test_est_connecte(self):
         # Un appareil audio n'est connecté que si son audio l'est (recette du 2026-11-03) ; les autres, dès la liaison.

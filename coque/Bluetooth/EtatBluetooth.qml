@@ -21,7 +21,8 @@ import "bluetooth.js" as Bt
 // hors appairage en cours ; enRecherche, vrai tant que l'adaptateur recherche ; appareils, les BluetoothDevice de
 // l'adaptateur ; connecte, le premier appareil connecté, ou null ; resumeTexte, la ligne d'état de l'en-tête
 // (bluetooth.js, resume) ; noeuds, les noms des nœuds PipeWire ; pret(appareil), la connexion telle que l'utilisateur
-// l'entend (audio monté pour un appareil audio) ; appairages, adresse → vrai tant que son appairage est en cours ; signaux
+// l'entend (audio monté : l'entrée PipeWire d'un micro, la sortie de tout autre appareil audio) ; appairages,
+// adresse → vrai tant que son appairage est en cours ; signaux
 // appairageLance(adresse) et echec(adresse, message).
 // Erreurs : echec(adresse, « Appairage impossible ») si l'exécutable sort en 1 ou autrement (refus, appareil à code,
 // hors de portée) ; echec(adresse, « Connexion impossible ») s'il sort en 2, ou si une connexion demandée revient à
@@ -65,10 +66,11 @@ Singleton {
     }
 
     // pret — connexion telle que l'utilisateur l'entend (bluetooth.js, estConnecte) : un appareil audio n'est prêt que
-    // si PipeWire a sa sortie. Entrée : a, un BluetoothDevice. Sortie : vrai ou faux. Erreurs : aucune.
+    // si PipeWire a son nœud, l'entrée pour un micro et la sortie pour tout autre.
+    // Entrée : a, un BluetoothDevice. Sortie : vrai ou faux. Erreurs : aucune.
     // Dépendances : noeuds, bluetooth.js (estConnecte, audioPret).
     function pret(a): bool {
-        return !!a && Bt.estConnecte(a.connected, a.icon, Bt.audioPret(noeuds, a.address))
+        return !!a && Bt.estConnecte(a.connected, a.icon, Bt.audioPret(noeuds, a.address, a.icon))
     }
 
     // allumer — allume ou coupe la radio. Entrées : actif. Sortie : aucune. Erreurs : sans adaptateur, rien.
