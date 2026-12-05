@@ -2165,6 +2165,51 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         g = self.groupe()
         self.assertEqual((g["focus"], g["courantV"], g["nombreV"]), ("gv2", "gv2", 1))
 
+    def test_groupe_retrait_du_courant_glisse(self):
+        # L2-91 : le membre courant qui glisse lui-même avant d'être caché est jugé à sa place réelle au retrait, et
+        # non à celle où il a pris le focus. Ici V1, courant, glisse sous V3 puis disparaît : aucun membre ne suit plus
+        # sa place, le focus va donc au dernier, V3, et non à V2, monté à l'ancienne place de V1.
+        self.vers_groupe()
+        self.assertEqual(self.groupe()["focus"], "gv1")
+        self.ipc("groupeGlisser", "gv1", "200")
+        self.ipc("groupeCacher", "gv1", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"], g["visuel"]), ("gv3", "gv3", 2, True))
+
+    def dynamique(self) -> list[str]:
+        """Lit l'état du groupe dynamique : membre focalisé, membre courant et nombre de membres.
+
+        Entrées : aucune. Sortie : liste [focus, courant, nombre], en texte (« aucun » pour un membre absent).
+        Erreurs : échec du test si la ligne n'arrive pas. Dépendances : valeur.
+        """
+        return self.valeur("dynamique").split()
+
+    def test_groupe_delegue_detruit_apres_glissement(self):
+        # L2-91 : le délégué courant que son modèle déplace (un tri, sans changement d'enfants, donc sans recensement)
+        # puis détruit passe le focus selon la place qu'il occupait à l'écran à son retrait. D1, courant, descend au bas
+        # de la liste puis est retiré : le focus va au dernier, D3, et non à D2, monté à l'ancienne place de D1.
+        self.demarrer()
+        self.ipc("dynamiqueRemplir", "d1,d2,d3")
+        self.assertEqual(self.dynamique(), ["aucun", "d1", "3"])
+        self.ipc("dynamiqueEntrer")
+        self.ipc("dynamiqueDeplacer", "0", "2")
+        self.ipc("dynamiqueRetirer", "2")
+        self.assertEqual(self.dynamique(), ["d3", "d3", "2"])
+
+    def test_groupe_vide_repart_du_premier(self):
+        # Un groupe qui se vide oublie son courant et sa place : rempli de nouveau (radio coupée puis rallumée), il
+        # repart du premier membre, et non de celui qui occupe la place du dernier courant.
+        self.demarrer()
+        self.ipc("dynamiqueRemplir", "d1,d2,d3")
+        self.ipc("dynamiqueEntrer")
+        self.ipc("touche", "bas")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.dynamique(), ["d3", "d3", "3"])
+        self.ipc("dynamiqueRemplir", "")
+        self.assertEqual(self.dynamique(), ["aucun", "aucun", "0"])
+        self.ipc("dynamiqueRemplir", "e1,e2,e3")
+        self.assertEqual(self.dynamique(), ["e1", "e1", "3"])
+
     def test_groupe_membre_retire(self):
         # Le membre courant qui disparaît passe le focus à son voisin du dessous, ou à celui du dessus s'il était le
         # dernier ; le membre courant n'est jamais nul tant que le groupe a des membres.

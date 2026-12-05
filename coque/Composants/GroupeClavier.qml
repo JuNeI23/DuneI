@@ -7,10 +7,13 @@ import QtQuick
 // qui a eu le focus (le premier au départ), et Maj + Tab y revient de même. Un membre qui déclare « property Item
 // dnSecondaire » porte une action secondaire : dans un groupe vertical, flèche droite y entre et flèche gauche en
 // revient, et ↑ ou ↓ en reviennent aussi, en passant d'un seul geste au membre voisin. Un membre courant qui
-// disparaît (caché, désactivé ou détruit) passe le focus à son voisin du dessous à l'écran, ou à celui du dessus s'il
-// était le dernier : le groupe retient la place du courant quand il prend le focus, et la compare à l'ordre de
-// l'écran relu au retrait, si bien qu'un réordonnancement (rangées qui glissent) ne l'égare pas. Un groupe sans
-// membre n'est pas un arrêt et Tab le saute. Le groupe ne pose aucune marque : ses membres se
+// disparaît (caché, désactivé ou détruit) passe le focus au premier membre, dans l'ordre de l'écran relu au retrait,
+// placé à sa place ou après elle (celui qui la prend ou qui la suit), sinon au dernier. Cette place est lue au
+// retrait si l'ancien courant est encore dans le groupe (caché ou désactivé) ; détruit ou sorti du groupe, c'est la
+// dernière place suivie : le groupe suit les changements de x et de y du membre courant et de ses ancêtres jusqu'au
+// groupe, si bien qu'un réordonnancement (rangées qui glissent) ne l'égare pas. Un groupe qui se vide oublie son membre
+// courant et sa place : rempli de nouveau, il repart du premier membre. Un groupe sans membre n'est pas un arrêt et
+// Tab le saute. Le groupe ne pose aucune marque : ses membres se
 // marquent eux-mêmes par leur Etat quand ils reçoivent un focus de clavier (visualFocus), si bien qu'un clic ne
 // montre rien. Les flèches donnent le focus avec la raison Qt.TabFocusReason pour que visualFocus s'allume.
 // Entrées : orientation, Qt.Vertical (par défaut : ↑ et ↓ parcourent, → et ← entrent dans le secondaire et en
@@ -29,16 +32,19 @@ FocusScope {
     readonly property int nombre: _liste.length
 
     // État interne : membres recensés dans l'ordre visuel, membre courant et sa place dans le groupe (point {x, y},
-    // relevé quand il prend le focus et à chaque recensement qui le garde), éléments déjà reliés à recenser.
+    // suivie tant qu'il est courant ; null tant que le groupe n'a pas de membre), chaîne du membre courant et de ses
+    // ancêtres reliés à cette place, éléments déjà reliés à recenser.
     property var _liste: []
     property Item _courant: null
     property var _place: null
+    property var _chaine: []
     property var _suivis: new Map()
     property bool _vivant: true
 
     implicitWidth: childrenRect.width
     implicitHeight: childrenRect.height
     activeFocusOnTab: nombre > 0
+    on_CourantChanged: if (_vivant) poursuivre()
 
     // entrer — donne le focus au membre courant, ou au premier membre s'il n'y en a pas encore.
     // Entrées : raison, la raison du focus, Qt.TabFocusReason par défaut (le membre montre alors sa marque) ; une autre
@@ -59,11 +65,12 @@ FocusScope {
 
     // relier — branche demander sur les signaux d'un élément du groupe, une seule fois par élément.
     // Entrées : item, l'élément ; membre, vrai s'il déclare dnMembre (il suit alors aussi sa visibilité, son
-    // activation et son focus ; sa position n'est pas suivie, l'ordre visuel étant relu à chaque flèche par
-    // deplacer). Sortie : aucune. Erreurs : aucune. Dépendances : _suivis, demander.
+    // activation et son focus ; sa position n'est pas suivie ici, l'ordre visuel étant relu à chaque flèche par
+    // deplacer, et seule celle du membre courant l'est, par poursuivre). Sortie : aucune. Erreurs : aucune.
+    // Dépendances : _suivis, demander, relever.
     function relier(item, membre) {
         if (_suivis.has(item)) return
-        const suivre = () => { if (item.activeFocus) { _courant = item; _place = item.mapToItem(groupe, 0, 0) } }
+        const suivre = () => { if (item.activeFocus) { _courant = item; relever() } }
         _suivis.set(item, [membre, suivre])
         item.childrenChanged.connect(demander)
         if (!membre) return
@@ -99,25 +106,66 @@ FocusScope {
     // Dépendances : mapToItem, comparer.
     function ordonner(a, b) { return comparer(a.mapToItem(groupe, 0, 0), b.mapToItem(groupe, 0, 0)) }
 
+    // relever — relève la place du membre courant dans le groupe (point {x, y}, transformations comprises).
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans membre courant, _place n'est pas touchée.
+    // Dépendances : mapToItem, _courant, _place.
+    function relever() { if (_courant) _place = _courant.mapToItem(groupe, 0, 0) }
+
+    // poursuivre — relie la place retenue aux déplacements du membre courant, puis la relève.
+    // Rôle : un délégué de liste qui glisse (tri par les transitions move et displaced d'une ListView) ne change aucun
+    // enfant et ne déclenche donc aucun recensement ; détruit ensuite, il n'a plus de place lisible. Le groupe suit
+    // donc les changements de x et de y du membre courant et de chacun de ses ancêtres jusqu'au groupe, pour que _place
+    // soit à jour au retrait. Un seul membre est suivi : la chaîne du précédent est déliée à chaque changement.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans membre courant (détruit ou groupe vide), la chaîne est
+    // seulement déliée et _place gardée. Dépendances : lacher, relever, _courant, _chaine.
+    function poursuivre() {
+        lacher()
+        const chaine = []
+        for (let a = _courant; a && a !== groupe; a = a.parent) {
+            a.xChanged.connect(relever)
+            a.yChanged.connect(relever)
+            chaine.push(a)
+        }
+        _chaine = chaine
+        relever()
+    }
+
+    // lacher — délie relever de la chaîne du membre courant précédent.
+    // Entrées : aucune. Sortie : aucune. Erreurs : un élément déjà détruit, dont les signaux ne se lisent plus
+    // (TypeError), est ignoré ; toute autre erreur est relancée. Dépendances : relever, _chaine.
+    function lacher() {
+        for (const a of _chaine) {
+            try {
+                a.xChanged.disconnect(relever)
+                a.yChanged.disconnect(relever)
+            } catch (e) {
+                if (!(e instanceof TypeError)) throw e
+            }
+        }
+        _chaine = []
+    }
+
     // recenser — relit les membres visibles et activés, dans l'ordre visuel, et garde le membre courant valide.
     // Rôle : si le membre courant a disparu, le courant devient, dans l'ordre de l'écran relu, le premier membre placé
-    // à sa dernière place connue ou après elle (son voisin du dessous), sinon le dernier (celui du dessus), et le
-    // premier faute de place connue ; le membre courant porte le focus de la portée, pour que Tab y entre ; si le
-    // groupe tenait le focus sans qu'aucun membre ne l'ait plus (le membre vient de disparaître), le nouveau courant le
-    // reprend.
+    // à la place de l'ancien ou après elle (y puis x, à un pixel près : celui qui prend sa place ou qui la suit), sinon
+    // le dernier. Cette place est la sienne, lue maintenant, s'il est encore dans le groupe (caché ou désactivé), et
+    // sinon (détruit ou sorti du groupe) la dernière relevée par poursuivre ; faute de place, c'est le premier membre.
+    // Sans membre, le courant et la place sont oubliés. Le membre courant porte le focus de la portée, pour que Tab y
+    // entre ; si le groupe tenait le focus sans qu'aucun membre ne l'ait plus (le membre vient de disparaître), le
+    // nouveau courant le reprend.
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : parcourir, ordonner, comparer, _liste, _courant, _place.
+    // Dépendances : parcourir, ordonner, comparer, relever, _liste, _courant, _place.
     function recenser() {
         if (!_vivant) return
         const tous = []
         parcourir(groupe, tous)
         const apres = tous.filter(m => m.visible && m.enabled).sort(ordonner)
         _liste = apres
-        if (_courant && apres.includes(_courant)) { _place = _courant.mapToItem(groupe, 0, 0); return }
-        _courant = !_place ? apres[0] ?? null
-            : apres.find(m => comparer(m.mapToItem(groupe, 0, 0), _place) >= 0) ?? apres[apres.length - 1] ?? null
-        if (!_courant) return
-        _place = _courant.mapToItem(groupe, 0, 0)
+        if (_courant && apres.includes(_courant)) { relever(); return }
+        const place = tous.includes(_courant) ? _courant.mapToItem(groupe, 0, 0) : _place
+        _courant = !place ? apres[0] ?? null
+            : apres.find(m => comparer(m.mapToItem(groupe, 0, 0), place) >= 0) ?? apres[apres.length - 1] ?? null
+        if (!_courant) { _place = null; return }
         const tenait = groupe.activeFocus && !apres.some(m => m.activeFocus || m.dnSecondaire?.activeFocus)
         // Poser focus sur un groupe actif lui donnerait le focus avec une autre raison : la reprise passe donc seule.
         if (tenait) _courant.forceActiveFocus(Qt.TabFocusReason)
@@ -168,13 +216,14 @@ FocusScope {
         else if (!activeFocus && _courant?.dnSecondaire?.focus) _courant.focus = true
     }
 
-    // delier — débranche demander des éléments suivis, à la destruction du groupe : un signal tardif d'un élément qui
-    // lui survit (le contenu d'un popover refermé) appellerait sinon une fonction déjà détruite (ReferenceError) ;
-    // _vivant éteint aussi un recensement déjà programmé. Entrées : aucune. Sortie : aucune.
+    // delier — débranche demander et relever des éléments suivis, à la destruction du groupe : un signal tardif d'un
+    // élément qui lui survit (le contenu d'un popover refermé) appellerait sinon une fonction déjà détruite
+    // (ReferenceError) ; _vivant éteint aussi un recensement déjà programmé. Entrées : aucune. Sortie : aucune.
     // Erreurs : un élément déjà détruit, dont les signaux ne se lisent plus (TypeError), est ignoré ; toute autre
-    // erreur est relancée. Dépendances : _suivis, demander, _vivant.
+    // erreur est relancée. Dépendances : _suivis, demander, lacher, _vivant.
     function delier() {
         _vivant = false
+        lacher()
         for (const [item, [membre, suivre]] of _suivis) {
             try {
                 item.childrenChanged.disconnect(demander)

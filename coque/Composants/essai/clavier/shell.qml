@@ -134,6 +134,19 @@ ShellRoot {
                             MembreEssai { id: gvide3; objectName: "gvide3"; text: "X3"; visible: false }
                         }
                     }
+                    // Groupe dynamique : ses membres naissent d'un modèle, vide au départ (le groupe n'est alors pas
+                    // un arrêt). Un déplacement dans le modèle les réordonne sans changer d'enfant, un retrait les
+                    // détruit.
+                    GroupeClavier {
+                        id: groupeD
+                        Column {
+                            Repeater {
+                                id: repeteurD
+                                model: ListModel { id: modeleD }
+                                MembreEssai { required property string nom; objectName: nom; text: nom }
+                            }
+                        }
+                    }
                 }
                 Champ { id: champ; objectName: "champ" }
                 Jauge { id: jaugeEssai; objectName: "jauge"; value: 0.5 }
@@ -932,6 +945,44 @@ ShellRoot {
                 // Erreurs : TypeError pour un nom inconnu. Dépendances : gv1, gv2, gv3.
                 function groupeGlisser(nom: string, dy: real): void {
                     ({ gv1: gv1, gv2: gv2, gv3: gv3 })[nom].glissement = dy
+                }
+
+                // dynamique — journalise l'état du groupe dynamique : son membre focalisé (« aucun » sinon), son membre
+                // courant et son nombre de membres.
+                // Entrées : aucune. Sortie : aucune ; « essai : dynamique <focus> <courant> <n> ». Erreurs : aucune.
+                // Dépendances : groupeD, repeteurD, journal.
+                function dynamique(): void {
+                    const membres = Array.from({ length: repeteurD.count }, (_, i) => repeteurD.itemAt(i))
+                    essai.journal("dynamique", [membres.find(m => m?.activeFocus)?.objectName ?? "aucun",
+                        groupeD.membreCourant?.objectName ?? "aucun", groupeD.nombre].join(" "))
+                }
+
+                // dynamiqueRemplir — remplace les membres du groupe dynamique par ceux nommés.
+                // Entrée : noms, séparés par des virgules ; une chaîne vide vide le groupe. Sortie : aucune.
+                // Erreurs : aucune. Dépendances : modeleD.
+                function dynamiqueRemplir(noms: string): void {
+                    modeleD.clear()
+                    noms.split(",").filter(n => n).forEach(n => modeleD.append({ nom: n }))
+                }
+
+                // dynamiqueDeplacer — déplace un membre du groupe dynamique dans son modèle : la colonne le replace,
+                // sans changement d'enfants. Entrées : de, vers, rangs dans le modèle. Sortie : aucune.
+                // Erreurs : avertissement de ListModel pour un rang hors limites. Dépendances : modeleD.
+                function dynamiqueDeplacer(de: int, vers: int): void {
+                    modeleD.move(de, vers, 1)
+                }
+
+                // dynamiqueRetirer — retire un membre du modèle du groupe dynamique, ce qui détruit son délégué.
+                // Entrée : rang dans le modèle. Sortie : aucune. Erreurs : avertissement de ListModel hors limites.
+                // Dépendances : modeleD.
+                function dynamiqueRetirer(rang: int): void {
+                    modeleD.remove(rang)
+                }
+
+                // dynamiqueEntrer — donne le focus du clavier au membre courant du groupe dynamique.
+                // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : groupeD.
+                function dynamiqueEntrer(): void {
+                    groupeD.entrer()
                 }
 
                 // groupeClic — pose le pointeur sur un membre d'un groupe d'essai et le clique.
