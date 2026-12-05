@@ -6771,11 +6771,19 @@ que si l'appelant le demande (`peintIcone`), « Actualiser » étant le seul à 
 
 ### D336 · Après le retrait du membre courant, le focus va à son voisin d'écran
 
-4 décembre 2026 · L2-90 (g). Quand le membre qui a le focus disparaît d'un `GroupeClavier` (réseau qui glisse dans la
-liste, appareil retiré, délégué détruit), le focus va au membre qui occupe désormais sa place ou la suit à l'écran, ou au
-dernier s'il était le dernier. Le groupe mémorise la place du courant quand il prend le focus et à chaque recensement qui
-le garde. Auparavant, le focus allait au successeur dans l'ordre précédent, parfois périmé par un tri, et au premier
-membre si le délégué était détruit. Un `catch` muet de la déliaison ne tolère plus que l'élément détruit qu'il annonçait.
+4 décembre 2026 · L2-90 (g). Quand le membre qui a le focus disparaît d'un `GroupeClavier` (caché, désactivé ou
+détruit : réseau retiré de la liste, appareil oublié), le focus va au premier membre, dans l'ordre de l'écran relu au
+retrait (y puis x, à un pixel près), placé à la place de l'ancien ou après elle : celui qui prend sa place ou qui la suit ;
+s'il n'y en a pas, au dernier. Si l'ancien membre est encore dans le groupe, sa place est lue au moment du retrait ; s'il
+est détruit, c'est la dernière place suivie : tant qu'un membre est courant, le groupe suit ses changements de position et
+ceux de ses ancêtres jusqu'au groupe, si bien qu'une ligne qui glisse au tri avant de disparaître est retrouvée là où elle
+était. Un groupe qui se vide oublie son membre et sa place, et repart du premier quand il se remplit. Auparavant, le
+focus allait au successeur dans l'ordre précédent, parfois périmé par un tri, et au premier membre si le délégué était
+détruit. La déliaison ne tolère plus que l'erreur de type que lève un élément détruit ; les autres erreurs remontent.
+
+- **Limites.** Pour un délégué détruit, un déplacement par transformation (translation, échelle) n'est pas suivi, ni un
+  changement de parent après qu'il est devenu courant. Dans une liste, une rangée qui sort garde le focus pendant son
+  fondu de sortie, et ne le cède qu'à sa destruction.
 
 - **Raison.** Le regard est là où se trouvait l'élément retiré : le voisin qui y monte est ce qu'on attend, et non un
   membre lointain choisi sur un ordre que le tri a périmé.
