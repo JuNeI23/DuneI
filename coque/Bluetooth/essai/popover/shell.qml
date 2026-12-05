@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Bluetooth
 import "Theme"
 import "Bluetooth"
+import "Bluetooth/bluetooth.js" as Bt
 
 // Coque d'essai du popover Bluetooth, dans une fenêtre offscreen.
 // Rôle : ouvre une FloatingWindow qui porte une ancre de la taille d'un indicateur de la barre, et un
@@ -13,8 +14,8 @@ import "Bluetooth"
 // Garde de plateforme : la fenêtre n'est construite que sous offscreen, où elle ne paraît jamais à l'écran.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM=offscreen, posé par le test.
 // Sortie : « essai : prêt » à l'ouverture de la fenêtre, et les lignes « essai : allumer <bool> », « essai :
-// basculer <adresse> », « essai : appairer <adresse> », « essai : oublier <adresse> ». Commandes : voir chaque
-// fonction de l'IpcHandler.
+// basculer <adresse> », « essai : appairer <adresse> », « essai : oublier <adresse> » et « essai : recherche <bool> »
+// (à chaque changement de la demande de recherche). Commandes : voir chaque fonction de l'IpcHandler.
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (FloatingWindow,
 // LazyLoader, IpcHandler), Quickshell.Bluetooth (BluetoothDeviceState), modules Theme, Composants et Bluetooth, par
 // les liens posés sous cette racine.
@@ -57,10 +58,13 @@ ShellRoot {
         property bool disponible: true
         property bool allume: true
         property bool recherche: false
+        onRechercheChanged: essai.journal("recherche", recherche)
         readonly property bool enRecherche: recherche && allume
         property var appareils: [bose, souris, demi, enceinte, anonyme]
         readonly property var connecte: appareils.find(a => pret(a)) ?? null
-        function pret(a) { return a.connected && !a.sansAudio }
+        // Les appareils par adresse, comme EtatBluetooth.parAdresse, que lit le popover.
+        readonly property var parAdresse: Bt.indexer(appareils)
+        function pret(a) { return !!a && a.connected && !a.sansAudio }
         readonly property string resumeTexte: !allume ? "Désactivé" : connecte
             ? connecte.name + (connecte.batteryAvailable ? " · " + Math.round(connecte.battery * 100) + " %" : "")
             : "Aucun appareil connecté"
@@ -275,6 +279,52 @@ ShellRoot {
                     for (let i = 0; i < 100; i++) cible.name = "Appareil renommé " + i
                     p.triChanged.disconnect(compter)
                     return JSON.stringify({ reevaluations: n, ms: Date.now() - debut })
+                }
+                // survoler — pose le pointeur au milieu de la rangée portant ce libellé, sur le bouton de recherche
+                // (« recherche »), ou hors des listes (vide). Entrée : nom. Sortie : aucune. Erreurs : rangée absente,
+                // le pointeur sort du panneau ; sans panneau, TypeError au journal. Dépendances : QtTest (TestEvent).
+                function survoler(nom: string): void {
+                    const p = porteur.item.panneau
+                    const e = Qt.createQmlObject("import QtQuick; import QtTest; TestEvent {}", p)
+                    const r = nom === "recherche" ? essai.trouver(p, o => o.objectName === "boutonRecherche")
+                        : nom === "" ? null : essai.trouver(p, o => o.text === nom && o.dnMembre === true)
+                    if (r) e.mouseMove(r, r.width / 2, r.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    else e.mouseMove(p, 1, 1, -1, Qt.NoButton, Qt.NoModifier)
+                    e.destroy()
+                }
+                // ajouter — un appareil voisin, nommé et non appairé, rejoint la liste de l'état factice.
+                // Entrées : nom ; adresse. Sortie : aucune. Erreurs : aucune. Dépendances : faux, fabriqueAppareil.
+                function ajouter(nom: string, adresse: string): void {
+                    faux.appareils = faux.appareils.concat([fabriqueAppareil.createObject(essai,
+                        { name: nom, address: adresse })])
+                }
+                // mesure — hauteur et clés ordonnées des deux listes, en JSON, pour juger d'un gel.
+                // Entrées : aucune. Sortie : {gel, hauteurMes, hauteurProches, cleMes, cleProches, entete}, où entete
+                // dit si l'en-tête « Mes appareils » est visible. Erreurs : TypeError sans panneau.
+                function mesure(): string {
+                    const p = porteur.item.panneau
+                    return JSON.stringify({ gel: p.mes.gel, hauteurMes: p.mes.implicitHeight,
+                        hauteurProches: p.proches.implicitHeight, cleMes: p.mes.ordre, cleProches: p.proches.ordre,
+                        entete: essai.trouver(p, o => o.text === "Mes appareils").visible,
+                        survol: p.survolListes })
+                }
+                // echecs — message d'échec d'une ligne et sa couleur, en JSON : {erreurs (adresse → message),
+                // couleur (encre du statut de la ligne), erreur (jeton color.error)}. Entrée : adresse.
+                // Erreurs : TypeError si la ligne n'existe pas. Dépendances : panneau.delegues.
+                function echecs(adresse: string): string {
+                    const p = porteur.item.panneau
+                    const rangee = p.delegues[adresse].rangee
+                    return JSON.stringify({ erreurs: p.erreurs, couleur: String(rangee.encreSecondaire),
+                                            erreur: String(Theme.color.error) })
+                }
+                // activiteRecherche — couleur du premier grain de l'indicateur de recherche, et les deux couleurs que
+                // les jetons du rôle donnent à l'état actif et à l'état atténué, en JSON : {couleur, active, sourdine}.
+                // Entrées : aucune. Erreurs : TypeError sans panneau. Dépendances : Theme (stateColors), Activite.
+                function activiteRecherche(): string {
+                    const a = essai.trouver(porteur.item.panneau, o => o.objectName === "activiteRecherche")
+                    const t = etat => String(Theme.stateColors(a.role, etat, "rest").fill)
+                    return JSON.stringify({ couleur: String(a.repeteur.itemAt(0).color), active: t("active"),
+                                            sourdine: t("activeMuted") })
                 }
                 // couper — la radio est coupée. Entrées : aucune.
                 function couper(): void { faux.allume = false }

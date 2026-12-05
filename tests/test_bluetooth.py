@@ -565,6 +565,128 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertIn(self.ENCEINTE, p["mes"])
         self.assertNotIn(self.ENCEINTE, p["proches"])
 
+    def sans_erreur(self) -> None:
+        """Vérifie que le journal ne contient aucune lecture d'objet nul. Erreurs : échec du test sinon."""
+        self.assertNotIn("Cannot read", self.journal())
+
+    def mesure(self) -> dict:
+        """Gel, hauteurs et clés des deux listes, décodés. Dépendances : ipc."""
+        return json.loads(self.ipc("mesure"))
+
+    def attendre_mesure(self, condition, message: str) -> dict:
+        """Attend qu'une condition sur la mesure des listes devienne vraie. Erreurs : échec au délai, avec la mesure."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if condition(m := self.mesure()):
+                return m
+            time.sleep(0.05)
+        self.fail(f"{message}\n{m}")
+
+    def test_listes_figees_au_survol(self):
+        # L2-57 : le pointeur posé sur une ligne fige les deux listes (clés et hauteurs) ; un appareil trouvé alors ne
+        # paraît qu'au départ du pointeur.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Souris")
+        avant = self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.assertTrue(avant["gel"])
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        time.sleep(0.5)
+        apres = self.mesure()
+        self.assertEqual((apres["cleProches"], apres["hauteurProches"], apres["hauteurMes"]),
+                         (avant["cleProches"], avant["hauteurProches"], avant["hauteurMes"]))
+        self.assertNotIn("01:02:03:04:05:06", apres["cleProches"])
+        self.ipc("survoler", "")
+        self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent au départ")
+        self.sans_erreur()
+
+    def test_survol_du_bouton_ne_fige_pas(self):
+        # Point de vigilance 1 : seul le survol des deux listes fige, jamais celui du bouton de recherche, ici pendant
+        # une recherche.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("rechercher")
+        self.ipc("survoler", "recherche")
+        time.sleep(0.3)
+        self.assertFalse(self.mesure()["survol"], "le bouton de recherche fige les listes")
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent")
+        self.sans_erreur()
+
+    def test_gel_leve_par_une_ligne_occupee(self):
+        # Une ligne occupée par une demande de Nicolas lève le gel : l'appareil qu'il vient de choisir gagne sa place.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Souris")
+        self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.ipc("choisir", self.ENCEINTE)
+        self.jusqua(lambda p: p["occupe"], "ligne non occupée")
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent")
+        self.sans_erreur()
+
+    def test_echec_en_couleur_d_erreur(self):
+        # L2-57 : le message d'un échec s'écrit en color.error ; l'encre rejoint la cible au ressort des états.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("choisir", self.ENCEINTE)
+        self.ipc("echouer", self.ENCEINTE)
+        fin = time.monotonic() + 2
+        while (e := json.loads(self.ipc("echecs", self.ENCEINTE)))["couleur"].lower() != e["erreur"].lower() \
+                and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(e["couleur"].lower(), e["erreur"].lower())
+        self.sans_erreur()
+
+    def test_oublier_efface_l_echec(self):
+        # Point de vigilance 3 : l'échec d'un appareil appairé disparaît avec lui quand Nicolas l'oublie.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("echouer", self.SOURIS)
+        self.assertIn(self.SOURIS, json.loads(self.ipc("echecs", self.SOURIS))["erreurs"])
+        self.ipc("deplier", self.SOURIS)
+        self.ipc("oublier")
+        self.attendre_journal(f"essai : oublier {self.SOURIS}")
+        self.assertNotIn(self.SOURIS, json.loads(self.ipc("echecs", self.BOSE))["erreurs"])
+        self.sans_erreur()
+
+    def test_recherche_reste_au_tab(self):
+        # L2-57 : pendant une recherche, Tab s'arrête encore sur le bouton ; Entrée n'y relance rien.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("rechercher")
+        self.assertEqual(self.ipc("recherche"), "true")
+        self.touche("tab", "tab", "tab")
+        self.attendre_focus("recherche")
+        relances = self.journal().count("essai : recherche")
+        self.touche("entree")
+        time.sleep(0.3)
+        self.assertEqual(self.ipc("recherche"), "true", "la recherche tourne toujours")
+        self.assertEqual(self.journal().count("essai : recherche"), relances, "Entrée a relancé une recherche")
+        self.sans_erreur()
+
+    def test_grains_en_sourdine_hors_du_curseur(self):
+        # L2-57 : pendant une recherche, les grains sont à l'accent atténué ; le curseur du clavier sur le bouton les
+        # rend à l'accent plein. Le ressort de couleur a besoin d'un peu de temps : lecture bornée à 2 s.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("rechercher")
+
+        def attendre(cle: str) -> None:
+            fin = time.monotonic() + 2
+            while (a := json.loads(self.ipc("activiteRecherche")))["couleur"].lower() != a[cle].lower() \
+                    and time.monotonic() < fin:
+                time.sleep(0.05)
+            self.assertEqual(a["couleur"].lower(), a[cle].lower(), f"grains hors de {cle}")
+
+        attendre("sourdine")
+        self.touche("tab", "tab", "tab")
+        self.attendre_focus("recherche")
+        attendre("active")
+        self.sans_erreur()
+
     def test_radio_coupee(self):
         self.ouvrir()
         p = json.loads(self.ipc("puisLire", "couper", ""))

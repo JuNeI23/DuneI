@@ -20,18 +20,22 @@ import "bluetooth.js" as Bt
 // voisins nommés : un clic lance l'appairage, que l'état poursuit (confiance, connexion) même popover fermé. Une ligne
 // en cours montre « Appairage… », « Connexion… » ou « Déconnexion… » et l'indicateur d'activité ; « Connecté » ne vaut,
 // pour un appareil audio, que si PipeWire a sa sortie (EtatBluetooth.pret) ; un échec remplace l'état par « Appairage
-// impossible » ou « Connexion impossible », en couleur d'alerte, jusqu'au clic suivant. Les transitions sont celles du
+// impossible » ou « Connexion impossible », en couleur d'erreur, jusqu'au clic suivant. Les transitions sont celles du
 // popover réseau : une ligne paraît ou se referme en hauteur et en fondu (reveal), glisse vers sa nouvelle place
 // (reflow), et l'ordre est figé tant qu'une ligne est dépliée. Ainsi, un appareil qui vient d'être appairé quitte les
 // voisins et entre dans « Mes appareils ». Radio coupée : listes absentes et recherche non demandée. Popover de la
 // barre (D108) : en ouvrir un autre le ferme ; il se ferme 1,5 s après le départ de la souris, sauf tant que
-// « Oublier » est déplié ou qu'une ligne est occupée (appairage, connexion), pour en montrer l'issue (retenu). Pour
+// « Oublier » est déplié ou qu'une ligne est occupée (appairage, connexion), pour en montrer l'issue (retenu). Le
+// survol de l'une des deux listes les fige toutes deux, avec l'en-tête « Mes appareils » (survolListes), sauf tant
+// qu'une ligne est occupée : un appareil trouvé ou une connexion qui aboutit ne fait pas glisser une ligne sous le
+// pointeur (comme la page Wi-Fi) ; le survol des en-têtes ou du bouton de recherche ne fige rien. Pour
 // l'hôte, le panneau offre fonduContenu et fonduDisque, deux fondus distincts (la bascule d'en-tête, posée sur un
 // emplacement réservé hors de la colonne, ne suit que le second), et reinitialiser(), qui rend à la vue l'aspect d'un
 // popover neuf sans couper un appairage ou une connexion en cours.
 // Clavier (L2-32, bible, « Clavier ») : des arrêts de tabulation dans l'ordre de lecture et en boucle : la bascule
-// d'en-tête, le groupe « Mes appareils », le bouton de nouvelle recherche (que Tab saute tant que la recherche tourne),
-// le groupe « Appareils à proximité » (deux GroupeClavier, un arrêt chacun). Dans « Mes appareils », flèche droite
+// d'en-tête, le groupe « Mes appareils », le bouton de nouvelle recherche (que Tab garde pendant la recherche, où
+// Entrée est sans effet), le groupe « Appareils à proximité » (deux GroupeClavier, un arrêt chacun). Dans « Mes
+// appareils », flèche droite
 // entre dans le chevron d'une ligne (dnSecondaire), flèche gauche en revient ; Entrée sur le chevron déplie « Oublier
 // cet appareil », qui devient un membre du groupe, sous sa ligne. Entrée et Espace font ce que fait le clic, et chaque
 // liste défile pour garder la rangée du curseur à l'écran. Le curseur ne se montre que venu du clavier (visualFocus).
@@ -83,7 +87,8 @@ Overlay {
     // P2 de l'Etat, sans plaque : pas de plaque autour d'un glyphe en popover). L'icône suit une seule cible, que
     // le ressort rejoint : l'accent sous le curseur, l'encre du survol ou l'encre neutre sinon.
     // Entrées : nom, l'icône ; arret, vrai par défaut : faux, le bouton n'est jamais atteint par Tab ni au clic, et
-    // seul son voisin (dnSecondaire d'une rangée) lui donne le focus. Sorties : signal clique(). Erreurs : aucune.
+    // seul son voisin (dnSecondaire d'une rangée) lui donne le focus. Sorties : signal clique() ; sousCurseur, vrai
+    // quand le bouton porte le curseur du clavier. Erreurs : aucune.
     // Dépendances : QtQuick.Templates (Button), Etat (sousCurseur, iconeCible : la couleur de la marque, source
     // unique), Icone, Theme (density, icons, color, ColorSpring).
     component BoutonIcone: T.Button {
@@ -91,6 +96,7 @@ Overlay {
         property string nom
         property bool arret: true
         signal clique()
+        readonly property bool sousCurseur: etat.sousCurseur
         implicitWidth: Theme.density?.controlHeight ?? 0
         implicitHeight: implicitWidth
         focusPolicy: arret ? Qt.TabFocus : Qt.NoFocus
@@ -326,7 +332,7 @@ Overlay {
             icone: ligne.icone
             text: Bt.nomAffiche(ligne.appareil?.name)
             onActive: panneau.choisir(ligne)
-            teinteSecondaire: (ligne.erreur !== "" ? Theme.color?.warning : Theme.color?.textSecondary) ?? "transparent"
+            teinteSecondaire: (ligne.erreur !== "" ? Theme.color?.error : Theme.color?.textSecondary) ?? "transparent"
             suffixe: Component {
                 Row {
                     spacing: Theme.space?.scale[1] ?? 0
@@ -390,7 +396,7 @@ Overlay {
             nom: a.name, adresse: a.address, appaire: a.paired, connecte: etat.pret(a) })))
         // Adresse de l'appareil dont « Oublier » est déplié, vide sinon.
         property string deplie: ""
-        // Adresse → message d'échec, effacé au clic suivant sur la ligne.
+        // Adresse → message d'échec, effacé au clic suivant sur la ligne et à l'oubli de l'appareil.
         property var erreurs: ({})
         readonly property alias mes: listeMes
         readonly property alias proches: listeProches
@@ -399,6 +405,9 @@ Overlay {
         readonly property real hauteurProches: flickProches.height
         // Vrai tant qu'une ligne est occupée (appairage, connexion, déconnexion) : le popover reste ouvert.
         readonly property bool occupe: Object.values(delegues).some(d => d.occupe)
+        // Vrai tant que le pointeur est sur l'une des deux listes (jamais sur les en-têtes ni le bouton de recherche) :
+        // elles se figent alors, sauf si une ligne est occupée (gel).
+        readonly property bool survolListes: survolMes.hovered || survolProches.hovered
 
         // Fondus que l'hôte des popovers pose, de 0 à 1 : fonduContenu pour tout l'en-tête sauf la bascule et pour le
         // reste du contenu, fonduDisque pour la bascule seule. Sans hôte, ils restent à 1 : le panneau est tel quel.
@@ -422,10 +431,9 @@ Overlay {
             flickProches.contentY = 0
         }
 
-        // appareil — l'appareil d'une adresse. Entrée : cle. Sortie : le BluetoothDevice, ou null. Erreurs : aucune.
-        function appareil(cle: string): var {
-            return Array.from(etat.appareils ?? []).find(a => a?.address === cle) ?? null
-        }
+        // appareil — l'appareil d'une adresse, lu dans l'index de l'état. Entrée : cle. Sortie : le BluetoothDevice,
+        // ou null. Erreurs : aucune. Dépendances : etat (parAdresse).
+        function appareil(cle: string): var { return etat.parAdresse[cle] ?? null }
 
         // choisir — clic sur une ligne : efface son échec, puis connecte ou déconnecte un appareil appairé, appaire un
         // voisin. Entrée : ligne. Sortie : aucune. Erreurs : sans appareil, ou ligne occupée (un second clic pendant
@@ -439,9 +447,16 @@ Overlay {
             else etat.appairer(ligne.appareil)
         }
 
-        // oublier — oublie l'appareil de la ligne dépliée et replie. Entrée : appareil. Sortie : aucune.
+        // oublier — oublie l'appareil de la ligne dépliée, efface l'échec affiché de son adresse et replie.
+        // Entrée : appareil. Sortie : aucune. Erreurs : sans appareil, seul le repli a lieu.
+        // Dépendances : etat, erreurs.
         function oublier(a): void {
-            if (a) etat.oublier(a)
+            if (a) {
+                etat.oublier(a)
+                const reste = Object.assign({}, erreurs)
+                delete reste[a.address]
+                erreurs = reste
+            }
             deplie = ""
         }
 
@@ -514,7 +529,8 @@ Overlay {
             }
 
             Texte {
-                visible: panneau.listeVisible && panneau.tri.mes.length > 0
+                // L'ordre figé de la liste, non le tri : l'en-tête reste tant que la liste est gelée.
+                visible: panneau.listeVisible && listeMes.ordre.length > 0
                 Layout.fillWidth: true
                 Layout.leftMargin: panneau.marge
                 text: "Mes appareils"
@@ -531,6 +547,7 @@ Overlay {
                 contentHeight: listeMes.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                HoverHandler { id: survolMes }
                 Liste {
                     id: listeMes
                     flick: flickMes
@@ -538,7 +555,7 @@ Overlay {
                     appaires: true
                     panneau: panneau
                     cles: panneau.listeVisible ? panneau.tri.mes : []
-                    gel: panneau.deplie !== ""
+                    gel: panneau.deplie !== "" || (panneau.survolListes && !panneau.occupe)
                 }
             }
 
@@ -557,24 +574,32 @@ Overlay {
                     implicitWidth: Theme.density?.controlHeight ?? 0
                     implicitHeight: implicitWidth
                     // Il reste en place sous l'indicateur d'activité, transparent : masqué, il perdrait le focus du
-                    // clavier (L2-77). Pendant la recherche, Tab ne s'y arrête plus (arret) et une demande est ignorée
-                    // (relancer).
+                    // clavier (L2-77). Pendant la recherche, Tab s'y arrête encore et une demande est ignorée
+                    // (relancer) ; sans plaque au survol, comme « Actualiser » du réseau (D326, D335).
                     // Le bouton s'efface et reparaît par le ressort des fondus (reveal), sans saut.
                     Ressort {
                         id: voileRecherche; transition: "reveal"; nature: "fondu"
                         cible: panneau.etat.enRecherche ? 0 : 1
                     }
                     BoutonIcone {
+                        id: boutonRecherche
                         objectName: "boutonRecherche"
                         anchors.fill: parent
                         opacity: voileRecherche.value
-                        arret: !panneau.etat.enRecherche
+                        arret: true
                         nom: "view-refresh"
                         onClique: panneau.relancer()
                     }
-                    Activite {
-                        objectName: "activiteRecherche"; anchors.centerIn: parent
-                        opacity: 1 - voileRecherche.value; visible: opacity > 0
+                    // Les grains sont à l'accent atténué hors du curseur du clavier, à l'accent plein dessus : l'accent
+                    // reste la marque du seul curseur. Le drapeau est posé sur un Item porteur, car l'indicateur ne
+                    // lit que ses parents (Etats.herite) et le bouton ne doit pas en hériter.
+                    Item {
+                        anchors.fill: parent
+                        readonly property bool dnInactive: !boutonRecherche.sousCurseur
+                        Activite {
+                            objectName: "activiteRecherche"; anchors.centerIn: parent
+                            opacity: 1 - voileRecherche.value; visible: opacity > 0
+                        }
                     }
                     Infobulle { cible: recherche; texte: "Rechercher les appareils" }
                 }
@@ -588,13 +613,14 @@ Overlay {
                 contentHeight: listeProches.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                HoverHandler { id: survolProches }
                 Liste {
                     id: listeProches
                     flick: flickProches
                     width: parent.width
                     panneau: panneau
                     cles: panneau.listeVisible ? panneau.tri.proches : []
-                    gel: panneau.deplie !== ""
+                    gel: panneau.deplie !== "" || (panneau.survolListes && !panneau.occupe)
                 }
             }
         }
