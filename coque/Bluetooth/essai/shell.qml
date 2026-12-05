@@ -36,6 +36,8 @@ ShellRoot {
     // Échecs émis par le singleton, relevés pour les scénarios.
     property var echecs: []
     property int lancements: 0
+    // Appareil dont le scénario « oubliPendantAppairage » laisse l'appairage en cours, pour oublierEnAttente.
+    property var enAttente: null
     Connections {
         target: EtatBluetooth
         function onEchec(adresse, message) { racine.echecs = racine.echecs.concat([adresse + " " + message]) }
@@ -48,9 +50,12 @@ ShellRoot {
         // scenario — joue un scénario d'EtatBluetooth sur un appareil factice neuf, puis rend en JSON {appels, echecs,
         // suivi, rechercheVoulue, connexions}. Entrée : cle, « deconnexionVoulue » (connexion suivie puis déconnexion
         // voulue), « oubliPurge » (connexion suivie, oubli, puis échéance dépassée), « lien » (un appairage dont le
-        // test relève la commande) ou « appairageEchoue » (deux appairages coup sur coup, par une commande qui sort
-        // en 1 au bout d'une seconde ; l'issue se lit ensuite par echecs, lancements et rechercheVoulue).
-        // Erreurs : un scénario inconnu rend les valeurs de l'appareil intact. Dépendances : EtatBluetooth, fabrique.
+        // test relève la commande), « appairageEchoue » (deux appairages coup sur coup, par une commande qui sort
+        // en 1 au bout d'une seconde ; l'issue se lit ensuite par echecs, lancements et rechercheVoulue) ou
+        // « oubliPendantAppairage » (un appairage par une commande qui attend 5 s puis sort en 2, comme une connexion
+        // qui échoue, et qui sort en 143 sur TERM, comme le piège de l'exécutable ; l'appareil est gardé pour
+        // oublierEnAttente). Erreurs : un scénario inconnu rend les valeurs de l'appareil intact.
+        // Dépendances : EtatBluetooth, fabrique.
         function scenario(cle: string): string {
             racine.echecs = []
             racine.lancements = 0
@@ -83,13 +88,32 @@ ShellRoot {
                 EtatBluetooth.recherche = true
                 EtatBluetooth.appairer(a)
                 EtatBluetooth.appairer(a)
+            } else if (cle === "oubliPendantAppairage") {
+                EtatBluetooth.commandeAppairage = ["sh", "-c",
+                                                   "trap 'kill $!; exit 143' TERM; sleep 5 & wait $!; exit 2"]
+                EtatBluetooth.appairer(a)
+                racine.enAttente = a
             }
             const r = JSON.stringify({ appels: a.appels, echecs: racine.echecs, suivi: !!EtatBluetooth.appairages[cle],
                                        rechercheVoulue: EtatBluetooth.rechercheVoulue,
                                        connexions: Object.keys(EtatBluetooth.connexions).length })
-            a.destroy()
+            if (a !== racine.enAttente) a.destroy()
             return r
         }
+        // oublierEnAttente — oublie l'appareil du scénario « oubliPendantAppairage » pendant que son appairage tourne,
+        // puis le détruit. Entrées : aucune. Sortie : ses appels, en JSON. Erreurs : TypeError sans ce scénario
+        // préalable. Dépendances : EtatBluetooth (oublier), enAttente.
+        function oublierEnAttente(): string {
+            const a = racine.enAttente
+            EtatBluetooth.oublier(a)
+            racine.enAttente = null
+            const appels = JSON.stringify(a.appels)
+            a.destroy()
+            return appels
+        }
+        // suivi — vrai tant que l'appairage de l'adresse donnée est suivi par l'état, en JSON. Entrée : adresse.
+        // Sortie : texte. Erreurs : aucune. Dépendances : EtatBluetooth (appairages).
+        function suivi(adresse: string): string { return JSON.stringify(!!EtatBluetooth.appairages[adresse]) }
         // echecs, lancements, rechercheVoulue — relevés du dernier scénario, en JSON. Sortie : texte.
         function echecs(): string { return JSON.stringify(racine.echecs) }
         function lancements(): string { return JSON.stringify(racine.lancements) }

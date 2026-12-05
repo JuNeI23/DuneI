@@ -21,13 +21,12 @@ import "bluetooth.js" as Bt
 // hors appairage en cours ; enRecherche, vrai tant que l'adaptateur recherche ; appareils, les BluetoothDevice de
 // l'adaptateur ; parAdresse, ces appareils indexés par adresse (bluetooth.js, indexer) ; connecte, le premier
 // appareil connecté, ou null ; resumeTexte, la ligne d'état de l'en-tête (bluetooth.js, resume) ; noeuds, les noms des
-// nœuds PipeWire ; pret(appareil), la connexion telle que l'utilisateur l'entend (audio monté :
-// l'entrée PipeWire d'un micro, la sortie de tout autre appareil audio) ; appairages, adresse → vrai tant que son
-// appairage est en cours ;
-// signaux appairageLance(adresse) et echec(adresse, message).
+// nœuds PipeWire ; pret(appareil), la connexion telle que l'utilisateur l'entend (audio monté : l'entrée PipeWire d'un
+// micro, la sortie de tout autre appareil audio) ; appairages, adresse → Process de l'exécutable, tant que son
+// appairage est en cours ; signaux appairageLance(adresse) et echec(adresse, message).
 // Erreurs : echec(adresse, « Appairage impossible ») si l'exécutable sort en 1 ou autrement (refus, appareil à code,
 // hors de portée) ; echec(adresse, « Connexion impossible ») s'il sort en 2, ou si une connexion demandée revient à
-// l'état déconnecté.
+// l'état déconnecté. Un appareil oublié pendant son appairage n'émet aucun échec : son exécutable est arrêté.
 // Dépendances : Quickshell (Singleton, Instantiator, ObjectModel de adaptateur.devices), Quickshell.Io (Process),
 // Quickshell.Bluetooth (Bluetooth, BluetoothDeviceState), Quickshell.Services.Pipewire (Pipewire.nodes), bluetooth.js
 // (resume, transport, estConnecte, audioPret, indexer), setpriv (util-linux), dunei-bluetooth-appairer (config/bin).
@@ -53,8 +52,8 @@ Singleton {
     signal appairageLance(string adresse)
     signal echec(string adresse, string message)
 
-    // Adresses des appairages en cours, et connexions demandées (adresse → {appareil, fin}) suivies jusqu'à leur
-    // issue ; tous deux réaffectés à chaque changement, pour notifier leurs lecteurs.
+    // Appairages en cours (adresse → Process de l'exécutable), et connexions demandées (adresse → {appareil, fin})
+    // suivies jusqu'à leur issue ; tous deux réaffectés à chaque changement, pour notifier leurs lecteurs.
     property var appairages: ({})
     property var connexions: ({})
     readonly property bool rechercheVoulue: recherche && Object.keys(appairages).length === 0
@@ -138,29 +137,34 @@ Singleton {
     function appairer(appareil): void {
         const adresse = appareil.address
         if (appairages[adresse]) return
-        appairages = Object.assign({}, appairages, { [adresse]: true })
         const command = lien.concat(commandeAppairage, [adresse, Bt.transport(appareil.icon)])
-        fabriqueAppairage.createObject(etat, { adresse, command })
+        const processus = fabriqueAppairage.createObject(etat, { adresse, command })
+        appairages = Object.assign({}, appairages, { [adresse]: processus })
         appairageLance(adresse)
     }
 
     // finAppairage — issue de l'exécutable : l'adresse quitte les appairages en cours, et un code non nul devient un
-    // echec. Entrées : adresse ; code, le code de sortie. Sortie : aucune. Erreurs : voir echec.
+    // echec, sauf pour un appairage arrêté par oublier (muet). Un second appel pour la même adresse, déjà sortie des
+    // appairages, ne fait rien. Entrées : adresse ; code, le code de sortie. Sortie : aucune. Erreurs : voir echec.
     // Dépendances : appairages.
     function finAppairage(adresse: string, code: int): void {
+        const processus = appairages[adresse]
+        if (!processus) return
         const reste = Object.assign({}, appairages)
         delete reste[adresse]
         appairages = reste
-        if (code !== 0) echec(adresse, code === 2 ? "Connexion impossible" : "Appairage impossible")
+        if (code !== 0 && !processus.muet) echec(adresse, code === 2 ? "Connexion impossible" : "Appairage impossible")
     }
 
     // Un processus par appairage, détruit à sa sortie. Une commande qui ne démarre pas (absente du PATH) n'émet pas
-    // exited : quand running retombe, un appairage encore en cours finit au tour suivant en échec (code 127).
+    // exited : quand running retombe, un appairage encore en cours finit au tour suivant en échec (code 127). muet,
+    // posé par oublier, tait l'issue de l'appairage.
     Component {
         id: fabriqueAppairage
         Process {
             id: processus
             property string adresse
+            property bool muet: false
             running: true
             onExited: (code, statut) => { etat.finAppairage(adresse, code); destroy() }
             onRunningChanged: if (!running) {
@@ -170,10 +174,19 @@ Singleton {
         }
     }
 
-    // oublier — retire un appareil appairé (forget) et purge son suivi de connexion, pour qu'aucun « Connexion
-    // impossible » ne vienne plus tard d'un appareil disparu. Entrées : appareil. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : oublierConnexion.
+    // oublier — retire un appareil appairé (forget) et purge ce que l'état suivait pour lui, pour qu'aucun « Connexion
+    // impossible » ne vienne plus tard d'un appareil disparu. Un appareil passe dans « Mes appareils » dès son
+    // appairage, pendant que l'exécutable le connecte encore : son Process est alors arrêté (running faux, donc
+    // SIGTERM, que le piège de l'exécutable traduit en code 143) et rendu muet ; il quitte les appairages à sa fin,
+    // ce qui garde la recherche suspendue jusque-là. Sans cet arrêt, la session gardait « scan on » et son connect
+    // pouvait réappairer l'appareil. Entrées : appareil. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : appairages, oublierConnexion.
     function oublier(appareil): void {
+        const processus = appairages[appareil.address]
+        if (processus) {
+            processus.muet = true
+            processus.running = false
+        }
         oublierConnexion(appareil.address)
         appareil.forget()
     }

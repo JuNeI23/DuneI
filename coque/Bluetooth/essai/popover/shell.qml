@@ -10,7 +10,8 @@ import "Bluetooth/bluetooth.js" as Bt
 // Coque d'essai du popover Bluetooth, dans une fenêtre offscreen.
 // Rôle : ouvre une FloatingWindow qui porte une ancre de la taille d'un indicateur de la barre, et un
 // PopoverBluetooth, dans un Loader pour pouvoir le détruire, branché sur un état factice : aucune action ne touche la
-// radio réelle. tests/test_bluetooth.py (PopoverBluetoothTest) le pilote par IPC (cible « popover »).
+// radio réelle, et l'oubli d'un appareil le retire de la liste factice, comme BlueZ. tests/test_bluetooth.py
+// (PopoverBluetoothTest) le pilote par IPC (cible « popover »).
 // Garde de plateforme : la fenêtre n'est construite que sous offscreen, où elle ne paraît jamais à l'écran.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM=offscreen, posé par le test.
 // Sortie : « essai : prêt » à l'ouverture de la fenêtre, et les lignes « essai : allumer <bool> », « essai :
@@ -77,7 +78,11 @@ ShellRoot {
             appairages = Object.assign({}, appairages, { [a.address]: true })
         }
         function finir(adresse) { const r = Object.assign({}, appairages); delete r[adresse]; appairages = r }
-        function oublier(a) { essai.journal("oublier", a.address) }
+        // L'appareil oublié quitte la liste, comme BlueZ retire un appareil après forget().
+        function oublier(a) {
+            essai.journal("oublier", a.address)
+            appareils = appareils.filter(x => x !== a)
+        }
     }
 
     LazyLoader {
@@ -177,8 +182,8 @@ ShellRoot {
                     return JSON.stringify({
                         titre: "Bluetooth", etat: p.etat.resumeTexte,
                         bascule: { actif: bascule.enabled, allumee: bascule.checked },
-                        mes: p.listeVisible ? p.mes.ordre.filter(c => p.appareil(c) !== null) : [],
-                        proches: p.listeVisible ? p.proches.ordre.filter(c => p.appareil(c) !== null) : [],
+                        mes: p.listeVisible ? p.mes.ordre.filter(c => p.mes.delegues[c]?.montre) : [],
+                        proches: p.listeVisible ? p.proches.ordre.filter(c => p.proches.delegues[c]?.montre) : [],
                         deplie: p.deplie, lignes,
                         exclusif: porteur.item.exclusif, fermeAuDepart: porteur.item.fermeAuDepart,
                         retenu: porteur.item.retenu,
@@ -281,8 +286,9 @@ ShellRoot {
                     return JSON.stringify({ reevaluations: n, ms: Date.now() - debut })
                 }
                 // survoler — pose le pointeur au milieu de l'élément portant ce libellé (rangée ou en-tête), sur le
-                // bouton de recherche (« recherche »), ou hors des listes (vide). Entrée : nom. Sortie : aucune.
-                // Erreurs : élément absent, le pointeur sort du panneau ; sans panneau, TypeError au journal.
+                // bouton de recherche (« recherche »), ou, pour un nom vide, au coin haut gauche du panneau : le
+                // pointeur reste dans le panneau, hors des listes. Entrée : nom. Sortie : aucune.
+                // Erreurs : élément absent, le pointeur va au même coin ; sans panneau, TypeError au journal.
                 // Dépendances : QtTest (TestEvent).
                 function survoler(nom: string): void {
                     const p = porteur.item.panneau
@@ -293,6 +299,12 @@ ShellRoot {
                     else e.mouseMove(p, 1, 1, -1, Qt.NoButton, Qt.NoModifier)
                     e.destroy()
                 }
+                // retirer — un appareil quitte la liste de l'état factice, comme un appareil temporaire que BlueZ
+                // retire 30 s après la fin d'une recherche. Entrée : adresse. Sortie : aucune. Erreurs : aucune ;
+                // une adresse inconnue ne retire rien. Dépendances : faux.
+                function retirer(adresse: string): void {
+                    faux.appareils = faux.appareils.filter(a => a.address !== adresse)
+                }
                 // ajouter — un appareil voisin, nommé et non appairé, rejoint la liste de l'état factice.
                 // Entrées : nom ; adresse. Sortie : aucune. Erreurs : aucune. Dépendances : faux, fabriqueAppareil.
                 function ajouter(nom: string, adresse: string): void {
@@ -300,14 +312,16 @@ ShellRoot {
                         { name: nom, address: adresse })])
                 }
                 // mesure — hauteur et clés ordonnées des deux listes, en JSON, pour juger d'un gel.
-                // Entrées : aucune. Sortie : {gel, hauteurMes, hauteurProches, cleMes, cleProches, entete}, où entete
-                // dit si l'en-tête « Mes appareils » est visible. Erreurs : TypeError sans panneau.
+                // Entrées : aucune. Sortie : {gel, hauteurMes, hauteurProches, cleMes, cleProches, entete,
+                // opaciteEntete, survol}, où entete dit si l'en-tête « Mes appareils » est visible, opaciteEntete donne
+                // l'opacité de son porteur (son ressort), et survol dit si le pointeur est dans la zone de gel
+                // (survolListes). Erreurs : TypeError sans panneau.
                 function mesure(): string {
                     const p = porteur.item.panneau
+                    const entete = essai.trouver(p, o => o.text === "Mes appareils")
                     return JSON.stringify({ gel: p.mes.gel, hauteurMes: p.mes.implicitHeight,
                         hauteurProches: p.proches.implicitHeight, cleMes: p.mes.ordre, cleProches: p.proches.ordre,
-                        entete: essai.trouver(p, o => o.text === "Mes appareils").visible,
-                        survol: p.survolListes })
+                        entete: entete.visible, opaciteEntete: entete.parent.opacity, survol: p.survolListes })
                 }
                 // echecs — message d'échec d'une ligne et sa couleur, en JSON : {erreurs (adresse → message),
                 // couleur (encre du statut de la ligne), erreur (jeton color.error)}. Entrée : adresse.

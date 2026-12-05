@@ -26,14 +26,17 @@ import "bluetooth.js" as Bt
 // voisins et entre dans « Mes appareils ». Radio coupée : listes absentes et recherche non demandée. Popover de la
 // barre (D108) : en ouvrir un autre le ferme ; il se ferme 1,5 s après le départ de la souris, sauf tant que
 // « Oublier » est déplié ou qu'une ligne est occupée (appairage, connexion), pour en montrer l'issue (retenu). Le
-// survol de la zone des listes les fige toutes deux, avec l'en-tête « Mes appareils » (survolListes), sauf tant
-// qu'une ligne est occupée : un appareil trouvé ou une connexion qui aboutit ne fait pas glisser une ligne sous le
-// pointeur (comme la page Wi-Fi). La zone va du haut de « Mes appareils » au bas de « Appareils à proximité », en-tête
-// intermédiaire compris (le passage d'une liste à l'autre ne dégèle rien), bouton de recherche excepté ; l'en-tête du
-// popover et celui de « Mes appareils » restent hors de la zone. Pour
-// l'hôte, le panneau offre fonduContenu et fonduDisque, deux fondus distincts (la bascule d'en-tête, posée sur un
-// emplacement réservé hors de la colonne, ne suit que le second), et reinitialiser(), qui rend à la vue l'aspect d'un
-// popover neuf sans couper un appairage ou une connexion en cours.
+// survol de la zone des listes les fige toutes deux (survolListes, gel), sauf tant qu'une ligne est occupée : un
+// appareil trouvé ou une connexion qui aboutit ne fait pas glisser une ligne sous le pointeur (comme la page Wi-Fi).
+// La zone va du haut de « Mes appareils » au bas de « Appareils à proximité », en-tête intermédiaire compris (le
+// passage d'une liste à l'autre ne dégèle rien), bouton de recherche excepté ; l'en-tête du popover et celui de « Mes
+// appareils » restent hors de la zone. Pendant le gel, la ligne d'un appareil disparu (BlueZ retire ses appareils
+// temporaires 30 s après une recherche) reste à sa place, inerte, avec l'instantané de son nom, de son icône et de
+// son statut ; elle se referme au dégel. Seule celle de l'appareil que Nicolas vient d'oublier se referme aussitôt.
+// L'en-tête « Mes appareils » suit les lignes montrées de sa liste et paraît ou s'efface avec elles. Pour l'hôte, le
+// panneau offre fonduContenu et fonduDisque, deux fondus distincts (la bascule d'en-tête, posée sur un emplacement
+// réservé hors de la colonne, ne suit que le second), et reinitialiser(), qui rend à la vue l'aspect d'un popover neuf
+// sans couper un appairage ou une connexion en cours.
 // Clavier (L2-32, bible, « Clavier ») : des arrêts de tabulation dans l'ordre de lecture et en boucle : la bascule
 // d'en-tête, le groupe « Mes appareils », le bouton de nouvelle recherche (que Tab garde pendant la recherche, où
 // Entrée est sans effet), le groupe « Appareils à proximité » (deux GroupeClavier, un arrêt chacun). Dans « Mes
@@ -140,7 +143,8 @@ Overlay {
     // de leur place relevée à la nouvelle. Gelée, elle ne change rien et reprend le tri au dégel.
     // Entrées : cles, adresses dans l'ordre voulu ; gel ; appaires, vrai pour « Mes appareils » (clic : connecter ou
     // déconnecter ; chevron et « Oublier »), faux pour les voisins (clic : appairer) ; panneau, le panneau du popover.
-    // Sorties : ordre, adresses figées ; delegues, adresse → ligne ; implicitHeight, hauteur des lignes ouvertes.
+    // Sorties : ordre, adresses figées ; delegues, adresse → ligne ; garnie, vrai si au moins une ligne est montrée ;
+    // implicitHeight, hauteur des lignes ouvertes.
     // Clavier (L2-32) : la liste est un GroupeClavier, un seul arrêt de tabulation ; ses membres sont les rangées des
     // lignes et celle d'« Oublier cet appareil » quand elle est dépliée, que les flèches parcourent dans l'ordre
     // visuel. Le défilement du Flickable qui la porte (flick) suit le curseur : voir montrer.
@@ -161,6 +165,8 @@ Overlay {
         // d'emblée, seules celles qui arrivent ensuite entrent.
         property bool trie: false
         property var delegues: ({})
+        // Vrai si au moins une ligne est montrée, gel compris : l'en-tête « Mes appareils » la suit.
+        readonly property bool garnie: Object.values(delegues).some(d => d.montre)
         // Adresse → ordonnée de la ligne sans glissement ; « » donne la hauteur de la liste (voir le popover réseau).
         readonly property var bases: {
             const b = {}
@@ -247,9 +253,11 @@ Overlay {
 
     // Ligne — une ligne d'appareil : rangée, état, chevron (appairés) et dépliage « Oublier cet appareil ».
     // Rôle : se pose à son ordonnée dans sa Liste, plus son décalage de glissement ; s'ouvre et se referme (reveal).
+    // Pendant le gel, la ligne d'un appareil disparu reste montrée et inerte (voir montre).
     // Entrées : cle, l'adresse ; entre, vrai pour une ligne ajoutée après le premier tri ; conteneur, sa Liste.
-    // Sorties : appareil, le BluetoothDevice (null s'il a disparu) ; icone ; statut, le texte d'état affiché ;
-    // rangee ; deplier(). Erreurs : aucune. Dépendances : panneau, Ressort, Rangee, BoutonIcone, Activite, Texte.
+    // Sorties : appareil, le BluetoothDevice (null s'il a disparu) ; montre ; vu, l'instantané affiché ; icone ;
+    // statut, le texte d'état affiché ; rangee ; deplier(). Erreurs : aucune.
+    // Dépendances : panneau (oubliee, deplie, erreurs, etat), Ressort, Rangee, BoutonIcone, Activite, Texte, Binding.
     component Ligne: Item {
         id: ligne
         required property string cle
@@ -258,19 +266,23 @@ Overlay {
         readonly property Item panneau: conteneur.panneau
         readonly property int rang: conteneur.ordre.indexOf(cle)
         readonly property var appareil: panneau.appareil(cle)
-        readonly property bool montre: rang >= 0 && appareil !== null
+        // Montrée à son rang tant que son appareil existe. Pendant le gel, la ligne d'un appareil disparu (BlueZ retire
+        // ses appareils temporaires 30 s après une recherche) reste montrée, inerte, jusqu'au dégel : ses voisines ne
+        // remontent pas sous le pointeur, où un clic viserait un autre appareil. Seule la ligne de l'appareil que
+        // Nicolas vient d'oublier (panneau.oubliee) se referme aussitôt, suite de son propre geste.
+        readonly property bool montre: rang >= 0 && (appareil !== null || conteneur.gel) && cle !== panneau.oubliee
         readonly property bool ouverte: conteneur.appaires && panneau.deplie === cle
-        readonly property string icone: Bt.iconeAppareil(appareil?.icon ?? "")
         readonly property string erreur: panneau.erreurs[cle] ?? ""
         readonly property bool enAppairage: !!panneau.etat.appairages?.[cle] || (appareil?.pairing ?? false)
         readonly property bool occupe: erreur === "" && (enAppairage
             || appareil?.state === BluetoothDeviceState.Connecting
             || appareil?.state === BluetoothDeviceState.Disconnecting)
-        readonly property string statut: erreur !== "" ? erreur
-            : enAppairage ? "Appairage…"
-            : appareil?.state === BluetoothDeviceState.Connecting ? "Connexion…"
-            : appareil?.state === BluetoothDeviceState.Disconnecting ? "Déconnexion…"
-            : panneau.etat.pret(appareil) ? "Connecté" : ""
+        // Ce qu'affiche la ligne (nom, icône, statut, échec), relevé tant que l'appareil existe et gardé tel quel
+        // quand il disparaît (Binding sans restauration) : une ligne inerte ne change pas d'aspect, et une ligne qui
+        // se referme garde son contenu.
+        property var vu: ({ nom: "", icone: Bt.iconeAppareil(""), statut: "", erreur: false })
+        readonly property string icone: vu.icone
+        readonly property string statut: vu.statut
         readonly property real base: conteneur.bases[cle] ?? 0
         readonly property Item rangee: rangeeLigne
         readonly property alias depliage: depliage
@@ -310,8 +322,27 @@ Overlay {
             decalage.cible = 0
         }
 
-        // deplier — déplie « Oublier cet appareil » sous la ligne, ou la replie. Entrées : aucune. Sortie : aucune.
-        function deplier(): void { panneau.deplie = ouverte ? "" : cle }
+        // deplier — déplie « Oublier cet appareil » sous la ligne, ou la replie. Une ligne inerte (appareil disparu)
+        // ne se déplie pas, mais se replie encore : le gel que tient son dépliage peut ainsi cesser.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : panneau.deplie, appareil.
+        function deplier(): void { if (ouverte || appareil) panneau.deplie = ouverte ? "" : cle }
+
+        Binding {
+            target: ligne
+            property: "vu"
+            when: ligne.appareil !== null
+            restoreMode: Binding.RestoreNone
+            value: ({
+                nom: Bt.nomAffiche(ligne.appareil?.name),
+                icone: Bt.iconeAppareil(ligne.appareil?.icon ?? ""),
+                erreur: ligne.erreur !== "",
+                statut: ligne.erreur !== "" ? ligne.erreur
+                    : ligne.enAppairage ? "Appairage…"
+                    : ligne.appareil?.state === BluetoothDeviceState.Connecting ? "Connexion…"
+                    : ligne.appareil?.state === BluetoothDeviceState.Disconnecting ? "Déconnexion…"
+                    : ligne.panneau.etat.pret(ligne.appareil) ? "Connecté" : ""
+            })
+        }
 
         Ressort { id: decalage; transition: "reflow"; cible: 0 }
         Ressort { id: apparition; transition: "reveal"; nature: "fondu"; cible: ligne.posee && ligne.montre ? 1 : 0 }
@@ -332,9 +363,9 @@ Overlay {
             // (L2-32).
             property Item dnSecondaire: chevron
             icone: ligne.icone
-            text: Bt.nomAffiche(ligne.appareil?.name)
+            text: ligne.vu.nom
             onActive: panneau.choisir(ligne)
-            teinteSecondaire: (ligne.erreur !== "" ? Theme.color?.error : Theme.color?.textSecondary) ?? "transparent"
+            teinteSecondaire: (ligne.vu.erreur ? Theme.color?.error : Theme.color?.textSecondary) ?? "transparent"
             suffixe: Component {
                 Row {
                     spacing: Theme.space?.scale[1] ?? 0
@@ -400,6 +431,9 @@ Overlay {
         property string deplie: ""
         // Adresse → message d'échec, effacé au clic suivant sur la ligne et à l'oubli de l'appareil.
         property var erreurs: ({})
+        // Adresse de l'appareil que Nicolas vient d'oublier : sa ligne se referme aussitôt, même pendant le gel. Elle
+        // est effacée au dégel, pour qu'un appareil réappairé plus tard retrouve sa ligne.
+        property string oubliee: ""
         readonly property alias mes: listeMes
         readonly property alias proches: listeProches
         // Adresse → ligne, des deux listes ; « Mes appareils » l'emporte pendant le passage d'un appareil appairé.
@@ -413,6 +447,9 @@ Overlay {
         readonly property bool survolListes: survolColonne.hovered && !boutonRecherche.hovered
             && survolColonne.point.position.y >= flickMes.y
             && survolColonne.point.position.y < flickProches.y + flickProches.height
+        // Gel commun des deux listes : « Oublier » déplié, ou le pointeur dans la zone de gel sans ligne occupée.
+        readonly property bool gel: deplie !== "" || (survolListes && !occupe)
+        onGelChanged: if (!gel) oubliee = ""
 
         // Fondus que l'hôte des popovers pose, de 0 à 1 : fonduContenu pour tout l'en-tête sauf la bascule et pour le
         // reste du contenu, fonduDisque pour la bascule seule. Sans hôte, ils restent à 1 : le panneau est tel quel.
@@ -441,8 +478,8 @@ Overlay {
         function appareil(cle: string): var { return etat.parAdresse[cle] ?? null }
 
         // choisir — clic sur une ligne : efface son échec, puis connecte ou déconnecte un appareil appairé, appaire un
-        // voisin. Entrée : ligne. Sortie : aucune. Erreurs : sans appareil, ou ligne occupée (un second clic pendant
-        // un appairage ou une connexion), rien. Dépendances : etat, erreurs.
+        // voisin. Entrée : ligne. Sortie : aucune. Erreurs : sans appareil (ligne inerte d'un appareil disparu), ou
+        // ligne occupée (un second clic pendant un appairage ou une connexion), rien. Dépendances : etat, erreurs.
         function choisir(ligne): void {
             if (!ligne.appareil || ligne.occupe) return
             const reste = Object.assign({}, erreurs)
@@ -452,11 +489,12 @@ Overlay {
             else etat.appairer(ligne.appareil)
         }
 
-        // oublier — oublie l'appareil de la ligne dépliée, efface l'échec affiché de son adresse et replie.
-        // Entrée : appareil. Sortie : aucune. Erreurs : sans appareil, seul le repli a lieu.
-        // Dépendances : etat, erreurs.
+        // oublier — oublie l'appareil de la ligne dépliée, efface l'échec affiché de son adresse et replie ; sa ligne
+        // se referme aussitôt, même pendant le gel (oubliee). Entrée : appareil. Sortie : aucune.
+        // Erreurs : sans appareil, seul le repli a lieu. Dépendances : etat, erreurs, oubliee.
         function oublier(a): void {
             if (a) {
+                oubliee = a.address
                 etat.oublier(a)
                 const reste = Object.assign({}, erreurs)
                 delete reste[a.address]
@@ -535,15 +573,29 @@ Overlay {
                 }
             }
 
-            Texte {
-                // L'ordre figé de la liste, non le tri : l'en-tête reste tant que la liste est gelée.
-                visible: panneau.listeVisible && listeMes.ordre.length > 0
+            // En-tête « Mes appareils » : il suit les lignes montrées de la liste (garnie), gel compris, et paraît ou
+            // s'efface avec elles au ressort reveal, en hauteur et en fondu ; en mouvement réduit, seule l'opacité
+            // s'anime. Il se pose d'emblée au premier tri, comme les lignes déjà présentes.
+            Item {
+                visible: panneau.listeVisible && voileMes.value > 0
                 Layout.fillWidth: true
-                Layout.leftMargin: panneau.marge
-                text: "Mes appareils"
-                echelon: 0
-                moyen: true
-                color: Theme.color?.textSecondary ?? "transparent"
+                implicitHeight: titreMes.implicitHeight * (Theme.mouvementReduit ? voileMes.cible : voileMes.value)
+                opacity: voileMes.value
+                clip: voileMes.moving
+                Ressort { id: voileMes; transition: "reveal"; nature: "fondu"; cible: listeMes.garnie ? 1 : 0 }
+                Connections {
+                    target: listeMes
+                    function onTrieChanged() { voileMes.poser() }
+                }
+                Texte {
+                    id: titreMes
+                    x: panneau.marge
+                    width: parent.width - panneau.marge
+                    text: "Mes appareils"
+                    echelon: 0
+                    moyen: true
+                    color: Theme.color?.textSecondary ?? "transparent"
+                }
             }
             Flickable {
                 id: flickMes
@@ -561,7 +613,7 @@ Overlay {
                     appaires: true
                     panneau: panneau
                     cles: panneau.listeVisible ? panneau.tri.mes : []
-                    gel: panneau.deplie !== "" || (panneau.survolListes && !panneau.occupe)
+                    gel: panneau.gel
                 }
             }
 
@@ -625,7 +677,7 @@ Overlay {
                     width: parent.width
                     panneau: panneau
                     cles: panneau.listeVisible ? panneau.tri.proches : []
-                    gel: panneau.deplie !== "" || (panneau.survolListes && !panneau.occupe)
+                    gel: panneau.gel
                 }
             }
         }
