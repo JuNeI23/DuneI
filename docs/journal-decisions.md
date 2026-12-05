@@ -6781,6 +6781,10 @@ ceux de ses ancêtres jusqu'au groupe, si bien qu'une ligne qui glisse au tri av
 focus allait au successeur dans l'ordre précédent, parfois périmé par un tri, et au premier membre si le délégué était
 détruit. La déliaison ne tolère plus que l'erreur de type que lève un élément détruit ; les autres erreurs remontent.
 
+- **Réouverture.** Un popover fermé ou une page quittée cache son contenu, et ses groupes se vident : rouvert, chacun
+  repart de son premier membre, et non du membre qui occupe l'ancienne place, peut-être un autre élément après un tri.
+  Nicolas l'a retenu le 5 décembre 2026 : chaque ouverture est une nouvelle visite. Pendant une même ouverture, sortir
+  d'un groupe au Tab puis y revenir ramène toujours au dernier membre visité (D318).
 - **Limites.** Pour un délégué détruit, un déplacement par transformation (translation, échelle) n'est pas suivi, ni un
   changement de parent après qu'il est devenu courant. Dans une liste, une rangée qui sort garde le focus pendant son
   fondu de sortie, et ne le cède qu'à sa destruction.
