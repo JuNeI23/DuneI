@@ -10,8 +10,8 @@ import "Deconnexion"
 
 // Coque d'essai du cadre des popovers et du chemin hébergé d'Overlay, dans une fenêtre offscreen.
 // Rôle : porte quatre Overlay hébergés au contenu factice (e a la forme exacte de a), un Overlay ordinaire et un
-// CadrePopovers, la partie de HotePopovers qui se charge sous offscreen ; tests/test_barre.py (HoteTest) les pilote par IPC (cible « hote ») et y
-// synthétise de vrais clics et de vraies touches, qui n'atteignent jamais le bureau.
+// CadrePopovers, la partie de HotePopovers qui se charge sous offscreen ; tests/test_barre.py (HoteTest) les pilote par
+// IPC (cible « hote ») et y synthétise de vrais clics et de vraies touches, qui n'atteignent jamais le bureau.
 // Garde de plateforme : la fenêtre n'est construite que sous offscreen, où elle ne paraît jamais à l'écran.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM=offscreen, posé par le test.
 // Sortie : « essai : prêt true » à l'ouverture de la fenêtre, « essai : ferme <nom> » à chaque fermeture, et le
@@ -44,8 +44,8 @@ ShellRoot {
     function journal(cle, valeur) { console.info("essai : " + cle + " " + valeur) }
 
     // Contenu — contenu factice d'un popover hébergé : le même contrat que le panneau des vrais popovers.
-    // Entrées : nom, le nom du panneau dans essai.panneaux ; largeur et hauteur, sa taille implicite ; disque, faux pour
-    // un contenu sans bascule ronde (vrai par défaut).
+    // Entrées : nom, le nom du panneau dans essai.panneaux ; largeur et hauteur, sa taille implicite ; disque, faux
+    // pour un contenu sans bascule ronde (vrai par défaut).
     // Sorties : remises, nombre d'appels à reinitialiser ; clics, nombre de clics reçus. Erreurs : aucune.
     // Dépendances : essai (panneaux, premierFondu, formeCadre).
     component Contenu: FocusScope {
@@ -196,9 +196,10 @@ ShellRoot {
                     const panneaux = {}
                     for (const [n, p] of Object.entries(essai.panneaux)) {
                         const v = p.parent
-                        panneaux[n] = { contenu: p.fonduContenu, disque: p.fonduDisque, remises: p.remises, clics: p.clics,
-                                        xEcran: h ? p.mapToItem(null, 0, 0).x : 0, visible: v.montree, z: v.z,
-                                        focus: v.focus, statut: v.status, bulle: p.aide.bulle.ouvert }
+                        panneaux[n] = { contenu: p.fonduContenu, disque: p.fonduDisque, remises: p.remises,
+                                        clics: p.clics, xEcran: h ? p.mapToItem(null, 0, 0).x : 0,
+                                        visible: v.montree, z: v.z, focus: v.focus, statut: v.status,
+                                        bulle: p.aide.bulle.ouvert }
                     }
                     return JSON.stringify({
                         registre: nomme(Overlays.popover), courant: nomme(h?.courant), affiche: nomme(h?.affiche),
@@ -266,8 +267,8 @@ ShellRoot {
                 // tab — frappe Tab dans la fenêtre. Entrées : aucune. Sortie : aucune. Dépendances : evenement.
                 function tab(): void { evenement.keyClick(Qt.Key_Tab, Qt.NoModifier, -1) }
 
-                // touche — frappe une touche nommée dans la fenêtre. Entrée : nom, « tab », « majtab », « droite », « bas »,
-                // « entree » ou « espace ». Sortie : aucune. Erreurs : nom inconnu, TypeError au journal.
+                // touche — frappe une touche nommée dans la fenêtre. Entrée : nom, « tab », « majtab », « droite »,
+                // « bas », « entree » ou « espace ». Sortie : aucune. Erreurs : nom inconnu, TypeError au journal.
                 // Dépendances : evenement.
                 function touche(nom: string): void {
                     const cles = { tab: Qt.Key_Tab, majtab: Qt.Key_Backtab, droite: Qt.Key_Right, bas: Qt.Key_Down,
@@ -275,13 +276,20 @@ ShellRoot {
                     evenement.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier, -1)
                 }
 
+                // refocaliser — rappelle focaliser sur la vue du contenu nommé, comme le second appel d'une ouverture
+                // (fin de montrer, puis retour à la visibilité). Entrée : nom, le panneau. Sortie : aucune. Erreurs :
+                // TypeError pour un nom inconnu. Dépendances : essai.hote (focaliser), essai.panneaux (le Loader du
+                // contenu est son parent).
+                function refocaliser(nom: string): void { essai.hote.focaliser(essai.panneaux[nom].parent) }
+
                 // avecArrets — donne au contenu nommé ses deux boutons, arrêts de tabulation. Entrée : nom, le panneau.
                 // Sortie : aucune. Erreurs : TypeError pour un nom inconnu. Dépendances : essai.panneaux.
                 function avecArrets(nom: string): void { essai.panneaux[nom].arrets = true }
 
-                // curseur — arrêt qui a le focus de la fenêtre et élément qui porte le curseur du contenu nommé, en JSON :
-                // {focus, porteur, actions} (objectName, vide si aucun). Entrée : nom, le panneau. Sortie : texte. Erreurs :
-                // TypeError pour un nom inconnu. Dépendances : essai.panneaux (Window.window, dnVue).
+                // curseur — arrêt qui a le focus de la fenêtre et élément qui porte le curseur du contenu nommé, en
+                // JSON : {focus, porteur, actions} (objectName, vide si aucun). Entrée : nom, le panneau.
+                // Sortie : texte. Erreurs : TypeError pour un nom inconnu.
+                // Dépendances : essai.panneaux (Window.window, dnVue).
                 function curseur(nom: string): string {
                     const p = essai.panneaux[nom]
                     return JSON.stringify({ focus: p.Window.window?.activeFocusItem?.objectName ?? "",

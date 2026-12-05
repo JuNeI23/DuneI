@@ -35,6 +35,8 @@ ListView {
     // Vrai tant que le curseur du clavier est dans la liste (la plaque porte alors la marque K2 et l'icône l'accent).
     property bool actif: Lanceur.sel.zone === "liste"
     readonly property real ligne: Lanceur.cotes.ligne
+    // k2 — couple {fill, text} de la marque du curseur, la plaque neutre du rôle hérité (surfaceWindow par défaut).
+    readonly property var k2: Theme.stateColors(Etats.herite(liste, "dnRole", "surfaceWindow"), "inactive", "hover")
 
     // Modèle entier : les lignes suivent le contenu sans être recréées ; elles rejouent leur entrée en cascade à
     // chaque frappe (comme la maquette), pas quand une fenêtre change de titre ou que le calcul répond.
@@ -60,21 +62,21 @@ ListView {
         id: plaque
         parent: liste.contentItem
         z: -1
-        cible: liste.count > 0 ? Qt.rect(0, liste.originY + liste.rang * liste.ligne, liste.width, liste.ligne) : Qt.rect(0, 0, 0, 0)
+        cible: liste.count > 0 ? Qt.rect(0, liste.originY + liste.rang * liste.ligne, liste.width, liste.ligne)
+            : Qt.rect(0, 0, 0, 0)
         rayon: Theme.radius?.panel ?? 0
-        teinte: (liste.actif ? liste.k2?.fill : Theme.stateColors("surfaceRaised", "none", "hover")?.fill) ?? "transparent"
+        teinte: (liste.actif ? liste.k2?.fill : Theme.stateColors("surfaceRaised", "none", "hover")?.fill)
+            ?? "transparent"
     }
-
-    // k2 — couple {fill, text} de la marque du curseur, la plaque neutre du rôle hérité (surfaceWindow par défaut).
-    readonly property var k2: Theme.stateColors(Etats.herite(liste, "dnRole", "surfaceWindow"), "inactive", "hover")
 
     // reperes — géométrie de la plaque et de la ligne retenue dans un repère commun, pour les essais.
     // Entrée : repere, Item où mapper. Sortie : {rang, plaque, ligne, hauteur, haut, bas, pleine, neutre, sousCurseur,
     // texteNeutre, toucheAccent} : plaque et ligne, ordonnées des bords hauts (ligne vaut null si la ligne n'est pas
     // construite) ; hauteur, celle de la plaque peinte ; haut et bas, les bords de la zone visible de la liste ;
-    // pleine, vrai si la teinte visée de la plaque est color.accent ; neutre, vrai si elle est la plaque K2 ; sousCurseur,
-    // vrai si la ligne retenue porte le curseur ; texteNeutre, vrai si le libellé de la ligne retenue vise le texte de
-    // K2 ; toucheAccent, vrai si son icône vise color.accentStandalone (null si la ligne n'est pas construite).
+    // pleine, vrai si la teinte visée de la plaque est color.accent ; neutre, vrai si elle est la plaque K2 ;
+    // sousCurseur, vrai si la ligne retenue porte le curseur ; texteNeutre, vrai si le libellé de la ligne retenue vise
+    // le texte de K2 ; toucheAccent, vrai si son icône vise color.accentStandalone (null si la ligne n'est pas
+    // construite).
     // Erreurs : aucune.
     // Dépendances : itemAtIndex, mapToItem, Qt.colorEqual.
     function reperes(repere) {
@@ -85,7 +87,8 @@ ListView {
                  neutre: Qt.colorEqual(plaque.teinte, k2?.fill ?? "transparent"),
                  sousCurseur: l ? l.sousCurseur : null,
                  texteNeutre: l ? Qt.colorEqual(l.encre.target, k2?.text ?? "transparent") : null,
-                 toucheAccent: l ? Qt.colorEqual(l.touche.target, Theme.color?.accentStandalone ?? "transparent") : null }
+                 toucheAccent: l ? Qt.colorEqual(l.touche.target, Theme.color?.accentStandalone ?? "transparent")
+                     : null }
     }
 
     // texteMarque — titre en texte riche, lettres trouvées teintées (hors plaque) ou soulignées (sur la plaque).
@@ -95,7 +98,8 @@ ListView {
         const echappe = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         const accent = String(Theme.color?.accentStandalone ?? "")
         return Logique.surligner(titre, saisie).map(s => !s.trouve ? echappe(s.texte)
-            : choisie ? "<u>" + echappe(s.texte) + "</u>" : "<font color=\"" + accent + "\">" + echappe(s.texte) + "</font>").join("")
+            : choisie ? "<u>" + echappe(s.texte) + "</u>"
+            : "<font color=\"" + accent + "\">" + echappe(s.texte) + "</font>").join("")
     }
 
     // Ligne — un résultat de la liste.
@@ -120,7 +124,10 @@ ListView {
         Connections { target: liste; function onRejouer() { entree.rejouer() } }
         ColorSpring { id: encre; target: (l.sousCurseur ? liste.k2?.text : Theme.color?.textPrimary) ?? "transparent" }
         // Touche d'accent : l'icône symbolique de la seule ligne sous le curseur, le texte normal ailleurs.
-        ColorSpring { id: touche; target: (l.sousCurseur ? Theme.color?.accentStandalone : Theme.color?.textPrimary) ?? "transparent" }
+        ColorSpring {
+            id: touche
+            target: (l.sousCurseur ? Theme.color?.accentStandalone : Theme.color?.textPrimary) ?? "transparent"
+        }
         ColorSpring { id: gris; target: Theme.color?.textTertiary ?? "transparent" }
 
         IconImage {

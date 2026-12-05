@@ -635,8 +635,13 @@ class BarreStructureTest(unittest.TestCase):
         cls.barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
 
     def test_geometrie_et_calque(self):
-        self.assertRegex(self.barre, r"implicitHeight:\s*28\b")
-        self.assertRegex(self.barre, r"exclusiveZone:\s*28\b")
+        """La hauteur vient du seul jeton layout.systemBarHeight (L2-62), qui vaut la hauteur réelle de 28 px ; la zone
+        réservée la suit, et la fenêtre n'est montrée qu'une fois ce jeton lu."""
+        self.assertRegex(self.barre, r"implicitHeight:\s*Theme\.layout\?\.systemBarHeight\b")
+        self.assertRegex(self.barre, r"exclusiveZone:\s*implicitHeight\b")
+        self.assertRegex(self.barre, r"visible:\s*implicitHeight > 0")
+        self.assertEqual(
+            json.loads((ROOT / "generated" / "coque-tokens.json").read_text())["layout"]["systemBarHeight"], 28)
         self.assertIn('namespace: "dunei-barre"', self.barre)
         self.assertIn('color: "transparent"', self.barre)
         self.assertIn("WlrKeyboardFocus.None", self.barre)
@@ -809,12 +814,19 @@ class HoteBase(EssaiCoque):
                               check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
 
     def etat(self) -> dict:
-        """Relevé de la coque d'essai, décodé. Sortie : dictionnaire. Dépendances : ipc."""
-        return json.loads(self.ipc("etat"))
+        """Relevé de la coque d'essai, décodé. Sortie : dictionnaire.
+
+        Erreurs : échec du test sur une réponse vide, avec l'erreur de la coque (voir decoder).
+        Dépendances : ipc, decoder.
+        """
+        return self.decoder(lambda: self.ipc("etat"))
 
     def ouvrir(self, nom: str, valeur: bool = True) -> dict:
-        """Ouvre ou ferme un Overlay. Entrées : nom, valeur. Sortie : l'état lu dans la même passe. Dépendances : ipc."""
-        return json.loads(self.ipc("ouvrir", nom, valeur))
+        """Ouvre ou ferme un Overlay. Entrées : nom, valeur. Sortie : l'état lu dans la même passe.
+
+        Erreurs : échec du test sur une réponse vide, sans rejouer l'appel (voir decoder). Dépendances : ipc, decoder.
+        """
+        return self.decoder(lambda: self.ipc("ouvrir", nom, valeur), essais=1)
 
     def jusqua(self, condition, message: str = "") -> dict:
         """Attend qu'une condition sur l'état soit vraie.
@@ -1229,8 +1241,8 @@ class HoteTest(HoteBase, unittest.TestCase):
         self.assertEqual((e["panneaux"]["a"]["focus"], e["panneaux"]["b"]["focus"]), (False, True))
 
     def curseur(self, nom: str = "a") -> dict:
-        """Arrêt qui a le focus et élément qui porte le curseur du contenu nommé. Dépendances : ipc."""
-        return json.loads(self.ipc("curseur", nom))
+        """Arrêt qui a le focus et élément qui porte le curseur du contenu nommé. Dépendances : ipc, decoder."""
+        return self.decoder(lambda: self.ipc("curseur", nom))
 
     def curseur_jusqua(self, condition, message: str, nom: str = "a") -> dict:
         """Attend que le relevé de curseur vérifie une condition. Erreurs : échec du test au délai, avec le relevé."""
@@ -1250,6 +1262,7 @@ class HoteTest(HoteBase, unittest.TestCase):
         self.forme_atteinte(self.OUVERT_A, "a")
         c = self.curseur_jusqua(lambda c: c["focus"] == "arret1", "premier arrêt sans focus")
         self.assertEqual(c["porteur"], "", "aucune marque tant qu'aucune touche n'a servi")
+        # Pause bornée : l'essai vérifie une absence (la marque ne paraît pas d'elle-même), il n'y a rien à attendre.
         time.sleep(0.3)
         self.assertEqual(self.curseur()["porteur"], "")
         self.ipc("tab")
@@ -1278,6 +1291,30 @@ class HoteTest(HoteBase, unittest.TestCase):
                 self.curseur_jusqua(lambda c: c["actions"] == avant + 1, "la seconde touche n'agit pas")
                 self.ouvrir("a", False)
                 self.ferme_au_repos()
+        self.sans_erreur()
+
+    def test_focaliser_une_fois_par_ouverture(self):
+        # L2-91 : focaliser est idempotent par ouverture. Un second appel, quand le focus est resté dans le contenu,
+        # n'efface pas la marque qu'une touche a déjà révélée et ne rend pas l'arrêt silencieux : la touche suivante
+        # agit au lieu d'être avalée. Rouvert, le contenu reprend un premier arrêt silencieux.
+        self.panneaux_prets()
+        self.ipc("avecArrets", "a")
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "", "arrêt silencieux")
+        self.ipc("touche", "tab")
+        self.curseur_jusqua(lambda c: c["porteur"] == "arret1", "Tab ne montre pas le curseur")
+        self.ipc("refocaliser", "a")
+        avant = self.curseur()["actions"]
+        self.ipc("touche", "espace")
+        c = self.curseur()
+        self.assertEqual((c["porteur"], c["actions"]), ("arret1", avant + 1), "le second appel a rendu l'arrêt muet")
+        self.ouvrir("a", False)
+        self.ferme_au_repos()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "",
+                            "arrêt silencieux à la réouverture")
         self.sans_erreur()
 
 

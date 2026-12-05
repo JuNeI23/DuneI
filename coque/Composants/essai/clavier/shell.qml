@@ -98,6 +98,10 @@ ShellRoot {
                     component MembreEssai: Bouton {
                         property bool dnMembre: true
                         property int activations: 0
+                        // Déplacement vertical par transformation, comme une rangée qui glisse : aucun changement
+                        // d'enfants ne prévient le groupe.
+                        property real glissement: 0
+                        transform: Translate { y: glissement }
                         hoverEnabled: true
                         onClicked: activations++
                     }
@@ -128,6 +132,19 @@ ShellRoot {
                             MembreEssai { id: gvide1; objectName: "gvide1"; text: "X1"; visible: false }
                             MembreEssai { id: gvide2; objectName: "gvide2"; text: "X2"; visible: false }
                             MembreEssai { id: gvide3; objectName: "gvide3"; text: "X3"; visible: false }
+                        }
+                    }
+                    // Groupe dynamique : ses membres naissent d'un modèle, vide au départ (le groupe n'est alors pas
+                    // un arrêt). Un déplacement dans le modèle les réordonne sans changer d'enfant, un retrait les
+                    // détruit.
+                    GroupeClavier {
+                        id: groupeD
+                        Column {
+                            Repeater {
+                                id: repeteurD
+                                model: ListModel { id: modeleD }
+                                MembreEssai { required property string nom; objectName: nom; text: nom }
+                            }
                         }
                     }
                 }
@@ -807,14 +824,15 @@ ShellRoot {
                     ({ A: boutonA, B: boutonB })[nom].danger = valeur
                 }
 
-                // boutonCouleurs — journalise la couleur peinte du fond du bouton A ou B, celle de son texte, puis le
-                // fond visé par son Etat. Entrée : nom, "A" ou "B". Sortie : aucune ; « essai : boutonCouleurs <#fond>
-                // <#texte> <#fond d'état> ». Erreurs : TypeError pour un nom inconnu. Dépendances : boutonA, boutonB
-                // (le texte, second enfant de la rangée centrée de son contenu), journal.
+                // boutonCouleurs — journalise la couleur peinte du fond du bouton A ou B, celle de son texte, le fond
+                // visé par son Etat, puis la couleur peinte de son filet (le contour du jour). Entrée : nom, "A" ou
+                // "B". Sortie : aucune ; « essai : boutonCouleurs <#fond> <#texte> <#fond d'état> <#filet> ».
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : boutonA, boutonB (le texte, second enfant de
+                // la rangée centrée de son contenu), journal.
                 function boutonCouleurs(nom: string): void {
                     const b = ({ A: boutonA, B: boutonB })[nom]
                     essai.journal("boutonCouleurs", [b.background.color, b.contentItem.children[0].children[1].color,
-                                                     b.etat.couleurs?.fill].join(" "))
+                                                     b.etat.couleurs?.fill, b.background.border.color].join(" "))
                 }
 
                 // appuyer — enfonce ou relâche le bouton de la souris au centre du bouton A ou B, ou de la case de
@@ -920,6 +938,51 @@ ShellRoot {
                 function groupeCacher(nom: string, visible: bool): void {
                     const cibles = ({ gv1: [gv1], gv2: [gv2], gv3: [gv3], vide: [gvide1, gvide2, gvide3] })[nom]
                     cibles.forEach(c => c.visible = visible)
+                }
+
+                // groupeGlisser — déplace un membre du groupe vertical de dy pixels vers le bas, sans changer ses
+                // enfants ni ceux du groupe. Entrées : nom, « gv1 », « gv2 » ou « gv3 » ; dy. Sortie : aucune.
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : gv1, gv2, gv3.
+                function groupeGlisser(nom: string, dy: real): void {
+                    ({ gv1: gv1, gv2: gv2, gv3: gv3 })[nom].glissement = dy
+                }
+
+                // dynamique — journalise l'état du groupe dynamique : son membre focalisé (« aucun » sinon), son membre
+                // courant et son nombre de membres.
+                // Entrées : aucune. Sortie : aucune ; « essai : dynamique <focus> <courant> <n> ». Erreurs : aucune.
+                // Dépendances : groupeD, repeteurD, journal.
+                function dynamique(): void {
+                    const membres = Array.from({ length: repeteurD.count }, (_, i) => repeteurD.itemAt(i))
+                    essai.journal("dynamique", [membres.find(m => m?.activeFocus)?.objectName ?? "aucun",
+                        groupeD.membreCourant?.objectName ?? "aucun", groupeD.nombre].join(" "))
+                }
+
+                // dynamiqueRemplir — remplace les membres du groupe dynamique par ceux nommés.
+                // Entrée : noms, séparés par des virgules ; une chaîne vide vide le groupe. Sortie : aucune.
+                // Erreurs : aucune. Dépendances : modeleD.
+                function dynamiqueRemplir(noms: string): void {
+                    modeleD.clear()
+                    noms.split(",").filter(n => n).forEach(n => modeleD.append({ nom: n }))
+                }
+
+                // dynamiqueDeplacer — déplace un membre du groupe dynamique dans son modèle : la colonne le replace,
+                // sans changement d'enfants. Entrées : de, vers, rangs dans le modèle. Sortie : aucune.
+                // Erreurs : avertissement de ListModel pour un rang hors limites. Dépendances : modeleD.
+                function dynamiqueDeplacer(de: int, vers: int): void {
+                    modeleD.move(de, vers, 1)
+                }
+
+                // dynamiqueRetirer — retire un membre du modèle du groupe dynamique, ce qui détruit son délégué.
+                // Entrée : rang dans le modèle. Sortie : aucune. Erreurs : avertissement de ListModel hors limites.
+                // Dépendances : modeleD.
+                function dynamiqueRetirer(rang: int): void {
+                    modeleD.remove(rang)
+                }
+
+                // dynamiqueEntrer — donne le focus du clavier au membre courant du groupe dynamique.
+                // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : groupeD.
+                function dynamiqueEntrer(): void {
+                    groupeD.entrer()
                 }
 
                 // groupeClic — pose le pointeur sur un membre d'un groupe d'essai et le clique.

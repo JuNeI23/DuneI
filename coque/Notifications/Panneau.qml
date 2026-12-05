@@ -7,16 +7,17 @@ import "garde.js" as Garde
 
 // Panneau — contenu du panneau des notifications (L2-67) : ce qui reste à traiter, et « ne pas déranger ».
 // Rôle : de haut en bas, dans une marge intérieure de notifications.interieur : l'en-tête « Notifications » avec, à
-// droite, « Tout effacer » (Bouton plat et danger, sans marque : un lien en texte rouge, sans plaque ; absent quand rien
-// n'attend) ; la bascule à glyphe des notifications (Bascule, dans une ZoneCurseur neutre : sans plaque, elle garde son propre survol),
-// allumée quand elles sont actives, éteinte sous « ne pas déranger », sous la cloche ou la cloche barrée en fondu
-// croisé (D182), avec un seul libellé, l'état présent (« Notifications actives » ou « Ne pas déranger ») ; puis les
-// groupes par application (GroupeAttente), le plus récent en tête, un groupe qui contient une critique passant devant ;
-// sans rien à traiter, un état vide (cloche et « Rien à traiter ») centré dans la place restante. Le panneau n'a pas de
-// fond : sa fenêtre (FenetrePanneau) fournit la forme de verre. Au pied, sous un filet translucide
-// (material.glassLine), l'action en texte seul « Réglages des notifications… » ouvre la page Notifications de
-// l'application Paramètres et demande la fermeture du panneau, comme le pied du popover de réglage rapide (D105). Il se
-// déclare montré à l'attente tant qu'il est monté, pour qu'une entrée fermée reste le temps de son repli.
+// droite, « Tout effacer » (Bouton plat et danger, sans marque : un lien en texte rouge, sans plaque ; absent quand
+// rien n'attend) ; la bascule à glyphe des notifications (Bascule, dans une ZoneCurseur neutre : sans plaque, elle
+// garde son propre survol), allumée quand elles sont actives, éteinte sous « ne pas déranger », sous la cloche ou la
+// cloche barrée en fondu croisé (D182), avec un seul libellé, l'état présent (« Notifications actives » ou « Ne pas
+// déranger ») ; puis les groupes par application (GroupeAttente), le plus récent en tête, un groupe qui contient une
+// critique passant devant ; sans rien à traiter, un état vide (cloche et « Rien à traiter ») centré dans la place
+// restante. Le panneau n'a pas de fond : sa fenêtre (FenetrePanneau) fournit la forme de verre. Au pied, sous un
+// filet translucide (material.glassLine), l'action en texte seul « Réglages des notifications… » ouvre la page
+// Notifications de l'application Paramètres et demande la fermeture du panneau, comme le pied du popover de réglage
+// rapide (D105). Il se déclare montré à l'attente tant qu'il est monté, pour qu'une entrée fermée reste le temps de
+// son repli.
 // Hauteur : celle du contenu, jamais sous panneau.hauteurMin, jamais au-dessus de hauteurMax ; au-delà, la liste des
 // groupes défile entre l'en-tête et la bascule, en haut, et le pied, en bas, qui restent fixes ; la molette suit le
 // défilement lissé de l'application Paramètres (motion.wheel), posé d'un coup en mouvement réduit.
@@ -27,16 +28,17 @@ import "garde.js" as Garde
 // entrées montrées, Entrée l'ouvre, Suppr l'écarte (l'entrée courante passe alors à la suivante). La flèche droite
 // entre dans les éléments de la ligne courante, dans l'ordre de l'écran (extras) : les actions de sa notification, puis
 // « Ne plus garder » et « Effacer » de son groupe, puis « N autres » ; la flèche gauche en revient, haut et bas aussi,
-// en passant à la ligne voisine (L2-32). Tab suit l'ordre de lecture et boucle : « Tout effacer », la bascule, la liste,
-// puis les réglages. Le survol d'une ligne en fait l'entrée courante (LigneAttente).
+// en passant à la ligne voisine (L2-32). Tab suit l'ordre de lecture et boucle : « Tout effacer », la bascule, la
+// liste, puis les réglages. Le survol d'une ligne en fait l'entrée courante (LigneAttente).
 // Entrées : attente, l'Attente ; hauteurMax, posée par la fenêtre (infinie par défaut).
 // Sorties : implicitHeight ; vide ; effacable, vrai quand « Tout effacer » est offert ; texteEtat, l'état de « ne pas
 // déranger » ; groupes, les entrées rangées par application, sortantes comprises ; deplies, identifiants des groupes
 // dépliés ; visibles, les entrées montrées dans l'ordre de l'écran ; courante, l'entrée courante au clavier ;
-// lienReglages, la rangée « Réglages des notifications… » ; extra, l'élément de la ligne courante qui a le focus ; signal fermer(), la demande de fermeture du panneau ;
-// clavier, vrai tant que la liste a le focus ; defilable ; pret, vrai une fois le panneau monté (les lignes et groupes
-// qui naissent ensuite se déplient) ; bascule, effacer (« Tout effacer ») et groupesVus (le Repeater des groupes), lus
-// par les essais. Fonctions : deplier, effacerGroupe, nePlusGarder, toutEffacer, reglages, touche, releve.
+// lienReglages, la rangée « Réglages des notifications… » ; extra, l'élément de la ligne courante qui a le focus ;
+// signal fermer(), la demande de fermeture du panneau ; clavier, vrai tant que la liste a le focus ; defilable ;
+// pret, vrai une fois le panneau monté (les lignes et groupes qui naissent ensuite se déplient) ; bascule, effacer
+// (« Tout effacer ») et groupesVus (le Repeater des groupes), lus par les essais. Fonctions : deplier,
+// effacerGroupe, nePlusGarder, toutEffacer, reglages, touche, releve.
 // Erreurs : aucune ; sans jetons chargés, les cotes sont nulles.
 // Dépendances : Quickshell (ScriptModel), GroupeAttente, Bascule, ZoneCurseur, Bouton, VueCurseur, Rangee, Separateur,
 // Texte, Icone, Ressort, garde.js, EtatNotifications, EtatParametres, Attente, Theme (panneau, notifications, space,
@@ -145,7 +147,8 @@ FocusScope {
     function extras() {
         const l = ligneDe(courante)
         if (!l) return []
-        const groupe = Array.from({length: vues.count}, (_, i) => vues.itemAt(i)).find(g => g?.entrees.includes(courante))
+        const groupe = Array.from({length: vues.count}, (_, i) => vues.itemAt(i))
+            .find(g => g?.entrees.includes(courante))
         return l.extras().concat(groupe?.extras() ?? [])
     }
 
@@ -318,7 +321,8 @@ FocusScope {
         activeFocusOnTab: !panneau.vide
         Keys.onPressed: event => event.accepted = panneau.touche(event.key)
         onActiveFocusChanged: {
-            if (activeFocus && !panneau.visibles.includes(panneau.courante)) panneau.courante = panneau.visibles[0] ?? null
+            if (activeFocus && !panneau.visibles.includes(panneau.courante))
+                panneau.courante = panneau.visibles[0] ?? null
             // Le focus quitte la liste : l'élément de la ligne le rend aussi, sinon Qt le lui redonnerait au retour.
             if (!activeFocus && panneau.extra) { panneau.extra.focus = false; panneau.extra = null }
         }

@@ -8,9 +8,10 @@ import "zone.js" as Zone
 // MenuZone — menu DBusMenu d'une application tierce, rendu par la coque dans le popover de son icône (L2-15).
 // Rôle : contenu du PopoverZone, hébergé par CadrePopovers. En tête, l'icône de l'application (icons.sizes.default,
 // 20 px, intacte, avec l'ombre légère de la barre, par ImageTierce) et son nom (Zone.nom) en graisse moyenne ; au
-// niveau 2 et au-delà, l'en-tête devient le chevron de retour suivi du libellé parent, et un clic sur lui remonte. Les lignes sont une Liste de Rangee, au curseur de la
-// plaque de la Liste (variante C1, neutre depuis la marque P2 de L2-32) : séparateur (filet Separateur), ligne simple, case (Case) ou bouton radio
-// (Radio) en fin de ligne, chevron d'une ligne à enfants, icône fournie par l'application en tête (Image, intacte).
+// niveau 2 et au-delà, l'en-tête devient le chevron de retour suivi du libellé parent, et un clic sur lui remonte.
+// Les lignes sont une Liste de Rangee, au curseur de la plaque de la Liste (variante C1, neutre depuis la marque P2
+// de L2-32) : séparateur (filet Separateur), ligne simple, case (Case) ou bouton radio (Radio) en fin de ligne,
+// chevron d'une ligne à enfants, icône fournie par l'application en tête (Image, intacte).
 // Une ligne désactivée est grisée et ne prend pas le curseur ; les séparateurs en tête, en fin ou doublés sont omis.
 // Clic ou Entrée : une ligne simple émet triggered() puis demande la fermeture (fermer) ; une case ou un radio émet
 // triggered() puis relit l'entrée (updateLayout, bogue n° 1438 de Quickshell : une mise à jour partielle remet
@@ -25,9 +26,9 @@ import "zone.js" as Zone
 // haut et bas sautent les séparateurs et les lignes désactivées, Entrée active, droite pousse une ligne à enfants,
 // gauche ou Échap remonte ; Échap à la racine n'est pas consommé et parvient au cadre, qui ferme le popover.
 // Entrées : item, le SystemTrayItem ; ouvert, vrai tant que le popover est ouvert (la lecture du menu commence à la
-// première ouverture). La Liste prend le focus sans le curseur : il lui est retiré dès qu'elle l'obtient, comme après un
-// clic, et ne lui revient qu'à la première touche. La barre ne prend pas le clavier (L2-89 a abandonné l'ouverture d'un
-// menu au clavier) : le menu s'ouvre toujours à la souris.
+// première ouverture). La Liste prend le focus sans le curseur : il lui est retiré dès qu'elle l'obtient, comme
+// après un clic, et ne lui revient qu'à la première touche. La barre ne prend pas le clavier (L2-89 a abandonné
+// l'ouverture d'un menu au clavier) : le menu s'ouvre toujours à la souris.
 // Sorties : niveaux, profondeur de la pile (1 à la racine) ; lignes, lignes affichées du niveau courant, objets
 // {texte, separateur, actif, type ("simple", "case" ou "radio"), coche, enfants, icone, entree, attente} ;
 // aucuneAction, vrai quand le menu chargé n'a aucune ligne d'action ; enTete, {retour, texte} de la page courante ;
@@ -129,7 +130,8 @@ FocusScope {
                     actif: false, type: "simple", coche: false, enfants: false, icone: "", entree: e, attente: false })
                 continue
             }
-            sortie.push({ texte: e.text, separateur: false, actif: e.enabled, enfants: e.hasChildren, icone: e.icon ?? "",
+            sortie.push({ texte: e.text, separateur: false, actif: e.enabled, enfants: e.hasChildren,
+                          icone: e.icon ?? "",
                           type: e.buttonType === QsMenuButtonType.CheckBox ? "case"
                               : e.buttonType === QsMenuButtonType.RadioButton ? "radio" : "simple",
                           coche: e.checkState === Qt.Checked, entree: e, attente: false })

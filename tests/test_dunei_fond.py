@@ -158,9 +158,9 @@ class DuneiFondTest(unittest.TestCase):
             with self.subTest(nom=nom):
                 self.assertEqual(self.lance(str(self.image(nom, (10, 10), 5, "white", "black"))).returncode, 0)
 
-    def test_tokens_sans_bande(self):
+    def test_tokens_sans_hauteur_de_barre(self):
         jetons = json.loads((self.dir / "coque-tokens.json").read_text())
-        del jetons["bureau"]["bande"]
+        del jetons["layout"]["systemBarHeight"]
         (self.dir / "coque-tokens.json").write_text(json.dumps(jetons))
         res = self.lance(str(self.image("a.png", (10, 10), 5, "white", "black")))
         self.assertEqual(res.returncode, 1)

@@ -10,18 +10,22 @@ import "../Composants/etats.js" as Etats
 // son bouton d'écart. Un clic hors des actions ouvre la notification (Attente.ouvrir) ; le bouton l'écarte. Au survol
 // comme au clavier (l'entrée courante du panneau), elle prend le curseur de la vue du panneau (VueCurseur) : la
 // marque P2 de l'Etat (L2-32), la plaque neutre K2 (le gris de survol de la sélection inactive), sans contour de
-// focus ; ses textes et son bouton d'écart gardent leurs couleurs, lisibles sur la plaque neutre. Survolée, elle devient aussi l'entrée courante du panneau, comme la rangée d'un menu de macOS :
-// Entrée et Suppr agissent sur la ligne qui porte la plaque (conception L2-73, arbitrage 1).
+// focus ; ses textes gardent leurs couleurs, lisibles sur la plaque neutre. Le bouton d'écart est gris (texte
+// secondaire) tant que le pointeur survole la ligne ; il passe à l'accent autonome, en fondu, seulement quand le
+// pointeur est sur lui. Survolée, elle devient aussi l'entrée courante du panneau, comme la rangée d'un menu de
+// macOS : Entrée et Suppr agissent sur la ligne qui porte la plaque (conception L2-73, arbitrage 1).
 // Mouvement : la ligne se déplie et se replie en hauteur et en fondu au ressort « reveal », découpée pendant le
 // mouvement (D157) : quand son groupe se déplie ou se replie (montree), quand elle arrive dans un panneau déjà
 // monté, et quand sa notification est fermée (sortante) ; repliée et sortante, elle fait oublier son entrée à
 // l'attente.
 // Entrées : attendue, l'Attendue montrée ; attente, l'Attente ; hote, le Panneau (courante, clavier, pret) ;
 // montree, faux quand le groupe replié la cache.
-// Sorties : extras, les actions que le clavier atteint ; hovered, down et visualFocus (vrai pour l'entrée courante au clavier), lus par son Etat ; etat et
-// contenuNotification, lus par les essais ; height, hauteur montrée.
-// Erreurs : aucune. Dépendances : CorpsNotification, Etat, Icone, Ressort, etats.js, VueCurseur (par
-// Etat), Theme (panneau, space, radius, icons, color), Attente (ouvrir, agir, ecarter, oublier).
+// Sorties : extras, les actions que le clavier atteint ; hovered, down et visualFocus (vrai pour l'entrée courante
+// au clavier), lus par son Etat ; etat, contenuNotification et croix (le bouton d'écart, avec survolee, vrai sous le
+// pointeur), lus par les essais ; height, hauteur montrée.
+// Erreurs : aucune. Dépendances : CorpsNotification, Etat, Icone, Ressort, ColorSpring, etats.js, VueCurseur (par
+// Etat), Theme (panneau, space, radius, icons, color.textSecondary, color.accentStandalone), Attente (ouvrir, agir,
+// ecarter, oublier).
 // Cotes : retrait intérieur de space.scale[1] (8) ; pastille au rayon radius.control ; bouton d'écart de
 // icons.sizes.dense, glyphe edit-clear.
 Item {
@@ -35,6 +39,7 @@ Item {
     readonly property bool down: clic.pressed
     readonly property alias etat: etat
     readonly property alias contenuNotification: contenu
+    readonly property alias croix: croix
     readonly property bool visualFocus: courante
     readonly property bool courante: hote.courante === attendue && hote.clavier
     readonly property real retrait: Theme.space?.scale[1] ?? 0
@@ -74,7 +79,11 @@ Item {
     // Entrées, sortie, erreurs : aucune. Dépendances : hote (courante), attendue.
     onHoveredChanged: if (hovered) hote.courante = attendue
     // Clic hors des actions et du bouton d'écart, qui saisissent le leur dès l'appui.
-    TapHandler { id: clic; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: ligne.attente.ouvrir(ligne.attendue) }
+    TapHandler {
+        id: clic
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: ligne.attente.ouvrir(ligne.attendue)
+    }
 
     Etat {
         id: etat
@@ -107,8 +116,13 @@ Item {
         onAction: a => ligne.attente.agir(ligne.attendue, a)
     }
 
-    // Bouton d'écart, à la place de l'heure tant que la ligne est survolée.
+    // Bouton d'écart, à la place de l'heure tant que la ligne est survolée : gris, puis à l'accent autonome quand le
+    // pointeur est sur lui. La couleur rejoint sa cible au ressort des états (transition « state »).
     Icone {
+        id: croix
+
+        readonly property bool survolee: survolCroix.hovered
+
         anchors.right: parent.right
         anchors.rightMargin: ligne.retrait
         y: ligne.retrait
@@ -116,8 +130,14 @@ Item {
         opacity: ecartable.value
         taille: Theme.icons?.sizes.dense ?? 0
         nom: "edit-clear"
-        couleur: Theme.color?.textSecondary ?? "transparent"
+        couleur: encreCroix.value
 
+        ColorSpring {
+            id: encreCroix
+            target: croix.survolee ? Theme.color?.accentStandalone ?? "transparent"
+                : Theme.color?.textSecondary ?? "transparent"
+        }
+        HoverHandler { id: survolCroix }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: ligne.attente.ecarter(ligne.attendue) }
     }
 }

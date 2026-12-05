@@ -92,7 +92,8 @@ Overlay {
     // sous le curseur du clavier, sa seule marque est l'icône à l'accent autonome (marque P2 de l'Etat, sans plaque :
     // pas de plaque autour d'un glyphe en popover).
     // Entrées : nom, l'icône. Sorties : signal clique(). Erreurs : aucune.
-    // Dépendances : QtQuick.Templates (Button), Etat (sousCurseur), Icone, Theme (density, icons, color, ColorSpring).
+    // Dépendances : QtQuick.Templates (Button), Etat (sousCurseur, iconeCible : la couleur de la marque, source
+    // unique), Icone, Theme (density, icons, color, ColorSpring).
     component BoutonIcone: T.Button {
         id: boutonIcone
         property string nom
@@ -128,8 +129,8 @@ Overlay {
         // neutre sinon. Jamais deux sources entre lesquelles la couleur sauterait.
         ColorSpring {
             id: encre
-            target: (etat.sousCurseur ? Theme.color?.accentStandalone
-                : boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
+            target: etat.sousCurseur ? etat.iconeCible
+                : (boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
         }
     }
 

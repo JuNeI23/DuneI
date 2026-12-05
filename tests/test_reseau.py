@@ -1067,7 +1067,8 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
                         abs(p["lignes"][nom]["y"] + p["hauteurLigne"] - p["defile"] - p["hauteurListe"]) < 1,
                         "liste défilée jusqu'à la rangée du curseur")
         self.assertLessEqual(p["lignes"][nom]["y"] + p["hauteurLigne"], p["defile"] + p["hauteurListe"] + 1)
-        # Le ressort arrêté, la liste ne revient pas à sa position d'avant (Binding sans restoreMode).
+        # Le ressort arrêté, la liste ne revient pas à sa position d'avant (Binding sans restoreMode). Pause bornée :
+        # l'essai vérifie une absence, il n'y a rien à attendre.
         time.sleep(0.8)
         q = self.panneau()
         self.assertGreater(q["defile"], 0, "la liste est revenue en arrière après le défilement")
@@ -1942,6 +1943,25 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.fail(f"{message}\n{e}\n{self.journal()}")
 
+    def stable(self, lire, condition, message: str, pas: float = 0.1):
+        """Attend qu'un relevé vérifie une condition et se fixe : deux relevés successifs, espacés de pas, égaux.
+
+        Rôle : remplace une pause fixe par l'attente du repos d'une animation (ressort d'un dépliant, défilement de la
+        page) ; la condition écarte un relevé pris avant que l'animation ne parte.
+        Entrées : lire, fonction sans argument qui rend le relevé ; condition, fonction(relevé) → bool ; message,
+        ajouté à l'échec ; pas, écart entre deux relevés, en secondes. Sortie : le relevé fixé.
+        Erreurs : échec du test au délai, avec le dernier relevé. Dépendances : DELAI.
+        """
+        fin = time.monotonic() + DELAI
+        avant = lire()
+        while time.monotonic() < fin:
+            time.sleep(pas)
+            lu = lire()
+            if lu == avant and condition(lu):
+                return lu
+            avant = lu
+        self.fail(f"{message} : {avant}")
+
     def appels(self) -> list[str]:
         """Appels reçus par le nmcli factice, un par ligne. Dépendances : nmcli factice."""
         return self.fichier_appels.read_text().splitlines() if self.fichier_appels.exists() else []
@@ -2610,6 +2630,27 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         a = json.loads(self.ipc("essai", "actualiser"))
         self.assertEqual((a["focus"], a["visuel"]), ("actualiser", True), "focus gardé à la fin")
 
+    def test_actualiser_sans_plaque_au_survol_pendant_la_recherche(self):
+        # « Actualiser » porte la plaque du curseur au survol de la souris ; pendant la recherche Wi-Fi, le survol ne la
+        # pose plus, mais le focus du clavier y garde sa marque.
+        self.ipc("parametres", "ouvrir", "wifi")
+        self.jusqua(lambda e: e["fenetre"] and e["rangees"], "fenêtre construite")
+        lire = lambda: json.loads(self.ipc("essai", "actualiser"))
+        def attendre(condition, message):
+            fin = time.monotonic() + DELAI
+            while not condition(a := lire()):
+                self.assertLess(time.monotonic(), fin, f"{message} : {a}")
+                time.sleep(0.05)
+            return a
+        attendre(lambda a: a["present"], "« Actualiser » présent")
+        self.ipc("essai", "survolerActualiser", "false")
+        attendre(lambda a: a["sous"] and not a["balayage"], "plaque au survol")
+        self.ipc("essai", "survolerActualiser", "true")
+        attendre(lambda a: a["balayage"] and not a["sous"], "plus de plaque au survol pendant la recherche")
+        self.ipc("essai", "focaliserActualiser")
+        a = attendre(lambda a: a["sous"] and a["visuel"], "marque du clavier pendant la recherche")
+        self.assertTrue(a["balayage"], "recherche encore en cours")
+
     def test_parametres_tab_boucle(self):
         # L2-32 : de la barre latérale à la dernière section de la page Wi-Fi et retour. Chaque section est un seul arrêt :
         # l'interrupteur de la radio, le groupe des réseaux, le groupe de fin (« Réseaux enregistrés », « Réseau masqué ») ;
@@ -2649,8 +2690,8 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         self.ipc("parametres", "ouvrir", "wifi")
         self.jusqua(lambda e: e["fenetre"] and e["rangees"], "page Wi-Fi construite")
         self.ipc("essai", "enregistres")
-        self.jusqua(lambda e: e["niveau"] == 1, "sous-page ouverte")
-        time.sleep(0.8)
+        # La sous-page posée, au lieu d'une pause : tant qu'elle glisse, la page quittée reste dans la chaîne du focus.
+        self.jusqua(lambda e: e["niveau"] == 1 and not e["glisse"], "sous-page ouverte et posée")
         vus = []
         for _ in range(8):
             self.ipc("essai", "tab")
@@ -2669,16 +2710,18 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         # L2-32 : l'élément qui prend le focus du clavier reste entier dans la vue ; la page glisse jusqu'à lui (animation de
         # la molette) et n'en revient pas.
         self.deplier_joint(lambda d: d.get("charge") and d.get("lu"), "dépliant ouvert et profil lu")
-        time.sleep(1.0)
+        # Le dépliant posé avant la première touche, au lieu d'une pause : la page garde alors sa hauteur.
+        self.stable(lambda: self.etat()["depliants"]["wifi-1"]["montre"], lambda m: m > 0, "dépliant posé")
         for _ in range(12):
             self.ipc("essai", "tab")
             if self.ipc("essai", "arret").startswith("groupeFin"):
                 break
         self.assertTrue(self.ipc("essai", "arret").startswith("groupeFin"))
-        time.sleep(0.8)
+        # La page arrêtée sur le groupe de fin, au lieu d'une pause.
+        e = self.jusqua(lambda e: not e["anime"] and e["defilement"][0] > 0, "la page a glissé jusqu'au groupe de fin")
         self.assertEqual(self.ipc("essai", "visibleDansLaVue"), "true", "le groupe de fin est entier dans la vue")
-        y = self.etat()["defilement"][0]
-        self.assertGreater(y, 0, "la page a glissé jusqu'au groupe de fin")
+        y = e["defilement"][0]
+        # Pause bornée : l'essai vérifie une absence (la page ne revient pas en arrière), il n'y a rien à attendre.
         time.sleep(0.8)
         self.assertEqual(self.etat()["defilement"][0], y, "la page est restée où le focus l'a conduite")
 
@@ -2688,8 +2731,9 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         fin = time.monotonic() + DELAI
         while not self.ipc("essai", "ordonneeActualiser") and time.monotonic() < fin:
             time.sleep(0.05)
-        time.sleep(1.5)
-        o = json.loads(self.ipc("essai", "ordonneeActualiser"))
+        # Le ressort posé et le relevé fixé, au lieu d'une pause ; l'échec cite le dernier relevé.
+        o = self.stable(lambda: json.loads(self.ipc("essai", "ordonneeActualiser")),
+                        lambda o: not o["glisse"] and abs(o["y"] - o["attendu"]) <= 0.6, "« Actualiser » posé")
         self.assertAlmostEqual(o["y"], o["attendu"], delta=0.6)
         self.assertFalse(o["glisse"])
 

@@ -669,16 +669,17 @@ class CarteTest(EssaiCoque, unittest.TestCase):
 
     def test_action_prend_la_plaque_au_survol(self):
         # Les cartes de la pile ont leur propre arbitre du curseur : une action, plate au repos, y prend la plaque
-        # neutre K2 sous le curseur (marque P2, L2-32), et la rend en le quittant (L2-73).
-        etats = self.vue(55)["states"]
+        # neutre K2 sous le curseur (marque P2, L2-32), et la rend en le quittant (L2-73). Le rôle de fond attendu des
+        # actions est écrit ici, et non relu dans la coque, pour qu'un rôle erroné ne passe pas.
+        k2 = self.vue(55)["states"]["surfacePanel"]["inactive"]["hover"]["fill"].lower()
         self.regler(actions="default:Activer,x:Plus tard")
         self.jusqua(lambda: len(json.loads(self.appel("actionsCouleurs"))) == 2, "actions rendues")
         self.assertTrue(all(not b["sous"] and b["fond"].startswith("#00")
                             for b in json.loads(self.appel("actionsCouleurs"))))
         self.appel("curseurAction", 1)
-        k2 = lambda b: etats[b["role"]]["inactive"]["hover"]["fill"].lower()
-        self.jusqua(lambda: (b := json.loads(self.appel("actionsCouleurs"))[1])["fond"].lower() == k2(b), "plaque neutre")
-        self.assertEqual([b["sous"] for b in json.loads(self.appel("actionsCouleurs"))], [False, True])
+        self.jusqua(lambda: json.loads(self.appel("actionsCouleurs"))[1]["fond"].lower() == k2, "plaque neutre")
+        boutons = json.loads(self.appel("actionsCouleurs"))
+        self.assertEqual([(b["sous"], b["role"]) for b in boutons], [(False, "surfacePanel"), (True, "surfacePanel")])
         self.appel("curseurAction", -1)
         self.jusqua(lambda: not any(b["sous"] for b in json.loads(self.appel("actionsCouleurs"))), "plaque retirée")
 
@@ -1814,9 +1815,11 @@ class PanneauTest(EssaiCoque, unittest.TestCase):
         self.assertEqual([(p["sous"], p["fond"][:3]) for p in repos.values()], [(False, "#00")] * 2)
         premier = {"A": 1, "B": 2}[self.groupes()[0][0]]  # la ligne dont boutons() lit les actions
         self.appel("curseur", premier)
-        k2 = lambda p: jetons["states"][p["role"]]["inactive"]["hover"]["fill"].lower()
-        self.jusqua(lambda: (p := json.loads(self.appel("plaques"))[str(premier)])["fond"].lower() == k2(p)
-                    and p["encre"].lower() == jetons["color"]["textPrimary"].lower(),
+        # Le rôle de fond attendu de la ligne est écrit ici, et non relu dans la coque, pour qu'un rôle erroné ne
+        # passe pas.
+        k2 = jetons["states"]["surfaceRaised"]["inactive"]["hover"]["fill"].lower()
+        self.jusqua(lambda: (p := json.loads(self.appel("plaques"))[str(premier)])["fond"].lower() == k2
+                    and p["role"] == "surfaceRaised" and p["encre"].lower() == jetons["color"]["textPrimary"].lower(),
                     "plaque neutre et titre au texte principal")
         # Les actions dépliées sur la ligne qui porte la plaque gardent leur texte neutre, jamais le sur-accent.
         self.jusqua(lambda: all(b["texte"] == b["neutre"] for b in self.boutons()["actions"]),
@@ -1840,6 +1843,24 @@ class PanneauTest(EssaiCoque, unittest.TestCase):
                 self.appel("survoler", ident)
                 self.jusqua(lambda: self.etat()["courante"] == ident, "entrée courante sous le pointeur")
                 self.assertTrue(json.loads(self.appel("plaques"))[str(ident)]["sous"])
+
+    def test_croix_a_l_accent_sous_le_pointeur(self):
+        # Le bouton d'écart paraît gris (texte secondaire) au survol de la ligne ; le pointeur posé sur lui le fait
+        # passer à l'accent autonome, en fondu au ressort des états ; le pointeur revenu sur la ligne le rend gris.
+        couleurs = self.jetons()["color"]
+        gris, accent = couleurs["textSecondary"].lower(), couleurs["accentStandalone"].lower()
+        self.creer("A")
+        self.jusqua(lambda: len(json.loads(self.appel("plaques"))) == 1, "ligne montrée")
+        self.appel("survoler", 1)
+        c = self.jusqua(lambda: (c := json.loads(self.appel("croix", 1)))["opacite"] == 1 and c, "croix montrée")
+        self.assertEqual((c["survolee"], c["couleur"].lower()), (False, gris))
+        c = json.loads(self.appel("survolerCroix", 1))
+        self.assertEqual((c["survolee"], c["anime"]), (True, True))
+        self.jusqua(lambda: json.loads(self.appel("croix", 1))["couleur"].lower() == accent, "croix à l'accent")
+        self.appel("survoler", 1)
+        self.jusqua(lambda: (c := json.loads(self.appel("croix", 1)))["couleur"].lower() == gris
+                    and not c["survolee"], "croix revenue au gris")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
 
     def test_aucun_anneau_de_focus(self):
         # Ni l'entrée courante, ni « Tout effacer » ne portent plus d'anneau : la plaque du curseur le remplace.
@@ -2090,8 +2111,10 @@ class PageNotificationsTest(EssaiCoque, unittest.TestCase):
         # l'un à l'autre sans boucler, et Tab en sort vers l'arrêt suivant (ici, la boucle jusqu'à l'interrupteur).
         self.appel("retirer", "Signal")
         self.appel("retirer", "inconnue.desktop.absente")
-        self.jusqua(lambda: len(json.loads(self.appel("remettres"))) == 2, "deux rangées")
-        time.sleep(1.5)
+        # Les deux rangées posées et au repos (texte neutre, sans fond) avant la première touche, au lieu d'une pause.
+        self.jusqua(lambda: len(b := json.loads(self.appel("remettres"))) == 2
+                    and all(r["couleur"] == r["neutre"] and r["fond"].startswith("#00") for r in b),
+                    "deux rangées au repos")
         self.appel("focaliser", "curseurVolume")
         self.assertEqual(self.appel("arret"), "curseurVolume")
         self.appel("frapper", "tab")
@@ -2111,8 +2134,9 @@ class PageNotificationsTest(EssaiCoque, unittest.TestCase):
 
     def test_remettre_plat_et_un_seul_curseur(self):
         # « Remettre » est un bouton plat au texte neutre, sans fond au repos ; la plaque neutre K2 (marque P2, L2-32)
-        # n'est que sous le curseur, et la vue ne la porte que sur un bouton à la fois (L2-73).
-        etats = self.vue(55)["states"]
+        # n'est que sous le curseur, et la vue ne la porte que sur un bouton à la fois (L2-73). Le rôle de fond
+        # attendu du bouton est écrit ici, et non relu dans la coque, pour qu'un rôle erroné ne passe pas.
+        k2 = self.vue(55)["states"]["controlRaised"]["inactive"]["hover"]["fill"].lower()
         self.appel("retirer", "Signal")
         self.appel("retirer", "inconnue.desktop.absente")
         boutons = self.jusqua(lambda: b if len(b := json.loads(self.appel("remettres"))) == 2 else None, "deux rangées")
@@ -2121,8 +2145,8 @@ class PageNotificationsTest(EssaiCoque, unittest.TestCase):
         self.jusqua(lambda: all(b["couleur"] == b["neutre"] and b["fond"].startswith("#00")
                                 for b in json.loads(self.appel("remettres"))), "texte neutre, sans fond")
         self.appel("curseur", 0)
-        self.jusqua(lambda: (b := json.loads(self.appel("remettres"))[0])["fond"].lower()
-                    == etats[b["role"]]["inactive"]["hover"]["fill"].lower(), "plaque neutre")
+        self.jusqua(lambda: (b := json.loads(self.appel("remettres"))[0])["fond"].lower() == k2
+                    and b["role"] == "controlRaised", "plaque neutre")
         self.appel("curseur", 1)
         self.assertEqual([b["sous"] for b in json.loads(self.appel("remettres"))], [False, True])
         self.appel("curseur", -1)

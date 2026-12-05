@@ -9,17 +9,17 @@ import "bluetooth.js" as Bt
 // PopoverBluetooth — popover du Bluetooth, ancré sous l'indicateur Bluetooth de la barre (L2-14).
 // Rôle : copie adaptée du popover réseau (PopoverReseau, décision de Nicolas : pas de base commune, D107). Un Overlay
 // contextuel dont le contenu est construit une fois pour toutes et que l'hôte des popovers montre ou cache (il n'est
-// plus détruit à la fermeture ; D80 reste vrai pour un popover non hébergé), compact, carré, sur le verre de E3 (D103). Il
-// porte de haut en bas : l'en-tête, dont la bascule à glyphe allume ou coupe la radio (accent plein allumée, neutre
+// plus détruit à la fermeture ; D80 reste vrai pour un popover non hébergé), compact, carré, sur le verre de E3 (D103).
+// Il porte de haut en bas : l'en-tête, dont la bascule à glyphe allume ou coupe la radio (accent plein allumée, neutre
 // éteinte), avec « Bluetooth » et la ligne d'état (appareil connecté et sa batterie, « Aucun appareil connecté » ou
 // « Désactivé ») ; « Mes appareils », les appareils appairés, connectés d'abord, une ligne chacun (icône du type,
-// nom affiché sans préfixe « LE- », état) : un clic connecte ou déconnecte, le chevron déplie sous la ligne « Oublier cet appareil », un second
-// clic replie ; « Appareils à proximité », petite étiquette au texte secondaire avec l'indicateur d'activité tant que
-// la recherche tourne, le bouton de recherche sinon (la recherche ne part qu'à ce bouton, jamais à l'ouverture, et
-// s'arrête d'elle-même après dureeRecherche, comme celle du Wi-Fi), puis les appareils voisins nommés : un clic lance
-// l'appairage, que l'état poursuit (confiance, connexion) même popover fermé. Une ligne en cours montre « Appairage… »,
-// « Connexion… » ou « Déconnexion… » et l'indicateur d'activité ; « Connecté » ne vaut, pour un appareil audio, que si
-// PipeWire a sa sortie (EtatBluetooth.pret) ; un échec remplace l'état par « Appairage
+// nom affiché sans préfixe « LE- », état) : un clic connecte ou déconnecte, le chevron déplie sous la ligne « Oublier
+// cet appareil », un second clic replie ; « Appareils à proximité », petite étiquette au texte secondaire avec
+// l'indicateur d'activité tant que la recherche tourne, le bouton de recherche sinon (la recherche ne part qu'à ce
+// bouton, jamais à l'ouverture, et s'arrête d'elle-même après dureeRecherche, comme celle du Wi-Fi), puis les appareils
+// voisins nommés : un clic lance l'appairage, que l'état poursuit (confiance, connexion) même popover fermé. Une ligne
+// en cours montre « Appairage… », « Connexion… » ou « Déconnexion… » et l'indicateur d'activité ; « Connecté » ne vaut,
+// pour un appareil audio, que si PipeWire a sa sortie (EtatBluetooth.pret) ; un échec remplace l'état par « Appairage
 // impossible » ou « Connexion impossible », en couleur d'alerte, jusqu'au clic suivant. Les transitions sont celles du
 // popover réseau : une ligne paraît ou se referme en hauteur et en fondu (reveal), glisse vers sa nouvelle place
 // (reflow), et l'ordre est figé tant qu'une ligne est dépliée. Ainsi, un appareil qui vient d'être appairé quitte les
@@ -32,17 +32,17 @@ import "bluetooth.js" as Bt
 // Clavier (L2-32, bible, « Clavier ») : des arrêts de tabulation dans l'ordre de lecture et en boucle : la bascule
 // d'en-tête, le groupe « Mes appareils », le bouton de nouvelle recherche (que Tab saute tant que la recherche tourne),
 // le groupe « Appareils à proximité » (deux GroupeClavier, un arrêt chacun). Dans « Mes appareils », flèche droite
-// entre dans le chevron d'une ligne (dnSecondaire), flèche gauche en revient ; Entrée sur le chevron déplie « Oublier cet
-// appareil », qui devient un membre du groupe, sous sa ligne. Entrée et Espace font ce que fait le clic, et chaque
+// entre dans le chevron d'une ligne (dnSecondaire), flèche gauche en revient ; Entrée sur le chevron déplie « Oublier
+// cet appareil », qui devient un membre du groupe, sous sa ligne. Entrée et Espace font ce que fait le clic, et chaque
 // liste défile pour garder la rangée du curseur à l'écran. Le curseur ne se montre que venu du clavier (visualFocus).
 // Entrées : ancre, l'indicateur de la barre ; ouvert, à affecter (voir Overlay) ; associees, voir Overlay ; etat, la
 // source de l'état et des actions, EtatBluetooth par défaut (la coque d'essai y met un factice).
 // Sorties : ferme(), voir Overlay ; panneau, le contenu construit (null tant qu'il ne l'est pas, ou une fois détruit),
 // lu par les essais ; fonduContenu, fonduDisque, reinitialiser(), voir ci-dessus.
 // Erreurs : un echec(adresse, message) de l'état s'affiche sur la ligne de l'appareil.
-// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, GroupeClavier, Activite, Infobulle, Rangee, Icone, Texte, Ressort,
-// Theme (density, space, icons, color, motion par Ressort), VueCurseur, EtatBluetooth, bluetooth.js (trierAppareils,
-// iconeAppareil), Quickshell.Bluetooth (BluetoothDeviceState).
+// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, GroupeClavier, Activite, Infobulle, Rangee, Icone,
+// Texte, Ressort, Theme (density, space, icons, color, motion par Ressort), VueCurseur, EtatBluetooth, bluetooth.js
+// (trierAppareils, iconeAppareil), Quickshell.Bluetooth (BluetoothDeviceState).
 // Cotes : celles du popover réseau ; surface de 288 px, panneau de 280 px, contenu à space.scale[2] (12) du bord,
 // rangées de density.controlHeight plus space.scale[0] (32 px) ; au plus quatre lignes visibles pour « Mes
 // appareils », la suite défile ; « Appareils à proximité » a une hauteur fixe de cinq lignes (fiche 0.3).
@@ -84,7 +84,8 @@ Overlay {
     // le ressort rejoint : l'accent sous le curseur, l'encre du survol ou l'encre neutre sinon.
     // Entrées : nom, l'icône ; arret, vrai par défaut : faux, le bouton n'est jamais atteint par Tab ni au clic, et
     // seul son voisin (dnSecondaire d'une rangée) lui donne le focus. Sorties : signal clique(). Erreurs : aucune.
-    // Dépendances : QtQuick.Templates (Button), Etat, Icone, Theme (density, icons, color, ColorSpring).
+    // Dépendances : QtQuick.Templates (Button), Etat (sousCurseur, iconeCible : la couleur de la marque, source
+    // unique), Icone, Theme (density, icons, color, ColorSpring).
     component BoutonIcone: T.Button {
         id: boutonIcone
         property string nom
@@ -97,7 +98,8 @@ Overlay {
         onClicked: clique()
         // Entrée active le bouton comme Espace, que le gabarit traite seul ; une touche tenue n'agit qu'une fois.
         Keys.onPressed: event => {
-            if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
+            if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier
+                    || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
             if (!event.isAutoRepeat) clique()
             event.accepted = true
         }
@@ -119,8 +121,8 @@ Overlay {
         }
         ColorSpring {
             id: encre
-            target: (etat.sousCurseur ? Theme.color?.accentStandalone
-                : boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
+            target: etat.sousCurseur ? etat.iconeCible
+                : (boutonIcone.hovered ? Theme.color?.textPrimary : Theme.color?.textSecondary) ?? "transparent"
         }
     }
 
@@ -132,8 +134,8 @@ Overlay {
     // déconnecter ; chevron et « Oublier »), faux pour les voisins (clic : appairer) ; panneau, le panneau du popover.
     // Sorties : ordre, adresses figées ; delegues, adresse → ligne ; implicitHeight, hauteur des lignes ouvertes.
     // Clavier (L2-32) : la liste est un GroupeClavier, un seul arrêt de tabulation ; ses membres sont les rangées des
-    // lignes et celle d'« Oublier cet appareil » quand elle est dépliée, que les flèches parcourent dans l'ordre visuel.
-    // Le défilement du Flickable qui la porte (flick) suit le curseur : voir montrer.
+    // lignes et celle d'« Oublier cet appareil » quand elle est dépliée, que les flèches parcourent dans l'ordre
+    // visuel. Le défilement du Flickable qui la porte (flick) suit le curseur : voir montrer.
     // Erreurs : aucune. Dépendances : Ligne, ListModel, GroupeClavier, Ressort.
     component Liste: GroupeClavier {
         id: liste
@@ -205,23 +207,28 @@ Overlay {
             delegues = reste
         }
 
-        // montrer — fait défiler le Flickable de la liste, au ressort reflow, pour que la rangée du curseur du clavier y
-        // soit entièrement visible ; le ressort part de la position courante, même en plein défilement.
+        // montrer — fait défiler le Flickable de la liste, au ressort reflow, pour que la rangée du curseur du clavier
+        // y soit entièrement visible ; le ressort part de la position courante, même en plein défilement.
         // Entrée : rangee, une rangée de la liste. Sortie : aucune. Erreurs : aucune ; sans Flickable ou avec une
         // rangée déjà visible, rien ne bouge. Dépendances : flick, defilement (Ressort).
         function montrer(rangee: Item): void {
             if (!flick) return
             const haut = rangee.mapToItem(liste, 0, 0).y
             const bas = haut + rangee.height
-            const but = haut < flick.contentY ? haut : bas > flick.contentY + flick.height ? bas - flick.height : flick.contentY
+            const but = haut < flick.contentY ? haut
+                : bas > flick.contentY + flick.height ? bas - flick.height : flick.contentY
             if (but === flick.contentY) return
             defilement.cible = flick.contentY
             defilement.poser()
             defilement.cible = but
         }
-        // Le défilement mené par le ressort ne tient le Flickable que tant qu'il avance : le geste de l'utilisateur reprend ensuite.
+        // Le défilement mené par le ressort ne tient le Flickable que tant qu'il avance : le geste de l'utilisateur
+        // reprend ensuite.
         Ressort { id: defilement; transition: "reflow" }
-        Binding { target: liste.flick; property: "contentY"; value: defilement.value; when: defilement.moving && liste.flick !== null; restoreMode: Binding.RestoreNone }
+        Binding {
+            target: liste.flick; property: "contentY"; value: defilement.value
+            when: defilement.moving && liste.flick !== null; restoreMode: Binding.RestoreNone
+        }
 
         ListModel { id: modele }
         Repeater {
@@ -249,7 +256,8 @@ Overlay {
         readonly property string erreur: panneau.erreurs[cle] ?? ""
         readonly property bool enAppairage: !!panneau.etat.appairages?.[cle] || (appareil?.pairing ?? false)
         readonly property bool occupe: erreur === "" && (enAppairage
-            || appareil?.state === BluetoothDeviceState.Connecting || appareil?.state === BluetoothDeviceState.Disconnecting)
+            || appareil?.state === BluetoothDeviceState.Connecting
+            || appareil?.state === BluetoothDeviceState.Disconnecting)
         readonly property string statut: erreur !== "" ? erreur
             : enAppairage ? "Appairage…"
             : appareil?.state === BluetoothDeviceState.Connecting ? "Connexion…"
@@ -260,8 +268,8 @@ Overlay {
         readonly property alias depliage: depliage
         readonly property alias decalage: decalage
         readonly property alias apparition: apparition
-        // Part de la hauteur que prend la ligne : elle suit le fondu, sauf en mouvement réduit, où la place se prend ou se
-        // rend d'un coup et où seule l'opacité s'anime.
+        // Part de la hauteur que prend la ligne : elle suit le fondu, sauf en mouvement réduit, où la place se prend ou
+        // se rend d'un coup et où seule l'opacité s'anime.
         readonly property real place: Theme.mouvementReduit ? apparition.cible : apparition.value
         property bool posee: !entre
         readonly property bool partie: rang < 0 && apparition.value === 0 && !apparition.moving
@@ -277,8 +285,8 @@ Overlay {
             if (!posee) Qt.callLater(() => posee = true)
         }
         Component.onDestruction: conteneur.desinscrire(cle, ligne)
-        // Une fonction propre à chaque appel : Qt.callLater fusionne les appels d'une même fonction, et plusieurs lignes
-        // peuvent sortir ensemble.
+        // Une fonction propre à chaque appel : Qt.callLater fusionne les appels d'une même fonction, et plusieurs
+        // lignes peuvent sortir ensemble.
         onPartieChanged: if (partie) Qt.callLater(() => conteneur.retirer(cle))
         // L'ordre des flèches suit la position des lignes, qui glissent et se déplient : GroupeClavier le relit à
         // chaque flèche (deplacer), jamais à chaque image, ce qui coûtait un parcours complet par ligne et par image.
@@ -312,7 +320,8 @@ Overlay {
             width: parent.width - (chevron.visible ? chevron.width + (Theme.space?.scale[1] ?? 0) : 0)
             implicitHeight: panneau.hauteurLigne
             hoverEnabled: true
-            // Le chevron est l'action secondaire de la rangée : flèche droite y entre, flèche gauche en revient (L2-32).
+            // Le chevron est l'action secondaire de la rangée : flèche droite y entre, flèche gauche en revient
+            // (L2-32).
             property Item dnSecondaire: chevron
             icone: ligne.icone
             text: Bt.nomAffiche(ligne.appareil?.name)
@@ -414,7 +423,9 @@ Overlay {
         }
 
         // appareil — l'appareil d'une adresse. Entrée : cle. Sortie : le BluetoothDevice, ou null. Erreurs : aucune.
-        function appareil(cle: string): var { return Array.from(etat.appareils ?? []).find(a => a?.address === cle) ?? null }
+        function appareil(cle: string): var {
+            return Array.from(etat.appareils ?? []).find(a => a?.address === cle) ?? null
+        }
 
         // choisir — clic sur une ligne : efface son échec, puis connecte ou déconnecte un appareil appairé, appaire un
         // voisin. Entrée : ligne. Sortie : aucune. Erreurs : sans appareil, ou ligne occupée (un second clic pendant
@@ -445,7 +456,9 @@ Overlay {
 
         Connections {
             target: panneau.etat
-            function onEchec(adresse, message) { panneau.erreurs = Object.assign({}, panneau.erreurs, { [adresse]: message }) }
+            function onEchec(adresse, message) {
+                panneau.erreurs = Object.assign({}, panneau.erreurs, { [adresse]: message })
+            }
         }
 
         // La bascule de la radio, déclarée avant la colonne : elle garde sa place dans l'ordre de tabulation, la
@@ -483,14 +496,20 @@ Overlay {
                 Layout.bottomMargin: Theme.space?.scale[0] ?? 0
                 spacing: Theme.space?.scale[2] ?? 0
 
-                // Emplacement réservé à la bascule, de sa taille : elle s'y pose sans faire partie de la colonne, pour que
-                // le fondu du contenu ne l'atteigne pas (voir fonduContenu et fonduDisque).
+                // Emplacement réservé à la bascule, de sa taille : elle s'y pose sans faire partie de la colonne, pour
+                // que le fondu du contenu ne l'atteigne pas (voir fonduContenu et fonduDisque).
                 Item { id: emplacement; implicitWidth: bascule.implicitWidth; implicitHeight: bascule.implicitHeight }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    Texte { Layout.fillWidth: true; text: "Bluetooth"; echelon: 2; moyen: true; color: Theme.color?.textEmphasis ?? "transparent" }
-                    Texte { Layout.fillWidth: true; text: panneau.etat.resumeTexte; echelon: 1; elide: Text.ElideRight; color: Theme.color?.textSecondary ?? "transparent" }
+                    Texte {
+                        Layout.fillWidth: true; text: "Bluetooth"; echelon: 2; moyen: true
+                        color: Theme.color?.textEmphasis ?? "transparent"
+                    }
+                    Texte {
+                        Layout.fillWidth: true; text: panneau.etat.resumeTexte; echelon: 1; elide: Text.ElideRight
+                        color: Theme.color?.textSecondary ?? "transparent"
+                    }
                 }
             }
 
@@ -527,7 +546,10 @@ Overlay {
                 visible: panneau.listeVisible
                 Layout.leftMargin: panneau.marge
                 Layout.rightMargin: Theme.space?.scale[1] ?? 0
-                Texte { Layout.fillWidth: true; text: "Appareils à proximité"; echelon: 0; moyen: true; color: Theme.color?.textSecondary ?? "transparent" }
+                Texte {
+                    Layout.fillWidth: true; text: "Appareils à proximité"; echelon: 0; moyen: true
+                    color: Theme.color?.textSecondary ?? "transparent"
+                }
                 // Recherche : l'indicateur d'activité tant qu'elle tourne, le bouton qui la relance sinon.
                 Item {
                     id: recherche
@@ -538,7 +560,10 @@ Overlay {
                     // clavier (L2-77). Pendant la recherche, Tab ne s'y arrête plus (arret) et une demande est ignorée
                     // (relancer).
                     // Le bouton s'efface et reparaît par le ressort des fondus (reveal), sans saut.
-                    Ressort { id: voileRecherche; transition: "reveal"; nature: "fondu"; cible: panneau.etat.enRecherche ? 0 : 1 }
+                    Ressort {
+                        id: voileRecherche; transition: "reveal"; nature: "fondu"
+                        cible: panneau.etat.enRecherche ? 0 : 1
+                    }
                     BoutonIcone {
                         objectName: "boutonRecherche"
                         anchors.fill: parent
@@ -547,7 +572,10 @@ Overlay {
                         nom: "view-refresh"
                         onClique: panneau.relancer()
                     }
-                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; opacity: 1 - voileRecherche.value; visible: opacity > 0 }
+                    Activite {
+                        objectName: "activiteRecherche"; anchors.centerIn: parent
+                        opacity: 1 - voileRecherche.value; visible: opacity > 0
+                    }
                     Infobulle { cible: recherche; texte: "Rechercher les appareils" }
                 }
             }

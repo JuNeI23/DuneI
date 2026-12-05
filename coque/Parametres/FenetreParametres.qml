@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "../Theme"
 import "../Composants"
+import "../Applications/applications.js" as Apps
 
 // FenetreParametres — fenêtre de l'application Paramètres, titrée « Paramètres ».
 // Rôle : porte la barre latérale et le conteneur de page dans une FloatingWindow construite au clic, quand
@@ -22,7 +23,7 @@ import "../Composants"
 // « parametres fermer », « parametres montrer ».
 // Erreurs : aucune ; avant le chargement des tokens, la fenêtre n'est pas construite.
 // Dépendances : quickshell ≥ 0.3 (LazyLoader, FloatingWindow, IpcHandler), EtatParametres, BarreLaterale,
-// ConteneurPage, Surface, PastillesFenetre, VueCurseur, Theme (reglages, space).
+// ConteneurPage, Surface, PastillesFenetre, VueCurseur, Theme (reglages, space), applications.js (commandeFocus).
 // Cotes : reglages.windowWidth × windowHeight par défaut, au moins windowMinWidth × windowMinHeight ; colonne de
 // reglages.sidebarWidth ; pastilles à space.scale[2] du coin haut gauche. Fond (D136) : la fenêtre est transparente
 // et sa Surface ne peint rien ; la colonne est une Surface surfacePanel en verre (glass.sidebar), que Hyprland
@@ -126,11 +127,10 @@ Scope {
         // focalise par son adresse et bascule sur son bureau (arbitrage 6 de L2-32), jamais sur la fenêtre active.
         // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans adresse connue (fenêtre en construction, essais
         // sans compositeur), la fenêtre n'est que demandée. Dépendances : EtatParametres, pastilles.adresse,
-        // Hyprland.dispatch (hl.dsp.focus, Hyprland ≥ 0.56).
+        // Hyprland.dispatch, applications.js (commandeFocus : hl.dsp.focus, Hyprland ≥ 0.56).
         function montrer(): void {
             const adresse = racine.pastilles?.adresse ?? ""
-            if (EtatParametres.ouverte && adresse !== "")
-                Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${adresse.replace(/^0x/, "")}" })`)
+            if (EtatParametres.ouverte && adresse !== "") Hyprland.dispatch(Apps.commandeFocus(adresse))
             else EtatParametres.montrer()
         }
 

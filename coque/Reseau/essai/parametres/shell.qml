@@ -18,8 +18,8 @@ import "Parametres"
 // Sortie : « essai : prêt » au démarrage ; voir chaque fonction de l'IpcHandler. Le texte d'un secret n'est jamais
 // rendu ni journalisé, seulement sa longueur.
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (IpcHandler),
-// FenetreParametres, EtatParametres, EtatReseau, par les liens Theme, Composants, Reseau, Barre et Parametres posés
-// sous cette racine.
+// FenetreParametres, EtatParametres, EtatReseau, par les liens Theme, Composants, Reseau, Barre, Parametres,
+// Applications, Deconnexion et Luminosite posés sous cette racine.
 ShellRoot {
     id: essai
 
@@ -165,7 +165,8 @@ ShellRoot {
         // sondeurs (demandeurs de la sonde), depliants (voir essai.depliants), rangees ([groupe, nom, état, icône] des
         // profils de la page montrée), detail (libellé → valeur du détail de la connexion active, dans les réglages
         // avancés dépliés), page (identifiant de la page montrée), niveau (nombre de sous-pages empilées), retour
-        // (texte de la rangée de retour, vide sans sous-page), phrase (phrase d'état de l'en-tête de la page),
+        // (texte de la rangée de retour, vide sans sous-page), glisse (une sous-page glisse), anime (la molette ou
+        // montrer font défiler la page), phrase (phrase d'état de l'en-tête de la page),
         // defilement ([contentY, contentHeight, height]), toutCopier (largeur du bouton, 0 sans lui), nouvelle (la
         // fiche du réseau masqué : {visible, securise, valide, erreur}, vide sans elle), fiche : les réglages avancés
         // dépliés (essai.fiche) {uuid, lu, fixe, erreurs, titre (nom du réseau de leur dépliant), libelles (libellés
@@ -181,6 +182,7 @@ ShellRoot {
                 rangees: (c?.mere?.rangees ?? []).map(r => [r.groupe, r.nom, r.etat, r.icone]),
                 detail: f?.detail ?? {},
                 page: EtatParametres.page, niveau: c?.niveau ?? 0, retour: c?.niveau ? "‹ " + c.retour : "",
+                glisse: c?.glisse ?? false, anime: c?.anime ?? false,
                 phrase: c?.mere?.enTete?.etat ?? "",
                 defilement: c ? [c.defilement.contentY, c.defilement.contentHeight, c.defilement.height] : [],
                 toutCopier: f && essai.nomme("toutCopier") ? essai.nomme("toutCopier").width : 0,
@@ -288,8 +290,9 @@ ShellRoot {
         function focaliserActualiser(): void {
             essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser").forceActiveFocus(Qt.TabFocusReason)
         }
-        // actualiser — état de « Actualiser », en JSON : {present, focus (nom du focus actif, voir focus), visuel (la zone
-        // du bouton montre le focus du clavier), balayage (la page montre « Recherche… »)}. Entrées : aucune. Sortie : texte.
+        // actualiser — état de « Actualiser », en JSON : {present, focus (nom du focus actif, voir focus), visuel (la
+        // zone du bouton montre le focus du clavier), balayage (la page montre « Recherche… »), sous (la zone du bouton
+        // porte le curseur de sa vue, donc sa plaque)}. Entrées : aucune. Sortie : texte.
         // Erreurs : bouton absent, present faux et le reste vide. Dépendances : trouver, focus.
         function actualiser(): string {
             const o = essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser")
@@ -297,7 +300,19 @@ ShellRoot {
             let f = fenetre.conteneur.Window.window.activeFocusItem
             while (f && f.objectName !== "actualiser") f = f.parent
             return JSON.stringify({ present: o !== null, focus: ipc.focus(), visuel: f?.parent.visualFocus ?? false,
-                                    balayage: fenetre.conteneur.mere?.balayage ?? false })
+                                    balayage: fenetre.conteneur.mere?.balayage ?? false,
+                                    sous: (f ?? o)?.parent.etat?.sousCurseur ?? false })
+        }
+
+        // survolerActualiser — pose le pointeur au centre de « Actualiser », comme la souris, et clique s'il le faut.
+        // Entrée : cliquer, vrai pour cliquer après le survol. Sortie : aucune. Erreurs : bouton absent, TypeError au
+        // journal. Dépendances : trouver, QtTest (TestEvent).
+        function survolerActualiser(cliquer: bool): void {
+            const o = essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser")
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", fenetre.conteneur)
+            e.mouseMove(o, o.width / 2, o.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+            if (cliquer) e.mouseClick(o, o.width / 2, o.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+            e.destroy()
         }
 
         // defiler — pose le défilement des pages à y pixels. Entrée : y. Sortie : aucune.

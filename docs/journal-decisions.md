@@ -6714,3 +6714,111 @@ clic (D88), qui servent aux listes déroulantes et aux popovers de la coque ; la
 décrit toujours la surface, et non une obligation de la poser sur le bureau.
 
 *Documents touchés : backlog (2.05), notes de direction (1.96).*
+
+### D332 · Sous le curseur, le filet de jour du bouton se fond dans la plaque, comme celui de l'onglet
+
+4 décembre 2026 · L2-91 (b), suite de L2-32. De jour, un contrôle blanc est cerné d'un filet `border-default`. Sous le
+curseur, l'`Onglet` fondait ce filet dans la plaque K2, tandis que le `Bouton` le gardait : deux règles pour une même
+marque. Nicolas a retenu la première : sous le curseur, souris ou clavier, le filet du `Bouton` se fond lui aussi dans la
+plaque, et revient en fondu quand le curseur part. La plaque neutre reste ainsi la seule marque, comme le veut P2 (D317).
+
+- **Raison.** Garder le filet partout aurait cerné le segment coché d'une barre d'onglets (popover Énergie) sans cerner
+  ses voisins, dont le filet est d'épaisseur nulle : un cerne inégal dans une même barre, contraire à la maquette P2.
+- **Hors règle.** Le disque d'un `Interrupteur` et la poignée d'un `Curseur` gardent leur filet en permanence : leur
+  blanc se perdrait sur la plaque. La `Bascule` lit son contour sur un état sans curseur ; il ne dépend jamais de lui.
+  Un `Bouton` posé dans une rangée qui porte le curseur n'est pas lui-même sous le curseur et garde son filet.
+
+*Documents touchés : bible (0.66), backlog (2.06).*
+
+### D333 · La croix d'écart passe à l'accent quand le pointeur la vise seule
+
+4 décembre 2026 · L2-91 (a). Dans le panneau des notifications, la croix d'écart d'une ligne en attente n'apparaît qu'au
+survol de la ligne, en gris secondaire. Elle passe désormais à l'accent autonome, en fondu, quand le pointeur est sur la
+croix elle-même ; survoler la ligne la montre toujours en gris. Le bouton d'icône des popovers Réseau et Bluetooth, déjà
+conforme à P2, lit son accent dans son état au lieu de le coder en dur, sans changement à l'écran.
+
+- **Raison.** L'accent se pose sur le seul élément sous le curseur, jamais répandu : quand le pointeur est sur la croix,
+  c'est elle, et non la ligne, qu'un clic actionnera. Une croix à l'accent sur toute ligne survolée aurait mis de
+  l'orange partout où passe la souris.
+
+*Documents touchés : bible (0.66), backlog (2.06).*
+
+### D334 · Les actions d'un toast restent hors du clavier
+
+4 décembre 2026 · L2-90 (d), clos. Un toast de notification ne prend jamais le clavier (`WlrKeyboardFocus.None`) :
+lui donner un arrêt de Tab exigerait de prendre le clavier à l'application active à chaque notification. Une
+notification gardée (non éphémère, d'urgence non basse) passe dans le panneau à l'expiration de son toast, et ses actions
+y deviennent des contrôles secondaires que le clavier atteint par → (D323). Nicolas a écarté le raccourci d'ouverture du
+panneau qui lui était proposé (`SUPER + N`, libre) : le panneau s'ouvre toujours à la cloche.
+
+- **Raison.** Une surface d'état qui vole le clavier contredit D322 (la barre et la presqu'île restent hors du clavier),
+  et le panneau couvre déjà les notifications qui durent.
+
+*Documents touchés : bible (0.66), backlog (2.06).*
+
+### D335 · « Actualiser » ne montre pas de plaque au survol pendant la recherche
+
+4 décembre 2026 · L2-90 (e). Depuis D326, « Actualiser » reste actif pendant une recherche Wi-Fi, pour garder le focus,
+mais un clic n'y fait rien et le pointeur reste une flèche : sa plaque de survol promettait une action absente. Pendant la
+recherche, il ne prend plus de plaque au survol de la souris ; s'il a le focus clavier, il garde sa marque, pour que le
+clavier sache où il est. `ZoneCurseur` reçoit pour cela une entrée `survolable`, et ne fait tourner son ressort d'icône
+que si l'appelant le demande (`peintIcone`), « Actualiser » étant le seul à lire cette couleur.
+
+- **Raison.** Retirer toute marque (`marque: false`) aurait aussi caché le curseur clavier, que D326 voulait justement
+  préserver pendant la recherche.
+
+*Documents touchés : bible (0.66), backlog (2.06).*
+
+### D336 · Après le retrait du membre courant, le focus va à son voisin d'écran
+
+4 décembre 2026 · L2-90 (g). Quand le membre qui a le focus disparaît d'un `GroupeClavier` (caché, désactivé ou
+détruit : réseau retiré de la liste, appareil oublié), le focus va au premier membre, dans l'ordre de l'écran relu au
+retrait (y puis x, à un pixel près), placé à la place de l'ancien ou après elle : celui qui prend sa place ou qui la suit ;
+s'il n'y en a pas, au dernier. Si l'ancien membre est encore dans le groupe, sa place est lue au moment du retrait ; s'il
+est détruit, c'est la dernière place suivie : tant qu'un membre est courant, le groupe suit ses changements de position et
+ceux de ses ancêtres jusqu'au groupe, si bien qu'une ligne qui glisse au tri avant de disparaître est retrouvée là où elle
+était. Un groupe qui se vide oublie son membre et sa place, et repart du premier quand il se remplit. Auparavant, le
+focus allait au successeur dans l'ordre précédent, parfois périmé par un tri, et au premier membre si le délégué était
+détruit. La déliaison ne tolère plus que l'erreur de type que lève un élément détruit ; les autres erreurs remontent.
+
+- **Réouverture.** Un popover fermé ou une page quittée cache son contenu, et ses groupes se vident : rouvert, chacun
+  repart de son premier membre, et non du membre qui occupe l'ancienne place, peut-être un autre élément après un tri.
+  Nicolas l'a retenu le 5 décembre 2026 : chaque ouverture est une nouvelle visite. Pendant une même ouverture, sortir
+  d'un groupe au Tab puis y revenir ramène toujours au dernier membre visité (D318).
+- **Limites.** Pour un délégué détruit, un déplacement par transformation (translation, échelle) n'est pas suivi, ni un
+  changement de parent après qu'il est devenu courant. Dans une liste, une rangée qui sort garde le focus pendant son
+  fondu de sortie, et ne le cède qu'à sa destruction.
+
+- **Raison.** Le regard est là où se trouvait l'élément retiré : le voisin qui y monte est ce qu'on attend, et non un
+  membre lointain choisi sur un ordre que le tri a périmé.
+
+*Documents touchés : bible (0.66), backlog (2.06).*
+
+### D337 · Le premier focus d'un popover est donné une fois par ouverture
+
+4 décembre 2026 · L2-90 (b). `CadrePopovers` donnait le premier focus silencieux (D321) depuis deux déclencheurs. Rouvert
+pendant le fondu de sortie, puis traversé par un passage, un contenu le recevait deux fois, et le second appel effaçait
+une marque déjà révélée par une touche. Dans l'autre sens, un contenu rouvert avant que le cadre refermé soit redessiné
+ne le recevait jamais, et la première touche agissait au lieu de montrer le curseur : l'essai
+`test_premiere_touche_ne_fait_que_montrer` échouait déjà sur `main`, par course. Le focus est désormais donné quand le
+contenu devient visible, une fois par ouverture ; un nouvel appel ne fait rien tant que le focus reste dans le contenu,
+et le lui rend sans marque s'il l'a quitté.
+
+- **Raison.** D321 promet une première touche qui montre sans agir ; elle doit tenir quelle que soit la vitesse des
+  gestes.
+
+*Documents touchés : backlog (2.06).*
+
+### D338 · Un seul jeton pour la hauteur de la barre
+
+4 décembre 2026 · L2-62. `layout.system_bar_height` valait 32 sans que rien ne le lise, la barre codait 28 en dur, et
+`dunei-fond` lisait un second jeton, `bureau.bande`, à 28. Il n'en reste qu'un, `layout.system_bar_height`, aligné sur la
+hauteur réelle de 28 px : `Barre.qml` en tire sa hauteur et sa zone réservée, `dunei-fond` la bande du fond qu'il mesure
+pour choisir la couleur du texte. La barre n'est montrée qu'une fois le jeton lu, une fenêtre de calque de hauteur nulle
+ancrée en haut seulement étant une erreur de protocole.
+
+- **Raison.** Une source de vérité, des générateurs (parti pris 3) : deux jetons pour une même hauteur divergeaient déjà.
+- **Installation.** La coque en service lit le dépôt par un lien : un QML qui lit un jeton neuf doit être suivi d'un
+  `make install`, faute de quoi la barre a pris 32 px, la valeur encore installée.
+
+*Documents touchés : backlog (2.06), notes de direction (1.97).*

@@ -1321,8 +1321,9 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         """Lit la marque du curseur d'un élément de la coque d'essai (voir marque dans la coque d'essai).
 
         Rôle : relit jusqu'à ce que la condition attendu soit remplie, le temps que les ressorts rejoignent leur
-        cible. Entrées : nom — élément ("C", "R", "Z", "T", "rr0", "menu"…) ; attendu — fonction qui reçoit les champs
-        lus (couleurs en minuscules, rôle tel quel), et rend vrai quand l'état visé est atteint, ou None pour une seule lecture.
+        cible, avec une courte pause entre deux lectures. Entrées : nom — élément ("C", "R", "Z", "T", "rr0",
+        "menu"…) ; attendu — fonction qui reçoit les champs lus (couleurs en minuscules, rôle tel quel), et rend vrai
+        quand l'état visé est atteint, ou None pour une seule lecture.
         Sortie : les derniers champs lus. Erreurs : celles de valeur. Dépendances : valeur, DELAI.
         """
         fin = time.monotonic() + DELAI
@@ -1330,18 +1331,21 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
             lu = [c if i == 1 else c.lower() for i, c in enumerate(self.valeur("marque", nom).split())]
             if attendu is None or attendu(lu) or time.monotonic() >= fin:
                 return lu
+            time.sleep(0.05)
 
     def test_p2_plaque_neutre(self):
         # Marque P2 (L2-32) : sous le curseur, le fond d'une Rangee hors liste, de la plaque d'une Liste, d'un Onglet et
         # d'une ZoneCurseur est la plaque neutre K2, le gris de survol de la sélection inactive de son rôle, jamais
-        # l'accent.
+        # l'accent. Le rôle attendu de chaque élément est écrit ici, pour qu'un rôle de fond erroné ne passe pas.
         self.demarrer()
         accent = self.tokens55()[0]["color"]["accent"].lower()
-        for nom, survol in (("C", "C"), ("menu", "1"), ("T", "T"), ("Z", "Z")):
+        for nom, survol, role in (("C", "C", "surfaceWindow"), ("menu", "1", "surfaceWindow"),
+                                  ("T", "T", "surfacePanel"), ("Z", "Z", "surfacePanel")):
             with self.subTest(element=nom):
                 self.ipc("survol", survol)
-                lu = self.marque(nom, lambda v: v[0] == "true" and v[2] == self.k2(v[1]))
-                self.assertEqual((lu[0], lu[2]), ("true", self.k2(lu[1])), lu)
+                k2 = self.k2(role)
+                lu = self.marque(nom, lambda v: v[0] == "true" and v[2] == k2)
+                self.assertEqual(lu[:3], ["true", role, k2], lu)
                 self.assertNotEqual(lu[2], accent)
 
     def test_p2_icone_accent(self):
@@ -1350,9 +1354,10 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.demarrer()
         t = self.tokens55()[0]
         accent = t["color"]["accentStandalone"].lower()
+        texte = t["states"]["surfaceWindow"]["inactive"]["hover"]["text"].lower()
         self.ipc("survol", "C")
-        lu = self.marque("C", lambda v: v[3] == accent and v[4] == t["states"][v[1]]["inactive"]["hover"]["text"].lower())
-        self.assertEqual(lu[3:5], [accent, t["states"][lu[1]]["inactive"]["hover"]["text"].lower()], lu)
+        lu = self.marque("C", lambda v: v[3] == accent and v[4] == texte)
+        self.assertEqual((lu[1], lu[3], lu[4]), ("surfaceWindow", accent, texte), lu)
         self.assertNotEqual(lu[4], t["color"]["onAccent"].lower())
         self.ipc("survol", "aucun")
         lu = self.marque("C", lambda v: v[0] == "false" and v[3] == v[4])
@@ -1374,10 +1379,11 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # fond levé revient.
         self.demarrer()
         leve = self.tokens55()[0]["states"]["controlRaised"]["none"]["rest"]["fill"].lower()
+        k2 = self.k2("surfaceWindow")
         self.ipc("listeNavigation", "true")
         self.ipc("survol", "1")
-        lu = self.marque("menu", lambda v: v[0] == "true" and v[2] == self.k2(v[1]))
-        self.assertEqual((lu[0], lu[2], lu[5]), ("true", self.k2(lu[1]), "true"), lu)
+        lu = self.marque("menu", lambda v: v[0] == "true" and v[2] == k2)
+        self.assertEqual((lu[0], lu[1], lu[2], lu[5]), ("true", "surfaceWindow", k2, "true"), lu)
         self.ipc("survol", "aucun")
         lu = self.marque("menu", lambda v: v[0] == "false")
         self.assertEqual((lu[0], lu[2], lu[5]), ("false", leve, "true"), lu)
@@ -1387,8 +1393,9 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # la 3 porte la plaque K2 ; une touche ↓, dernier mouvement, la donne à la 2 seule.
         self.vers_rangees()
         self.ipc("survol", "rr2")
+        marquee = ["true", "surfaceWindow", self.k2("surfaceWindow")]
         def fonds() -> list:
-            return [(v := self.marque(n))[2] == self.k2(v[1]) and v[0] == "true" for n in ("rr0", "rr1", "rr2")]
+            return [self.marque(n)[:3] == marquee for n in ("rr0", "rr1", "rr2")]
         fin = time.monotonic() + DELAI
         while (lu := fonds()) != [False, False, True] and time.monotonic() < fin:
             time.sleep(0.05)
@@ -1836,7 +1843,8 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         # La valeur copiable n'a plus de contour de focus orange (L2-73) : atteinte au clavier ou survolée, elle porte
         # la plaque du curseur, la plaque neutre K2 de la marque P2 (L2-32) ; aucun de ses enfants ne peint de contour.
         self.demarrer()
-        k2 = self.k2(self.marque("V")[1])
+        k2 = self.k2("surfacePanel")
+        self.assertEqual(self.marque("V")[1], "surfacePanel")
         self.assertEqual(self.valeur("valeurCurseur").split()[0::2], ["false", "0"])
         # Le curseur s'établit après l'appel (focus, puis arbitre du curseur) : la valeur est relue jusqu'à l'attendu.
         self.ipc("focaliser", "valeur")
@@ -1891,6 +1899,22 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("appuyer", "A", "true")
         self.assertEqual(self.relire_si("A", lambda v: v[0] == presse)[:2], [presse, erreur])
         self.ipc("appuyer", "A", "false")
+
+    def test_bouton_sans_filet_sous_le_curseur(self):
+        # Au jour, le bouton non plat est cerné du contour controls.outline hors du curseur ; sous le curseur, son filet
+        # rejoint le fond visé et se fond dans la plaque neutre K2, comme celui de l'onglet ; le curseur parti, le
+        # contour revient. Les couleurs rejoignent leur cible au ressort des états.
+        self.demarrer()
+        self.choisir("dominante", "jour")
+        self.attendre("Theme : thème dominante/jour appliqué")
+        contour = self.vue(55, "dominante", "jour")["controls"]["outline"].lower()
+        self.assertEqual(self.relire_si("A", lambda v: v[3] == contour)[3], contour)
+        self.ipc("survol", "A")
+        v = self.relire_si("A", lambda v: v[3] == v[2] == v[0] != contour)
+        self.assertEqual((v[3], v[0]), (v[2], v[2]))
+        self.assertNotEqual(v[3], contour)
+        self.ipc("survol", "B")
+        self.assertEqual(self.relire_si("A", lambda v: v[3] == contour)[3], contour)
 
     def test_pression_sous_le_curseur(self):
         # Sous le curseur, la marque est la plaque K2 (inactive/hover), mais la pression n'est pas avalée : le bouton
@@ -2124,9 +2148,71 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("touche", "gauche")
         self.assertEqual(self.groupe()["focus"], "gv2")
 
+    def test_groupe_retrait_apres_glissement(self):
+        # L2-91 : le membre courant qui disparaît passe le focus à son voisin du dessous à l'écran, ou à celui du
+        # dessus s'il était le dernier, même quand les membres ont glissé depuis le dernier recensement. Ici V1 glisse
+        # sous V3, le courant : retiré, V3 passe le focus à V1, désormais au-dessous de lui, et non au premier (V2).
+        self.vers_groupe()
+        self.ipc("touche", "bas")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.groupe()["focus"], "gv3")
+        self.ipc("groupeGlisser", "gv1", "200")
+        self.ipc("groupeCacher", "gv3", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"], g["visuel"]), ("gv1", "gv1", 2, True))
+        # Le dernier à l'écran (V1) retiré, le focus remonte à son voisin du dessus, V2.
+        self.ipc("groupeCacher", "gv1", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"]), ("gv2", "gv2", 1))
+
+    def test_groupe_retrait_du_courant_glisse(self):
+        # L2-91 : le membre courant qui glisse lui-même avant d'être caché est jugé à sa place réelle au retrait, et
+        # non à celle où il a pris le focus. Ici V1, courant, glisse sous V3 puis disparaît : aucun membre ne suit plus
+        # sa place, le focus va donc au dernier, V3, et non à V2, monté à l'ancienne place de V1.
+        self.vers_groupe()
+        self.assertEqual(self.groupe()["focus"], "gv1")
+        self.ipc("groupeGlisser", "gv1", "200")
+        self.ipc("groupeCacher", "gv1", "false")
+        g = self.groupe()
+        self.assertEqual((g["focus"], g["courantV"], g["nombreV"], g["visuel"]), ("gv3", "gv3", 2, True))
+
+    def dynamique(self) -> list[str]:
+        """Lit l'état du groupe dynamique : membre focalisé, membre courant et nombre de membres.
+
+        Entrées : aucune. Sortie : liste [focus, courant, nombre], en texte (« aucun » pour un membre absent).
+        Erreurs : échec du test si la ligne n'arrive pas. Dépendances : valeur.
+        """
+        return self.valeur("dynamique").split()
+
+    def test_groupe_delegue_detruit_apres_glissement(self):
+        # L2-91 : le délégué courant que son modèle déplace (un tri, sans changement d'enfants, donc sans recensement)
+        # puis détruit passe le focus selon la place qu'il occupait à l'écran à son retrait. D1, courant, descend au bas
+        # de la liste puis est retiré : le focus va au dernier, D3, et non à D2, monté à l'ancienne place de D1.
+        self.demarrer()
+        self.ipc("dynamiqueRemplir", "d1,d2,d3")
+        self.assertEqual(self.dynamique(), ["aucun", "d1", "3"])
+        self.ipc("dynamiqueEntrer")
+        self.ipc("dynamiqueDeplacer", "0", "2")
+        self.ipc("dynamiqueRetirer", "2")
+        self.assertEqual(self.dynamique(), ["d3", "d3", "2"])
+
+    def test_groupe_vide_repart_du_premier(self):
+        # Un groupe qui se vide oublie son courant et sa place : rempli de nouveau (radio coupée puis rallumée), il
+        # repart du premier membre, et non de celui qui occupe la place du dernier courant.
+        self.demarrer()
+        self.ipc("dynamiqueRemplir", "d1,d2,d3")
+        self.ipc("dynamiqueEntrer")
+        self.ipc("touche", "bas")
+        self.ipc("touche", "bas")
+        self.assertEqual(self.dynamique(), ["d3", "d3", "3"])
+        self.ipc("dynamiqueRemplir", "")
+        self.assertEqual(self.dynamique(), ["aucun", "aucun", "0"])
+        self.ipc("dynamiqueRemplir", "e1,e2,e3")
+        self.assertEqual(self.dynamique(), ["e1", "e1", "3"])
+
     def test_groupe_membre_retire(self):
-        # Le membre courant qui disparaît passe le focus à son suivant, ou au premier s'il n'y en a plus ; le membre
-        # courant n'est jamais nul tant que le groupe a des membres.
+        # Le membre courant qui disparaît passe le focus à son voisin du dessous, ou à celui du dessus s'il était le
+        # dernier ; le membre courant n'est jamais nul tant que le groupe a des membres.
         self.vers_groupe()
         self.ipc("touche", "bas")
         self.ipc("groupeCacher", "gv2", "false")
@@ -2258,7 +2344,9 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
                 self.assertEqual(self.groupe()["focus"], retour)
 
     def test_rangee_repeater_retiree(self):
-        # Les rangées issues d'un Repeater sont recensées dans l'ordre et leur disparition passe le focus au voisin.
+        # Les rangées issues d'un Repeater sont recensées dans l'ordre et leur disparition passe le focus au voisin du
+        # dessous, ou à celui du dessus pour la dernière (L2-91) : R2, la dernière, cachée quand R1 reparaît, le
+        # passe à R1.
         self.vers_rangees()
         self.ipc("touche", "bas")
         self.ipc("rangeesCacher", "1")
@@ -2266,17 +2354,22 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((r["focus"], r["courant"], r["nombre"], r["visuel"]), ("rr2", "rr2", 2, True))
         self.ipc("rangeesCacher", "2")
         r = self.rangees()
-        self.assertEqual((r["focus"], r["courant"], r["nombre"]), ("rr0", "rr0", 2))
+        self.assertEqual((r["focus"], r["courant"], r["nombre"]), ("rr1", "rr1", 2))
         self.ipc("rangeesCacher", "-1")
         self.assertEqual(self.rangees()["nombre"], 3)
 
     def test_rangee_clic_sans_marque(self):
-        # Un clic sur une rangée hors liste l'active sans montrer de marque de clavier, même si le clavier a servi.
+        # Un clic sur une rangée hors liste l'active sans montrer de marque de clavier, même si le clavier a servi :
+        # rr0, atteinte au clavier, garde le focus et sa marque ; rr2 cliquée n'a ni focus ni marque de clavier, et
+        # ne porte le curseur de la vue que tant qu'elle est survolée.
         self.vers_rangees()
         self.ipc("rangeesClic", "rr2")
         r = self.rangees()
         self.assertEqual(r["activations"], [0, 0, 1])
-        self.assertEqual(r["porteur"], "rr2")
+        self.assertEqual((r["focus"], r["visuel"], r["courant"], r["porteur"]), ("rr0", True, "rr0", "rr2"))
+        self.ipc("survol", "aucun")
+        r = self.rangees()
+        self.assertEqual((r["focus"], r["visuel"], r["porteur"]), ("rr0", True, "rr0"))
 
     def test_rangee_dans_liste_inchangee(self):
         # Dans une Liste, la rangée reste sans focus propre : Entrée active la rangée courante par la liste, une

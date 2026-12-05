@@ -171,6 +171,25 @@ ShellRoot {
             souris.mouseMove(l, l.width / 2, l.height / 2, -1, Qt.NoButton, Qt.NoModifier)
         }
 
+        // croix — JSON de l'état du bouton d'écart de la ligne qui montre une notification : {survolee (pointeur sur
+        // lui), couleur (affichée), opacite, anime (son ressort de couleur avance)}. Entrée : id de la notification.
+        // Sortie : texte. Erreurs : TypeError au journal si aucune ligne ne la montre. Dépendances : panneau (ligneDe).
+        function croix(id: int): string {
+            const c = panneau.ligneDe(essai.attendue(id)).croix
+            return JSON.stringify({survolee: c.survolee, couleur: String(c.couleur), opacite: c.opacity,
+                                   anime: Array.from(c.children).some(e => e.moving === true)})
+        }
+
+        // survolerCroix — pose le pointeur au centre du bouton d'écart d'une ligne, comme la souris, puis rend l'état
+        // du bouton dans le même appel (voir croix), pour saisir le départ du fondu. Entrée : id de la notification.
+        // Sortie : texte. Erreurs : TypeError au journal si aucune ligne ne la montre. Dépendances : panneau
+        // (ligneDe), souris (TestEvent), croix.
+        function survolerCroix(id: int): string {
+            const c = panneau.ligneDe(essai.attendue(id)).croix
+            souris.mouseMove(c, c.width / 2, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+            return croix(id)
+        }
+
         // plaques — JSON {id: {sous, fond, encre, role}} des lignes montrées : vrai quand la ligne porte le curseur, son
         // fond, la couleur de son titre et le rôle de fond de son Etat.
         // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : panneau, attenteEssai.
