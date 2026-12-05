@@ -26,8 +26,8 @@ REFERENCE = (1536, 960)  # écran supposé hors session Hyprland : fixe la propo
 
 def lire_jetons(dossier: Path) -> dict:
     """Lit coque-tokens.json. Entrée : le dossier des jetons. Sortie : le dict des jetons.
-    Erreurs : OSError, ValueError ou KeyError si le fichier manque, est corrompu, ou s'il n'a ni le fond du bureau ni la
-    hauteur de la barre (layout.systemBarHeight, qui fixe la bande mesurée). Dépendances : json."""
+    Erreurs : OSError, ValueError ou KeyError si le fichier manque, est corrompu, ou s'il lui manque le fond du bureau ou
+    la hauteur de la barre (layout.systemBarHeight, qui fixe la bande mesurée). Dépendances : json."""
     jetons = json.loads((dossier / "coque-tokens.json").read_text(encoding="utf-8"))
     jetons["bureau"]["fond"], jetons["layout"]["systemBarHeight"]
     return jetons

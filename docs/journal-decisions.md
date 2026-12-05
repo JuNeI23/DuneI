@@ -6715,7 +6715,7 @@ décrit toujours la surface, et non une obligation de la poser sur le bureau.
 
 *Documents touchés : backlog (2.05), notes de direction (1.96).*
 
-### D332 · Sous le curseur, le contour de jour se fond dans la plaque, pour tout contrôle
+### D332 · Sous le curseur, le filet de jour du bouton se fond dans la plaque, comme celui de l'onglet
 
 4 décembre 2026 · L2-91 (b), suite de L2-32. De jour, un contrôle blanc est cerné d'un filet `border-default`. Sous le
 curseur, l'`Onglet` fondait ce filet dans la plaque K2, tandis que le `Bouton` le gardait : deux règles pour une même
@@ -6724,7 +6724,9 @@ plaque, et revient en fondu quand le curseur part. La plaque neutre reste ainsi 
 
 - **Raison.** Garder le filet partout aurait cerné le segment coché d'une barre d'onglets (popover Énergie) sans cerner
   ses voisins, dont le filet est d'épaisseur nulle : un cerne inégal dans une même barre, contraire à la maquette P2.
-- **Hors règle.** La `Bascule` lit son contour sur un état sans curseur ; il ne dépend jamais de lui.
+- **Hors règle.** Le disque d'un `Interrupteur` et la poignée d'un `Curseur` gardent leur filet en permanence : leur
+  blanc se perdrait sur la plaque. La `Bascule` lit son contour sur un état sans curseur ; il ne dépend jamais de lui.
+  Un `Bouton` posé dans une rangée qui porte le curseur n'est pas lui-même sous le curseur et garde son filet.
 
 *Documents touchés : bible (0.66), backlog (2.06).*
 
