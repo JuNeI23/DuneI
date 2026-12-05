@@ -26,9 +26,11 @@ import "bluetooth.js" as Bt
 // voisins et entre dans « Mes appareils ». Radio coupée : listes absentes et recherche non demandée. Popover de la
 // barre (D108) : en ouvrir un autre le ferme ; il se ferme 1,5 s après le départ de la souris, sauf tant que
 // « Oublier » est déplié ou qu'une ligne est occupée (appairage, connexion), pour en montrer l'issue (retenu). Le
-// survol de l'une des deux listes les fige toutes deux, avec l'en-tête « Mes appareils » (survolListes), sauf tant
+// survol de la zone des listes les fige toutes deux, avec l'en-tête « Mes appareils » (survolListes), sauf tant
 // qu'une ligne est occupée : un appareil trouvé ou une connexion qui aboutit ne fait pas glisser une ligne sous le
-// pointeur (comme la page Wi-Fi) ; le survol des en-têtes ou du bouton de recherche ne fige rien. Pour
+// pointeur (comme la page Wi-Fi). La zone va du haut de « Mes appareils » au bas de « Appareils à proximité », en-tête
+// intermédiaire compris (le passage d'une liste à l'autre ne dégèle rien), bouton de recherche excepté ; l'en-tête du
+// popover et celui de « Mes appareils » restent hors de la zone. Pour
 // l'hôte, le panneau offre fonduContenu et fonduDisque, deux fondus distincts (la bascule d'en-tête, posée sur un
 // emplacement réservé hors de la colonne, ne suit que le second), et reinitialiser(), qui rend à la vue l'aspect d'un
 // popover neuf sans couper un appairage ou une connexion en cours.
@@ -405,9 +407,12 @@ Overlay {
         readonly property real hauteurProches: flickProches.height
         // Vrai tant qu'une ligne est occupée (appairage, connexion, déconnexion) : le popover reste ouvert.
         readonly property bool occupe: Object.values(delegues).some(d => d.occupe)
-        // Vrai tant que le pointeur est sur l'une des deux listes (jamais sur les en-têtes ni le bouton de recherche) :
-        // elles se figent alors, sauf si une ligne est occupée (gel).
-        readonly property bool survolListes: survolMes.hovered || survolProches.hovered
+        // Vrai tant que le pointeur est dans la zone de gel : de la liste « Mes appareils » à la liste « Appareils à
+        // proximité » comprises, en-tête intermédiaire inclus, sauf sur le bouton de recherche (survolColonne, dont la
+        // position est celle de la colonne). Les listes se figent alors, sauf si une ligne est occupée (gel).
+        readonly property bool survolListes: survolColonne.hovered && !boutonRecherche.hovered
+            && survolColonne.point.position.y >= flickMes.y
+            && survolColonne.point.position.y < flickProches.y + flickProches.height
 
         // Fondus que l'hôte des popovers pose, de 0 à 1 : fonduContenu pour tout l'en-tête sauf la bascule et pour le
         // reste du contenu, fonduDisque pour la bascule seule. Sans hôte, ils restent à 1 : le panneau est tel quel.
@@ -502,6 +507,8 @@ Overlay {
             y: Theme.space?.scale[1] ?? 0
             width: panneau.width
             spacing: Theme.space?.scale[0] ?? 0
+            // Le survol de toute la colonne ; survolListes en retient la zone de gel.
+            HoverHandler { id: survolColonne }
 
             // En-tête : l'emplacement de la bascule de la radio, le titre et la ligne d'état.
             RowLayout {
@@ -547,7 +554,6 @@ Overlay {
                 contentHeight: listeMes.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                HoverHandler { id: survolMes }
                 Liste {
                     id: listeMes
                     flick: flickMes
@@ -613,7 +619,6 @@ Overlay {
                 contentHeight: listeProches.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                HoverHandler { id: survolProches }
                 Liste {
                     id: listeProches
                     flick: flickProches

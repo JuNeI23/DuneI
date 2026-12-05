@@ -569,6 +569,17 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         """Vérifie que le journal ne contient aucune lecture d'objet nul. Erreurs : échec du test sinon."""
         self.assertNotIn("Cannot read", self.journal())
 
+    def tearDown(self):
+        """Clôt chaque test de la classe : le journal ne doit pas contenir « Cannot read », puis la coque s'arrête.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec du test si le journal en porte un ; la coque est arrêtée
+        dans tous les cas. Dépendances : sans_erreur ; le tearDown parent, qui efface le journal (d'où l'ordre).
+        """
+        try:
+            self.sans_erreur()
+        finally:
+            super().tearDown()
+
     def mesure(self) -> dict:
         """Gel, hauteurs et clés des deux listes, décodés. Dépendances : ipc."""
         return json.loads(self.ipc("mesure"))
@@ -598,7 +609,17 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertNotIn("01:02:03:04:05:06", apres["cleProches"])
         self.ipc("survoler", "")
         self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent au départ")
-        self.sans_erreur()
+
+    def test_survol_de_l_entete_intermediaire_fige(self):
+        # Passer d'une liste à l'autre traverse l'en-tête « Appareils à proximité » : il fait partie de la zone de gel,
+        # sans quoi le tri en attente s'appliquerait pendant le passage.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Appareils à proximité")
+        self.attendre_mesure(lambda m: m["survol"], "survol de l'en-tête non pris")
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        time.sleep(0.5)
+        self.assertNotIn("01:02:03:04:05:06", self.mesure()["cleProches"])
 
     def test_survol_du_bouton_ne_fige_pas(self):
         # Point de vigilance 1 : seul le survol des deux listes fige, jamais celui du bouton de recherche, ici pendant
@@ -611,7 +632,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertFalse(self.mesure()["survol"], "le bouton de recherche fige les listes")
         self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
         self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent")
-        self.sans_erreur()
 
     def test_gel_leve_par_une_ligne_occupee(self):
         # Une ligne occupée par une demande de Nicolas lève le gel : l'appareil qu'il vient de choisir gagne sa place.
@@ -623,7 +643,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.jusqua(lambda p: p["occupe"], "ligne non occupée")
         self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
         self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent")
-        self.sans_erreur()
 
     def test_echec_en_couleur_d_erreur(self):
         # L2-57 : le message d'un échec s'écrit en color.error ; l'encre rejoint la cible au ressort des états.
@@ -636,7 +655,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
                 and time.monotonic() < fin:
             time.sleep(0.05)
         self.assertEqual(e["couleur"].lower(), e["erreur"].lower())
-        self.sans_erreur()
 
     def test_oublier_efface_l_echec(self):
         # Point de vigilance 3 : l'échec d'un appareil appairé disparaît avec lui quand Nicolas l'oublie.
@@ -648,7 +666,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.ipc("oublier")
         self.attendre_journal(f"essai : oublier {self.SOURIS}")
         self.assertNotIn(self.SOURIS, json.loads(self.ipc("echecs", self.BOSE))["erreurs"])
-        self.sans_erreur()
 
     def test_recherche_reste_au_tab(self):
         # L2-57 : pendant une recherche, Tab s'arrête encore sur le bouton ; Entrée n'y relance rien.
@@ -664,7 +681,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         time.sleep(0.3)
         self.assertEqual(self.ipc("recherche"), "true", "la recherche tourne toujours")
         self.assertEqual(self.journal().count("essai : recherche"), relances, "Entrée a relancé une recherche")
-        self.sans_erreur()
 
     def test_grains_en_sourdine_hors_du_curseur(self):
         # L2-57 : pendant une recherche, les grains sont à l'accent atténué ; le curseur du clavier sur le bouton les
@@ -685,7 +701,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.touche("tab", "tab", "tab")
         self.attendre_focus("recherche")
         attendre("active")
-        self.sans_erreur()
 
     def test_radio_coupee(self):
         self.ouvrir()

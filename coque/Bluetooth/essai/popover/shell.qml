@@ -280,14 +280,15 @@ ShellRoot {
                     p.triChanged.disconnect(compter)
                     return JSON.stringify({ reevaluations: n, ms: Date.now() - debut })
                 }
-                // survoler — pose le pointeur au milieu de la rangée portant ce libellé, sur le bouton de recherche
-                // (« recherche »), ou hors des listes (vide). Entrée : nom. Sortie : aucune. Erreurs : rangée absente,
-                // le pointeur sort du panneau ; sans panneau, TypeError au journal. Dépendances : QtTest (TestEvent).
+                // survoler — pose le pointeur au milieu de l'élément portant ce libellé (rangée ou en-tête), sur le
+                // bouton de recherche (« recherche »), ou hors des listes (vide). Entrée : nom. Sortie : aucune.
+                // Erreurs : élément absent, le pointeur sort du panneau ; sans panneau, TypeError au journal.
+                // Dépendances : QtTest (TestEvent).
                 function survoler(nom: string): void {
                     const p = porteur.item.panneau
                     const e = Qt.createQmlObject("import QtQuick; import QtTest; TestEvent {}", p)
                     const r = nom === "recherche" ? essai.trouver(p, o => o.objectName === "boutonRecherche")
-                        : nom === "" ? null : essai.trouver(p, o => o.text === nom && o.dnMembre === true)
+                        : nom === "" ? null : essai.trouver(p, o => o.text === nom)
                     if (r) e.mouseMove(r, r.width / 2, r.height / 2, -1, Qt.NoButton, Qt.NoModifier)
                     else e.mouseMove(p, 1, 1, -1, Qt.NoButton, Qt.NoModifier)
                     e.destroy()
