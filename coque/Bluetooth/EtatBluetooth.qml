@@ -22,8 +22,8 @@ import "bluetooth.js" as Bt
 // l'adaptateur ; connecte, le premier appareil connecté, ou null ; resumeTexte, la ligne d'état de l'en-tête
 // (bluetooth.js, resume) ; noeuds, les noms des nœuds PipeWire ; pret(appareil), la connexion telle que l'utilisateur
 // l'entend (audio monté : l'entrée PipeWire d'un micro, la sortie de tout autre appareil audio) ; appairages,
-// adresse → vrai tant que son appairage est en cours ; signaux
-// appairageLance(adresse) et echec(adresse, message).
+// adresse → vrai tant que son appairage est en cours ;
+// signaux appairageLance(adresse) et echec(adresse, message).
 // Erreurs : echec(adresse, « Appairage impossible ») si l'exécutable sort en 1 ou autrement (refus, appareil à code,
 // hors de portée) ; echec(adresse, « Connexion impossible ») s'il sort en 2, ou si une connexion demandée revient à
 // l'état déconnecté.

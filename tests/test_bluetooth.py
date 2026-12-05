@@ -59,7 +59,8 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         attendus = {"audio-headset": "audio-headphones", "audio-headphones": "audio-headphones",
                     "audio-card": "audio-speakers", "input-mouse": "input-mouse", "input-keyboard": "input-keyboard",
                     "input-gaming": "input-gaming", "phone": "phone", "computer": "computer",
-                    "audio-input-microphone": "microphone-sensitivity-high", "xyz": "bluetooth-active", "": "bluetooth-active"}
+                    "audio-input-microphone": "microphone-sensitivity-high",
+                    "xyz": "bluetooth-active", "": "bluetooth-active"}
         for icone, nom in attendus.items():
             with self.subTest(icone=icone):
                 self.assertEqual(self.appeler("iconeAppareil", icone), nom)
