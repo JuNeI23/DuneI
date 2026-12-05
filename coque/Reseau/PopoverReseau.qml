@@ -17,7 +17,8 @@ import "nmcli.js" as Nmcli
 // avec le nom du réseau joint et son état (« Connecté », « Connecté
 // sans internet », « Portail de connexion », « Partage du téléphone »…) ; derrière un portail captif, « Ouvrir la
 // page de connexion » ; « Réseaux à proximité », petite étiquette au texte secondaire avec le bouton de nouvelle
-// recherche, que l'indicateur d'activité remplace tant que le balayage relancé n'a pas rendu sa liste ; la liste des
+// recherche, que l'indicateur d'activité remplace tant que le balayage relancé n'a pas rendu sa liste (la relance et
+// sa borne sont celles de la Jonction ; les grains sont atténués, à l'accent plein sous le curseur) ; la liste des
 // réseaux à proximité, une ligne chacun (signal, nom, cadenas si sécurisé), selon la règle des cinq de la page Wi-Fi
 // (Nmcli.repartir, reglages.networksShown) : les profils enregistrés à portée d'abord, tous montrés, le partage de
 // connexion compris, avec son glyphe (un profil vu facturé une fois joint, etat.facturesVues), puis les réseaux sans
@@ -91,13 +92,16 @@ Overlay {
     // Espace émettent clique(). Il est un arrêt de tabulation à lui seul (focus du clavier seulement, jamais au clic) ;
     // sous le curseur du clavier, sa seule marque est l'icône à l'accent autonome (marque P2 de l'Etat, sans plaque :
     // pas de plaque autour d'un glyphe en popover).
-    // Entrées : nom, l'icône. Sorties : signal clique(). Erreurs : aucune.
+    // Entrées : nom, l'icône. Sorties : signal clique() ; sousCurseur, vrai sous le curseur du clavier.
+    // Erreurs : aucune.
     // Dépendances : QtQuick.Templates (Button), Etat (sousCurseur, iconeCible : la couleur de la marque, source
     // unique), Icone, Theme (density, icons, color, ColorSpring).
     component BoutonIcone: T.Button {
         id: boutonIcone
         property string nom
         signal clique()
+        // Vrai quand le curseur du clavier est sur le bouton (lu par Etat), pour les grains voisins.
+        readonly property bool sousCurseur: etat.sousCurseur
         implicitWidth: Theme.density?.controlHeight ?? 0
         implicitHeight: implicitWidth
         focusPolicy: Qt.TabFocus
@@ -199,8 +203,8 @@ Overlay {
         property alias deplie: jonction.deplie
         property alias erreur: jonction.erreur
         property alias enCours: jonction.enCours
-        // Vrai entre un clic sur la recherche et le retour de la liste, borné par finBalayage.
-        property bool balayage: false
+        // Vrai entre un clic sur la recherche et le retour de la liste, borné par la Jonction (delays.scan).
+        property alias balayage: jonction.rechercheEnCours
         // Nom → délégué de la liste, tenu par les délégués eux-mêmes.
         property var delegues: ({})
         // Nom → ordonnée de la ligne dans la liste, sans glissement : la somme des hauteurs des lignes qui la
@@ -237,13 +241,12 @@ Overlay {
         // d'erreur effacés, mot de passe de nouveau masqué, liste en haut, retour visuel du balayage éteint. Une connexion
         // suivie (enCours) n'est jamais annulée : seule la vue revient à neuf, et le popover reste retenu tant qu'elle dure.
         // Entrées : aucune. Sortie : aucune. Erreurs : aucune.
-        // Dépendances : bloc, deplie, erreur, balayage, finBalayage, liste.
+        // Dépendances : bloc, deplie, erreur, jonction.finirRecherche, liste.
         function reinitialiser(): void {
             if (bloc) { bloc.secret.text = ""; bloc.secret.revele = false }
             deplie = ""
             erreur = ""
-            balayage = false
-            finBalayage.stop()
+            jonction.finirRecherche()
             liste.contentY = 0
         }
 
@@ -333,16 +336,6 @@ Overlay {
             fermer()
         }
 
-        // rechercher — relance le balayage (« nmcli device wifi rescan ») et montre l'indicateur d'activité jusqu'au
-        // retour de la liste, au plus finBalayage.interval (motion.delays.scan ; sans mouvement chargé, jusqu'au
-        // retour de la liste). Entrées : aucune. Sortie : aucune. Erreurs : aucune.
-        // Dépendances : etat.executer, finBalayage.
-        function rechercher(): void {
-            balayage = true
-            if (finBalayage.interval > 0) finBalayage.restart()
-            etat.executer(["device", "wifi", "rescan"])
-        }
-
         // fermer — referme le popover après une action qui ouvre autre chose. Entrées : aucune. Sortie : aucune.
         function fermer(): void { popover.ouvert = false }
 
@@ -359,17 +352,12 @@ Overlay {
             // Les ordonnées sont relevées avant tout changement : présents, repli et tri déplacent les lignes.
             function onReseauxChanged() {
                 const avant = panneau.releve()
-                panneau.balayage = false
-                finBalayage.stop()
                 jonction.actualiser()
                 panneau.trier(avant)
             }
             // Le réseau joint a changé : il quitte la liste, et l'ancien y revient.
             function onNomActifChanged() { panneau.trier() }
         }
-        // Borne du retour visuel de la recherche quand le balayage ne change pas la liste (motion.delays.scan) ;
-        // armée par le seul clic.
-        Timer { id: finBalayage; interval: Theme.motion?.delays?.scan ?? 0; onTriggered: panneau.balayage = false }
         // Temps laissé à la liste pour revenir après l'ouverture.
         Timer {
             interval: Theme.motion?.delays?.liste ?? 0
@@ -466,13 +454,24 @@ Overlay {
                     // l'indicateur d'activité l'accompagne en sens inverse, par le ressort des fondus (reveal), sans saut.
                     Ressort { id: voileRecherche; transition: "reveal"; nature: "fondu"; cible: panneau.balayage ? 0 : 1 }
                     BoutonIcone {
+                        id: boutonRecherche
                         objectName: "boutonRecherche"
                         anchors.fill: parent
                         opacity: voileRecherche.value
                         nom: "view-refresh"
-                        onClique: if (!panneau.balayage) panneau.rechercher()
+                        onClique: if (!panneau.balayage) jonction.rechercher()
                     }
-                    Activite { objectName: "activiteRecherche"; anchors.centerIn: parent; opacity: 1 - voileRecherche.value; visible: opacity > 0 }
+                    // Les grains sont à l'accent atténué hors du curseur du clavier, à l'accent plein dessus : l'accent
+                    // reste la marque du seul curseur. Le drapeau est posé sur un Item porteur, car l'indicateur ne lit
+                    // que ses parents (Etats.herite) et le bouton ne doit pas en hériter.
+                    Item {
+                        anchors.fill: parent
+                        readonly property bool dnInactive: !boutonRecherche.sousCurseur
+                        Activite {
+                            objectName: "activiteRecherche"; anchors.centerIn: parent
+                            opacity: 1 - voileRecherche.value; visible: opacity > 0
+                        }
+                    }
                     Infobulle { objectName: "infobulleRecherche"; cible: recherche; texte: "Rechercher les réseaux" }
                 }
             }

@@ -31,7 +31,8 @@ import "nmcli.js" as Nmcli
 // Partage de connexion : un profil dont le nom figure dans etat.facturesVues (MemoireFactures : les réseaux vus
 // facturés une fois joints) prend le glyphe de partage ; rien n'est écrit dans NetworkManager.
 // Balayage : la page demande le balayage Wi-Fi (etat.rechercheFenetre) tant qu'elle est à l'écran, radio allumée, et
-// le rend dès qu'elle est cachée ou détruite ; « Actualiser » relance « nmcli device wifi rescan ».
+// le rend dès qu'elle est cachée ou détruite ; « Actualiser » relance « nmcli device wifi rescan » par la
+// Jonction, qui suit aussi la durée de la recherche (balayage, son alias) et sa borne.
 // Mouvement réduit (Theme.mouvementReduit) : les rangées se posent sans glisser ; apparitions et disparitions gardent
 // un fondu court (rules.reduced_fade_ms).
 // Clavier (L2-32) : la page compte, dans l'ordre de lecture, l'interrupteur de la radio, le groupe des réseaux
@@ -49,7 +50,7 @@ import "nmcli.js" as Nmcli
 // déplié ; retenu, vrai tant que l'ordre est retenu ; promis, le réseau rejoint dont la montée en tête est due ;
 // glissements, le nombre de transitions de déplacement jouées ; plans, les plaques des sections [{y, h}] ; balayage,
 // vrai pendant une recherche relancée ; phrase, la phrase d'état ; modele, liste, jonction, enTete.
-// Fonctions : atteindre, ordonner, meme, tracer, basculerTous, rechercher, ouvrirProfils, ouvrirMasque, rangeeDe.
+// Fonctions : atteindre, ordonner, meme, tracer, basculerTous, ouvrirProfils, ouvrirMasque, rangeeDe.
 // Erreurs : un échec de connexion s'affiche sous la rangée concernée ; un réseau qui quitte le balayage pendant que
 // l'ordre est retenu garde sa rangée, inerte, jusqu'à la mise à jour suivante.
 // Dépendances : EnTetePage, Registre, ConteneurPage (Parametres) ; Jonction, RangeeReseau,
@@ -70,7 +71,7 @@ Item {
     property string promis: ""
     property int glissements: 0
     property var plans: []
-    property bool balayage: false
+    property alias balayage: jonction.rechercheEnCours
 
     readonly property var inscription: Registre.page("wifi")
     readonly property bool allume: !!etat.radio && (etat.carte ?? true)
@@ -203,15 +204,6 @@ Item {
         if (!jonction.fige) ordonner(true)
     }
 
-    // rechercher — relance « nmcli device wifi rescan » et montre l'indicateur d'activité jusqu'au retour de la
-    // liste, au plus motion.delays.scan. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : etat.executer, finBalayage.
-    function rechercher() {
-        balayage = true
-        if (finBalayage.interval > 0) finBalayage.restart()
-        etat.executer(["device", "wifi", "rescan"])
-    }
-
     // rangeeDe — contenu de la rangée de la liste qui porte un réseau. Entrée : nom. Sortie : la RangeeReseau, ou le
     // DepliantReseau du réseau joint ; null sans rangée construite pour ce nom. Erreurs : aucune.
     // Dépendances : modele, liste.
@@ -253,14 +245,9 @@ Item {
     Connections {
         target: page.etat
         function onReseauxChanged() {
-            page.balayage = false
-            finBalayage.stop()
             jonction.actualiser()
         }
     }
-    // Borne du retour visuel de la recherche quand le balayage ne change pas la liste ; armée par le seul clic.
-    Timer { id: finBalayage; interval: Theme.motion?.delays?.scan ?? 0; onTriggered: page.balayage = false }
-
     Column {
         id: colonne
         width: parent.width
@@ -468,8 +455,8 @@ Item {
                         // refuse une nouvelle demande (demander).
                         activeFocusOnTab: true
                         // demander — relance la recherche, sauf si elle est déjà en cours. Entrées : aucune. Sortie :
-                        // aucune. Erreurs : aucune. Dépendances : page.balayage, page.rechercher.
-                        function demander() { if (!page.balayage) page.rechercher() }
+                        // aucune. Erreurs : aucune. Dépendances : page.balayage, jonction.rechercher.
+                        function demander() { if (!page.balayage) jonction.rechercher() }
                         Keys.onPressed: event => {
                             event.accepted = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)
                             if (event.accepted && !event.isAutoRepeat) demander()

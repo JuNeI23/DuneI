@@ -676,6 +676,27 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         p = self.jusqua(lambda p: not p["activite"], "indicateur d'activité non effacé")
         self.assertFalse(p["balayage"])
 
+    def test_grains_en_sourdine_hors_du_curseur_reseau(self):
+        # L2-57 : pendant une recherche, les grains sont à l'accent atténué ; le curseur du clavier sur le bouton les
+        # rend à l'accent plein. Le ressort de couleur a besoin d'un peu de temps : lecture bornée à 2 s.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.attendre_repos()
+        self.ipc("activer", "rechercher")
+
+        def attendre(cle: str) -> None:
+            fin = time.monotonic() + 2
+            while (a := json.loads(self.ipc("activiteRecherche")))["couleur"].lower() != a[cle].lower() \
+                    and time.monotonic() < fin:
+                time.sleep(0.05)
+            self.assertEqual(a["couleur"].lower(), a[cle].lower(), f"grains hors de {cle}")
+
+        attendre("sourdine")
+        self.ipc("touche", "tab")
+        self.ipc("touche", "tab")
+        self.assertEqual(self.ipc("focus"), "recherche")
+        attendre("active")
+
     def test_recherche_bornee(self):
         # Un balayage qui ne change pas la liste ne laisse pas l'indicateur tourner : il s'arrête de lui-même, au
         # bout de motion.delays.scan, ici ramené à 300 ms dans le mouvement de l'essai (rechargé à chaud).
@@ -1216,12 +1237,19 @@ class JonctionTest(EssaiCoque, unittest.TestCase):
     """
 
     essai = ESSAI / "jonction"
-    teintes = ()
     SECRET = "s3cret-jamais-journalise"
     REFUS = "Mot de passe refusé. Vérifiez-le et réessayez."
+    teintes = (55,)
+    SCAN = 300
 
     def setUp(self):
         super().setUp()
+        # La borne de la recherche lit motion.delays.scan : ramenée à SCAN ms, l'essai n'attend pas six secondes.
+        self.installer(55)
+        mouvement = self.dir / "motion.json"
+        donnees = json.loads(mouvement.read_text())
+        donnees["delays"]["scan"] = self.SCAN
+        mouvement.write_text(json.dumps(donnees))
         self.lancer(self.dir)
         self.attendre("essai : prêt")
 
@@ -1233,6 +1261,20 @@ class JonctionTest(EssaiCoque, unittest.TestCase):
         """
         return json.loads(subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "jonction", fonction, *args],
                                          check=True, capture_output=True, text=True, timeout=DELAI).stdout)
+
+    def test_relance_et_borne(self):
+        # L2-53 : la relance du balayage et sa borne vivent dans la Jonction. rechercher() montre la recherche en cours
+        # et relance « nmcli device wifi rescan » ; la borne (motion.delays.scan) l'éteint d'elle-même ; actualiser()
+        # (la liste est revenue) l'éteint aussitôt.
+        self.assertFalse(self.ipc("etat")["recherche"])
+        self.assertTrue(self.ipc("rechercher")["recherche"])
+        self.attendre('essai : executer ["device","wifi","rescan"]')
+        fin = time.monotonic() + DELAI
+        while self.ipc("etat")["recherche"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertFalse(self.ipc("etat")["recherche"], "la borne n'éteint pas la recherche")
+        self.assertTrue(self.ipc("rechercher")["recherche"])
+        self.assertFalse(self.ipc("actualiser")["recherche"])
 
     def test_second_clic_remplace(self):
         # Point d'attention 2 : un clic sur un autre réseau pendant une connexion abandonne la tentative en cours.
