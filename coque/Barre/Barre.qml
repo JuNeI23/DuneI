@@ -12,12 +12,11 @@ import "../ZoneEtat"
 // Barre — barre système de DuneI, posée en haut de chaque écran (L2-08, L2-09).
 // Rôle : fenêtre de calque transparente, haute de layout.systemBarHeight (28 px), qu'elle réserve en haut de l'écran ;
 // à gauche le logo et l'horloge, à droite les indicateurs, au centre rien. Aucun fond ni capsule : les éléments se
-// posent sur le bureau. Le masque de saisie ne couvre que le logo, la rangée des icônes tierces, la cloche, les indicateurs batterie, réseau, Bluetooth et audio,
-// l'interrupteur jour/nuit et l'entrée des réglages, seuls éléments cliquables : partout ailleurs les clics traversent
-// la barre jusqu'au bureau. Elle ne prend
-// jamais le focus clavier. Elle porte le popover du réseau, ceux du Bluetooth, du son et de l'énergie, chacun ancré sous son
-// indicateur et rendu par la fenêtre unique HotePopovers, qui rend aussi le menu de chaque icône tierce (PopoverZone, porté
-// par la rangée).
+// posent sur le bureau. Le masque de saisie ne couvre que le logo, la rangée des icônes tierces, la cloche, les
+// indicateurs batterie, réseau, Bluetooth et audio, l'interrupteur jour/nuit et l'entrée des réglages, seuls éléments
+// cliquables : partout ailleurs les clics traversent la barre jusqu'au bureau. Elle ne prend jamais le focus clavier.
+// Elle porte le popover du réseau, ceux du Bluetooth, du son et de l'énergie, chacun ancré sous son indicateur et rendu
+// par la fenêtre unique HotePopovers, qui rend aussi le menu de chaque icône tierce (PopoverZone, porté par la rangée).
 // Entrées : modelData, l'écran que lui donne le Variants de la coque ; panneau, le panneau des notifications
 // (FenetrePanneau) que sa cloche ouvre et dont elle lit l'attente, null par défaut (coques d'essai) ; sourceZone, la
 // liste JS des éléments SystemTrayItem de la zone d'état (forme de EtatZone.elements), null par défaut : la rangée

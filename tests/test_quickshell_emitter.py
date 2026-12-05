@@ -223,9 +223,9 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(self.out["bureau"]["fond"], "#" + rgba)
 
     def test_bureau_cles(self):
-        """Les huit clés existent, les couleurs sont en `#rrggbb`, le seuil est dans ]0, 1[, les survols s'inversent, et la
-        hauteur de la barre (qui fixe la bande du fond), le dossier et le namespace du calque valent ce que le fond d'écran
-        attend (ce dernier n'est lu que dans tokens.toml, l'émetteur de la coque ne l'expose pas)."""
+        """Les huit clés existent, les couleurs sont en `#rrggbb`, le seuil est dans ]0, 1[, les survols s'inversent, et
+        la hauteur de la barre (qui fixe la bande du fond), le dossier et le namespace du calque valent ce que le fond
+        d'écran attend (ce dernier n'est lu que dans tokens.toml, l'émetteur de la coque ne l'expose pas)."""
         b = self.out["bureau"]
         self.assertEqual(list(b), ["fond", "texteClair", "texteClairSurvol", "texteFonce", "texteFonceSurvol", "seuil", "logo",
                                    "dossier"])

@@ -640,7 +640,8 @@ class BarreStructureTest(unittest.TestCase):
         self.assertRegex(self.barre, r"implicitHeight:\s*Theme\.layout\?\.systemBarHeight\b")
         self.assertRegex(self.barre, r"exclusiveZone:\s*implicitHeight\b")
         self.assertRegex(self.barre, r"visible:\s*implicitHeight > 0")
-        self.assertEqual(json.loads((ROOT / "generated" / "coque-tokens.json").read_text())["layout"]["systemBarHeight"], 28)
+        self.assertEqual(
+            json.loads((ROOT / "generated" / "coque-tokens.json").read_text())["layout"]["systemBarHeight"], 28)
         self.assertIn('namespace: "dunei-barre"', self.barre)
         self.assertIn('color: "transparent"', self.barre)
         self.assertIn("WlrKeyboardFocus.None", self.barre)
@@ -1312,7 +1313,8 @@ class HoteTest(HoteBase, unittest.TestCase):
         self.ferme_au_repos()
         self.ouvrir("a")
         self.forme_atteinte(self.OUVERT_A, "a")
-        self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "", "arrêt silencieux à la réouverture")
+        self.curseur_jusqua(lambda c: c["focus"] == "arret1" and c["porteur"] == "",
+                            "arrêt silencieux à la réouverture")
         self.sans_erreur()
 
 

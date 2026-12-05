@@ -18,8 +18,8 @@ import "Parametres"
 // Sortie : « essai : prêt » au démarrage ; voir chaque fonction de l'IpcHandler. Le texte d'un secret n'est jamais
 // rendu ni journalisé, seulement sa longueur.
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (IpcHandler),
-// FenetreParametres, EtatParametres, EtatReseau, par les liens Theme, Composants, Reseau, Barre et Parametres posés
-// sous cette racine.
+// FenetreParametres, EtatParametres, EtatReseau, par les liens Theme, Composants, Reseau, Barre, Parametres,
+// Applications, Deconnexion et Luminosite posés sous cette racine.
 ShellRoot {
     id: essai
 
@@ -290,9 +290,9 @@ ShellRoot {
         function focaliserActualiser(): void {
             essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser").forceActiveFocus(Qt.TabFocusReason)
         }
-        // actualiser — état de « Actualiser », en JSON : {present, focus (nom du focus actif, voir focus), visuel (la zone
-        // du bouton montre le focus du clavier), balayage (la page montre « Recherche… »), sous (la zone du bouton porte
-        // le curseur de sa vue, donc sa plaque)}. Entrées : aucune. Sortie : texte.
+        // actualiser — état de « Actualiser », en JSON : {present, focus (nom du focus actif, voir focus), visuel (la
+        // zone du bouton montre le focus du clavier), balayage (la page montre « Recherche… »), sous (la zone du bouton
+        // porte le curseur de sa vue, donc sa plaque)}. Entrées : aucune. Sortie : texte.
         // Erreurs : bouton absent, present faux et le reste vide. Dépendances : trouver, focus.
         function actualiser(): string {
             const o = essai.trouver(fenetre.conteneur, o => o.objectName === "actualiser")
