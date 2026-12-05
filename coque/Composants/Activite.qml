@@ -10,17 +10,18 @@ import "etats.js" as Etats
 // gauche à droite (conception, § 7.10) : le cycle d'un grain, d'une période, enchaîne une montée, une descente et un
 // repos d'un tiers chacun, décalé d'un tiers sur son voisin. Chaque étape est un Pas, un ScaleAnimator et un
 // OpacityAnimator sur le fil de rendu, image par image, sans pas discrets, selon la courbe spinner.easing du mouvement
-// (InOutSine), que douceur() reproduit pour les poses. La vague suit une horloge commune (l'heure, modulo la
-// période) : un indicateur qui paraît, reparaît ou vient d'être créé la prend où elle en est, par un raccord qui mène
-// chaque grain de sa pose du moment à la fin de l'étape en cours, puis la boucle enchaîne les étapes entières. Repartie
-// de zéro à chaque affichage, elle n'éclairait jamais le grain central d'un indicateur montré brièvement ou recréé
-// souvent, car ce grain ne monte qu'au deuxième tiers du cycle. La couleur est l'accent du rôle de son conteneur (sélection
-// active), ou activeMuted sous le modificateur inactive hérité (§ 7.5) ; les grains y arrivent par un ColorSpring, au
-// ressort des états, si bien que le passage d'un accent à l'autre s'anime. Sobriété (D80) : les animations ne
-// tournent que si l'indicateur est visible, ancêtre masqué compris, et en marche ; arrêté, il reprend aussitôt la
-// pose de sa phase
-// et ne coûte rien. Mouvement réduit (Theme.mouvementReduit) : la taille des grains ne varie plus (échelle constante,
-// à 1, car grossir est un mouvement) ; seule l'opacité garde sa vague, avec la même période.
+// (InOutSine), que douceur() reproduit pour les poses. La vague suit une horloge commune (l'heure, modulo la période) :
+// un indicateur qui paraît, reparaît ou vient d'être créé la prend où elle en est, par un raccord qui mène chaque grain
+// de sa pose du moment à la fin de l'étape en cours, puis la boucle enchaîne les étapes entières. Repartie de zéro à
+// chaque affichage, elle n'éclairait jamais le grain central d'un indicateur montré brièvement ou recréé souvent, car
+// ce grain ne monte qu'au deuxième tiers du cycle. La couleur est l'accent du rôle de son conteneur (sélection active),
+// ou activeMuted sous le modificateur inactive hérité (§ 7.5) ; les grains y arrivent par un ColorSpring, au ressort
+// des états, si bien que le passage d'un accent à l'autre s'anime. Sobriété (D80) : les animations ne tournent que si
+// l'indicateur est visible, ancêtre masqué compris, et en marche ; arrêté, il reprend aussitôt la pose de sa phase.
+// Seul le ressort de couleur des grains peut encore tourner, indicateur caché compris, quand l'accent change (thème,
+// modificateur inactive) : quelques images, un coût négligeable. Mouvement réduit (Theme.mouvementReduit) : la taille
+// des grains ne varie plus (échelle constante, à 1, car grossir est un mouvement) ; seule l'opacité garde sa vague,
+// avec la même période.
 // Entrées : running, vrai par défaut ; phase, fraction du cycle que montre la pose arrêtée (0 par défaut ; la
 //           planche fige ainsi l'indicateur à mi-cycle), sans effet en marche, où la vague suit l'horloge
 //           commune ; visible.
@@ -32,8 +33,7 @@ import "etats.js" as Etats
 //           sont nulles, les couleurs transparentes et rien ne s'anime. Réduit, la période et les opacités sont
 //           celles du mouvement normal.
 // Dépendances : Theme (icons.sizes, stateColors, motion.periods, motion.spinner), ColorSpring (couleur des grains),
-//               etats.js (herite) ; le rôle
-//               (dnRole) et le modificateur (dnInactive) viennent de la Surface englobante.
+//               etats.js (herite) ; le rôle (dnRole) et le modificateur (dnInactive) viennent de la Surface englobante.
 // Cotes : grains du tiers de icons.sizes.default, espacés d'un demi-grain, sur la hauteur icons.sizes.default. Au
 //         repos, un grain tombe à l'échelle spinner.rest_scale (0,6) et à l'opacité spinner.rest_opacity (0,35) du
 //         mouvement ; il vaut 1 et 1 au sommet. Le tiers et le demi-grain restent ici : ce sont des proportions du

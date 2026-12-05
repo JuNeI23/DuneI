@@ -43,7 +43,10 @@ function audioPret(noms, adresse, icone) {
 // Sortie : un objet adresse → appareil, sans les entrées nulles ; une liste absente donne un objet vide.
 // Erreurs : aucune. Dépendances : aucune.
 function indexer(appareils) {
-    return (appareils ?? []).filter(a => a).reduce((index, a) => Object.assign(index, { [a.address]: a }), {})
+    return (appareils ?? []).filter(a => a).reduce((index, a) => {
+        index[a.address] = a
+        return index
+    }, {})
 }
 
 // estConnecte — connexion telle que l'utilisateur l'entend : un appareil audio n'est connecté que si son audio l'est

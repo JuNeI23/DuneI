@@ -36,6 +36,9 @@ ShellRoot {
     // État factice : les membres de EtatReseau que lit la Jonction ; executer journalise la commande nmcli demandée.
     QtObject {
         id: faux
+        // executer — journalise « essai : executer <arguments en JSON> ». Entrées : args, la commande ; fin,
+        // inutilisé ici, garde la signature d'EtatReseau.executer. Sortie : aucune. Erreurs : aucune.
+        // Dépendances : essai.journal.
         function executer(args, fin) { essai.journal("executer", JSON.stringify(args)) }
         property list<QtObject> reseaux: [
             FauxReseau { name: "Joint"; connected: true; known: true },
@@ -66,9 +69,8 @@ ShellRoot {
         function reseau(nom) { return Array.from(faux.reseaux).find(r => r.name === nom) }
 
         // etat — état de la Jonction, en JSON : {deplie, erreur, enCours (nom du réseau suivi, vide sans lui), fige,
-        // joints (noms reçus par joint), refus (nombre de refuse),
-        // recherche (rechercheEnCours)}. Entrées : aucune. Sortie : texte JSON.
-        // Erreurs : aucune. Dépendances : jonction.
+        // joints (noms reçus par joint), refus (nombre de refuse), recherche (rechercheEnCours)}. Entrées : aucune.
+        // Sortie : texte JSON. Erreurs : aucune. Dépendances : jonction.
         function etat(): string {
             return JSON.stringify({ deplie: jonction.deplie, erreur: jonction.erreur, enCours: jonction.enCours?.name ?? "",
                                     fige: jonction.fige, joints: essai.joints, refus: essai.refus,
