@@ -6822,3 +6822,232 @@ ancrée en haut seulement étant une erreur de protocole.
   `make install`, faute de quoi la barre a pris 32 px, la valeur encore installée.
 
 *Documents touchés : backlog (2.06), notes de direction (1.97).*
+
+## 2026-12-05 — Suites du popover Bluetooth et recherche Wi-Fi partagée (L2-57, L2-53)
+
+### D339 · L'exécutable d'appairage vit dans son propre groupe de processus et n'y laisse aucun survivant
+
+5 décembre 2026 · L2-57, approche C de la fiche, validée par Nicolas. La relecture finale de L2-14 avait relevé trois
+défauts de `dunei-bluetooth-appairer` : une adresse en minuscules faisait échouer l'appairage, un INT ou un TERM
+l'arrêtait sans ménage, et `bluetoothctl` pouvait survivre au script.
+
+- **Épreuves sur `caladan`, le 5 décembre 2026.** `bluetoothctl info 4c:87:5d:a2:58:8a` répond : l'outil accepte les
+  minuscules, et seul le chemin D-Bus que construit le script (`/org/bluez/hci0/dev_4C_87_…`) exige des majuscules ; la
+  sonde de l'audio échouait donc toujours sur une adresse en minuscules, et l'appairage `bredr` sortait en 2. Un
+  `bluetoothctl scan on` tué par SIGKILL laisse `Discovering` repasser à faux aussitôt : BlueZ libère la recherche d'un
+  client mort, et sa documentation dit de même des agents d'une application qui quitte le bus. Le danger d'un
+  `bluetoothctl` survivant est donc qu'il poursuive sa séquence (recherche, appairage, connexion), et non qu'il laisse
+  un état durable dans BlueZ. Enfin, dans Quickshell 0.3.1, `running: false` envoie SIGTERM, un `Process` est tué
+  quand la coque meurt ou recharge sa configuration, `signal()` ne vise que le processus lancé et jamais ses
+  descendants, et le signal envoyé au rechargement n'est pas documenté.
+- **Adresse.** Elle est normalisée en majuscules dès la lecture des arguments, avant les sondes D-Bus, les commandes de
+  `bluetoothctl` et le résultat ; la validation accepte toujours les deux casses.
+- **Groupe propre.** S'il n'est pas chef de son groupe de processus (lu par `ps -o pgid=`), le script se relance en
+  place par `exec setsid --wait` : `setsid` n'a pas à forker un processus qui n'est pas chef de groupe, si bien que le
+  pid et le code de sortie restent ceux que voit l'appelant. Lancé d'un terminal, donc déjà chef de groupe, il ne se
+  relance pas et garde Ctrl-C et son code de sortie. Son ménage ne touche ainsi jamais le groupe de son appelant, coque
+  ou terminal.
+- **Piège.** Sur INT, TERM et HUP, il tue son groupe, attend ses enfants, efface son fichier temporaire et sort en 128
+  plus le numéro du signal (130, 143, 129) ; le piège EXIT reste pour la fin normale. Bash n'exécute pas un piège
+  pendant une commande de premier plan : `bluetoothctl` tourne donc en arrière-plan, sous `setpriv --pdeathsig TERM`,
+  et le script l'attend par `wait`.
+- **Veilleur.** Un veilleur du même groupe, lancé sous `setpriv --pdeathsig USR1`, reçoit USR1 à la mort du script et
+  tue alors tout le groupe (`bluetoothctl`, le sous-shell qui lui écrit ses commandes, les sondes), SIGKILL compris. Il
+  n'agit que si le fichier temporaire existe encore : la fin normale l'ayant effacé, il épargne les frères d'un tube
+  dont le script est chef. Ce défaut, un frère de tube tué à la fin normale, a été trouvé en relecture puis corrigé.
+- **Raison.** Le piège seul (approche A) laissait l'appairage continuer derrière une coque tuée net ; la liaison seule
+  (approche B) achève `bluetoothctl`, mais ne fait ni le ménage du fichier temporaire ni celui de l'écrivain, qui
+  survivrait jusqu'à sa prochaine écriture dans le tube, soit jusqu'à une cinquantaine de secondes. Les deux ensemble
+  couvrent tous les signaux pour quelques lignes de plus, et le veilleur ferme le dernier cas, le script lui-même tué
+  net. Il a été préféré à une sonde `kill -0` dans l'écrivain, qui laissait ses `sleep` en cours.
+- **Limites.** Lancé d'un terminal dans un tube, le script est chef du groupe du tube et ne se relance pas : un TERM ou
+  un HUP adressé à lui seul atteint aussi les autres commandes du tube. Ctrl-C et le raccrochage visent de toute façon
+  tout le groupe, et dans la coque le groupe est toujours le sien ; la limite est écrite dans l'en-tête du script. Les
+  `kill` prennent la forme `kill -s SIG --`, admise par dash, mais dash n'est pas installé sur `caladan` : seul bash l'a
+  éprouvée. Une sonde en cours (`timeout 3`, qui ouvre son propre groupe) échappe au ménage et s'éteint d'elle-même en
+  3 s au plus.
+- **Dépendances neuves.** `setsid` et `setpriv` (util-linux), `ps` (procps-ng), tous trois tirés par le groupe `base`
+  d'Arch.
+
+*Touché : `config/bin/dunei-bluetooth-appairer`, `tests/test_bluetooth_appairer.py` ; backlog (2.08), notes de
+direction (1.99).*
+
+### D340 · La coque lance l'appairage lié à sa propre mort
+
+5 décembre 2026 · L2-57, choix de Claude après la relecture de la fiche. Les enfants d'un `Process` restent dans le
+groupe et la session de `qs`, et rien ne les lie à sa mort : une coque tuée net laissait l'appairage continuer.
+`EtatBluetooth` préfixe donc la commande d'appairage de `setpriv --pdeathsig TERM` (propriété `lien`), comme
+`Relance.qml` sa surveillance (D278) : à la mort de la coque, le noyau envoie TERM à l'exécutable, dont le piège fait le
+ménage (D339). Le signal de mort du parent se conserve à travers l'`exec setsid` par lequel l'exécutable quitte le
+groupe de la coque, car aucun des deux programmes n'est privilégié. Au rechargement, Quickshell tue lui-même le
+processus suivi, d'un signal non documenté : un TERM, un INT ou un HUP déclenche le piège, un SIGKILL le veilleur, si
+bien que le ménage a lieu dans tous les cas.
+
+- **Raison.** Un appairage qui se poursuit sans coque n'a plus personne pour en montrer l'issue ; D278 a montré ce que
+  coûtent des enfants que rien ne lie à leur coque (1 610 `nmcli monitor` orphelins).
+- **Épreuve.** Le test de la coque relève le préfixe par un faux `setpriv` placé en tête du `PATH` ; l'effet réel du
+  signal de mort du parent est éprouvé par les tests de l'exécutable, et non de bout en bout depuis la coque.
+
+*Touché : `coque/Bluetooth/EtatBluetooth.qml`, `coque/Bluetooth/essai/shell.qml`, `tests/test_bluetooth.py`.*
+
+### D341 · L'état Bluetooth suit les appareils par l'`ObjectModel`, pour la justesse et non pour la vitesse
+
+5 décembre 2026 · L2-57, approche A de la fiche, validée par Nicolas. L'`Instantiator` de `EtatBluetooth`, qui surveille
+l'état de chaque appareil pour l'issue d'une connexion demandée, prenait pour modèle le tableau `appareils`, reconstruit
+à chaque changement de la liste, et recréait alors toutes ses connexions de suivi. Il prend désormais
+l'`ObjectModel` de l'adaptateur (`adaptateur.devices`), dont le seul rôle est `modelData` : un appareil ajouté ou retiré
+n'ajoute ou ne retire que sa connexion de suivi, et les autres gardent la leur. Un index `adresse → appareil`
+(`parAdresse`, calculé par `indexer` de `bluetooth.js` une fois par changement de la liste) remplace la recherche
+linéaire par laquelle le popover retrouvait l'appareil de chaque ligne. Le tri reste en JS.
+
+- **Mesure.** Dans la coque d'essai du popover, par IPC (`mesurer()`) : 80 appareils, dont 70 anonymes, et 100
+  renommages, en trois passes. Au départ, 101 réévaluations de `tri`, pour 342, 337 et 338 ms ; à l'arrivée, 101
+  réévaluations, pour 243, 356 et 348 ms. Le gain est nul : le nombre de réévaluations ne bouge pas, les durées restent
+  dans le bruit de la mesure, et c'est `tri`, qui relit les propriétés de chaque appareil, qui domine le coût ; la
+  recherche par l'index n'y pèse rien. La coque d'essai tient un faux état : l'`Instantiator` de l'état réel n'entre
+  pas dans la mesure.
+- **Raison.** L'objectif de la fiche, une baisse mesurée, n'est pas atteint, et le journal le dit tel quel. Le
+  changement se justifie par la justesse : les insertions et les retraits d'appareils sont suivis un à un, au lieu
+  d'une liste de suivis défaite et refaite à chaque changement. Le suivi complet (approche B), un modèle propre au
+  popover tenu par `objectInsertedPost` et `objectRemovedPre`, aurait coûté plus de code pour un tri qui doit de toute
+  façon relire les propriétés des appareils.
+- **Reste.** Si le coût du popover redevient un sujet, c'est `tri` qu'il faudra alléger.
+
+*Touché : `coque/Bluetooth/EtatBluetooth.qml`, `coque/Bluetooth/bluetooth.js`, `coque/Bluetooth/PopoverBluetooth.qml`,
+`coque/Bluetooth/essai/shell.qml`, `coque/Bluetooth/essai/popover/shell.qml`, `tests/test_bluetooth.py`.*
+
+### D342 · La relance du balayage Wi-Fi est écrite une fois, dans `Jonction`
+
+5 décembre 2026 · L2-53, validé par Nicolas. Le popover réseau et la page Wi-Fi de Paramètres portaient chacun la
+relance du balayage (`nmcli device wifi rescan`), son état, sa fin au retour de la liste des réseaux et sa borne
+(`motion.delays.scan`). Ces quatre morceaux passent dans `Jonction`, que chaque vue possède déjà : `rechercher()`
+relance le balayage et passe `rechercheEnCours` à vrai ; `actualiser()`, appelée à chaque nouvelle liste, y met fin par
+`finirRecherche()` ; un minuteur, `bornee`, l'éteint à la borne si la liste ne change pas. Les vues perdent leurs copies
+(`rechercher()`, le minuteur `finBalayage`, l'arrêt dans `onReseauxChanged`) et gardent `balayage` en alias de l'état
+de leur `Jonction`, ce qui épargne leurs tests. L'interface reste dans les vues : bouton jamais désactivé, sans plaque
+au survol pendant la recherche, marque du clavier conservée. D326 et D335 restent vrais à l'identique.
+
+- **Raison.** `actualiser()` est le point d'accroche naturel pour finir un balayage, et chaque vue garde son propre
+  indicateur, ce qui suffit. Un état commun dans `EtatReseau` aurait fait voir au popover la recherche lancée par la
+  fenêtre, et inversement, sans que personne le demande ; le nom `balayage` y est d'ailleurs déjà pris, au sens de
+  « scanner actif ».
+- **Inchangé.** Sans mouvement chargé, la borne est nulle et ne s'arme pas : seul le retour de la liste met alors fin à
+  la recherche, comme avant.
+
+*Touché : `coque/Reseau/Jonction.qml`, `coque/Reseau/PopoverReseau.qml`, `coque/Reseau/PageWifi.qml`,
+`coque/Reseau/essai/jonction/shell.qml`, `tests/test_reseau.py` ; backlog (2.08).*
+
+### D343 · Les écouteurs LE Audio seuls attendent un appareil pour être éprouvés
+
+5 décembre 2026 · L2-57, report validé par Nicolas. L'exécutable d'appairage force le transport `bredr` pour tout
+appareil audio (D107) : des écouteurs qui ne parlent que LE Audio restent donc introuvables par le popover. Le point est
+reporté en L3-27, « à éprouver avec un appareil ».
+
+- **Raison.** Nicolas n'en a pas et n'en prévoit pas. Choisir le transport exigerait de lire les services annoncés par
+  l'appareil, et une erreur ferait appairer en LE le Bose NC 700, appareil double : la panne de D107, qui avait obligé
+  à effacer la liste d'appareils du casque. Sans appareil pour l'éprouver, le risque l'emporte sur le gain.
+
+*Touché : backlog (2.08).*
+
+### D344 · Pas de compteur pour une recherche Bluetooth partagée entre écrans
+
+5 décembre 2026 · L2-57, clos sans code. La relecture finale de L2-14 proposait un compteur de demandes, pour que la
+fermeture d'une vue n'arrête pas la recherche qu'une autre a demandée. Le cas n'existe pas : un seul popover est ouvert
+à la fois, tous écrans confondus (`exclusif: true`, `Overlays.ouvrir`, D108), et Paramètres n'a pas de page Bluetooth.
+
+- **Raison.** Deux demandes simultanées sont aujourd'hui impossibles, et un compteur serait du code sans cas. Le point
+  se rouvrira avec une page Bluetooth dans Paramètres, si elle vient.
+
+*Touché : backlog (2.08).*
+
+### D345 · L'échec d'une ligne Bluetooth s'écrit en rouge d'erreur et s'efface à l'oubli de l'appareil
+
+5 décembre 2026 · L2-57. Le message d'échec d'une ligne du popover Bluetooth (« Appairage impossible », « Connexion
+impossible ») s'écrivait en `color.warning`, l'orange d'avertissement ; il passe en `color.error`, comme les autres
+échecs de la coque (verrou, demande d'autorisation). Les commentaires d'en-tête du popover et de `Composants/Rangee.qml`
+le suivent. La bible, relue au chapitre 7 et à l'annexe E, ne nommait pas l'avertissement pour ces échecs : rien n'y
+était à corriger, et le motif du popover de réglage dit désormais la couleur d'un échec de ligne. Oublier un appareil
+efface aussi l'échec affiché pour son adresse, et `EtatBluetooth.oublier` purge son suivi de connexion avant
+`forget()` : aucun « Connexion impossible » ne surgit plus, 20 s plus tard, pour un appareil oublié.
+
+- **Raison.** Les sémantiques de la bible distinguent l'erreur de l'avertissement ; un appairage refusé ou une
+  connexion qui n'aboutit pas est un échec, et non une mise en garde.
+
+*Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/EtatBluetooth.qml`, `coque/Composants/Rangee.qml`,
+`tests/test_bluetooth.py` ; bible (0.67).*
+
+### D346 · Les listes du popover Bluetooth se figent ensemble sous le pointeur
+
+5 décembre 2026 · L2-57, choix de Claude après la relecture de la fiche, montré à la recette. Une ligne ne glisse plus
+sous le pointeur : tant qu'il survole la zone des listes, « Mes appareils » et « Appareils à proximité » se figent
+toutes deux, avec leur hauteur et l'en-tête « Mes appareils », comme la page Wi-Fi ; à son départ, elles se retrient et
+glissent au ressort. Le gel vaut à tout survol, pendant une recherche ou non, car une connexion qui aboutit réordonne
+aussi « Mes appareils ». Il se lève tant qu'une ligne est occupée (appairage, connexion, déconnexion) : l'appareil
+qu'on vient de choisir gagne sa place, et ce glissement est la suite du clic. Formule :
+`gel: deplie !== "" || (survolListes && !occupe)`.
+
+- **Zone.** Un seul `HoverHandler` couvre la colonne ; la zone de gel va du haut de « Mes appareils » au bas de
+  « Appareils à proximité », en-tête intermédiaire compris, bouton de recherche excepté, et l'en-tête du popover comme
+  celui de « Mes appareils » restent hors de la zone. La fiche voulait un survol couvrant les deux listes, le plan un
+  `HoverHandler` par liste : passer d'une liste à l'autre traversait alors l'en-tête « Appareils à proximité » et
+  dégelait un instant. Claude a retenu la zone continue en cours d'exécution. Le bouton est excepté pour qu'un
+  pointeur posé dessus pendant une recherche laisse paraître les appareils trouvés.
+- **Raison.** Un appairage qui aboutit pendant que le pointeur attend sur « Appareils à proximité » ferait grandir
+  « Mes appareils » et glisser les voisins sous le pointeur : un clic viserait un autre appareil que celui qu'on voit.
+- **Contrepartie.** Comme dans la page Wi-Fi, un appareil trouvé pendant que le pointeur est sur les listes n'apparaît
+  qu'à son départ.
+- **Reste.** Un appareil qui disparaît pendant le gel referme encore sa ligne, par un mécanisme antérieur à cette
+  feature ; le corriger demanderait un instantané de l'appareil et une règle pour l'oubli volontaire, et la recette le
+  montre à Nicolas. `occupe` compte aussi une reconnexion automatique, qui lève donc le gel, alors que la fiche ne
+  visait que les demandes de Nicolas.
+
+*Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/essai/popover/shell.qml`, `tests/test_bluetooth.py` ;
+bible (0.67).*
+
+### D347 · Le bouton de recherche Bluetooth reste au Tab pendant la recherche
+
+5 décembre 2026 · L2-57, choix de Claude, par cohérence avec D326 et D335. Le bouton « Rechercher les appareils »
+sortait de l'ordre de tabulation pendant une recherche (`arret: !enRecherche`), alors que le bouton de recherche du
+popover réseau et « Actualiser » de Paramètres y restent. Il y reste désormais : Tab s'y arrête pendant la recherche,
+une activation y est sans effet, et il ne prend aucune plaque au survol, `BoutonIcone` n'en peignant pas.
+
+- **Raison.** Le clavier garde sa place : le bouton qu'il vient d'activer reste le même arrêt pendant la recherche et
+  après, comme « Actualiser » depuis D326, et une même règle vaut pour les deux popovers.
+
+*Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `tests/test_bluetooth.py` ; bible (0.67).*
+
+### D348 · Pendant une recherche, les grains du bouton sont en sourdine hors du curseur
+
+5 décembre 2026 · L2-57, décision de Nicolas. Pendant une recherche, l'icône du bouton de recherche s'efface sous
+l'indicateur d'activité, dont les grains étaient à l'accent : le curseur du clavier posé sur le bouton devenait
+invisible, dans le popover Bluetooth comme dans le popover réseau. Dans les deux, les grains de cet indicateur sont
+désormais à l'accent atténué (`activeMuted`, le mode `inactive` d'`Activite`) hors du curseur, et à l'accent plein quand
+le bouton porte le curseur du clavier. Le passage de l'un à l'autre se fait au ressort des états, par un `ColorSpring`
+qui porte la couleur des grains. Le drapeau `dnInactive` est posé sur un élément porteur de l'indicateur, et non sur le
+bouton, qui ne doit pas en hériter. Les autres indicateurs d'activité (lignes occupées, « Actualiser » de Paramètres) ne
+changent pas.
+
+- **Raison.** L'accent reste la marque du seul curseur (P2, D317), et l'activité se voit toujours.
+- **Écartées.** Garder l'icône sous le curseur masquait l'activité qu'on venait de lancer ; le statu quo laissait le
+  curseur invisible jusqu'à 10 s.
+
+*Touché : `coque/Composants/Activite.qml`, `coque/Composants/essai/shell.qml`, `coque/Bluetooth/PopoverBluetooth.qml`,
+`coque/Reseau/PopoverReseau.qml`, `coque/Reseau/essai/popover/shell.qml`, `tests/test_coque_composants.py`,
+`tests/test_bluetooth.py`, `tests/test_reseau.py` ; bible (0.67).*
+
+### D349 · Un micro Bluetooth est connecté par son entrée, sous le glyphe `microphone`
+
+5 décembre 2026 · L2-57. Le popover ne disait « Connecté » d'un appareil audio que si PipeWire avait sa sortie
+(`bluez_output.<adresse>`, D107) : un micro, qui n'a qu'une entrée, ne l'était jamais, et un clic sur un micro connecté
+le connectait au lieu de le déconnecter. `audioPret` reçoit désormais l'icône BlueZ : une icône `audio-input-*` cherche
+l'entrée, `bluez_input.<adresse>.`, et tout autre appareil audio sa sortie, `bluez_output.<adresse>.` (noms de
+WirePlumber, d'après la documentation de ses règles `monitor.bluez.rules`). Un casque en profil mains libres, qui expose
+une entrée et pas encore de sortie, n'est donc pas prêt : seul un micro l'est par son entrée. `EtatBluetooth.pret` et le
+clic suivent d'eux-mêmes. L'icône BlueZ `audio-input-microphone` prend le nom `microphone-sensitivity-high`, que
+`icones/correspondances.toml` dessine déjà par le glyphe Phosphor `microphone` ; la correspondance
+`audio-input-microphone` → `laptop`, qui sert au micro intégré du popover du son, ne change pas.
+
+- **Raison.** Le nom existant évite une correspondance neuve et laisse le popover du son intact.
+- **Épreuve.** Faute de micro Bluetooth, ce cas n'est éprouvé que sur des appareils simulés.
+
+*Touché : `coque/Bluetooth/bluetooth.js`, `coque/Bluetooth/EtatBluetooth.qml`, `tests/test_bluetooth.py`.*

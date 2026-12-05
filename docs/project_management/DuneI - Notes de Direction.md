@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.98. Historique en fin de document.
+Version 1.99. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -821,6 +821,10 @@ Avant l'élément suivant, les reliquats de L2-32 sont soldés sur une branche �
 
 Nicolas a validé ces reliquats à l'écran le 5 décembre 2026 (croix d'écart, filet de jour sous le curseur, « Actualiser » pendant une recherche, réouverture rapide d'un popover, barre à 28 px), et la PR #96 est fusionnée. Prochaine étape : les suites Bluetooth et Wi-Fi, choisies par Nicolas le 4 décembre 2026 : L2-57 (appairage, écouteurs LE Audio, micro, erreur au journal) avec L2-53 (recherche Wi-Fi partagée).
 
+Les suites du popover Bluetooth et la recherche Wi-Fi partagée sont écrites (L2-57, L2-53 ; D339 à D349). L'aspect des popovers ne change qu'en deux points : un échec d'appairage ou de connexion s'écrit désormais en rouge d'erreur, et non plus en orange d'avertissement (D345), et, pendant une recherche, les grains du bouton de recherche sont en sourdine hors du curseur, dans le popover Bluetooth comme dans le popover réseau, pour que l'accent reste la marque du seul curseur, comme Nicolas l'a décidé (D348). L'exécutable d'appairage accepte une adresse en minuscules, vit dans son propre groupe de processus, le nettoie sur INT, TERM et HUP et le fait achever par un veilleur s'il est tué net (D339) ; la coque le lance lié à sa propre mort, comme la surveillance du réseau (D340). Les deux listes du popover se figent ensemble tant que le pointeur survole leur zone, en-tête intermédiaire compris et bouton de recherche excepté, pour qu'une ligne ne glisse jamais sous lui (D346) ; le bouton de recherche reste au Tab pendant la recherche (D347). Oublier un appareil efface son échec et purge son suivi de connexion (D345). Un micro Bluetooth se dit connecté par son entrée PipeWire, sous le glyphe `microphone`, ce qui n'est éprouvé que sur des appareils simulés, faute de matériel (D349). L'état suit les appareils par l'`ObjectModel` de l'adaptateur et les indexe par adresse : la mesure ne montre aucun gain de vitesse, le tri dominant le coût, et le changement vaut pour la justesse du suivi (D341). `Activite` se garde d'un objet nul quand sa ligne est détruite en pleine animation, bien que l'avertissement relevé le 3 novembre n'ait pas été reproduit. La relance du balayage Wi-Fi n'est plus écrite qu'une fois, dans `Jonction`, sans changement visible (D342). Les écouteurs LE Audio seuls passent en L3-27, à éprouver avec un appareil (D343), et la recherche Bluetooth partagée entre écrans est close sans code, un seul popover étant ouvert à la fois (D344).
+
+Prochaine étape : la recette à l'écran de L2-57 et L2-53 par Nicolas, de jour et de nuit. Pendant une recherche Bluetooth, la liste « Appareils à proximité » ne bouge pas sous le pointeur, puis se range à son départ ; un échec s'affiche en rouge d'erreur (l'appairage d'un appareil éteint suffit à le provoquer) ; le bouton de recherche reste atteignable au Tab pendant la recherche, ses grains en sourdine hors du curseur ; la recherche Wi-Fi du popover et de la page Wi-Fi se comporte comme avant ; au choix de Nicolas, le Bose NC 700 est oublié puis réappairé par le popover, la procédure de D107 s'appliquant en cas d'échec. Deux réserves lui sont montrées : un appareil qui disparaît pendant le gel referme encore sa ligne, par un mécanisme antérieur à la feature, et le micro Bluetooth n'est éprouvé que sur des appareils simulés. Ensuite vient L2-58, l'élément ouvert qui suit dans l'ordre du lot 2 : le mouvement des menus contextuels, des listes déroulantes et des infobulles (suite de L2-06), à confirmer avec Nicolas.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -835,6 +839,7 @@ Nicolas a validé ces reliquats à l'écran le 5 décembre 2026 (croix d'écart,
 | 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
 | 1.95 | 2026-12-04 | Recette de L2-32 : navigation validée, retours soldés (D327 à D330) ; prochaine étape : vérification de l'ouverture express, fusion, puis L2-20 |
 | 1.96 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) ; prochaine étape : choix de l'élément suivant du lot 2 |
+| 1.99 | 2026-12-05 | L2-57 et L2-53 faits (D339 à D349), recette à l'écran en attente ; prochaine étape : leur recette, puis L2-58, à confirmer avec Nicolas |
 | 1.98 | 2026-12-05 | Recette des reliquats de L2-32 et de L2-62 validée, PR #96 fusionnée ; prochaine étape : L2-57 avec L2-53 |
 | 1.97 | 2026-12-04 | Reliquats de L2-32 et L2-62 soldés (D332 à D338) ; prochaine étape : leur recette, puis L2-57 avec L2-53 |
 | 1.93 | 2026-12-03 | L2-21 retiré (D315) ; prochaine étape : élément suivant du lot 2 |
