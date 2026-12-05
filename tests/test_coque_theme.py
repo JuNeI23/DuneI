@@ -178,29 +178,41 @@ class EssaiCoque:
         """
         return self.log.read_text(encoding="utf-8", errors="replace")
 
-    def decoder(self, appeler, essais: int = 3):
+    def decoder(self, appeler, essais: int = 3, attente: float = 0.5):
         """Décode la réponse JSON d'un appel IPC de la coque d'essai, sans laisser passer une réponse vide.
 
         Rôle : quand la fonction QML appelée lève une exception, « qs ipc call » rend une ligne vide avec le code 0
-        et l'erreur ne paraît qu'au journal de la coque ; json.loads échouerait alors sur « Expecting value » sans
-        dire pourquoi. Une réponse illisible accompagnée d'une erreur nouvelle au journal fait échouer le test
-        aussitôt en citant cette erreur, jamais masquée ; sans erreur au journal, l'appel est retenté, au plus essais
-        fois en tout, avant un échec qui cite la réponse brute.
+        et l'erreur ne paraît qu'au journal de la coque, parfois après la réponse ; json.loads échouerait alors sur
+        « Expecting value » sans dire pourquoi. Une erreur est une ligne du journal, écrite depuis le premier appel,
+        qui contient « Error » (TypeError, ReferenceError…). Après une réponse illisible, le journal est guetté au plus
+        attente secondes : une erreur qui y paraît fait échouer le test en la citant. Sinon l'appel est rejoué, au
+        plus essais fois en tout ; une réponse lisible qui suit une réponse illisible fait encore échouer le test si
+        une erreur a paru entre-temps. Sans erreur, l'échec final cite la réponse brute. Limites : une erreur dont la
+        ligne ne contient pas « Error », ou qui paraît après la dernière réponse illisible et son attente, n'est pas
+        vue ; une erreur étrangère à l'appel, écrite pendant ce guet, le fait échouer aussi.
         Entrées : appeler — fonction sans argument qui fait l'appel IPC et rend sa sortie standard ; essais — nombre
-        d'appels permis, 1 pour un appel qui agit sur la coque et ne doit pas être rejoué.
-        Sortie : la réponse décodée. Erreurs : échec du test, avec la réponse brute et le journal ; celles d'appeler.
-        Dépendances : journal.
+        d'appels permis, 1 pour un appel qui agit sur la coque et ne doit pas être rejoué ; attente — guet borné du
+        journal après une réponse illisible, en secondes.
+        Sortie : la réponse décodée. Erreurs : échec du test, avec l'erreur, ou la réponse brute et le journal ;
+        celles d'appeler. Dépendances : journal.
         """
-        for _ in range(essais):
-            avant = len(self.journal())
+        debut = len(self.journal())
+        erreurs = lambda: "\n".join(l for l in self.journal()[debut:].splitlines() if "Error" in l)
+        for essai in range(essais):
             brut = appeler()
             try:
-                return json.loads(brut)
+                reponse = json.loads(brut)
             except json.JSONDecodeError:
-                time.sleep(0.1)  # laisse au journal le temps de recevoir l'erreur de la coque, s'il y en a une
-                nouveau = self.journal()[avant:]
-                if "Error" in nouveau:
-                    self.fail(f"réponse IPC illisible {brut!r}, erreur de la coque d'essai :\n{nouveau}")
+                fin = time.monotonic() + attente
+                while not erreurs() and time.monotonic() < fin:
+                    time.sleep(0.02)
+                if erreurs():
+                    self.fail(f"réponse IPC illisible {brut!r}, erreur de la coque d'essai :\n{erreurs()}")
+                continue
+            if essai and erreurs():
+                self.fail(f"réponse IPC lisible à l'appel {essai + 1} seulement, après une erreur de la coque "
+                          f"d'essai :\n{erreurs()}")
+            return reponse
         self.fail(f"réponse IPC illisible après {essais} appel(s) : {brut!r}\n{self.journal()[-2000:]}")
 
     def attendre(self, texte: str, fois: int = 1) -> None:
@@ -218,6 +230,59 @@ class EssaiCoque:
             self.assertIsNone(self.proc.poll(), f"la coque d'essai s'est arrêtée :\n{self.journal()}")
             time.sleep(0.05)
         self.fail(f"« {texte} » attendu {fois} fois :\n{self.journal()}")
+
+
+class DecoderTest(unittest.TestCase):
+    """EssaiCoque.decoder sur un journal et des réponses simulés, sans coque : une erreur tardive n'est jamais masquée.
+
+    Le journal simulé reçoit une ligne d'erreur à un instant donné, ou au moment d'un appel choisi.
+    """
+
+    decoder = EssaiCoque.decoder
+
+    def setUp(self):
+        self.texte, self.tardive, self.appels = "essai : prêt\n", None, []
+
+    def journal(self) -> str:
+        """Journal simulé : le texte écrit, et la ligne tardive une fois son instant passé.
+
+        Entrées : aucune. Sortie : texte du journal. Erreurs : aucune. Dépendances : time.monotonic.
+        """
+        instant, ligne = self.tardive or (0, "")
+        return self.texte + (ligne if time.monotonic() >= instant else "")
+
+    def appeler(self, *reponses: str):
+        """Fabrique un appel IPC simulé qui rend tour à tour les réponses données.
+
+        Entrées : reponses — sorties standard successives. Sortie : fonction sans argument qui note son appel dans
+        self.appels et rend la réponse suivante. Erreurs : IndexError au-delà des réponses. Dépendances : aucune.
+        """
+        return lambda: self.appels.append(1) or reponses[len(self.appels) - 1]
+
+    def test_erreur_tardive_avant_rejeu(self):
+        # L'erreur paraît au journal 0,2 s après la réponse vide : le guet l'attend au lieu de rejouer l'appel.
+        appeler = self.appeler("", '{"a": 1}')
+        self.tardive = (time.monotonic() + 0.2, "file:///shell.qml:3: TypeError: x is undefined\n")
+        with self.assertRaisesRegex(self.failureException, "TypeError"):
+            self.decoder(appeler)
+        self.assertEqual(len(self.appels), 1)
+
+    def test_erreur_parue_pendant_le_rejeu(self):
+        # L'erreur ne paraît qu'au rejeu, après le guet : la réponse lisible qui suit ne la masque pas.
+        def appeler():
+            self.appels.append(1)
+            if len(self.appels) == 1:
+                return ""
+            self.texte += "file:///shell.qml:3: ReferenceError: y is not defined\n"
+            return '{"a": 1}'
+        with self.assertRaisesRegex(self.failureException, "ReferenceError"):
+            self.decoder(appeler, attente=0.05)
+
+    def test_reponse_vide_sans_erreur(self):
+        # Sans erreur au journal, la réponse vide est rejouée et la réponse lisible rendue, après un guet borné.
+        debut = time.monotonic()
+        self.assertEqual(self.decoder(self.appeler("", '{"a": 1}')), {"a": 1})
+        self.assertLess(time.monotonic() - debut, 1.0)
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
