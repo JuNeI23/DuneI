@@ -10,19 +10,28 @@
 # transport « sepN/fdM » sous l'appareil) ; connect est relancé, trois fois au plus. La confiance est posée avant
 # l'appairage : un appareil de confiance n'a aucun service à faire autoriser par l'agent, qui sinon lirait la ligne
 # suivante comme sa réponse. Chaque sonde est bornée, pour qu'un bluetoothd muet ne bloque pas le script.
+# Le script vit dans son propre groupe de processus : s'il n'en est pas le chef, il se relance en place par
+# « setsid --wait », qui garde son pid et son code de sortie, de sorte que son ménage ne touche jamais le groupe de
+# son appelant (la coque, un terminal). Sur INT, TERM ou HUP, il tue tout son groupe, efface son fichier temporaire et
+# sort avec 128 plus le numéro du signal. Un veilleur du même groupe, lié au script par « setpriv --pdeathsig »,
+# achève le groupe entier (bluetoothctl, écrivain, sondes) quand le script meurt, SIGKILL compris.
 # Entrées : adresse, l'adresse MAC ; transport, « auto », « bredr » (Bluetooth classique, pour l'audio) ou « le ».
 #   DUNEI_BT_RECHERCHE : secondes de recherche avant l'appairage (6) ; DUNEI_BT_DELAI : borne en secondes de l'attente
 #   de l'appairage (20) ; DUNEI_BT_CONNEXION : borne de chacune des trois attentes de connexion (10) ;
 #   DUNEI_BT_PAS : intervalle de sondage en secondes (0,5).
 # Sortie : code 0 si l'appareil est appairé et connecté.
-# Erreurs : code 1 et « Appairage impossible » (refus, appareil à code, hors de portée) ; code 2 et « Connexion
+# Erreurs : code 130, 143 ou 129 après INT, TERM ou HUP ; code 1 et « Appairage impossible » (refus, appareil à code, hors de portée) ; code 2 et « Connexion
 #   impossible » (appairé mais non connecté) ; code 64 et l'usage pour des arguments invalides.
-# Dépendances : bluetoothctl (bluez-utils), busctl (systemd), timeout (coreutils), grep, tr, date, sleep, mktemp.
+# Dépendances : bluetoothctl (bluez-utils), busctl (systemd), timeout (coreutils), grep, tr, date, sleep, mktemp,
+#   setsid et setpriv (util-linux), ps (procps-ng, lecture du groupe de processus).
 adresse=$1
 transport=$2
 usage() { echo "usage : dunei-bluetooth-appairer <adresse> <auto|bredr|le>" >&2; exit 64; }
 printf '%s\n' "$adresse" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' || usage
 case "$transport" in auto|bredr|le) ;; *) usage ;; esac
+adresse=$(printf '%s' "$adresse" | tr a-f A-F)
+# Chef de son propre groupe, sinon relance en place : setsid n'a pas à forker un non-chef, donc pid et code restent.
+[ "$(ps -o pgid= -p $$ | tr -d ' ')" = "$$" ] || exec setsid --wait "$0" "$@"
 recherche=${DUNEI_BT_RECHERCHE:-6}
 delai=${DUNEI_BT_DELAI:-20}
 connexion=${DUNEI_BT_CONNEXION:-10}
@@ -60,6 +69,24 @@ audio() {
 
 resultat=$(mktemp)
 trap 'rm -f "$resultat"' EXIT
+
+# shellcheck disable=SC2329  # Appelée par les pièges.
+# arreter — ménage sur INT, TERM ou HUP : tue les autres membres du groupe, efface le fichier temporaire (l'écrivain,
+# mort avant, ne peut plus le recréer) et sort avec le code conventionnel du signal.
+# Entrée : numéro du signal. Sortie : ne rend pas la main (exit 128 + numéro). Dépendances : kill, rm.
+arreter() {
+    trap '' INT TERM HUP
+    kill -TERM -- "-$$" 2>/dev/null
+    wait
+    rm -f "$resultat"
+    exit $((128 + $1))
+}
+trap 'arreter 2' INT
+trap 'arreter 15' TERM
+trap 'arreter 1' HUP
+# Veilleur : à la mort du script, quelle qu'en soit la cause, il achève tout le groupe (USR1 porté par setpriv).
+# shellcheck disable=SC2016  # Le $0 du sh interne doit s'étendre dans ce sh, pas ici.
+setpriv --pdeathsig USR1 sh -c 'trap "kill -KILL -- -$0" USR1; sleep infinity & wait $!' "$$" > /dev/null 2>&1 &
 # Les commandes sont écrites dans la session pendant que l'agent y reste enregistré ; les sondages passent par
 # d'autres appels de bluetoothctl. Le code de l'issue revient par le fichier resultat.
 {
@@ -78,7 +105,9 @@ trap 'rm -f "$resultat"' EXIT
         echo 1 > "$resultat"
     fi
     printf 'scan off\nquit\n'
-} | bluetoothctl > /dev/null 2>&1
+} | setpriv --pdeathsig TERM bluetoothctl > /dev/null 2>&1 &
+# Attente interruptible : un piège ne s'exécute pas tant qu'une commande de premier plan tourne.
+wait "$!"
 
 code=$(cat "$resultat")
 [ "$code" = 1 ] && echo "Appairage impossible : $adresse" >&2

@@ -4,8 +4,10 @@ rend l'état tenu dans deux fichiers, que « pair » et « connect » remplissen
 """
 
 import os
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -19,6 +21,9 @@ if [ "$1" = info ]; then
     [ -f "$FAKE_DIR/connected" ] && echo "	Connected: yes" || echo "	Connected: no"
     exit 0
 fi
+# Pid de la session et de son père (le script), pour que les tests visent le script sans deviner.
+echo "$PPID" > "$FAKE_DIR/pid_script"
+echo "$$" > "$FAKE_DIR/pid_btctl"
 while IFS= read -r ligne; do
     echo "$ligne" >> "$FAKE_DIR/log"
     case "$ligne" in
@@ -49,22 +54,79 @@ class AppairerTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         t = Path(self.tmp.name)
         (t / "bin").mkdir()
+        (t / "tmp").mkdir()
         (t / "bin" / "bluetoothctl").write_text(FAUX, encoding="utf-8")
         (t / "bin" / "bluetoothctl").chmod(0o755)
         (t / "bin" / "busctl").write_text(FAUX_BUSCTL, encoding="utf-8")
         (t / "bin" / "busctl").chmod(0o755)
         self.dir = t
+        self.lances: list[subprocess.Popen] = []
         self.env = {**os.environ, "PATH": f"{t / 'bin'}:{os.environ['PATH']}", "FAKE_DIR": str(t),
+                    "TMPDIR": str(t / "tmp"),
                     "DUNEI_BT_RECHERCHE": "0", "DUNEI_BT_DELAI": "1", "DUNEI_BT_CONNEXION": "1", "DUNEI_BT_PAS": "0.1",
                     "FAKE_PAIR": "ok", "FAKE_CONNECT": "ok", "FAKE_AUDIO": "ok"}
 
     def tearDown(self):
+        """Tue le groupe de chaque processus lancé, y compris celui du script s'il s'est détaché dans sa propre
+        session, puis échoue si un processus de ces sessions survit : des orphelins finiraient par atteindre les vrais
+        outils."""
+        sessions = {p.pid for p in self.lances}
+        if (self.dir / "pid_script").exists():
+            sessions.add(int((self.dir / "pid_script").read_text()))
+        for pid in sessions:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except OSError:
+                pass
+        survivants = [(s, v) for s in sessions if (v := self.vivants(s, 2))]
+        for p in self.lances:
+            p.wait()
+            for flux in (p.stdout, p.stderr):
+                flux and flux.close()
         self.tmp.cleanup()
+        self.assertEqual(survivants, [], "processus survivants dans la session")
+
+    @staticmethod
+    def vivants(session: int, borne: float = 0) -> list[str]:
+        """Noms des processus non zombies de la session donnée (champ 6 de /proc/<pid>/stat), relevés jusqu'à ce que
+        la liste soit vide ou que la borne, en secondes, soit passée."""
+        fin = time.monotonic() + borne
+        while True:
+            trouves = []
+            for stat in Path("/proc").glob("[0-9]*/stat"):
+                try:
+                    nom, reste = stat.read_text().rsplit(") ", 1)
+                except OSError:
+                    continue
+                champs = reste.split()
+                if champs[0] != "Z" and int(champs[3]) == session:
+                    trouves.append(nom.split(" (", 1)[1])
+            if not trouves or time.monotonic() >= fin:
+                return trouves
+            time.sleep(0.05)
+
+    def attendre_fichier(self, nom: str) -> str:
+        """Contenu du fichier du faux répertoire, une fois non vide ; échoue au bout de 5 s."""
+        fichier = self.dir / nom
+        fin = time.monotonic() + 5
+        while time.monotonic() < fin:
+            if fichier.exists() and fichier.read_text().strip():
+                return fichier.read_text().strip()
+            time.sleep(0.02)
+        self.fail(f"{nom} n'est pas apparu en 5 s")
+
+    def lancer_fond(self, *args: str, **env: str) -> subprocess.Popen:
+        """Lance l'exécutable en arrière-plan, dans une session neuve, avec le faux bluetoothctl."""
+        p = subprocess.Popen([str(SCRIPT), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             start_new_session=True, env={**self.env, **env})
+        self.lances.append(p)
+        return p
 
     def lancer(self, *args: str, **env: str) -> subprocess.CompletedProcess:
-        """Lance l'exécutable avec le faux bluetoothctl ; env complète les variables FAKE_*."""
-        return subprocess.run([str(SCRIPT), *args], capture_output=True, text=True, timeout=30,
-                              env={**self.env, **env})
+        """Lance l'exécutable avec le faux bluetoothctl et attend sa fin ; env complète les variables FAKE_*."""
+        p = self.lancer_fond(*args, **env)
+        sortie, erreur = p.communicate(timeout=30)
+        return subprocess.CompletedProcess(p.args, p.returncode, sortie, erreur)
 
     def commandes(self) -> list[str]:
         """Lignes reçues par la session bluetoothctl, dans l'ordre."""
@@ -125,3 +187,45 @@ class AppairerTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.lancer(*args).returncode, 64)
         self.assertEqual(self.commandes(), [])
+
+    def test_adresse_en_minuscules(self):
+        self.assertEqual(self.lancer(BOSE.lower(), "bredr").returncode, 0)
+        self.assertIn(f"pair {BOSE}", self.commandes())
+        self.assertIn(f"connect {BOSE}", self.commandes())
+
+    def test_interruption_sans_descendant(self):
+        # INT, TERM et HUP : code conventionnel, plus aucun processus dans la session, aucun fichier temporaire.
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=sig.name):
+                (self.dir / "pid_btctl").unlink(missing_ok=True)
+                p = self.lancer_fond(BOSE, "bredr", DUNEI_BT_RECHERCHE="30")
+                self.attendre_fichier("pid_btctl")
+                os.kill(p.pid, sig)
+                self.assertEqual(p.wait(timeout=5), 128 + sig)
+                self.assertEqual(self.vivants(p.pid, 2), [])
+                self.assertEqual(list((self.dir / "tmp").iterdir()), [])
+
+    def test_sigkill_termine_les_descendants(self):
+        p = self.lancer_fond(BOSE, "bredr", DUNEI_BT_RECHERCHE="30")
+        self.attendre_fichier("pid_btctl")
+        os.kill(p.pid, signal.SIGKILL)
+        p.wait(timeout=5)
+        self.assertEqual(self.vivants(p.pid, 3), [])
+
+    def test_appelant_epargne(self):
+        # Lancé hors de tout groupe qui lui soit propre, le script se détache sans tuer son appelant.
+        appelant = subprocess.Popen(
+            ["sh", "-c", '"$0" "$@"; echo "code $?" > "$FAKE_DIR/appelant"', str(SCRIPT), BOSE, "bredr"],
+            start_new_session=True, env={**self.env, "DUNEI_BT_RECHERCHE": "30"})
+        self.lances.append(appelant)
+        self.attendre_fichier("pid_btctl")
+        script = int(self.attendre_fichier("pid_script"))
+        self.assertNotEqual(os.getpgid(script), os.getpgid(appelant.pid))
+        os.kill(script, signal.SIGTERM)
+        appelant.wait(timeout=5)
+        self.assertEqual((self.dir / "appelant").read_text().strip(), "code 143")
+
+    def test_chef_de_groupe_ne_se_relance_pas(self):
+        p = self.lancer_fond(BOSE, "bredr", DUNEI_BT_RECHERCHE="30")
+        self.attendre_fichier("pid_btctl")
+        self.assertEqual(int(self.attendre_fichier("pid_script")), p.pid)
