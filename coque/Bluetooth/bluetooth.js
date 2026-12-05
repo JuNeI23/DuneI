@@ -1,8 +1,9 @@
 .pragma library
 
 // bluetooth.js — logique pure du popover Bluetooth (L2-14) : filtre des appareils anonymes, tri des listes, icône
-// d'un type d'appareil, nom affiché, transport de l'appairage, connexion audio et résumé de l'en-tête. Aucun accès à Quickshell : les fonctions reçoivent des valeurs simples,
-// pour s'éprouver par tests/test_bluetooth.py.
+// d'un type d'appareil, nom affiché, transport de l'appairage, connexion audio, index par adresse (indexer) et
+// résumé de l'en-tête. Aucun accès à Quickshell : les fonctions reçoivent des valeurs simples, pour s'éprouver par
+// tests/test_bluetooth.py.
 // Dépendances : aucune.
 
 // Correspondance des icônes de BlueZ (propriété Icon d'un appareil) vers les noms du thème d'icônes DuneI.
@@ -35,6 +36,14 @@ function audioPret(noms, adresse, icone) {
     const sens = String(icone ?? "").startsWith("audio-input-") ? "input" : "output"
     const prefixe = "bluez_" + sens + "." + String(adresse ?? "").replace(/:/g, "_") + "."
     return (noms ?? []).some(n => String(n).startsWith(prefixe))
+}
+
+// indexer — range des appareils par adresse, pour les retrouver sans parcourir la liste.
+// Entrée : appareils, une liste de BluetoothDevice (ou d'objets portant « address »), entrées nulles admises.
+// Sortie : un objet adresse → appareil, sans les entrées nulles ; une liste absente donne un objet vide.
+// Erreurs : aucune. Dépendances : aucune.
+function indexer(appareils) {
+    return (appareils ?? []).filter(a => a).reduce((index, a) => Object.assign(index, { [a.address]: a }), {})
 }
 
 // estConnecte — connexion telle que l'utilisateur l'entend : un appareil audio n'est connecté que si son audio l'est

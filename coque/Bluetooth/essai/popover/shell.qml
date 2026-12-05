@@ -256,6 +256,26 @@ ShellRoot {
                 function cacherPanneau(valeur: bool): void {
                     if (porteur.item?.panneau) porteur.item.panneau.visible = !valeur
                 }
+                // mesurer — mesure de coût du tri : charge 80 faux appareils, dont 70 anonymes (nom réduit à
+                // l'adresse), puis change cent fois le nom d'un appareil nommé, et rend en JSON {reevaluations, ms},
+                // le nombre de réévaluations de panneau.tri et le temps cumulé de l'ensemble, en millisecondes.
+                // Entrées : aucune. Sortie : texte. Erreurs : TypeError si le panneau n'existe pas (ouvrir d'abord).
+                // Dépendances : porteur, faux, fabriqueAppareil.
+                function mesurer(): string {
+                    const p = porteur.item.panneau
+                    let n = 0
+                    const compter = () => n++
+                    p.triChanged.connect(compter)
+                    const debut = Date.now()
+                    const hex = i => ("0" + i.toString(16).toUpperCase()).slice(-2)
+                    faux.appareils = Array.from({ length: 80 }, (_, i) => fabriqueAppareil.createObject(essai, {
+                        address: "00:00:00:00:00:" + hex(i), paired: i % 4 === 0,
+                        name: i < 10 ? "Appareil " + i : "00-00-00-00-00-" + hex(i) }))
+                    const cible = faux.appareils[0]
+                    for (let i = 0; i < 100; i++) cible.name = "Appareil renommé " + i
+                    p.triChanged.disconnect(compter)
+                    return JSON.stringify({ reevaluations: n, ms: Date.now() - debut })
+                }
                 // couper — la radio est coupée. Entrées : aucune.
                 function couper(): void { faux.allume = false }
             }

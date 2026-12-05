@@ -3,9 +3,13 @@ Quickshell sans fenêtre. Ignoré sans session Wayland ou sans Quickshell, comme
 """
 import json
 import os
+import shutil
+import stat
 import subprocess
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 
@@ -130,13 +134,46 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(json.loads(self.ipc_bt("rechercheVoulue")), True)
 
     def test_executable_introuvable(self):
-        # Une commande absente du PATH ne laisse pas l'appairage bloqué : échec, recherche rendue (I4).
+        # Une commande absente du PATH, derrière setpriv, ne laisse pas l'appairage bloqué : échec « Appairage
+        # impossible » et recherche rendue (I4). Le code reçu (127 de setpriv ou du repli) importe peu.
         self.scenario("introuvable")
         fin = time.monotonic() + DELAI
         while not (e := json.loads(self.ipc_bt("echecs"))) and time.monotonic() < fin:
             time.sleep(0.1)
         self.assertEqual(e, ["introuvable Appairage impossible"])
         self.assertEqual(json.loads(self.ipc_bt("rechercheVoulue")), True)
+
+    def test_indexer(self):
+        # indexer range les appareils par adresse et écarte les entrées nulles (L2-57).
+        r = self.appeler("indexer", [{"address": "A"}, None, {"address": "B"}])
+        self.assertEqual(sorted(r), ["A", "B"], r)
+        self.assertEqual(self.appeler("indexer", []), {})
+
+    def test_oubli_purge_la_connexion(self):
+        # Oublier un appareil dont la connexion était suivie purge ce suivi : l'échéance ne lève aucun échec (L2-57).
+        r = self.scenario("oubliPurge")
+        self.assertEqual(r["appels"], ["connect", "forget"])
+        self.assertEqual(r["echecs"], [])
+        self.assertEqual(r["connexions"], 0)
+
+    def test_appairage_lie_a_la_coque(self):
+        # L'exécutable d'appairage est lancé sous « setpriv --pdeathsig TERM » : un faux setpriv, placé en tête du
+        # PATH, relève ses arguments (L2-57).
+        dossier = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dossier, True)
+        releve = dossier / "arguments"
+        faux = dossier / "setpriv"
+        faux.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {releve}\n")
+        faux.chmod(faux.stat().st_mode | stat.S_IXUSR)
+        self.environnement = {"PATH": f"{dossier}:{os.environ['PATH']}"}
+        self.lancer(self.dir)
+        self.attendre("bluetooth : prêt")
+        self.scenario("lien")
+        fin = time.monotonic() + DELAI
+        while not releve.exists() and time.monotonic() < fin:
+            time.sleep(0.1)
+        self.assertEqual(releve.read_text().split("\n")[:5],
+                         ["--pdeathsig", "TERM", "dunei-commande-essai", "lien", "auto"])
 
     def test_connexion_audio_suivie_jusqu_au_son(self):
         # Un casque dont la liaison monte sans audio reste suivi ; à l'échéance, « Connexion impossible » (I1).
