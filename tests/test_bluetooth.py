@@ -420,6 +420,10 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.toutes_ouvertes()
         # Le focus entre dans « Autres appareils » par une rangée de cette liste (« Enceinte » ou un « Proche »).
         def chez_les_proches() -> bool:
+            """Dit si le focus est sur une rangée de « Autres appareils ».
+
+            Entrées : aucune. Sortie : vrai si le libellé du focus est celui d'une ligne proche. Erreurs : échec du
+            test sur une réponse IPC illisible. Dépendances : panneau, ipc."""
             p = self.panneau()
             return self.ipc("focus") in [p["lignes"][a]["nom"] for a in p["proches"]]
         for _ in range(6):
@@ -539,6 +543,7 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.ipc("reinitialiser")
         p = self.panneau()
         self.assertEqual((p["deplie"], p["defile"]), ("", 0))
+        self.assertEqual(p["lignes"][self.ENCEINTE]["statut"], "")
         # « Autres appareils » se vérifie après un premier retour à neuf : le repli de « Oublier » ci-dessus remet
         # déjà la colonne en page et ferait croire à un retour en haut que seule la liste doit au second.
         self.ipc("remplirProches")
@@ -549,7 +554,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.panneau()["defileProches"], 40)
         self.ipc("reinitialiser")
         self.assertEqual(self.panneau()["defileProches"], 0)
-        self.assertEqual(p["lignes"][self.ENCEINTE]["statut"], "")
 
     def test_reinitialiser_ne_coupe_pas_un_appairage(self):
         # Un appairage en cours n'est pas annulé : la ligne reste occupée et le popover retenu.
