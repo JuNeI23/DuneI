@@ -1465,6 +1465,37 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.suivre("bulle", lambda f: f is None)
         self.assertEqual(self.valeur("sortie", "bulle"), "false")
 
+    def test_sortie_reduite_finie_malgre_le_reglage(self):
+        # Une sortie commencée en mouvement réduit s'achève au fondu même si le réglage devient normal pendant
+        # qu'elle court : le cadre garde sa forme pleine et son opacité baisse (L2-59).
+        self.installer(55)
+        (self.dir / "mouvement.json").write_text('{"reduit": true}')
+        self.lancer(self.dir)
+        self.attendre("essai : prêt true")
+        self.ipc("basculer", "bulle")
+        self.suivre("bulle", lambda f: self.ouverte(f) and f["opacite"] == 1)
+        self.ipc("basculer", "bulle")
+        f = self.lire_forme(self.valeur("regler", "bulle", "false"))
+        self.assertLess(f["opacite"], 1)
+        self.assertAlmostEqual(f["hauteur"], f["hauteurCadre"], delta=0.5)
+        lues = self.suivre("bulle", lambda f: f is None)
+        self.assertTrue(all(x["opacite"] < 1 for x in lues[:-1]), lues)
+        self.assertTrue(all(abs(x["hauteur"] - x["hauteurCadre"]) < 0.5 for x in lues[:-1]), lues)
+
+    def test_repli_normal_fini_malgre_le_reglage(self):
+        # Un repli commencé en mouvement normal s'achève au repli même si le réglage devient réduit pendant qu'il
+        # court : le cadre continue de se replier, sans estomper son verre (L2-59).
+        self.demarrer()
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", self.ouverte)
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", lambda f: f is not None and 0 < f["hauteur"] < f["hauteurCadre"])
+        f = self.lire_forme(self.valeur("regler", "contextuel", "true"))
+        self.assertLess(f["hauteur"], f["hauteurCadre"])
+        lues = self.suivre("contextuel", lambda f: f is None)
+        self.assertTrue(all(x["hauteur"] < x["hauteurCadre"] - 0.5 for x in lues[:-1]), lues)
+        self.assertTrue(all(x["opacite"] == 1 for x in lues[:-1]), lues)
+
     def test_garde_hors_offscreen(self):
         # Contre-épreuve de la garde : sous la plateforme minimal, inoffensive (aucun affichage), demarrer échoue
         # en nommant la plateforme, et la coque, Theme pourtant chargé, n'ouvre jamais sa fenêtre.

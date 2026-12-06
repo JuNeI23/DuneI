@@ -325,7 +325,10 @@ QtObject {
         // sur une image vide. Trois ressorts (gauche, droite, hauteur) prennent la transition de la famille, reveal
         // pour l'infobulle et le menu ouvert au point de clic, overlay pour un contextuel sous une ancre (bible,
         // annexe E), et le même sens, in tant que l'overlay est ouvert, out pendant la sortie. En mouvement réduit
-        // (D115), le cadre garde sa forme pleine et le ressort de fondu presence porte son opacité, verre compris.
+        // (D115), le cadre garde sa forme pleine et le ressort de fondu presence porte son opacité, verre compris. Une
+        // sortie finit dans son mode : MouvementFige retient le réglage au moment de la fermeture, de sorte qu'un
+        // changement de préférence pendant la sortie ne la fait pas sauter d'un mode à l'autre.
+        MouvementFige { id: mode; actif: overlay.ouvert }
         readonly property real seuil: Theme.motion?.popover.rest_threshold_px ?? 0
         readonly property string transition: overlay.bulle || overlay.point ? "reveal" : "overlay"
         readonly property var depart: Forme.origine(overlay.bulle, serre, gaucheCadre, overlay.ancre?.width ?? 0,
@@ -333,7 +336,7 @@ QtObject {
         // Né : faux pendant la construction, pour que chaque ressort se pose d'abord sur le départ (l'ordre des
         // Component.onCompleted n'est pas garanti), puis vrai au tour suivant de la boucle, par la minuterie naissance.
         property bool ne: false
-        readonly property bool plein: ne && (overlay.ouvert || Theme.mouvementReduit)
+        readonly property bool plein: ne && (overlay.ouvert || mode.reduit)
         // Forme pleine : la taille implicite du cadre, celle que la fenêtre demande et qu'elle arrondit au pixel entier
         // (moins d'un demi-pixel d'écart) ; elle est connue dès la construction, avant toute réponse du compositeur.
         readonly property var visee: plein ? { gauche: 0, droite: cadrePopup.implicitWidth, hauteur: cadrePopup.implicitHeight }
@@ -344,7 +347,7 @@ QtObject {
         // affichée (backingWindowVisible), parce que la fenêtre de son ancre s'est cachée : elle ne présenterait plus
         // d'image. Une ancre seulement cachée, elle, n'ôte pas la fenêtre surgissante, qui ne suit que la fenêtre de
         // son ancre : son cadre s'y replie comme à toute fermeture.
-        readonly property bool fini: !overlay.ouvert && (!backingWindowVisible || (Theme.mouvementReduit
+        readonly property bool fini: !overlay.ouvert && (!backingWindowVisible || (mode.reduit
             ? presence.value <= 0 && !presence.moving : hauteur.value <= seuil && !hauteur.moving))
         // La fenêtre n'est lâchée qu'après deux images échangées depuis la fin, pour que la dernière image présentée
         // soit vide : un échange en cours au moment de la fin porterait encore l'image d'avant, d'un cadre presque
@@ -404,7 +407,7 @@ QtObject {
             retrait: Theme.space?.scale[0] ?? 0
             forme: popup.forme
             seuil: popup.seuil
-            opacity: Theme.mouvementReduit ? presence.value : 1
+            opacity: mode.reduit ? presence.value : 1
             onEchap: overlay.ouvert = false
         }
 
