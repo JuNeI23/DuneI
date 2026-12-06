@@ -2,6 +2,7 @@
 
 import json
 import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +91,15 @@ class TestEtat(unittest.TestCase):
         ch = Chemins.depuis_env({"HOME": "/h", "XDG_CONFIG_HOME": "/c", "XDG_STATE_HOME": "/s"})
         self.assertEqual((ch.bureau, ch.coque_dir, ch.teintes), (Path("/c/dunei/bureau.json"), Path("/c/dunei"),
                                                                  Path("/s/dunei/teintes.json")))
+
+    def test_ecrire_atomique_droits_0644(self):
+        # Le temporaire de mkstemp est en 0600 : le fichier écrit, neuf ou remplacé, doit rester en 0644.
+        p = self.ch.theme
+        ecrire_atomique(p, "a")
+        self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o644)
+        os.chmod(p, 0o600)
+        ecrire_atomique(p, "b")
+        self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o644)
 
     def test_ecrire_atomique_identique_false(self):
         p = self.ch.teintes

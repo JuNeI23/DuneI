@@ -90,8 +90,10 @@ def lire_json(p: Path, defaut):
 
 
 def ecrire_atomique(p: Path, texte: str) -> bool:
-    """Écrit un fichier par fichier temporaire du même dossier puis renommage.
+    """Écrit un fichier par fichier temporaire du même dossier puis renommage, en droits 0644.
 
+    Le temporaire créé par mkstemp est en 0600 : ses droits passent à 0644 avant le renommage, pour que le fichier
+    reste lisible par les autres lecteurs (la coque, les outils) comme au premier jour.
     Entrées : p — destination (dossiers parents créés) ; texte — contenu.
     Sortie : False, sans rien écrire, si le contenu est déjà identique ; True sinon.
     Erreurs : OSError si l'écriture échoue (le temporaire est alors retiré). Dépendances : tempfile, os.
@@ -103,6 +105,7 @@ def ecrire_atomique(p: Path, texte: str) -> bool:
     try:
         with os.fdopen(fd, "w") as f:
             f.write(texte)
+        os.chmod(tmp, 0o644)
         os.replace(tmp, p)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
