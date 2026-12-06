@@ -7265,3 +7265,38 @@ l'affichage, et l'image isolée de 87 ms relevée en novembre n'est pas recherch
   variable devra relire sa largeur et la place de son contenu, en quelques lignes.
 - **Image de 87 ms.** Elle n'a jamais été reproduite, et le dépôt n'a aucun outil de mesure de cadence. Elle ne vaudra
   une recherche que si une saccade se revoit à l'écran.
+
+### D359 · Les miniatures de la galerie sont fabriquées hors de la coque, sous un nom qui porte leur invalidation
+
+6 décembre 2026 · L2-63, approche choisie par Nicolas. **La galerie de fonds lit désormais des miniatures WebP
+précalculées dans `${XDG_CACHE_HOME:-~/.cache}/dunei/vignettes`, et ne décode plus l'image pleine taille que pour une
+image pas encore traitée.** Un script, `dunei-vignettes`, fabrique chaque miniature une fois, hors du processus de la
+coque et à la priorité 19 : redressée selon l'EXIF, recadrée au centre en 16:9, au double des dimensions des jetons
+(320 × 180 pour des vignettes de 160 × 90, ce qui couvre un rapport de pixels jusqu'à 2), en WebP qualité 90, qui garde
+la transparence. Son nom est le md5 de `v1|<nom>|<date en secondes>|<octets>|<largeur>x<hauteur>` : une image modifiée,
+remplacée ou renommée change de nom de miniature, si bien qu'une miniature périmée ne peut jamais s'afficher. La coque
+calcule ce même nom par `Qt.md5`, à partir des rôles que son modèle de dossier lui donne déjà, sans lire le disque. Une
+miniature absente ou illisible fait se replier la vignette sur l'image d'origine, comme avant. L'ouvreuse lance le
+script au démarrage de la coque, à chaque rechargement des jetons et à chaque ouverture de la galerie, une exécution à
+la fois ; il complète ce qui manque et efface les miniatures orphelines, sauf si le dossier est absent ou illisible, pour
+qu'un disque démonté ne vide pas le cache.
+
+- **Raison.** Le décodage pleine taille d'un PNG 4K avait une crête de 32 Mio dans la coque, et, sur un gros dossier, les
+  vignettes arrivaient environ 0,6 s après l'étirement (D135). Une miniature pèse 5 à 9 Kio : les six fonds de Nicolas
+  tiennent en 40 Kio, et une ouverture ne lit plus que les miniatures visibles, aucune image du dossier (relevé par
+  `inotify` sur la coque en service). La galerie ne change pas à l'œil : l'écart moyen avec une capture d'avant le
+  changement reste sous un niveau sur 255.
+- **Approches écartées.** Le cache freedesktop partagé (`~/.cache/thumbnails`, choix d'end-4) nomme la miniature d'après
+  l'URI seule et range la date dans les métadonnées du PNG, que QML ne lit pas : une image modifiée garderait une
+  miniature périmée, et ces miniatures ne sont pas recadrées. Un cache tenu dans la coque (capture de l'image décodée,
+  comme DankMaterialShell, ou module C++, comme caelestia) y aurait laissé le décodage pleine taille, ou demandé un
+  module à compiler.
+- **Choix de Claude.** WebP plutôt que PNG ou JPEG, pour la transparence et le poids, `qt6-imageformats` étant déjà une
+  dépendance (D123) ; la densité de 2 est une constante de `galerie.js`, et non un jeton, parce qu'elle est une limite
+  technique et non une valeur de design ; le lancement par la coque plutôt que par une unité systemd `.path`, pour que
+  le dossier n'ait qu'une source, les jetons. Limite acceptée : une image ajoutée pendant que la coque tourne s'affiche en
+  pleine taille à la première ouverture qui suit, et sa miniature est prête dès la suivante.
+
+*Touché : `config/bin/dunei-vignettes`, `coque/Galerie/` (`galerie.js`, `Galerie.qml`, `Vignette.qml`, `Ouvreuse.qml`,
+coque d'essai), `tests/test_dunei_vignettes.py`, `tests/test_galerie.py`, fiche et plan du 2026-12-06, backlog (version
+2.13), notes de direction (version 2.04), carnet (version 1.88).*
