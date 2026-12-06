@@ -1256,6 +1256,164 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
             with self.subTest(arguments=arguments):
                 self.assertEqual(self.valeur("origine", *arguments), attendu)
 
+    @staticmethod
+    def lire_forme(ligne: str) -> dict | None:
+        """Décode une ligne de forme du cadre d'un Overlay d'essai (fonctions IPC forme et basculer).
+
+        Entrées : ligne — « <nom> <gauche> <droite> <hauteur> <largeur> <hauteurCadre> <opacite> <enSortie> <ouvert>
+                  <transition> <masque> », ou « <nom> absent » sans fenêtre.
+        Sortie : dictionnaire des champs, ou None sans fenêtre.
+        Erreurs : ValueError si un champ numérique est mal formé. Dépendances : aucune.
+        """
+        champs = ligne.split()
+        if champs[1] == "absent":
+            return None
+        g, d, h, l, hc, o = map(float, champs[1:7])
+        return {"gauche": g, "droite": d, "hauteur": h, "largeur": l, "hauteurCadre": hc, "opacite": o,
+                "enSortie": champs[7] == "true", "ouvert": champs[8] == "true", "transition": champs[9],
+                "masque": champs[10]}
+
+    def forme(self, nom: str) -> dict | None:
+        """Lit la forme courante du cadre d'un Overlay d'essai.
+
+        Entrées : nom — « contextuel », « bulle » ou « jetable ». Sortie : voir lire_forme.
+        Erreurs : échec du test si la ligne n'arrive pas. Dépendances : valeur, lire_forme.
+        """
+        return self.lire_forme(self.valeur("forme", nom))
+
+    def suivre(self, nom: str, condition, essais: int = 200) -> list:
+        """Relit la forme d'un Overlay d'essai jusqu'à ce que condition la vérifie.
+
+        Entrées : nom — voir forme ; condition — fonction de la forme (dictionnaire ou None) vers un booléen ;
+                  essais — nombre maximal de lectures, espacées de 20 ms.
+        Sortie : la liste des formes lues, la dernière vérifiant la condition.
+        Erreurs : échec du test si la condition n'est jamais vérifiée. Dépendances : forme.
+        """
+        lues = []
+        for _ in range(essais):
+            lues.append(self.forme(nom))
+            if condition(lues[-1]):
+                return lues
+            time.sleep(0.02)
+        self.fail(f"forme de {nom} jamais atteinte : {lues[-3:]}")
+
+    @staticmethod
+    def ouverte(f: dict | None) -> bool:
+        """Vrai si le cadre est ouvert et au repos sur sa forme pleine. Entrée : f, forme ou None. Sortie : booléen.
+
+        Erreurs : aucune. Dépendances : aucune.
+        """
+        return f is not None and f["ouvert"] and f["hauteurCadre"] > 0 and (f["gauche"], f["droite"], f["hauteur"]) \
+            == (0, f["largeur"], f["hauteurCadre"])
+
+    def releve(self, nom: str) -> tuple:
+        """Lit le relevé d'un Overlay d'essai : forme à la naissance de la fenêtre, changements de forme et hauteur minimale.
+
+        Entrées : nom — voir forme. Sortie : (gauche, droite, hauteur à la naissance, changements de forme depuis la
+        naissance, hauteur minimale depuis la dernière bascule).
+        Erreurs : échec du test si la ligne n'arrive pas. Dépendances : valeur.
+        """
+        g, d, h, n, m = self.valeur("releve", nom).split()
+        return float(g), float(d), float(h), int(n), float(m)
+
+    def test_cadre_se_deploie(self):
+        # Le cadre d'une surface surgissante naît sur l'origine de son ancre, à hauteur nulle, puis rejoint sa forme
+        # pleine par plusieurs images, sans jamais estomper son verre (D111, L2-58). Sous une fenêtre flottante (la
+        # coque d'essai), le contextuel naît aligné à gauche et la bulle centrée ; le premier prend la transition
+        # overlay, la seconde reveal.
+        self.demarrer()
+        for nom, transition in (("contextuel", "overlay"), ("bulle", "reveal")):
+            with self.subTest(nom=nom):
+                self.ipc("basculer", nom)
+                f = self.suivre(nom, self.ouverte)[-1]
+                g, d, h, changements, _ = self.releve(nom)
+                l = f["largeur"]
+                attendue = (0, min(100, l)) if nom == "contextuel" else (max(0, (l - 100) / 2), min(l, (l + 100) / 2))
+                # Le départ lit la largeur implicite du cadre, seule connue à la construction, que la fenêtre arrondit
+                # ensuite au pixel entier : un écart de moins d'un demi-pixel est admis.
+                for lu, voulu in zip((g, d, h), (*attendue, 0)):
+                    self.assertAlmostEqual(lu, voulu, delta=0.5)
+                self.assertGreater(changements, 2)
+                self.assertEqual((f["transition"], f["opacite"], f["masque"]), (transition, 1, "plein"))
+
+    def test_fermeture_differee(self):
+        # ouvert = false agit aussitôt (ouvert faux, masque vide), mais la fenêtre ne disparaît qu'une fois le cadre
+        # replié ; enSortie le dit entre les deux, puis repasse à faux.
+        self.demarrer()
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", self.ouverte)
+        f = self.lire_forme(self.valeur("basculer", "contextuel"))
+        self.assertIsNotNone(f)
+        self.assertEqual((f["ouvert"], f["enSortie"], f["masque"], f["opacite"]), (False, True, "vide", 1))
+        lues = self.suivre("contextuel", lambda f: f is None)
+        self.assertTrue(all(x["opacite"] == 1 and x["masque"] == "vide" for x in lues[:-1]), lues)
+        self.assertEqual(self.valeur("sortie", "contextuel"), "false")
+
+    def test_reouverture_pendant_sortie(self):
+        # Une réouverture pendant la sortie garde la fenêtre et son contenu, et le cadre repart de sa forme courante :
+        # il ne repasse jamais par la hauteur nulle.
+        self.demarrer()
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", self.ouverte)
+        contenus = self.valeur("contenus", "contextuel")
+        self.ipc("rouvrirEnSortie", "contextuel")
+        self.suivre("contextuel", lambda f: self.ouverte(f) and self.valeur("rouvert", "contextuel") == "true")
+        self.assertEqual(self.valeur("contenus", "contextuel"), contenus)
+        self.assertGreater(self.releve("contextuel")[4], 0)
+
+    def test_fermeture_avant_construction(self):
+        # Ouvert puis fermé dans le même tour, avant que le chargeur n'ait construit la fenêtre : aucune fenêtre ne
+        # subsiste, et enSortie reste faux.
+        self.demarrer()
+        self.ipc("ouvrirFermer", "contextuel")
+        # Le chargeur, désactivé pendant l'incubation, laisse tomber la fenêtre achevée un instant plus tard.
+        self.suivre("contextuel", lambda f: f is None, essais=50)
+        self.assertEqual(self.valeur("sortie", "contextuel"), "false")
+        time.sleep(0.3)
+        self.assertIsNone(self.forme("contextuel"))
+
+    def test_sortie_ancre_cachee(self):
+        # Ancre cachée pendant la sortie : la fenêtre ne s'affiche plus et ses ressorts n'avancent plus, la sortie
+        # s'achève donc aussitôt, sans attendre un repos qui ne viendrait pas.
+        self.demarrer()
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", self.ouverte)
+        self.ipc("fermerEtCacher", "contextuel")
+        self.suivre("contextuel", lambda f: f is None, essais=3)
+        self.assertEqual(self.valeur("sortie", "contextuel"), "false")
+
+    def test_overlay_detruit_en_sortie(self):
+        # Un Overlay détruit pendant la sortie de son cadre emporte sa fenêtre sans erreur.
+        self.demarrer()
+        self.ipc("creerJetable")
+        self.suivre("jetable", self.ouverte)
+        self.ipc("detruireJetableEnSortie")
+        self.suivre("jetable", lambda f: f is None)
+        for erreur in ERREURS + ("Overlay.qml",):
+            with self.subTest(erreur=erreur):
+                self.assertNotIn(erreur, self.journal())
+
+    def test_sortie_reduite(self):
+        # Mouvement réduit (D115) : le cadre garde sa forme pleine et c'est son opacité, verre compris, qui s'efface ;
+        # la sortie s'achève. Une préférence rendue normale pendant une sortie réduite ne la bloque pas.
+        self.installer(55)
+        (self.dir / "mouvement.json").write_text('{"reduit": true}')
+        self.lancer(self.dir)
+        self.attendre("essai : prêt true")
+        self.ipc("basculer", "bulle")
+        self.suivre("bulle", lambda f: self.ouverte(f) and f["opacite"] == 1)
+        f = self.lire_forme(self.valeur("basculer", "bulle"))
+        self.assertEqual((f["enSortie"], f["hauteur"]), (True, f["hauteurCadre"]))
+        lues = self.suivre("bulle", lambda f: f is None)
+        self.assertTrue(all(x["hauteur"] == x["hauteurCadre"] for x in lues[:-1]), lues)
+        self.assertTrue(any(0 < x["opacite"] < 1 for x in lues[:-1]) or len(lues) == 1, lues)
+        self.ipc("basculer", "bulle")
+        self.suivre("bulle", lambda f: self.ouverte(f) and f["opacite"] == 1)
+        self.ipc("basculer", "bulle")
+        (self.dir / "mouvement.json").write_text('{"reduit": false}')
+        self.suivre("bulle", lambda f: f is None)
+        self.assertEqual(self.valeur("sortie", "bulle"), "false")
+
     def test_garde_hors_offscreen(self):
         # Contre-épreuve de la garde : sous la plateforme minimal, inoffensive (aucun affichage), demarrer échoue
         # en nommant la plateforme, et la coque, Theme pourtant chargé, n'ouvre jamais sa fenêtre.

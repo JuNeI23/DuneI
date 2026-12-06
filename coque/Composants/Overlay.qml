@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import "../Theme"
 import "ancrage.js" as Ancrage
+import "forme.js" as Forme
 
 // Overlay — surface posée au-dessus de tout, construite à l'ouverture et détruite à la fermeture.
 // Rôle : primitive des surfaces passagères de la coque (conception, § 7.7), en trois familles.
@@ -22,6 +23,10 @@ import "ancrage.js" as Ancrage
 //   - infobulle : la même PopupWindow, centrée sous l'ancre et serrée dans l'écran comme un contextuel, au même
 //     écart de son bord, sans retournement vertical (elle glisse faute de place) ; sans voile ni
 //     HyprlandFocusGrab : elle ne prend jamais le clavier et seule son ouvreuse, l'Infobulle, la ferme.
+// Mouvement d'un contextuel non hébergé et d'une infobulle (L2-58, D352) : la fenêtre garde sa taille ; le cadre se
+// déploie depuis son ancre, au ressort reveal (infobulle, menu au point de clic) ou overlay (sous une ancre), sans
+// jamais estomper son verre (D111), et s'y replie à la fermeture ; la fenêtre n'est détruite qu'une fois le cadre
+// replié. En mouvement réduit, le cadre entier s'efface en fondu court (D115). Voir fenetreContextuel.
 // Le contenu est posé au centre d'une Surface surfaceRaised (e3), entourée d'un retrait ; sa taille est celle du
 // contenu. Les formes suivent macOS (conception, § 7.10) : une attention a les coins radius.window et le retrait
 // space.scale[2] (12), comme une feuille d'alerte ; un contextuel a les coins radius.panel et le retrait
@@ -55,12 +60,17 @@ import "ancrage.js" as Ancrage
 //           sous une fenêtre flottante, le compositeur garde la fenêtre dans l'écran sans marge ; chargeur, le LazyLoader de la
 //           fenêtre, exposé pour les essais et les relevés de mémoire ; fenetreAttention (un porteur de
 //           FenetreAttention) et fenetreContextuel, les composants que le chargeur instancie, internes à la
-//           primitive ; bulle, vrai pour la famille infobulle. La fenêtre d'une infobulle est fenetreContextuel.
+//           primitive ; bulle, vrai pour la famille infobulle. La fenêtre d'une infobulle est fenetreContextuel ; elle
+//           expose forme ({gauche, droite, hauteur}, le cadre dessiné) et transition, lus par les essais. vivant, vrai
+//           de la construction d'une fenêtre surgissante à la fin de sa sortie, écrit par cette fenêtre seulement ;
+//           enSortie, vrai quand l'overlay est fermé mais que sa fenêtre replie encore son cadre : le chargeur et son
+//           item ne reviennent à leur état fermé qu'à la fin de la sortie, et non à ouvert = false.
 // Erreurs : aucune ; un contextuel sans ancre affichée ne se montre pas (règle de PopupWindow) ; avant le
 //           chargement des tokens, voile et fond restent transparents et le retrait vaut 0.
 // Dépendances : Quickshell (LazyLoader, PopupWindow, QsWindow, Edges, PopupAdjustment, Region pour le masque
 //               des clics), Quickshell.Hyprland (Hyprland, HyprlandFocusGrab), ancrage.js (origine, gaucheCadre),
-//               Theme (radius, space), Surface, OmbreElevation, Overlays, MinuterieDepart, FenetreAttention (chargée par son adresse,
+//               Theme (radius, space, motion, mouvementReduit, Ressort), forme.js (origine, rayon), Surface,
+//               OmbreElevation, Overlays, MinuterieDepart, FenetreAttention (chargée par son adresse,
 //               qui emploie le Cadre déclaré ici).
 // Liste ouverte à la souris : Liste passe focusClavier à vrai dès qu'elle reçoit le focus, et donne alors le curseur
 // à sa rangée courante ; l'ouvreur d'un Overlay ouvert à la souris pose focusClavier = false sur elle une fois le
@@ -94,26 +104,39 @@ QtObject {
     readonly property real margeEcran: Theme.space?.scale[1] ?? 0
     signal ferme()
     readonly property bool bulle: famille === "infobulle"
+    // Fenêtre surgissante construite et pas encore repliée (L2-58) : sa fenêtre l'écrit, vrai à sa construction, faux
+    // quand son cadre a rejoint sa forme fermée ou à sa destruction. Le chargeur reste actif tant qu'elle vit.
+    property bool vivant: false
+    // Sortie en cours : fermé, mais la fenêtre surgissante replie encore son cadre ; en lecture pour les appelants.
+    readonly property bool enSortie: vivant && !ouvert
 
     // Cadre — Surface surfaceRaised qui porte le contenu, commune aux trois familles ; seule surface de la fenêtre
     // de l'overlay, elle porte le verre et l'ombre d'élévation e3.
     // Rôle : instancie le contenu dans un Loader, l'entoure du retrait et capte Échap, qu'il signale par echap() ;
     // c'est une FocusScope qui demande le focus, pour que les touches non consommées par le contenu y remontent.
-    // Ce composant en ligne n'accède à rien hors de lui : son API est explicite, car un composant en ligne ne
-    // partage pas la portée du document qui le déclare.
-    // Entrées : contenu, composant à instancier ; rayon, rayon des coins de la Surface ; retrait, marge entre la
-    // Surface et le contenu. Sorties : echap(), émis sur Échap non consommé par le contenu ; implicitWidth,
-    // implicitHeight, taille du contenu et du retrait ; marge, débord de l'ombre autour de la Surface, que la
-    // fenêtre réserve. Erreurs : aucune.
-    // Dépendances : Surface, OmbreElevation (niveau e3, sœur de la Surface, évidée sous le verre, D103).
+    // Avec une forme (L2-58), la Surface et son ombre ne couvrent que ce rectangle, posé sur le bord haut du cadre, et
+    // le contenu, qui garde sa place au centre du cadre entier, n'est vu qu'à travers lui : le cadre le découvre sans
+    // le déplacer (D111). Ce composant en ligne n'accède à rien hors de lui : son API est explicite, car un composant
+    // en ligne ne partage pas la portée du document qui le déclare.
+    // Entrées : contenu, composant à instancier ; rayon, rayon des coins de la Surface, plafonné à la moitié du plus
+    // petit côté de la forme ; retrait, marge entre la Surface et le contenu ; forme, null (défaut) pour le cadre
+    // entier, ou {gauche, droite, hauteur} dans le repère du cadre ; seuil, hauteur sous laquelle une forme n'est pas
+    // dessinée. Sorties : echap(), émis sur Échap non consommé par le contenu ; implicitWidth, implicitHeight, taille
+    // du contenu et du retrait ; marge, débord de l'ombre autour de la Surface, que la fenêtre réserve ; surface, la
+    // Surface dessinée, dont le rectangle est celui de la forme. Erreurs : aucune.
+    // Dépendances : Surface, OmbreElevation (niveau e3, sœur de la Surface, évidée sous le verre, D103), forme.js
+    // (rayon).
     component Cadre: FocusScope {
         id: cadre
 
         property Component contenu
         property real rayon
         property real retrait
+        property var forme: null
+        property real seuil: 0
         signal echap()
         readonly property real marge: ombre.marge
+        readonly property Item surface: corps
 
         focus: true
         implicitWidth: charge.implicitWidth + 2 * retrait
@@ -129,14 +152,28 @@ QtObject {
 
         Surface {
             id: corps
-            anchors.fill: parent
+            x: cadre.forme?.gauche ?? 0
+            width: cadre.forme ? cadre.forme.droite - cadre.forme.gauche : cadre.width
+            height: cadre.forme?.hauteur ?? cadre.height
+            visible: !cadre.forme || height >= cadre.seuil
             role: "surfaceRaised"
-            radius: cadre.rayon
+            radius: cadre.forme ? Forme.rayon(cadre.rayon, width, height) : cadre.rayon
             verre: true
+        }
+
+        // Découpe à la forme, par laquelle le contenu est vu ; sans forme, elle couvre le cadre entier sans découper.
+        Item {
+            id: decoupe
+            x: corps.x
+            width: corps.width
+            height: corps.height
+            visible: corps.visible
+            clip: cadre.forme !== null
 
             Loader {
                 id: charge
-                anchors.centerIn: parent
+                x: (cadre.width - width) / 2 - decoupe.x
+                y: (cadre.height - height) / 2
                 focus: true
                 sourceComponent: cadre.contenu
             }
@@ -157,17 +194,34 @@ QtObject {
     // contextuel exclusif : Overlays.ouvrir le retient de même et ferme le popover exclusif précédent. Ouverture d'un
     // contextuel ordinaire ou d'une infobulle : le registre l'ignore. Fermeture, pour les trois familles :
     // Overlays.fermer oublie cet Overlay s'il était l'attention retenue, puis ferme() est émis, registre déjà à jour.
-    // Dans tous les cas, le chargeur suit ouvert par sa liaison. Protocole repris par essai/shell.qml (ouvrirFactice,
-    // fermerFactice).
+    // Dans tous les cas, le chargeur est commandé ici, et non par une liaison (voir lacher) : l'ouverture le lance
+    // en asynchrone, hors Overlay hébergé ; la fermeture le lâche, sauf si une fenêtre surgissante vit encore, qui le
+    // lâchera à la fin de sa sortie (L2-58). Protocole repris par essai/shell.qml (ouvrirFactice, fermerFactice).
     onOuvertChanged: {
         if (ouvert) {
             if (famille === "attention") ecran = ecranFocalise
+            if (!heberge) chargeur.activeAsync = true
             Overlays.ouvrir(overlay)
         } else {
             survolCadre = false
+            lacher()
             Overlays.fermer(overlay)
             ferme()
         }
+    }
+    onVivantChanged: if (!vivant) lacher()
+    Component.onCompleted: if (ouvert && !heberge) chargeur.activeAsync = true
+
+    // lacher — détruit la fenêtre de l'overlay, ou abandonne son chargement, s'il est fermé et qu'aucune fenêtre
+    // surgissante n'achève sa sortie.
+    // Rôle : le chargeur est commandé par écriture plutôt que par une liaison, parce qu'une fenêtre dont le chargement
+    // asynchrone a commencé s'achève même si activeAsync repasse à faux pendant l'incubation (constaté sous
+    // Quickshell 0.3.2, ouverture et fermeture dans le même tour) : la fenêtre ainsi achevée appelle lacher au tour
+    // suivant, ce qu'une liaison, déjà à faux, ne saurait refaire.
+    // Entrées : aucune. Sortie : aucune ; chargeur.active passe à faux si les conditions sont réunies.
+    // Erreurs : aucune. Dépendances : chargeur, ouvert, vivant.
+    function lacher() {
+        if (!ouvert && !vivant) chargeur.active = false
     }
 
     // Un Overlay hébergé se ferme si son ancre devient invisible (matériel retiré). Le chemin non hébergé ne change pas.
@@ -175,7 +229,6 @@ QtObject {
     onAncreVisibleChanged: if (heberge && ouvert && !ancreVisible) ouvert = false
 
     readonly property LazyLoader chargeur: LazyLoader {
-        activeAsync: overlay.ouvert && !overlay.heberge
         component: overlay.famille === "attention" ? overlay.fenetreAttention : overlay.fenetreContextuel
     }
 
@@ -244,14 +297,59 @@ QtObject {
         anchor.gravity: serre || !overlay.bulle ? Edges.Bottom | Edges.Right : Edges.Bottom
         anchor.adjustment: serre ? (surAncre ? PopupAdjustment.SlideY : PopupAdjustment.FlipY | PopupAdjustment.SlideY)
             : surAncre ? PopupAdjustment.FlipX | PopupAdjustment.Slide : PopupAdjustment.Flip | PopupAdjustment.Slide
-        // La fenêtre dépasse le cadre de la marge de l'ombre de chaque côté ; seul le cadre reçoit les clics, la
-        // marge les laisse passer à la fenêtre dessous.
+        // La fenêtre dépasse le cadre de la marge de l'ombre de chaque côté ; seule la forme dessinée du cadre reçoit
+        // les clics, et seulement tant que l'overlay est ouvert : la marge, et toute la fenêtre pendant la sortie, les
+        // laissent passer à la fenêtre dessous.
         readonly property Item cadre: cadrePopup
         implicitWidth: cadrePopup.implicitWidth + 2 * cadrePopup.marge
         implicitHeight: cadrePopup.implicitHeight + 2 * cadrePopup.marge
         color: "transparent"
         visible: true
-        mask: Region { item: cadrePopup }
+        mask: Region { item: overlay.ouvert ? cadrePopup.surface : null }
+
+        // Mouvement (L2-58, D352) : la fenêtre garde sa taille (D132) et le cadre se déploie depuis son ancre, sans
+        // jamais estomper son verre (D111). Il naît à hauteur nulle sur son départ (Forme.origine), le segment du bord haut
+        // qui couvre l'ancre, rejoint sa forme pleine, et y retourne à la fermeture ; la fenêtre n'est détruite qu'une
+        // fois le cadre replié, si bien que le fondu de fermeture de Hyprland, qui coupait le flou, ne porte plus que
+        // sur une image vide. Trois ressorts (gauche, droite, hauteur) prennent la transition de la famille, reveal
+        // pour l'infobulle et le menu ouvert au point de clic, overlay pour un contextuel sous une ancre (bible,
+        // annexe E), et le même sens, in tant que l'overlay est ouvert, out pendant la sortie. En mouvement réduit
+        // (D115), le cadre garde sa forme pleine et le ressort de fondu presence porte son opacité, verre compris.
+        readonly property real seuil: Theme.motion?.popover.rest_threshold_px ?? 0
+        readonly property string transition: overlay.bulle || overlay.point ? "reveal" : "overlay"
+        readonly property var depart: Forme.origine(overlay.bulle, serre, gaucheCadre, overlay.ancre?.width ?? 0,
+                                                     overlay.point?.x ?? null, cadrePopup.implicitWidth)
+        // Né : faux pendant la construction, pour que chaque ressort se pose d'abord sur le départ (l'ordre des
+        // Component.onCompleted n'est pas garanti), puis vrai au tour suivant de la boucle, par la minuterie naissance.
+        property bool ne: false
+        readonly property bool plein: ne && (overlay.ouvert || Theme.mouvementReduit)
+        // Forme pleine : la taille réelle du cadre, que la fenêtre arrondit au pixel entier (le départ, calculé à la
+        // construction, lit la taille implicite, seule connue à ce moment).
+        readonly property var visee: plein ? { gauche: 0, droite: cadrePopup.width, hauteur: cadrePopup.height }
+                                           : { gauche: depart.gauche, droite: depart.droite, hauteur: 0 }
+        readonly property string sens: overlay.ouvert ? "in" : "out"
+        readonly property var forme: ({ gauche: gauche.value, droite: droite.value, hauteur: hauteur.value })
+        // Fin de la sortie : cadre replié (ou effacé, en mouvement réduit) et au repos, ou ancre devenue invisible, la
+        // fenêtre ne s'affichant plus et ses ressorts n'avançant plus.
+        readonly property bool fini: !overlay.ouvert && (!overlay.ancreVisible || (Theme.mouvementReduit
+            ? presence.value <= 0 && !presence.moving : hauteur.value <= seuil && !hauteur.moving))
+        onFiniChanged: if (fini) overlay.vivant = false
+
+        // Naissance : la fenêtre se déclare vivante ; ses ressorts, posés sur le départ à hauteur et opacité nulles,
+        // visent leur cible au tour suivant (en mouvement réduit, les ressorts de déplacement s'y posent aussitôt). Une
+        // fenêtre achevée alors que l'overlay a déjà été refermé ne se déclare pas vivante : le chargeur, inactif, la
+        // laisse tomber, au lieu d'une sortie dont la fin serait déjà acquise et ne serait jamais signalée.
+        Component.onCompleted: {
+            if (overlay.ouvert) overlay.vivant = true
+            else Qt.callLater(overlay.lacher)
+        }
+        Component.onDestruction: overlay.vivant = false
+        Timer { id: naissance; interval: 0; running: true; onTriggered: popup.ne = true }
+
+        Ressort { id: gauche; transition: popup.transition; sens: popup.sens; seuil: popup.seuil; cible: popup.visee.gauche }
+        Ressort { id: droite; transition: popup.transition; sens: popup.sens; seuil: popup.seuil; cible: popup.visee.droite }
+        Ressort { id: hauteur; transition: popup.transition; sens: popup.sens; seuil: popup.seuil; cible: popup.visee.hauteur }
+        Ressort { id: presence; transition: "reveal"; nature: "fondu"; cible: popup.ne && overlay.ouvert ? 1 : 0 }
 
         Cadre {
             id: cadrePopup
@@ -260,6 +358,9 @@ QtObject {
             contenu: overlay.contenu
             rayon: (overlay.bulle ? Theme.radius?.small : Theme.radius?.panel) ?? 0
             retrait: Theme.space?.scale[0] ?? 0
+            forme: popup.forme
+            seuil: popup.seuil
+            opacity: Theme.mouvementReduit ? presence.value : 1
             onEchap: overlay.ouvert = false
         }
 

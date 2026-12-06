@@ -67,11 +67,47 @@ ShellRoot {
 
     Component.onCompleted: journal("plateforme", Qt.platform.pluginName)
 
+    // Suivi des surfaces surgissantes (L2-58), par nom d'Overlay d'essai : releves, forme à la naissance de la fenêtre,
+    // changements de forme depuis et hauteur minimale depuis la dernière bascule ; contenus, instanciations du contenu ;
+    // jetable, l'Overlay jetable vivant ; rouvert, vrai une fois la réouverture différée faite.
+    property var releves: ({})
+    property var contenus: ({ contextuel: 0, bulle: 0 })
+    property Overlay jetable: null
+    property bool rouvert: false
+
+    // suivreForme — ouvre le relevé d'une fenêtre d'Overlay qui naît, et le tient à jour à chaque changement de forme.
+    // Entrées : nom, nom de l'Overlay suivi ; f, sa fenêtre (chargeur.item), ou null à sa destruction.
+    // Sortie : aucune ; releves[nom] est remplacé. Erreurs : aucune. Dépendances : la propriété forme de la fenêtre.
+    function suivreForme(nom, f) {
+        if (!f) return
+        const r = { naissance: f.forme, changements: 0, hmin: f.forme.hauteur }
+        releves[nom] = r
+        f.formeChanged.connect(() => { r.changements++; r.hmin = Math.min(r.hmin, f.forme.hauteur) })
+    }
+
     LazyLoader {
         activeAsync: Theme.ready && Qt.platform.pluginName === "offscreen"
 
         FloatingWindow {
             id: fenetre
+
+            // suivi — Overlay d'essai suivi, par nom. Entrée : nom, « contextuel », « bulle » ou « jetable ».
+            // Sortie : l'Overlay, ou null. Erreurs : aucune. Dépendances : contextuelAncre, bulleAncree, essai.jetable.
+            function suivi(nom) {
+                return ({ contextuel: contextuelAncre, bulle: bulleAncree, jetable: essai.jetable })[nom] ?? null
+            }
+
+            // ligneForme — décrit la forme courante du cadre d'un Overlay d'essai, telle que tests.lire_forme la lit.
+            // Entrée : nom, voir suivi. Sortie : « <nom> <gauche> <droite> <hauteur> <largeur> <hauteurCadre> <opacite>
+            // <enSortie> <ouvert> <transition> <masque> », ou « <nom> absent » sans fenêtre. Erreurs : aucune.
+            // Dépendances : suivi, chargeur et fenêtre de l'Overlay (forme, cadre, transition, mask).
+            function ligneForme(nom) {
+                const o = fenetre.suivi(nom), f = o?.chargeur.item
+                if (!f) return nom + " absent"
+                return [nom, f.forme.gauche, f.forme.droite, f.forme.hauteur, f.cadre.width, f.cadre.height,
+                        f.cadre.opacity, o.enSortie, o.ouvert, f.transition, f.mask?.item ? "plein" : "vide"].join(" ")
+            }
+
             implicitWidth: colonne.implicitWidth
             // Hauteur plancher : la fenêtre offscreen ne suit pas toujours la croissance de la colonne, et un contrôle
             // du bas resterait hors de la fenêtre, sans survol possible (L2-87).
@@ -343,11 +379,46 @@ ShellRoot {
             // Ancres haute (80 px) et courte (28 px, la hauteur d'un bouton de la coque), sur lesquelles se posent un
             // contextuel et une infobulle d'essai pour éprouver l'ancrage.
             Item { id: ancreHaute; width: 100; height: 80 }
-            Overlay { id: contextuelAncre; famille: "contextuel"; ancre: ancreHaute; Texte { text: "contextuel" } }
-            Overlay { id: bulleAncree; famille: "infobulle"; ancre: ancreHaute; Texte { text: "bulle" } }
+            Overlay {
+                id: contextuelAncre
+                famille: "contextuel"
+                ancre: ancreHaute
+                Texte { text: "contextuel"; Component.onCompleted: essai.contenus.contextuel++ }
+            }
+            Overlay {
+                id: bulleAncree
+                famille: "infobulle"
+                ancre: ancreHaute
+                Texte { text: "bulle"; Component.onCompleted: essai.contenus.bulle++ }
+            }
             Item { id: ancreCourte; width: 100; height: 28 }
             Overlay { id: contextuelCourte; famille: "contextuel"; ancre: ancreCourte; Texte { text: "contextuel" } }
             Overlay { id: bulleCourteAncree; famille: "infobulle"; ancre: ancreCourte; Texte { text: "bulle" } }
+
+            // Mouvement des surfaces surgissantes (L2-58) : le contextuel et la bulle de l'ancre haute, et un contextuel
+            // jetable sur l'ancre courte, créé et détruit à la demande, sont suivis dès la naissance de leur fenêtre.
+            Component {
+                id: modeleOverlay
+                Overlay { famille: "contextuel"; ancre: ancreCourte; Texte { text: "jetable" } }
+            }
+            Connections {
+                target: contextuelAncre.chargeur
+                function onItemChanged() { essai.suivreForme("contextuel", target.item) }
+            }
+            Connections {
+                target: bulleAncree.chargeur
+                function onItemChanged() { essai.suivreForme("bulle", target.item) }
+            }
+            Connections {
+                target: essai.jetable?.chargeur ?? null
+                function onItemChanged() { essai.suivreForme("jetable", target.item) }
+            }
+            Timer {
+                id: reouverture
+                interval: 50
+                property Overlay cible: null
+                onTriggered: { cible.ouvert = true; essai.rouvert = true }
+            }
 
             // Infobulle créée et détruite à la demande sur le bouton « bulle », qui lui survit ; ses gestionnaires sont
             // gardés dans des propriétés typées, que le moteur remet à null quand ils sont détruits.
@@ -458,6 +529,95 @@ ShellRoot {
                     const o = Forme.origine(bulle === "true", serre === "true", Number(gaucheCadre), Number(ancreL),
                                             pointX === "" ? null : Number(pointX), Number(largeur))
                     essai.journal("origine", o.gauche + " " + o.droite)
+                }
+
+                // forme — journalise la forme courante du cadre d'un Overlay d'essai. Entrée : nom, voir suivi.
+                // Sortie : aucune ; « essai : forme <ligneForme> ». Erreurs : aucune. Dépendances : ligneForme, journal.
+                function forme(nom: string): void {
+                    essai.journal("forme", fenetre.ligneForme(nom))
+                }
+
+                // basculer — ouvre l'Overlay d'essai s'il est fermé, le ferme sinon, puis journalise aussitôt sa forme.
+                // Entrée : nom, voir suivi. Sortie : aucune ; « essai : basculer <ligneForme> ». Erreurs : aucune.
+                // Dépendances : suivi, ligneForme, journal.
+                function basculer(nom: string): void {
+                    const o = fenetre.suivi(nom)
+                    o.ouvert = !o.ouvert
+                    const r = essai.releves[nom]
+                    if (r && o.chargeur.item) r.hmin = o.chargeur.item.forme.hauteur
+                    essai.journal("basculer", fenetre.ligneForme(nom))
+                }
+
+                // releve — journalise le relevé de forme d'un Overlay d'essai. Entrée : nom, voir suivi. Sortie : aucune ;
+                // « essai : releve <gauche> <droite> <hauteur> <changements> <hauteurMin> », la forme étant celle de la
+                // naissance de la fenêtre. Erreurs : TypeError sans relevé. Dépendances : essai.releves, journal.
+                function releve(nom: string): void {
+                    const r = essai.releves[nom], n = r.naissance
+                    essai.journal("releve", [n.gauche, n.droite, n.hauteur, r.changements, r.hmin].join(" "))
+                }
+
+                // sortie — journalise enSortie d'un Overlay d'essai. Entrée : nom, voir suivi. Sortie : aucune ;
+                // « essai : sortie <bool> ». Erreurs : aucune. Dépendances : suivi, journal.
+                function sortie(nom: string): void {
+                    essai.journal("sortie", fenetre.suivi(nom).enSortie)
+                }
+
+                // contenus — journalise le nombre d'instanciations du contenu d'un Overlay d'essai. Entrée : nom,
+                // « contextuel » ou « bulle ». Sortie : aucune ; « essai : contenus <n> ». Erreurs : aucune.
+                // Dépendances : essai.contenus, journal.
+                function contenus(nom: string): void {
+                    essai.journal("contenus", essai.contenus[nom])
+                }
+
+                // rouvrirEnSortie — ferme l'Overlay d'essai, puis le rouvre 50 ms plus tard, pendant la sortie de son
+                // cadre ; la hauteur minimale du relevé repart de la hauteur courante. Entrée : nom, voir suivi.
+                // Sortie : aucune. Erreurs : aucune. Dépendances : suivi, reouverture, essai.releves.
+                function rouvrirEnSortie(nom: string): void {
+                    const o = fenetre.suivi(nom)
+                    essai.rouvert = false
+                    o.ouvert = false
+                    const r = essai.releves[nom]
+                    if (r && o.chargeur.item) r.hmin = o.chargeur.item.forme.hauteur
+                    reouverture.cible = o
+                    reouverture.restart()
+                }
+
+                // rouvert — journalise si la réouverture différée a eu lieu. Entrées : nom, ignoré (voir suivi).
+                // Sortie : aucune ; « essai : rouvert <bool> ». Erreurs : aucune. Dépendances : essai.rouvert, journal.
+                function rouvert(nom: string): void {
+                    essai.journal("rouvert", essai.rouvert)
+                }
+
+                // ouvrirFermer — ouvre puis ferme l'Overlay d'essai dans le même tour, avant toute construction.
+                // Entrée : nom, voir suivi. Sortie : aucune. Erreurs : aucune. Dépendances : suivi.
+                function ouvrirFermer(nom: string): void {
+                    const o = fenetre.suivi(nom)
+                    o.ouvert = true
+                    o.ouvert = false
+                }
+
+                // fermerEtCacher — ferme l'Overlay d'essai puis cache son ancre dans le même tour, et la remontre une fois
+                // la fenêtre détruite. Entrée : nom, voir suivi. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : suivi.
+                function fermerEtCacher(nom: string): void {
+                    const o = fenetre.suivi(nom)
+                    o.ouvert = false
+                    o.ancre.visible = false
+                    Qt.callLater(() => o.ancre.visible = true)
+                }
+
+                // creerJetable — crée l'Overlay jetable et l'ouvre. Entrées : aucune. Sortie : aucune.
+                // Erreurs : aucune. Dépendances : modeleOverlay, essai.jetable.
+                function creerJetable(): void {
+                    essai.jetable = modeleOverlay.createObject(fenetre)
+                    essai.jetable.ouvert = true
+                }
+
+                // detruireJetableEnSortie — ferme l'Overlay jetable puis le détruit pendant la sortie de son cadre.
+                // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : essai.jetable.
+                function detruireJetableEnSortie(): void {
+                    essai.jetable.ouvert = false
+                    essai.jetable.destroy()
                 }
 
                 // anneaux — journalise, pour la barre d'onglets, le segment « composants », la jauge, le compteur, la
