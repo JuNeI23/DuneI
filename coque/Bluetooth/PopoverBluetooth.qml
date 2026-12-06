@@ -681,6 +681,7 @@ Overlay {
             // Hauteur fixe de cinq lignes : la fenêtre ne grandit pas par à-coups au fil de la recherche.
             Flickable {
                 id: flickProches
+                objectName: "listeProches"
                 visible: panneau.listeVisible
                 Layout.fillWidth: true
                 Layout.preferredHeight: 5 * panneau.hauteurLigne

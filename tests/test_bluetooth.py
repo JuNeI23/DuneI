@@ -410,6 +410,39 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertGreater(q["defile"], 0, "la liste est revenue en arrière après le défilement")
         self.assertLessEqual(q["lignes"][adresse]["y"] + q["hauteurLigne"], q["defile"] + q["hauteurMes"] + 1)
 
+    def test_popover_bluetooth_defile_proches_au_clavier(self):
+        # Même épreuve pour « Autres appareils », dont la vue est fixée à cinq lignes : la rangée du curseur finit
+        # entièrement visible.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.ipc("remplirProches")
+        self.jusqua(lambda p: len(p["proches"]) == 7, "appareils proches non ajoutés")
+        self.toutes_ouvertes()
+        # Le focus entre dans « Autres appareils » par une rangée de cette liste (« Enceinte » ou un « Proche »).
+        def chez_les_proches() -> bool:
+            p = self.panneau()
+            return self.ipc("focus") in [p["lignes"][a]["nom"] for a in p["proches"]]
+        for _ in range(6):
+            if chez_les_proches():
+                break
+            self.touche("tab")
+        self.assertTrue(chez_les_proches(), "le focus n'atteint pas « Autres appareils »")
+        for _ in range(7):
+            self.touche("bas")
+        nom = self.ipc("focus")
+        adresse = next(a for a, l in self.panneau()["lignes"].items() if l["nom"] == nom)
+        p = self.jusqua(lambda p: p["defileProches"] > 0 and abs(p["lignes"][adresse]["y"] + p["hauteurLigne"]
+                                                                 - p["defileProches"] - p["hauteurVueProches"]) < 1,
+                        "liste défilée jusqu'à la rangée du curseur")
+        self.assertLessEqual(p["lignes"][adresse]["y"] + p["hauteurLigne"],
+                             p["defileProches"] + p["hauteurVueProches"] + 1)
+        # Pause bornée : l'essai vérifie l'absence d'un retour en arrière, il n'y a rien à attendre.
+        time.sleep(0.8)
+        q = self.panneau()
+        self.assertGreater(q["defileProches"], 0, "la liste est revenue en arrière après le défilement")
+        self.assertLessEqual(q["lignes"][adresse]["y"] + q["hauteurLigne"],
+                             q["defileProches"] + q["hauteurVueProches"] + 1)
+
     def test_en_tete_et_listes(self):
         p = self.ouvrir()
         # L'en-tête « Mes appareils » se pose d'emblée au premier tri, comme les lignes déjà présentes.
@@ -506,6 +539,16 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.ipc("reinitialiser")
         p = self.panneau()
         self.assertEqual((p["deplie"], p["defile"]), ("", 0))
+        # « Autres appareils » se vérifie après un premier retour à neuf : le repli de « Oublier » ci-dessus remet
+        # déjà la colonne en page et ferait croire à un retour en haut que seule la liste doit au second.
+        self.ipc("remplirProches")
+        fin = time.monotonic() + DELAI
+        while self.panneau()["defileProches"] != 40 and time.monotonic() < fin:
+            self.ipc("defilerProches", "40")
+            time.sleep(0.05)
+        self.assertEqual(self.panneau()["defileProches"], 40)
+        self.ipc("reinitialiser")
+        self.assertEqual(self.panneau()["defileProches"], 0)
         self.assertEqual(p["lignes"][self.ENCEINTE]["statut"], "")
 
     def test_reinitialiser_ne_coupe_pas_un_appairage(self):

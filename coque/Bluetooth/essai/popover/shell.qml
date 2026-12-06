@@ -192,6 +192,8 @@ ShellRoot {
                         glisse: Object.values(p.delegues).some(d => d.decalage.moving), occupe: p.occupe,
                         defile: essai.trouver(p, o => o.objectName === "listeMes").contentY,
                         hauteurMes: essai.trouver(p, o => o.objectName === "listeMes").height,
+                        defileProches: essai.trouver(p, o => o.objectName === "listeProches").contentY,
+                        hauteurVueProches: essai.trouver(p, o => o.objectName === "listeProches").height,
                         fonduContenu: p.fonduContenu, fonduDisque: p.fonduDisque,
                     })
                 }
@@ -230,6 +232,14 @@ ShellRoot {
                 // reduit — impose ou lève la préférence de mouvement réduit. Entrée : valeur. Sortie : aucune.
                 // Erreurs : aucune. Dépendances : Theme.
                 function reduit(valeur: bool): void { Theme.mouvementReduit = valeur }
+                // remplirProches — ajoute six appareils non appairés (« Proche 0 » à « Proche 5 »), pour que « Autres
+                // appareils » dépasse sa hauteur et défile. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : faux, fabriqueAppareil.
+                function remplirProches(): void {
+                    const c = proprietes => fabriqueAppareil.createObject(essai, proprietes)
+                    faux.appareils = faux.appareils.concat(Array.from({ length: 6 }, (_, i) =>
+                        c({ name: "Proche " + i, address: "00:00:00:00:01:0" + i, paired: false })))
+                }
                 // retirerAppareil — l'appareil d'adresse donnée quitte la liste, sans passer par « Oublier ». Entrée :
                 // adresse. Sortie : aucune. Erreurs : aucune ; une adresse inconnue ne change rien. Dépendances : faux.
                 function retirerAppareil(adresse: string): void {
@@ -240,6 +250,10 @@ ShellRoot {
                 function reinitialiser(): void { porteur.item.panneau.reinitialiser() }
                 function defiler(y: string): void {
                     essai.trouver(porteur.item.panneau, o => o.objectName === "listeMes").contentY = Number(y)
+                }
+                // defilerProches — fait défiler « Autres appareils ». Entrée : y. Sortie : aucune. Erreurs : aucune.
+                function defilerProches(y: string): void {
+                    essai.trouver(porteur.item.panneau, o => o.objectName === "listeProches").contentY = Number(y)
                 }
 
                 // choisir — clic sur la ligne de l'appareil d'adresse donnée. Entrée : adresse.
