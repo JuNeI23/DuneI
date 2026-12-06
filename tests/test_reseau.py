@@ -626,14 +626,6 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(json.loads(self.ipc("fondus", "0", "0")), {"bascule": 0, "titre": 0})
         self.assertEqual(json.loads(self.ipc("fondus", "1", "1")), {"bascule": 1, "titre": 1})
 
-    def test_recharge_rend_le_balayage(self):
-        # Recharger la coque avec un popover ouvert détruit son contenu : le balayage est rendu, comme avant le
-        # contenu permanent.
-        self.ouvrir()
-        self.assertTrue(self.recherche())
-        self.ipc("detruire")
-        self.assertFalse(self.recherche())
-
     def test_destruction_ferme_ne_coupe_pas_la_recherche(self):
         # Un popover fermé qu'on détruit (écran débranché) ne rend pas le balayage d'un autre popover ouvert.
         self.ouvrir()

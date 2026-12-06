@@ -600,6 +600,8 @@ class FormeTest(BarreIpc, unittest.TestCase):
         self.assertEqual(ouvert["hauteur"], 300)
         nul = self.cibles(True, 400, 0, 200, 300, 1000, 8)
         self.assertTrue(8 <= nul["gauche"] and nul["droite"] <= 992)
+        # Plus large que l'écran : le cadre part de la marge gauche (ancrage.js).
+        self.assertEqual(self.cibles(True, 400, 30, 1200, 300, 1000, 8), {"gauche": 8, "droite": 1208, "hauteur": 300})
 
     def test_trajet(self):
         forme = '{"gauche":10,"droite":50,"hauteur":20}'
@@ -618,6 +620,8 @@ class FormeTest(BarreIpc, unittest.TestCase):
         self.assertEqual(self.appeler("opaciteDisque", False, True, 1, 0.3), "0.3")
         self.assertEqual(self.appeler("opaciteDisque", False, False, 0.5, 0.3), "0.3")
         self.assertEqual(self.appeler("opaciteDisque", True, True, 0.5, 0.3), "0.3")
+        self.assertEqual(self.appeler("opaciteDisque", False, True, 0, 0.3), "1")
+        self.assertEqual(self.appeler("opaciteDisque", True, True, 0, 0.3), "0.3")
 
     def test_rayon(self):
         self.assertEqual(self.appeler("rayon", 12, 200, 100), "12")

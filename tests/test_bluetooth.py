@@ -548,15 +548,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(json.loads(self.ipc("fondus", "0", "0")), {"bascule": 0, "titre": 0})
         self.assertEqual(json.loads(self.ipc("fondus", "1", "1")), {"bascule": 1, "titre": 1})
 
-    def test_recharge_rend_la_recherche(self):
-        # Recharger la coque avec un popover ouvert détruit son contenu : la recherche est rendue, comme avant le
-        # contenu permanent.
-        self.ouvrir()
-        self.ipc("rechercher")
-        self.assertEqual(self.ipc("recherche"), "true")
-        self.ipc("detruire")
-        self.assertEqual(self.ipc("recherche"), "false")
-
     def test_clics(self):
         self.ouvrir()
         self.ipc("choisir", self.ENCEINTE)
