@@ -168,9 +168,9 @@ ShellRoot {
 
                 // panneau — état du panneau construit, en JSON ; {} s'il n'existe pas.
                 // Sortie : {titre, etat, bascule {actif, allumee}, mes et proches (adresses des lignes montrées, dans
-                // l'ordre), deplie, lignes (adresse → {nom, icone, statut, apparition, y, hauteur}), exclusif, fermeAuDepart,
-                // retenu, glisse (une ligne glisse), defile et hauteurMes (défilement et hauteur de « Mes
-                // appareils »)}. Erreurs : aucune.
+                // l'ordre), deplie, lignes (adresse → {nom, icone, statut, apparition, y, hauteur}), exclusif,
+                // fermeAuDepart, retenu, glisse (une ligne glisse), defile et hauteurMes (défilement et hauteur de
+                // « Mes appareils »)}. Erreurs : aucune.
                 function panneau(): string {
                     const p = porteur.item?.panneau
                     if (!p) return "{}"
@@ -252,6 +252,7 @@ ShellRoot {
                     essai.trouver(porteur.item.panneau, o => o.objectName === "listeMes").contentY = Number(y)
                 }
                 // defilerProches — fait défiler « Autres appareils ». Entrée : y. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : essai.trouver.
                 function defilerProches(y: string): void {
                     essai.trouver(porteur.item.panneau, o => o.objectName === "listeProches").contentY = Number(y)
                 }

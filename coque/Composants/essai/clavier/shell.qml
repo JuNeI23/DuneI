@@ -578,7 +578,8 @@ ShellRoot {
                     essai.journal("basculer", fenetre.ligneForme(nom))
                 }
 
-                // regler — règle le mouvement réduit de la coque d'essai, puis journalise aussitôt la forme d'un Overlay.
+                // regler — règle le mouvement réduit de la coque d'essai, puis journalise aussitôt la forme d'un
+                // Overlay.
                 // Entrées : nom, voir suivi ; reduit, « true » pour le mouvement réduit, autre valeur pour le normal.
                 // Sortie : aucune ; « essai : regler <ligneForme> ». Erreurs : aucune. Dépendances : Theme, ligneForme,
                 // journal.

@@ -592,8 +592,8 @@ Overlay {
                 Item {
                     visible: voileMes.value > 0
                     Layout.fillWidth: true
-                    // Part de hauteur tenue par l'en-tête : en mouvement réduit, prise d'un coup et rendue d'un coup à la
-                    // fin du fondu de sortie, comme la place des lignes.
+                    // Part de hauteur tenue par l'en-tête : en mouvement réduit, prise d'un coup et rendue d'un coup
+                    // à la fin du fondu de sortie, comme la place des lignes.
                     readonly property real place: voileMes.place()
                     implicitHeight: (titreMes.implicitHeight + colonne.spacing) * place
                     opacity: voileMes.value

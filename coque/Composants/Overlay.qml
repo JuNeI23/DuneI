@@ -70,7 +70,7 @@ import "forme.js" as Forme
 //           chargement des tokens, voile et fond restent transparents et le retrait vaut 0.
 // Dépendances : Quickshell (LazyLoader, PopupWindow, QsWindow, Edges, PopupAdjustment, Region pour le masque
 //               des clics), Quickshell.Hyprland (Hyprland, HyprlandFocusGrab), ancrage.js (origine, gaucheCadre),
-//               Theme (radius, space, motion, mouvementReduit, Ressort), forme.js (origine, rayon), Surface,
+//               Theme (radius, space, motion, Ressort), MouvementFige, forme.js (origine, rayon), Surface,
 //               OmbreElevation, Overlays, MinuterieDepart, FenetreAttention (chargée par son adresse,
 //               qui emploie le Cadre déclaré ici).
 // Liste ouverte à la souris : Liste passe focusClavier à vrai dès qu'elle reçoit le focus, et donne alors le curseur

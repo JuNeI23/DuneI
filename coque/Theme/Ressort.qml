@@ -64,11 +64,11 @@ Item {
     }
 
     // place — part de la place qu'un élément tient pendant son fondu : la valeur du ressort hors mouvement réduit ; en
-    // mouvement réduit, 1 dès que le fondu est visé ou qu'il n'a pas fini de s'effacer, 0 ensuite. La place se prend donc
-    // d'un coup à l'entrée et ne se rend qu'à la fin du fondu de sortie, ce qui laisse les voisines où elles sont.
-    // Entrées : aucune. Sortie : réel, la valeur hors mouvement réduit, sinon 0 ou 1. Erreurs : aucune.
-    // Dépendances : Theme (mouvementReduit), cible, value. Réservée aux ressorts de nature « fondu » dont la cible vaut
-    // 0 ou 1.
+    // mouvement réduit, 1 dès que le fondu est visé ou qu'il n'a pas fini de s'effacer, 0 ensuite. La place se prend
+    // donc d'un coup à l'entrée et ne se rend qu'à la fin du fondu de sortie, ce qui laisse les voisines où elles sont.
+    // Entrées : aucune. Sortie : réel, la valeur affichée hors mouvement réduit, sinon 0 ou 1. Erreurs : aucune.
+    // Dépendances : Theme (mouvementReduit), cible, _x (la valeur affichée). Réservée aux ressorts de nature
+    // « fondu » dont la cible vaut 0 ou 1.
     function place() { return Theme.mouvementReduit ? (cible > 0 || _x > 0 ? 1 : 0) : _x }
 
     // reprendre — relance le ressort depuis une position et une vitesse données, vers sa cible courante : un ressort

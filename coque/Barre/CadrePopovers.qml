@@ -12,12 +12,12 @@ import "../Composants/forme.js" as Forme
 // cadre le découvre sans le déplacer. Seule exception : tant qu'un popover est affiché, si son ancre se déplace (icône
 // tierce décalée par une arrivée, L2-15), le cadre et son contenu la suivent ensemble au ressort « overlay ». Mouvement
 // réduit (Theme.mouvementReduit, figé par MouvementFige : une sortie se termine dans le mode où elle a commencé, même
-// si la préférence change entre-temps) : le cadre paraît à sa forme finale (ses ressorts, de déplacement, se posent aussitôt)
-// et s'efface ou apparaît par un fondu court de tout le cadre, au ressort `reduced` ; il garde sa forme pendant le
-// fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé que pendant ce fondu : sous le seuil
-// ignore_alpha du calque, le flou s'éteint (seule exception à la règle du verre, bible ch. 6), et le cadre à pleine
-// opacité retrouve son flou. Au passage, le cadre se pose à la nouvelle forme et les contenus se croisent en fondu
-// court. En mouvement normal, l'ancien contenu s'efface aussitôt, le nouveau attend la part
+// si la préférence change entre-temps) : le cadre paraît à sa forme finale (ses ressorts, de déplacement, se posent
+// aussitôt) et s'efface ou apparaît par un fondu court de tout le cadre, au ressort `reduced` ; il garde sa forme
+// pendant le fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé que pendant ce fondu :
+// sous le seuil ignore_alpha du calque, le flou s'éteint (seule exception à la règle du verre, bible ch. 6), et le
+// cadre à pleine opacité retrouve son flou. Au passage, le cadre se pose à la nouvelle forme et les contenus se
+// croisent en fondu court. En mouvement normal, l'ancien contenu s'efface aussitôt, le nouveau attend la part
 // motion.popover.passage_content_at du trajet et s'affiche au-dessus, et le disque de l'ancienne bascule reste plein
 // jusqu'à être recouvert, sauf si le nouveau contenu n'a pas de bascule ronde pour le recouvrir (disque faux) : il
 // s'efface alors avec son contenu. Un contenu fermé ne reçoit plus aucun clic, même pendant son fondu : son bouclier
@@ -44,7 +44,7 @@ import "../Composants/forme.js" as Forme
 // Erreurs : aucune ; avant le chargement des jetons, les ressorts se posent sans animation et les cotes sont nulles.
 // À la destruction de ce composant, l'Overlay encore ouvert passe à faux, pour ne rester ni au registre ni sans
 // fenêtre.
-// Dépendances : Theme (motion, radius, space), Overlays, Ressort, Surface, OmbreElevation, forme.js.
+// Dépendances : Theme (motion, radius, space), MouvementFige, Overlays, Ressort, Surface, OmbreElevation, forme.js.
 Item {
     id: racine
 

@@ -185,8 +185,8 @@ ShellRoot {
                 // deplie, erreur, portail, ip (une adresse est-elle affichée), autre (« Autre réseau… »
                 // affiché), chevron (« Réglages réseau… » porte un suffixe), balayage, activite (indicateur de la
                 // recherche visible), infobulle (texte de l'infobulle de la recherche), connexion (noms des lignes
-                // « Connexion… »), glisse (une ligne glisse), lignes (nom → {depliage, deplieEnCours, charge, y, hauteur,
-                // apparition, apparitionEnCours}),
+                // « Connexion… »), glisse (une ligne glisse), lignes (nom → {depliage, deplieEnCours, charge, y,
+                // hauteur, apparition, apparitionEnCours}),
                 // margeEcran (du popover), saisie (longueur du mot de passe de la ligne dépliée, -1 sans ligne)}.
                 // Erreurs : aucune.
                 function panneau(): string {
@@ -198,7 +198,8 @@ ShellRoot {
                     const lignes = {}
                     for (const d of delegues) lignes[d.cle] = {
                         depliage: d.depliage.value, deplieEnCours: d.depliage.moving, charge: d.bloc !== null || d.depliage.value > 0,
-                        y: d.y, hauteur: d.height, apparition: d.apparition.value, apparitionEnCours: d.apparition.moving, icone: d.icone,
+                        y: d.y, hauteur: d.height, apparition: d.apparition.value,
+                        apparitionEnCours: d.apparition.moving, icone: d.icone,
                     }
                     return JSON.stringify({
                         titre: p.resume.titre, etat: p.resume.etat,
