@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+# dunei-vignettes — miniatures de la galerie de fonds d'écran, fabriquées hors de la coque (L2-63).
+# Rôle : pour chaque image du dossier (sans sous-dossiers, formats de galerie.js), fabrique une fois sa miniature,
+#   redressée selon l'EXIF, recadrée au centre à la taille demandée et enregistrée en WebP qualité 90 (transparence
+#   gardée), sous un nom qui porte sa propre invalidation : md5("v1|<nom>|<date en s>|<octets>|<L>x<H>").webp. La coque
+#   calcule le même nom et lit la miniature au lieu de décoder l'image pleine taille. Les miniatures orphelines sont
+#   ensuite effacées. Le script s'abaisse à la priorité 19 ; chaque miniature est écrite dans un fichier .part propre à
+#   l'exécution puis renommée, si bien qu'un lecteur ne voit jamais une miniature à moitié écrite.
+# Entrées : <dossier> <cache> <largeur> <hauteur>, largeur et hauteur en pixels réels.
+# Sortie : rien sur la sortie standard ; les miniatures dans <cache>.
+# Erreurs : code 0 en cas de succès, y compris quand des images illisibles sont sautées (une ligne
+#   « dunei-vignettes : <nom> illisible » chacune sur la sortie d'erreur) et quand le dossier est absent ou illisible
+#   (rien n'est fabriqué ni purgé) ; code 1 si le cache ne peut être créé ou écrit ; code 2 pour des arguments invalides.
+# Dépendances : Python 3, Pillow (WebP).
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageOps
+
+FORMATS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff"}  # ceux de galerie.js, sans la casse
+VERSION = "v1"  # version du format des miniatures : la changer les invalide toutes
+
+
+def cle(nom: str, mtime: float, octets: int, largeur: int, hauteur: int) -> str:
+    """Nom de fichier de la miniature d'une image, identique à celui que calcule la coque (galerie.js cleVignette).
+    Entrées : nom de fichier de l'image ; mtime, sa date de modification en secondes (tronquée) ; octets, sa taille ;
+    largeur et hauteur de la miniature. Sortie : « <md5 hexadécimal>.webp ». Erreurs : aucune. Dépendances : hashlib."""
+    texte = f"{VERSION}|{nom}|{int(mtime)}|{octets}|{largeur}x{hauteur}"
+    return hashlib.md5(texte.encode()).hexdigest() + ".webp"
+
+
+def reduire(source: Path, taille: tuple[int, int]) -> Image.Image:
+    """Réduit une image en miniature, en mémoire. Entrées : source, l'image ; taille, (largeur, hauteur).
+    Sortie : l'image redressée selon l'EXIF, en RGBA si elle a de la transparence et en RGB sinon, recadrée au centre à
+    la taille exacte (Lanczos). Erreurs : OSError ou exceptions de Pillow pour une image illisible.
+    Dépendances : Pillow (draft, exif_transpose, fit)."""
+    with Image.open(source) as im:
+        im.draft("RGB", taille)  # décodage réduit, pour les JPEG seulement
+        im = ImageOps.exif_transpose(im)
+        transparente = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
+        return ImageOps.fit(im.convert("RGBA" if transparente else "RGB"), taille, Image.Resampling.LANCZOS)
+
+
+def ecrire(miniature: Image.Image, cible: Path) -> None:
+    """Enregistre une miniature en WebP qualité 90, d'abord dans <cible>.<pid>.part, puis la renomme en cible.
+    Entrées : miniature, l'image ; cible, le fichier .webp. Sortie : le fichier cible.
+    Erreurs : OSError si le cache ne peut être écrit ; le .part est alors effacé. Dépendances : Pillow (WebP), os."""
+    partiel = cible.with_name(f"{cible.name}.{os.getpid()}.part")
+    try:
+        miniature.save(partiel, "WEBP", quality=90)
+        os.replace(partiel, cible)
+    finally:
+        partiel.unlink(missing_ok=True)
+
+
+def main(argv: list[str]) -> int:
+    """Fabrique les miniatures manquantes du dossier, puis purge le cache.
+    Entrée : argv, les arguments sans le nom du programme. Sortie : le code de sortie (voir l'en-tête).
+    Erreurs : celles de l'en-tête. Dépendances : cle, reduire, ecrire."""
+    try:
+        dossier, cache, largeur, hauteur = Path(argv[0]), Path(argv[1]), int(argv[2]), int(argv[3])
+        if len(argv) != 4 or largeur <= 0 or hauteur <= 0:
+            raise ValueError
+    except (IndexError, ValueError):
+        print("usage : dunei-vignettes <dossier> <cache> <largeur> <hauteur>", file=sys.stderr)
+        return 2
+    os.nice(19)
+    try:
+        images = [f for f in dossier.iterdir() if f.suffix.lower() in FORMATS and f.is_file()]
+    except OSError:
+        return 0
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        print(f"dunei-vignettes : cache inutilisable ({e})", file=sys.stderr)
+        return 1
+    attendues = set()
+    for image in images:
+        try:
+            info = image.stat()
+        except OSError:
+            continue  # image retirée pendant le parcours
+        cible = cache / cle(image.name, info.st_mtime, info.st_size, largeur, hauteur)
+        attendues.add(cible.name)
+        if cible.exists():
+            continue
+        try:
+            miniature = reduire(image, (largeur, hauteur))
+        except Exception:
+            print(f"dunei-vignettes : {image.name} illisible", file=sys.stderr)
+            continue
+        try:
+            ecrire(miniature, cible)
+        except OSError as e:
+            print(f"dunei-vignettes : cache inutilisable ({e})", file=sys.stderr)
+            return 1
+    for orpheline in cache.glob("*.webp"):
+        if orpheline.name not in attendues:
+            orpheline.unlink(missing_ok=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
