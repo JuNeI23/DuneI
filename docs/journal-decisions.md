@@ -7194,3 +7194,70 @@ sans autre changement.
 
 *Touché : `coque/Composants/forme.js`, `coque/Barre/CadrePopovers.qml`, `coque/Barre/essai/shell.qml`,
 `coque/Composants/essai/clavier/shell.qml`.*
+
+### D354 · Une surface qui se ferme finit sa sortie dans le mode de mouvement où elle a commencé
+
+6 décembre 2026 · L2-59, fiche validée par Nicolas le jour même. **Si la préférence de mouvement réduit change pendant
+la fermeture d'un popover de la barre, d'une infobulle, d'une liste déroulante ou d'un menu ouvert au point de clic, la
+fermeture se termine dans le mode où elle a commencé.** Un objet sans rendu du module `Theme`, `MouvementFige`, porte la
+règle : tant que la surface est ouverte, il suit la préférence ; à la fermeture, il en retient la valeur jusqu'à la
+réouverture suivante. `CadrePopovers` et la fenêtre surgissante d'`Overlay` le lisent pour l'opacité du cadre, la forme
+tenue pendant le fondu et la fin de la sortie.
+
+- **Défaut corrigé.** Le passage de réduit à normal pendant le fondu de sortie remettait d'un coup l'opacité du cadre
+  à 1, puis le repliait au ressort ; le passage inverse, de normal à réduit pendant le repli, rendait au cadre sa forme
+  ouverte un instant, la condition qui le tient ouvert pendant le fondu lisant la préférence en direct.
+- **Ce qui ne change pas.** Un ressort de déplacement se pose toujours aussitôt sur sa cible quand la préférence devient
+  réduite (bible, ch. 6) : un repli normal interrompu par le passage au mouvement réduit s'achève donc d'un coup, sans
+  remontée ni changement d'opacité.
+- **Raison du composant.** La règle valait pour deux cadres ; un composant la tient en un seul endroit, plutôt que trois
+  lignes copiées dans deux fichiers.
+
+*Touché : `coque/Theme/MouvementFige.qml`, `coque/Theme/qmldir`, `coque/Barre/CadrePopovers.qml`,
+`coque/Composants/Overlay.qml`, coques d'essai de l'hôte des popovers et du clavier.*
+
+### D355 · En mouvement réduit, une ligne qui sort d'une liste fond avant de rendre sa place
+
+6 décembre 2026 · L2-59. **Dans les popovers Réseau et Bluetooth, une ligne qui sort garde sa hauteur pendant son fondu,
+puis rend sa place d'un coup ; l'en-tête « Mes appareils » suit la même règle.** Jusqu'ici, la place était rendue dès le
+début de la sortie : la ligne, rognée à une hauteur nulle, disparaissait net et son fondu ne se voyait pas. L'entrée ne
+change pas : la place se prend d'un coup, puis la ligne apparaît en fondu. La règle vit dans une fonction de `Ressort`,
+`place()`, que les trois liaisons appellent ; c'est une fonction et non une propriété, pour ne rien calculer sur les
+autres ressorts de la coque.
+
+*Touché : `coque/Theme/Ressort.qml`, `coque/Reseau/PopoverReseau.qml`, `coque/Bluetooth/PopoverBluetooth.qml`.*
+
+### D356 · Le disque retenu survit à une réouverture pendant la fermeture
+
+6 décembre 2026 · L2-59. **Quand un popover est rouvert pendant la fermeture du cadre, le disque de bascule encore
+retenu reste retenu tant qu'il se voit, et remonte avec le cadre ; il n'est plus remplacé d'un coup par le fondu de son
+contenu.** Le cas demande trois gestes rapides : passer d'un popover à un autre, fermer avant que le nouveau contenu soit
+plein, puis rouvrir pendant la fermeture. Un disque déjà effacé (fondu du cadre à zéro) n'est pas repris, et un contenu
+sans bascule ronde ne retient rien, comme lors d'un passage ordinaire. Rouvrir le popover dont le disque est retenu le
+garde plein jusqu'à ce que son propre contenu le soit, comme pendant un passage.
+
+*Touché : `coque/Barre/CadrePopovers.qml`, coque d'essai de l'hôte des popovers.*
+
+### D357 · Fichiers de préférence en 0644, et lecture du mouvement par Hyprland tolérante aux autres clés
+
+6 décembre 2026 · L2-59, avec l'accord de Nicolas pour étendre la correction à `dunei-theme`. **`dunei-mouvement` et
+`dunei-theme` écrivent leur fichier en 0644, comme tout fichier de configuration du dossier, et non plus en 0600, hérité
+de `mktemp`.** Un fichier écrit avant ce changement garde 0600 jusqu'à sa prochaine écriture. **`modules.motion` lit
+désormais la clé `reduit` même si d'autres clés l'entourent, et refuse toujours un fichier qui n'est pas un objet
+complet.** Hyprland n'offre pas d'analyseur JSON à sa configuration Lua, et un analyseur écrit à la main serait
+disproportionné pour une clé : le motif exige un objet entier, puis cherche la clé précédée d'une accolade ou d'une
+virgule. Limite connue : une clé `reduit` imbriquée dans un sous-objet, ou répétée, serait lue par le motif alors que la
+coque la lirait autrement ; aucun de ces cas ne sort de `dunei-mouvement`, seul à écrire ce fichier.
+
+*Touché : `config/bin/dunei-mouvement`, `config/bin/dunei-theme`, `config/hypr/modules/motion.lua`.*
+
+### D358 · Deux remarques de la relecture de L2-06 closes sans code
+
+6 décembre 2026 · L2-59, avec l'accord de Nicolas. **La largeur et la position du cadre des popovers restent figées à
+l'affichage, et l'image isolée de 87 ms relevée en novembre n'est pas recherchée.**
+
+- **Largeur figée.** `CadrePopovers` ne lit la largeur du contenu qu'à l'ouverture. Aucun effet aujourd'hui : tous les
+  contenus de popover ont une largeur fixe (70 pas d'espacement), son et énergie compris. Un futur contenu à largeur
+  variable devra relire sa largeur et la place de son contenu, en quelques lignes.
+- **Image de 87 ms.** Elle n'a jamais été reproduite, et le dépôt n'a aucun outil de mesure de cadence. Elle ne vaudra
+  une recherche que si une saccade se revoit à l'écran.
