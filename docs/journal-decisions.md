@@ -7242,14 +7242,18 @@ retenu le garde plein jusqu'à ce que son propre contenu le soit, comme pendant 
 
 6 décembre 2026 · L2-59, avec l'accord de Nicolas pour étendre la correction à `dunei-theme`. **`dunei-mouvement` et
 `dunei-theme` écrivent leur fichier en 0644, comme tout fichier de configuration du dossier, et non plus en 0600, hérité
-de `mktemp`.** Un fichier écrit avant ce changement garde 0600 jusqu'à sa prochaine écriture. **`modules.motion` lit
-désormais la clé `reduit` même si d'autres clés l'entourent, et refuse toujours un fichier qui n'est pas un objet
-complet.** Hyprland n'offre pas d'analyseur JSON à sa configuration Lua, et un analyseur écrit à la main serait
-disproportionné pour une clé : le motif exige un objet entier, puis cherche la clé précédée d'une accolade ou d'une
-virgule. Limite connue : une clé `reduit` imbriquée dans un sous-objet, ou répétée, serait lue par le motif alors que la
-coque la lirait autrement ; aucun de ces cas ne sort de `dunei-mouvement`, seul à écrire ce fichier.
+de `mktemp`.** Le service `dunei-theme-appliquer`, qui réécrit `theme.json` dès qu'il apprend une teinte de fond, le
+remettait en 0600 par `tempfile.mkstemp` : son écriture atomique pose désormais 0644 sur tous les fichiers qu'il écrit
+(sorties GTK, teintes, proposition), relevé par la relecture finale et corrigé dans la même branche. Un fichier écrit
+avant ce changement garde 0600 jusqu'à sa prochaine écriture. **`modules.motion` lit désormais la clé `reduit` même si
+d'autres clés l'entourent, et refuse toujours un fichier qui n'est pas un objet complet.** Hyprland n'offre pas
+d'analyseur JSON à sa configuration Lua, et un analyseur écrit à la main serait disproportionné pour une clé : le motif
+exige un objet entier, puis cherche la clé précédée d'une accolade ou d'une virgule. Limite connue : une clé `reduit`
+imbriquée dans un sous-objet, ou répétée, serait lue par le motif alors que la coque la lirait autrement ; aucun de ces
+cas ne sort de `dunei-mouvement`, seul à écrire ce fichier.
 
-*Touché : `config/bin/dunei-mouvement`, `config/bin/dunei-theme`, `config/hypr/modules/motion.lua`.*
+*Touché : `config/bin/dunei-mouvement`, `config/bin/dunei-theme`, `config/hypr/modules/motion.lua`,
+`dunei_theme/appliquer/etat.py`.*
 
 ### D358 · Deux remarques de la relecture de L2-06 closes sans code
 
