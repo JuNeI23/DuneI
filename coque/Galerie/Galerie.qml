@@ -14,7 +14,9 @@ import "../Theme/fichiers.js" as Fichiers
 // par un Ressort « navigate » de nature « deplacement », seul à placer la rangée des emplacements dans une partie
 // visible découpée (aucune vue ne reprend la main sur la position, rien ne se manipule au doigt) ; chaque image a un
 // emplacement léger, et sa vignette n'est chargée qu'à moins d'un pas de la partie visible ; l'échelle et le voile de
-// chaque vignette sont portés par la Vignette. La sélection s'ouvre sur le fond actuel (Theme.imageBureau) s'il est
+// chaque vignette sont portés par la Vignette. Chaque vignette lit d'abord sa miniature dans le dossier cache, sous le
+// nom que calcule apercu() à partir du nom, de la date et de la taille de l'image (rôles du modèle de dossier, aucun
+// accès au disque), et se replie sur l'image d'origine si la miniature manque (L2-63). La sélection s'ouvre sur le fond actuel (Theme.imageBureau) s'il est
 // dans le dossier, sur la première image sinon. Navigation : flèches,
 // molette et pavé tactile par pas (galerie.js cran : 120 par cran d'angleDelta, galerie.pas par tranche de
 // pixelDelta), sans bouclage ; Entrée ou un clic sur une vignette entière valident ; un clic sur une vignette coupée la
@@ -28,7 +30,9 @@ import "../Theme/fichiers.js" as Fichiers
 // En mouvement réduit, le relief se pose aussitôt, seul l'effacement reste un fondu. Dossier vide, absent ou
 // illisible : une ligne « Aucune image dans <galerie.dossier> » en text-secondary, à la hauteur de la presqu'île.
 // Entrées : ecran, écran de la presqu'île (contrat D98, inutilisé ici) ; dossier, chemin absolu du dossier lu, par
-//           défaut galerie.dossier développé depuis HOME (les essais le remplacent).
+//           défaut galerie.dossier développé depuis HOME (les essais le remplacent) ; cache, dossier des miniatures
+//           écrites par dunei-vignettes, par défaut galerie.js dossierCache (vide : aucune miniature, les essais le
+//           remplacent).
 // Sorties : implicitWidth, 2 × presquile.marge + 3 vignettes + 2 coupes + 4 écarts (presquile.ecart), fixe dès la
 //           création ; implicitHeight, galerie.hauteur + 2 × presquile.marge, qui laisse place au débord de la
 //           sélection agrandie ; en dossier vide, la largeur du message plus les marges et presquile.hauteur ;
@@ -41,12 +45,14 @@ import "../Theme/fichiers.js" as Fichiers
 // Erreurs : aucune ; une image illisible garde sa vignette vide et la navigation la traverse ; un dossier absent ou
 //           illisible se traite comme un dossier vide. Avant le chargement des jetons, le module est de taille nulle.
 // Dépendances : Qt.labs.folderlistmodel, Quickshell (env), Theme (galerie, dont tenue ; tokens.presquile, imageBureau,
-//               color), Ressort, Composants (Texte), Vignette, galerie.js, fichiers.js.
+//               color), Ressort, Composants (Texte), Vignette, galerie.js (dont DENSITE, cleVignette, dossierCache),
+//               fichiers.js, Qt.md5.
 FocusScope {
     id: galerie
 
     required property var ecran
     property string dossier: Fichiers.developper(Theme.galerie?.dossier ?? "", Quickshell.env("HOME"))
+    property string cache: Logique.dossierCache(Quickshell.env("XDG_CACHE_HOME") ?? "", Quickshell.env("HOME"))
     property int index: -1
     readonly property int nombre: modele.count
     property var chemins: []
@@ -110,6 +116,18 @@ FocusScope {
         index = Logique.initial(chemins, Theme.imageBureau)
         glissement.poser()
         _lu = true
+    }
+
+    // apercu — URL de la miniature d'une image, telle que dunei-vignettes la nomme.
+    // Entrées : nom, nom de fichier de l'image ; modifie, sa date de modification (date) ; octets, sa taille.
+    // Sortie : file://<cache>/<md5 de galerie.js cleVignette>.webp, aux dimensions des jetons multipliées par DENSITE ;
+    // texte vide sans cache ou avant le chargement des jetons. Erreurs : aucune.
+    // Dépendances : cache, jetons, Logique (DENSITE, cleVignette), Fichiers.url, Qt.md5.
+    function apercu(nom, modifie, octets) {
+        if (cache === "" || !jetons) return ""
+        const cle = Logique.cleVignette(nom, modifie.getTime(), octets, Math.round(jetons.largeur * Logique.DENSITE),
+                                        Math.round(jetons.hauteur * Logique.DENSITE))
+        return Fichiers.url(cache + "/" + Qt.md5(cle) + ".webp")
     }
 
     // emplacement — l'emplacement d'index i, s'il est créé et porte sa vignette chargée.
@@ -250,6 +268,9 @@ FocusScope {
                 id: emplacement
                 required property int index
                 required property string filePath
+                required property string fileName
+                required property date fileModified
+                required property real fileSize
                 readonly property Vignette vignette: charge.item
 
                 x: index * galerie.pasBande - glissement.value
@@ -265,6 +286,7 @@ FocusScope {
                         width: implicitWidth
                         height: implicitHeight
                         chemin: emplacement.filePath
+                        apercu: galerie.apercu(emplacement.fileName, emplacement.fileModified, emplacement.fileSize)
                         // Après la validation, le relief passe à la vignette choisie, et les autres s'effacent.
                         selectionnee: emplacement.index === (galerie._choisie < 0 ? galerie.index : galerie._choisie)
                         opacity: galerie._choisie < 0 || emplacement.index === galerie._choisie ? 1 : efface.value

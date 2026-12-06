@@ -18,7 +18,8 @@ import "Theme/fichiers.js" as Fichiers
 // lu y sont réglés par l'IPC. Sous la plateforme offscreen (les tests), la fenêtre
 // n'apparaît jamais à l'écran ; lancée à la main dans la session, elle s'ouvre en fenêtre flottante pour la capture.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM, posé à offscreen par le test. Commandes IPC : filtres,
-// borner, deplacer, initial, cran, identique, url, developper, jeton, presquile, actuel, monter, etat, touche,
+// borner, deplacer, initial, cran, identique, url, developper, cle, dossiercache, jeton, presquile, actuel, cache,
+// monter, etat, touche,
 // molette, molettereelle, cliquer, cliquerreel, capturer, regler, etatOuvreuse, releve, tailles, popover, validerOuvreuse,
 // retirer (les listes et objets sont rendus en JSON, le reste en texte).
 // Sortie : le résultat de chaque appel IPC, sur la sortie de « qs ipc call ». Erreurs : celles de Theme, dans
@@ -49,6 +50,9 @@ ShellRoot {
     // tEntree, instant du passage de sa presqu'île en phase « entree » ; tChoisi, instant du signal choisi de sa
     // galerie ; tEfface, instant de la fin de l'effacement ; tFin, instant de sa fermeture (0 avant chacun).
     property string dossierOuvreuse: ""
+    // Dossier des miniatures des galeries d'essai, réglé par l'IPC cache ; vide (par défaut) : aucune miniature, les
+    // vignettes lisent l'image d'origine, et le vrai cache de la session n'est jamais lu.
+    property string cacheEssai: ""
     property int galeries: 0
     property real tEntree: 0
     property real tChoisi: 0
@@ -78,6 +82,7 @@ ShellRoot {
             Galerie {
                 objectName: "galerie"
                 dossier: racine.dossierOuvreuse
+                cache: racine.cacheEssai
                 Component.onCompleted: racine.galeries++
                 Component.onDestruction: racine.galeries--
             }
@@ -230,6 +235,13 @@ ShellRoot {
         function url(chemin: string): string { return Fichiers.url(chemin) }
         // developper — voir fichiers.js. Sortie : le chemin développé. Erreurs : aucune. Dépendances : Fichiers.
         function developper(chemin: string, home: string): string { return Fichiers.developper(chemin, home) }
+        // cle — voir galerie.js cleVignette. Entrées : modifieMs en réel, car il dépasse un entier de 32 bits.
+        // Sortie : la chaîne hachée en nom de miniature. Erreurs : aucune. Dépendances : Galerie.
+        function cle(nom: string, modifieMs: real, octets: real, largeur: int, hauteur: int): string {
+            return Galerie.cleVignette(nom, modifieMs, octets, largeur, hauteur)
+        }
+        // dossiercache — voir galerie.js dossierCache. Sortie : le dossier. Erreurs : aucune. Dépendances : Galerie.
+        function dossiercache(xdgCache: string, home: string): string { return Galerie.dossierCache(xdgCache, home) }
         // jeton — lit un jeton de Theme.galerie. Entrée : nom. Sortie : sa valeur en JSON. Erreurs : aucune.
         // Dépendances : Theme.
         function jeton(nom: string): string { return JSON.stringify(Theme.galerie?.[nom]) }
@@ -238,6 +250,10 @@ ShellRoot {
         function presquile(nom: string): string { return JSON.stringify(Theme.tokens?.presquile?.[nom]) }
         // actuel — fond actuel lu dans bureau.json. Sortie : Theme.imageBureau. Erreurs : aucune. Dépendances : Theme.
         function actuel(): string { return Theme.imageBureau }
+
+        // cache — règle le dossier des miniatures des galeries montées ensuite. Entrée : chemin absolu, ou vide pour
+        // n'en lire aucune. Sortie : aucune. Erreurs : aucune. Dépendances : racine.cacheEssai.
+        function cache(chemin: string): void { racine.cacheEssai = chemin }
 
         // monter — remplace la galerie de la fenêtre d'essai par une neuve.
         // Entrée : dossier, chemin absolu lu par la galerie, ou « - » pour celui des jetons. Sortie : aucune ; fini et
@@ -252,7 +268,8 @@ ShellRoot {
             racine.choisiApres = -1
             racine.effaceApres = -1
             racine.t0 = Date.now()
-            const g = moduleGalerie.createObject(fenetre.item.cadre, dossier === "-" ? { ecran: null } : { ecran: null, dossier: dossier })
+            const g = moduleGalerie.createObject(fenetre.item.cadre, dossier === "-" ? { ecran: null, cache: racine.cacheEssai }
+                                                                    : { ecran: null, dossier: dossier, cache: racine.cacheEssai })
             g.fini.connect(c => { racine.fini = c; racine.finiApres = Date.now() - racine.t0 })
             g.choisi.connect(c => { racine.choisi = c; racine.choisiApres = Date.now() - racine.t0 })
             g.effacementChanged.connect(() => {
@@ -266,8 +283,8 @@ ShellRoot {
         // Sortie : JSON {index, nombre, chemins, lu, vide, message, largeur, hauteur, fini, finiApres, glisse,
         // defilement (position du ressort de la bande), choisi,
         // choisiApres, effaceApres, choisie, effacement, delegues} ; delegues liste les délégués créés par la bande,
-        // {i, echelle, voile, statut, presence (opacité de la vignette), x (abscisse réelle de son emplacement dans la
-        // galerie)}. "null" sans galerie.
+        // {i, echelle, voile, statut, source (URL lue, miniature ou image d'origine), presence (opacité de la vignette),
+        // x (abscisse réelle de son emplacement dans la galerie)}. "null" sans galerie.
         // Erreurs : aucune. Dépendances : galerie.
         function etat(): string {
             const g = racine.galerie
@@ -276,7 +293,7 @@ ShellRoot {
             for (let i = 0; i < g.nombre; i++) {
                 const d = g.emplacement(i)
                 if (d) delegues.push({ i: i, echelle: d.vignette.echelle, voile: d.vignette.voile,
-                                       statut: d.vignette.statut, presence: d.vignette.opacity,
+                                       statut: d.vignette.statut, source: d.vignette.source, presence: d.vignette.opacity,
                                        x: d.mapToItem(g, 0, 0).x })
             }
             return JSON.stringify({ index: g.index, nombre: g.nombre, chemins: g.chemins, lu: g.lu, vide: g.vide,
