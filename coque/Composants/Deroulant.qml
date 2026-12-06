@@ -18,8 +18,8 @@ import "../Theme"
 // reste de l'API de Bouton (enabled, danger…), hors text, que displayText remplit.
 // Sorties : displayText, le texte de la valeur choisie (vide hors du modèle) ; signal activated(index), émis quand
 // l'utilisateur choisit un élément, au menu ou aux flèches ; menu, l'Overlay ; liste, la Liste du menu ouvert,
-// null fermé ; auClavier, vrai si la dernière ouverture vient du clavier ; ces trois dernières, en lecture seule,
-// sont lues par les essais.
+// null une fois le menu fermé et son cadre replié (L2-58) ; auClavier, vrai si la dernière ouverture vient du
+// clavier ; ces trois dernières, en lecture seule, sont lues par les essais.
 // Erreurs : aucune ; un modèle vide montre un bouton sans texte, dont le menu est vide ; avant le chargement des
 // tokens, les cotes sont nulles et les couleurs transparentes.
 // Dépendances : Bouton (fond, états, curseur), Overlay (famille contextuel), Liste, Rangee (accessoire), Coche,

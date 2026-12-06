@@ -549,6 +549,17 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         """État du panneau du popover, décodé ; {} quand il n'est pas construit. Dépendances : ipc."""
         return json.loads(self.ipc("panneau"))
 
+    def attendre_ferme(self) -> None:
+        """Attend la destruction du panneau, une fois le cadre du popover replié (L2-58).
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec du test si le panneau existe encore après DELAI.
+        Dépendances : panneau.
+        """
+        fin = time.monotonic() + DELAI
+        while (p := self.panneau()) and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(p, {})
+
     def ouvrir(self) -> dict:
         """Ouvre le popover et attend la construction de son panneau. Sortie : l'état du panneau."""
         self.ipc("ouvrir", "true")
@@ -758,7 +769,7 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.ouvrir()
         self.ipc("activer", "deconnecter")
         self.attendre("essai : disconnect Wifi_TRIADES")
-        self.assertEqual(self.panneau(), {})
+        self.attendre_ferme()
         self.assertNotIn("essai : connect Wifi_TRIADES", self.journal())
 
     def test_popover_de_barre_retenu_pendant_saisie(self):
@@ -909,7 +920,7 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertTrue(p["portail"])
         self.ipc("activer", "portail")
         self.attendre("essai : ouvrirPortail")
-        self.assertEqual(self.panneau(), {})
+        self.attendre_ferme()
 
     def test_portail_verifie_a_l_ouverture(self):
         # Ouvert derrière un portail, le popover demande un contrôle de connectivité ponctuel ; sinon, aucun.
@@ -983,7 +994,7 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.ipc("choisir", "Connu")
         self.attendre("essai : connect Connu")
         self.ipc("ouvrir", "false")
-        self.assertEqual(self.panneau(), {})
+        self.attendre_ferme()
         self.ipc("echouer", "Connu")
         time.sleep(0.5)
         self.assertEqual(self.panneau(), {})
@@ -1121,7 +1132,7 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.ouvrir()
         self.ipc("activer", "reglages")
         self.assertEqual(json.loads(self.ipc("parametres")), {"ouverte": True, "page": "wifi"})
-        self.assertEqual(self.panneau(), {})
+        self.attendre_ferme()
 
     def test_popover_cinq(self):
         # Règle des cinq : les profils à portée, puis les réseaux sans profil les plus forts, cinq lignes au plus ;

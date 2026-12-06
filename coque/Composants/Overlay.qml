@@ -162,12 +162,13 @@ QtObject {
         }
 
         // Découpe à la forme, par laquelle le contenu est vu ; sans forme, elle couvre le cadre entier sans découper.
+        // Elle reste visible à hauteur nulle : le contenu, seulement rogné, garde sa visibilité et peut prendre le focus
+        // dès la naissance du cadre (une Liste invisible ne le prendrait pas, et GroupeClavier ignore un membre caché).
         Item {
             id: decoupe
             x: corps.x
             width: corps.width
             height: corps.height
-            visible: corps.visible
             clip: cadre.forme !== null
 
             Loader {
