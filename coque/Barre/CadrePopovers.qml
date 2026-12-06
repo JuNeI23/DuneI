@@ -57,7 +57,8 @@ Item {
     property var affiche: null
     property var vueAffichee: null
     // Vue dont le disque reste plein pendant un passage, null hors passage : l'ancienne, ou celle qu'on rouvre en plein
-    // passage. Le disque retenu s'efface avec presence si le popover se ferme avant d'être recouvert.
+    // passage. Le disque retenu s'efface avec presence si le popover se ferme avant d'être recouvert ; s'il est rouvert
+    // pendant cette fermeture, tant que presence n'est pas tombée à 0, il est gardé et reprend sa pleine opacité.
     property var vueRetenue: null
     readonly property real opaciteAffichee: vueAffichee?.opaciteContenu ?? 1
     // Cadre assez haut pour se dessiner ; la stricte positivité vaut pour le repos d'avant le chargement des jetons.
@@ -292,7 +293,7 @@ Item {
     // largeur de l'écran).
     function montrer(ov, vue) {
         const ferme = !dessine && !hauteur.moving
-        const precedente = affiche ? vueAffichee : null
+        const precedente = affiche ? vueAffichee : presence.value > 0 ? vueRetenue : null
         ancreX = ov.ancre?.mapToItem(null, 0, 0).x ?? 0
         ancreL = ov.ancre?.width ?? 0
         largeurOuverte = vue.item.implicitWidth + 2 * retrait
@@ -301,7 +302,8 @@ Item {
         if (ferme) { gauche.poser(); droite.poser() }
         // Le disque déjà retenu reste le seul plein, même si son popover est rouvert, jusqu'à ce que le dernier contenu
         // choisi soit plein. Un contenu sans bascule ronde ne recouvrira jamais l'ancien disque : rien n'est retenu, et
-        // l'ancien disque s'efface avec son contenu.
+        // l'ancien disque s'efface avec son contenu. Rouvert pendant la fermeture d'un passage (affiche nul), le disque
+        // retenu dont le fondu n'est pas fini reste la précédente : il ne retombe pas, puis reprend sa pleine opacité.
         if (!precedente || !(vue.item.disque ?? true)) vueRetenue = null
         else if (!vueRetenue && precedente !== vue) vueRetenue = precedente
         vueAffichee = vue

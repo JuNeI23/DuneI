@@ -1092,6 +1092,44 @@ class HoteTest(HoteBase, unittest.TestCase):
             time.sleep(0.005)
         self.assertEqual(d, 0)
 
+    def passage_ferme_a_mi_course(self):
+        """Ouvre a puis b, ferme b en plein passage et attend que le disque de a soit entre 0 et 1.
+
+        Sortie : le relevé pris à cet instant, ou, si la fenêtre est trop brève pour `jusqua`, après un court délai fixe.
+        Erreurs : AssertionError si le passage n'est pas entamé. Dépendances : panneaux_prets, ouvrir, forme_atteinte."""
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.ouvrir("b")
+        self.jusqua(lambda e: e["passage"] and e["cadre"] != self.OUVERT_A, "passage non entamé")
+        self.ouvrir("b", False)
+        time.sleep(0.03)
+        return self.etat()
+
+    def test_reouverture_pendant_la_fermeture_d_un_passage(self):
+        # Rouvert en plein repli d'un passage : le disque de l'ancien contenu reste plein jusqu'à être recouvert.
+        e = self.passage_ferme_a_mi_course()
+        self.assertTrue(0 < e["panneaux"]["a"]["disque"] < 1, e)
+        e = self.ouvrir("b")
+        self.assertTrue(e["panneaux"]["a"]["retenu"], e)
+        self.assertGreater(e["panneaux"]["a"]["disque"], 0)
+        precedent = e["panneaux"]["a"]["disque"]
+        while (e := self.etat())["panneaux"]["b"]["contenu"] < 1:
+            self.assertGreaterEqual(e["panneaux"]["a"]["disque"], precedent - 0.05, e)
+            precedent = e["panneaux"]["a"]["disque"]
+            time.sleep(0.005)
+        e = self.forme_atteinte(self.OUVERT_B, "b")
+        self.assertFalse(e["panneaux"]["a"]["retenu"], e)
+        self.sans_erreur()
+
+    def test_reouverture_pendant_la_fermeture_vers_un_contenu_sans_disque(self):
+        # Rouvert vers un contenu sans bascule ronde : il ne recouvrira jamais l'ancien disque, rien n'est retenu.
+        self.ipc("sansDisque", "c")
+        self.passage_ferme_a_mi_course()
+        e = self.ouvrir("c")
+        self.assertFalse(e["panneaux"]["a"]["retenu"], e)
+        self.sans_erreur()
+
     def test_infobulle_du_contenu_ferme(self):
         # Pointeur immobile sur une infobulle ouverte, Échap : le contenu n'est plus détruit, mais la bulle ne lui survit pas.
         self.panneaux_prets()
@@ -1132,6 +1170,7 @@ class HoteTest(HoteBase, unittest.TestCase):
         time.sleep(0.03)
         e = self.ouvrir("a")
         self.assertGreater(e["cadre"]["hauteur"], 0)
+        self.assertFalse(any(p["retenu"] for p in e["panneaux"].values()), e)
         e = self.forme_atteinte(self.OUVERT_A, "a")
         self.assertEqual(e["panneaux"]["a"]["remises"], 0)
 

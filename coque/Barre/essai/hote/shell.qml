@@ -199,7 +199,7 @@ ShellRoot {
                         panneaux[n] = { contenu: p.fonduContenu, disque: p.fonduDisque, remises: p.remises,
                                         clics: p.clics, xEcran: h ? p.mapToItem(null, 0, 0).x : 0,
                                         visible: v.montree, z: v.z, focus: v.focus, statut: v.status,
-                                        bulle: p.aide.bulle.ouvert }
+                                        bulle: p.aide.bulle.ouvert, retenu: v.retenue }
                     }
                     return JSON.stringify({
                         registre: nomme(Overlays.popover), courant: nomme(h?.courant), affiche: nomme(h?.affiche),
