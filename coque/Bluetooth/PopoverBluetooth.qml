@@ -40,10 +40,10 @@ import "bluetooth.js" as Bt
 // Clavier (L2-32, bible, « Clavier ») : des arrêts de tabulation dans l'ordre de lecture et en boucle : la bascule
 // d'en-tête, le groupe « Mes appareils », le bouton de nouvelle recherche (que Tab garde pendant la recherche, où
 // Entrée est sans effet), le groupe « Appareils à proximité » (deux GroupeClavier, un arrêt chacun). Dans « Mes
-// appareils », flèche droite
-// entre dans le chevron d'une ligne (dnSecondaire), flèche gauche en revient ; Entrée sur le chevron déplie « Oublier
-// cet appareil », qui devient un membre du groupe, sous sa ligne. Entrée et Espace font ce que fait le clic, et chaque
-// liste défile pour garder la rangée du curseur à l'écran. Le curseur ne se montre que venu du clavier (visualFocus).
+// appareils », flèche droite entre dans le chevron d'une ligne (dnSecondaire), flèche gauche en revient ; Entrée sur le
+// chevron déplie « Oublier cet appareil », qui devient un membre du groupe, sous sa ligne. Entrée et Espace font ce que
+// fait le clic, et chaque liste défile pour garder la rangée du curseur à l'écran. Le curseur ne se montre que venu du
+// clavier (visualFocus).
 // Entrées : ancre, l'indicateur de la barre ; ouvert, à affecter (voir Overlay) ; associees, voir Overlay ; etat, la
 // source de l'état et des actions, EtatBluetooth par défaut (la coque d'essai y met un factice).
 // Sorties : ferme(), voir Overlay ; panneau, le contenu construit (null tant qu'il ne l'est pas, ou une fois détruit),
