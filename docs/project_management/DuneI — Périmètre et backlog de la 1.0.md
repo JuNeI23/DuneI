@@ -562,7 +562,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 1.98 | 2026-12-03 | L2-89 : `auClavier` rendu à `PopoverZone` et `MenuZone` ; cotes en dur 14 et 4 de `RangeeZone` ajoutées à la cote 24 |
 | 1.99 | 2026-12-03 | Recette de L2-15 validée par Nicolas |
 | 2.00 | 2026-12-03 | L2-21 retiré (D315), avec le point (c) de L2-89 |
-| 2.08 | 2026-12-05 | L2-57 et L2-53 faits (D339 à D351, relecture finale comprise), recette à l'écran en attente ; ajout de L3-27, écouteurs LE Audio à éprouver avec un appareil ; L2-78 reçoit quatre tests instables en parallèle et les scénarios Bluetooth qui touchent l'adaptateur réel ; L2-58 élagué (chevron fait par L2-65, menu du bureau retiré par D331) ; 200 éléments |
+| 2.08 | 2026-12-05 | L2-57 et L2-53 faits (D339 à D351, relecture finale comprise), recette validée le 2026-12-06 ; ajout de L3-27, écouteurs LE Audio à éprouver avec un appareil ; L2-78 reçoit quatre tests instables en parallèle et les scénarios Bluetooth qui touchent l'adaptateur réel ; L2-58 élagué (chevron fait par L2-65, menu du bureau retiré par D331) ; 200 éléments |
 | 2.07 | 2026-12-05 | Recette de L2-62, L2-90 (sauf (a) et (h)) et L2-91 validée à l'écran par Nicolas ; PR #96 fusionnée |
 | 2.06 | 2026-12-04 | L2-62 fait (D338) ; L2-90 soldé sauf (a), avec un point (h) relevé, et L2-91 soldé (D332 à D337), en attente de recette ; L2-65 et L5-01 notés fusionnés (PR #60) |
 | 2.05 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) |

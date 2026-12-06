@@ -7093,13 +7093,13 @@ ne concerne qu'un appareil sans « Oublier ») était fausse ; la fiche passe en
 
 ### D351 · Pendant le gel, la ligne d'un appareil disparu reste en place, inerte
 
-6 décembre 2026 · L2-57, arbitrage de Claude à la relecture finale, à montrer à la recette. BlueZ retire ses
-appareils temporaires 30 s après la fin d'une recherche (`TemporaryTimeout`). Si le pointeur reposait alors sur les
-listes figées (D346), la ligne de l'appareil disparu se refermait et ses voisines remontaient sous lui : un clic
-pouvait lancer l'appairage du voisin, contre l'objectif 4 de la fiche. Pendant le gel, cette ligne reste désormais à sa
-place, avec l'instantané de son nom, de son icône, de son statut et de son indicateur d'activité, sans aucun
-changement d'aspect ; aucune action ne part d'elle (clic, Entrée, chevron), et elle se referme au ressort au dégel,
-avec les autres changements en attente.
+6 décembre 2026 · L2-57, arbitrage de Claude à la relecture finale, validé par Nicolas à la recette du 6 décembre 2026.
+BlueZ retire ses appareils temporaires 30 s après la fin d'une recherche (`TemporaryTimeout`). Si le pointeur reposait
+alors sur les listes figées (D346), la ligne de l'appareil disparu se refermait et ses voisines remontaient sous lui :
+un clic pouvait lancer l'appairage du voisin, contre l'objectif 4 de la fiche. Pendant le gel, cette ligne reste
+désormais à sa place, avec l'instantané de son nom, de son icône, de son statut et de son indicateur d'activité, sans
+aucun changement d'aspect ; aucune action ne part d'elle (clic, Entrée, chevron), et elle se referme au ressort au
+dégel, avec les autres changements en attente.
 
 - **Exception.** Les lignes des appareils que Nicolas vient d'oublier, un ou plusieurs dans un même gel, se referment
   aussitôt : c'est la suite de son propre geste. Ces adresses sont tenues ensemble (adresse → vrai) et effacées au
