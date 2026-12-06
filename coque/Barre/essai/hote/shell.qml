@@ -224,6 +224,14 @@ ShellRoot {
                     return etat()
                 }
 
+                // reduit — fixe la préférence de mouvement réduit, puis rend l'état dans la même passe.
+                // Entrée : valeur, vrai pour le mouvement réduit. Sortie : texte JSON. Erreurs : aucune.
+                // Dépendances : Theme, etat.
+                function reduit(valeur: bool): string {
+                    Theme.mouvementReduit = valeur
+                    return etat()
+                }
+
                 // construire, detruireHote — construit ou détruit le cadre seul, Overlay intacts.
                 // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : hotes.
                 function construire(): void { hotes.active = true }

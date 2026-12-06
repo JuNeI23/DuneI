@@ -1135,6 +1135,34 @@ class HoteTest(HoteBase, unittest.TestCase):
         e = self.forme_atteinte(self.OUVERT_A, "a")
         self.assertEqual(e["panneaux"]["a"]["remises"], 0)
 
+    def test_repli_normal_fini_malgre_le_reglage(self):
+        # Une sortie commencée en mouvement normal finit en mouvement normal, même si la préférence devient réduite :
+        # le cadre ne remonte pas à sa forme ouverte et le verre n'est jamais estompé.
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.ouvrir("a", False)
+        e = self.jusqua(lambda e: 0 < e["cadre"]["hauteur"] < self.OUVERT_A["hauteur"], "repli non entamé")
+        plafond = e["cadre"]["hauteur"]
+        self.ipc("reduit", True)
+        while (e := self.etat())["deploye"]:
+            self.assertLessEqual(e["cadre"]["hauteur"], plafond, e)
+            if e["cadreVisible"]:
+                self.assertEqual(e["cadreOpacite"], 1, e)
+            time.sleep(0.005)
+        self.assertEqual(e["cadre"], self.FERME_A)
+        self.sans_erreur()
+
+    def test_reglage_change_popover_ouvert(self):
+        # La préférence change pendant que le popover est ouvert : le cadre reste plein et opaque dans les deux sens.
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        for valeur in (True, False):
+            e = self.decoder(lambda: self.ipc("reduit", valeur), essais=1)
+            self.assertEqual((e["cadre"], e["cadreOpacite"]), (self.OUVERT_A, 1), e)
+        self.sans_erreur()
+
     def test_clic_pendant_la_construction(self):
         # Ouvert avant que le contenu soit construit : le clic n'est pas perdu, le popover s'ouvre quand il est prêt.
         self.panneaux_prets()
@@ -1348,6 +1376,26 @@ class HoteReduitTest(HoteBase, unittest.TestCase):
         self.assertEqual(opacites, sorted(opacites), "l'opacité ne doit que monter")
         e = self.forme_atteinte(self.OUVERT_A, "a")
         self.assertEqual((e["cadreOpacite"], e["panneaux"]["a"]["xEcran"]), (1, 604))
+        self.sans_erreur()
+
+    def test_fermeture_reduite_finie_malgre_le_reglage(self):
+        # Une sortie commencée en mouvement réduit finit en fondu, même si la préférence redevient normale : le cadre
+        # garde sa forme ouverte tant qu'il s'estompe, et son opacité ne remonte jamais.
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.ouvrir("a", False)
+        e = self.decoder(lambda: self.ipc("reduit", False), essais=1)
+        self.assertLess(e["cadreOpacite"], 1, e)
+        self.assertEqual(e["cadre"], self.OUVERT_A)
+        derniere = e["cadreOpacite"]
+        while (e := self.etat())["deploye"]:
+            if e["cadre"] == self.OUVERT_A:
+                self.assertLess(e["cadreOpacite"], 1, e)
+            self.assertLessEqual(e["cadreOpacite"], derniere, e)
+            derniere = e["cadreOpacite"]
+            time.sleep(0.005)
+        self.assertEqual((e["cadre"], e["cadreVisible"]), (self.FERME_A, False))
         self.sans_erreur()
 
     def test_fermeture_fondue_sur_place(self):

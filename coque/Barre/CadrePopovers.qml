@@ -11,7 +11,8 @@ import "../Composants/forme.js" as Forme
 // Le contenu de chaque Overlay est construit une fois pour toutes, de façon asynchrone, et reste fixe sur l'écran : le
 // cadre le découvre sans le déplacer. Seule exception : tant qu'un popover est affiché, si son ancre se déplace (icône
 // tierce décalée par une arrivée, L2-15), le cadre et son contenu la suivent ensemble au ressort « overlay ». Mouvement
-// réduit (Theme.mouvementReduit) : le cadre paraît à sa forme finale (ses ressorts, de déplacement, se posent aussitôt)
+// réduit (Theme.mouvementReduit, figé par MouvementFige : une sortie se termine dans le mode où elle a commencé, même
+// si la préférence change entre-temps) : le cadre paraît à sa forme finale (ses ressorts, de déplacement, se posent aussitôt)
 // et s'efface ou apparaît par un fondu court de tout le cadre, au ressort `reduced` ; il garde sa forme pendant le
 // fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé que pendant ce fondu : sous le seuil
 // ignore_alpha du calque, le flou s'éteint (seule exception à la règle du verre, bible ch. 6), et le cadre à pleine
@@ -83,8 +84,11 @@ Item {
     property real ancreL: 0
     property real largeurOuverte: 0
     readonly property real hauteurOuverte: vueAffichee?.item ? vueAffichee.item.implicitHeight + 2 * retrait : 0
+    // Mode de mouvement du cadre : suit la préférence tant qu'un popover est affiché, puis reste figé jusqu'à la fin de
+    // la sortie (MouvementFige).
+    MouvementFige { id: mode; actif: racine.affiche !== null }
     // Mouvement réduit : le cadre reste à sa forme ouverte tant que son fondu de sortie n'est pas terminé.
-    readonly property bool tenu: affiche !== null || (Theme.mouvementReduit && presence.value > 0)
+    readonly property bool tenu: affiche !== null || (mode.reduit && presence.value > 0)
     readonly property var visee: Forme.cibles(tenu, ancreX, ancreL, largeurOuverte, hauteurOuverte,
                                               largeurEcran, marge)
 
@@ -320,7 +324,7 @@ Item {
         height: hauteur.value
         visible: racine.dessine
         // Verre jamais estompé, sauf en mouvement réduit où tout le cadre s'efface en fondu court (objectif 6).
-        opacity: Theme.mouvementReduit ? presence.value : 1
+        opacity: mode.reduit ? presence.value : 1
         focus: true
         Keys.onEscapePressed: if (racine.courant) racine.courant.ouvert = false
         // Qt traite Tab avant de livrer la touche à Keys.onTabPressed : seul le passage « ShortcutOverride », qui le
