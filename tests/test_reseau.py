@@ -934,10 +934,12 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         # En mouvement réduit, la place d'une ligne qui entre se prend d'un coup, dès le premier relevé.
         self.ipc("reduit", "true")
         self.ouvrir()
-        self.attendre_repos()
+        avant = self.attendre_repos()
+        pleine = avant["lignes"][avant["reseaux"][0]]["hauteur"]
+        self.assertGreater(pleine, 0)
         self.ipc("montrerReseau", "Telephone")
         p = self.jusqua(lambda p: "Telephone" in p["lignes"], "la ligne entrante n'existe pas")
-        self.assertGreater(p["lignes"]["Telephone"]["hauteur"], 0, "la ligne entrante prend sa place d'un coup")
+        self.assertEqual(p["lignes"]["Telephone"]["hauteur"], pleine, "la ligne entrante prend sa place d'un coup")
 
     def test_portail(self):
         self.ipc("connectivite", "portal")
