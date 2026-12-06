@@ -8,7 +8,7 @@
 # Sortie : « reduit » ou « normal » sur la sortie standard après chaque appel réussi.
 # Erreurs : code 2 pour un argument inconnu ou superflu (usage sur la sortie d'erreur, mouvement.json inchangé) ;
 #   code 1 si jq manque.
-# Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, mv ; hyprctl, seulement si Hyprland tourne.
+# Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, chmod, mv ; hyprctl, seulement si Hyprland tourne.
 set -euo pipefail
 
 if ! command -v jq > /dev/null; then
@@ -42,6 +42,7 @@ mkdir -p "$dir"
 tmp=$(mktemp "$dir/.mouvement.json.XXXXXX")
 trap 'rm -f "$tmp"' EXIT  # sans effet après le mv (le temporaire n'existe plus), utile si jq ou mv échoue
 jq -n --argjson r "$reduit" '{reduit: $r}' > "$tmp"
+chmod 644 "$tmp"  # mktemp crée en 0600 ; Hyprland et la coque doivent pouvoir relire le fichier
 mv "$tmp" "$choix"
 
 # Hyprland relit sa configuration, donc la préférence ; hors session, la coque seule suit le fichier.

@@ -116,7 +116,13 @@ class ModulesTest(unittest.TestCase):
         self.assertEqual(self.preference('{"reduit": true}'), "true")
         self.assertEqual(self.preference('{\n  "reduit": true\n}\n'), "true")
         self.assertEqual(self.preference('{"reduit": false}'), "false")
-        for invalide in ("", "pas du json", '{"reduit": "true"}', '{"reduit": 1}', "{}"):
+        vrais = ('{"reduit": true, "autre": 1}', '{"autre": 1, "reduit": true}', '{"autre": "x",\n "reduit": true\n}')
+        for vrai in vrais:
+            self.assertEqual(self.preference(vrai), "true", vrai)
+        self.assertEqual(self.preference('{"reduit": false, "autre": 1}'), "false")
+        invalides = ("", "pas du json", '{"reduit": "true"}', '{"reduit": 1}', "{}",
+                     '{"reduit": true', '"reduit": true}', '{"reduit": truex}', '{"nonreduit": true}')
+        for invalide in invalides:
             self.assertEqual(self.preference(invalide), "false", invalide)
 
     def test_entree_applique_la_preference(self):
