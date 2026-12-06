@@ -11,12 +11,13 @@ import "../Composants/forme.js" as Forme
 // Le contenu de chaque Overlay est construit une fois pour toutes, de façon asynchrone, et reste fixe sur l'écran : le
 // cadre le découvre sans le déplacer. Seule exception : tant qu'un popover est affiché, si son ancre se déplace (icône
 // tierce décalée par une arrivée, L2-15), le cadre et son contenu la suivent ensemble au ressort « overlay ». Mouvement
-// réduit (Theme.mouvementReduit) : le cadre paraît à sa forme finale (ses ressorts, de déplacement, se posent aussitôt)
-// et s'efface ou apparaît par un fondu court de tout le cadre, au ressort `reduced` ; il garde sa forme pendant le
-// fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé que pendant ce fondu : sous le seuil
-// ignore_alpha du calque, le flou s'éteint (seule exception à la règle du verre, bible ch. 6), et le cadre à pleine
-// opacité retrouve son flou. Au passage, le cadre se pose à la nouvelle forme et les contenus se croisent en fondu
-// court. En mouvement normal, l'ancien contenu s'efface aussitôt, le nouveau attend la part
+// réduit (Theme.mouvementReduit, figé par MouvementFige : une sortie se termine dans le mode où elle a commencé, même
+// si la préférence change entre-temps) : le cadre paraît à sa forme finale (ses ressorts, de déplacement, se posent
+// aussitôt) et s'efface ou apparaît par un fondu court de tout le cadre, au ressort `reduced` ; il garde sa forme
+// pendant le fondu de sortie, puis se replie sur l'icône. Le verre n'est alors estompé que pendant ce fondu :
+// sous le seuil ignore_alpha du calque, le flou s'éteint (seule exception à la règle du verre, bible ch. 6), et le
+// cadre à pleine opacité retrouve son flou. Au passage, le cadre se pose à la nouvelle forme et les contenus se
+// croisent en fondu court. En mouvement normal, l'ancien contenu s'efface aussitôt, le nouveau attend la part
 // motion.popover.passage_content_at du trajet et s'affiche au-dessus, et le disque de l'ancienne bascule reste plein
 // jusqu'à être recouvert, sauf si le nouveau contenu n'a pas de bascule ronde pour le recouvrir (disque faux) : il
 // s'efface alors avec son contenu. Un contenu fermé ne reçoit plus aucun clic, même pendant son fondu : son bouclier
@@ -43,7 +44,7 @@ import "../Composants/forme.js" as Forme
 // Erreurs : aucune ; avant le chargement des jetons, les ressorts se posent sans animation et les cotes sont nulles.
 // À la destruction de ce composant, l'Overlay encore ouvert passe à faux, pour ne rester ni au registre ni sans
 // fenêtre.
-// Dépendances : Theme (motion, radius, space), Overlays, Ressort, Surface, OmbreElevation, forme.js.
+// Dépendances : Theme (motion, radius, space), MouvementFige, Overlays, Ressort, Surface, OmbreElevation, forme.js.
 Item {
     id: racine
 
@@ -56,7 +57,8 @@ Item {
     property var affiche: null
     property var vueAffichee: null
     // Vue dont le disque reste plein pendant un passage, null hors passage : l'ancienne, ou celle qu'on rouvre en plein
-    // passage. Le disque retenu s'efface avec presence si le popover se ferme avant d'être recouvert.
+    // passage. Le disque retenu s'efface avec presence si le popover se ferme avant d'être recouvert ; s'il est rouvert
+    // pendant cette fermeture, tant que presence n'est pas tombée à 0, il est gardé et reprend sa pleine opacité.
     property var vueRetenue: null
     readonly property real opaciteAffichee: vueAffichee?.opaciteContenu ?? 1
     // Cadre assez haut pour se dessiner ; la stricte positivité vaut pour le repos d'avant le chargement des jetons.
@@ -83,8 +85,11 @@ Item {
     property real ancreL: 0
     property real largeurOuverte: 0
     readonly property real hauteurOuverte: vueAffichee?.item ? vueAffichee.item.implicitHeight + 2 * retrait : 0
+    // Mode de mouvement du cadre : suit la préférence tant qu'un popover est affiché, puis reste figé jusqu'à la fin de
+    // la sortie (MouvementFige).
+    MouvementFige { id: mode; actif: racine.affiche !== null }
     // Mouvement réduit : le cadre reste à sa forme ouverte tant que son fondu de sortie n'est pas terminé.
-    readonly property bool tenu: affiche !== null || (Theme.mouvementReduit && presence.value > 0)
+    readonly property bool tenu: affiche !== null || (mode.reduit && presence.value > 0)
     readonly property var visee: Forme.cibles(tenu, ancreX, ancreL, largeurOuverte, hauteurOuverte,
                                               largeurEcran, marge)
 
@@ -288,7 +293,7 @@ Item {
     // largeur de l'écran).
     function montrer(ov, vue) {
         const ferme = !dessine && !hauteur.moving
-        const precedente = affiche ? vueAffichee : null
+        const precedente = affiche ? vueAffichee : presence.value > 0 ? vueRetenue : null
         ancreX = ov.ancre?.mapToItem(null, 0, 0).x ?? 0
         ancreL = ov.ancre?.width ?? 0
         largeurOuverte = vue.item.implicitWidth + 2 * retrait
@@ -297,7 +302,8 @@ Item {
         if (ferme) { gauche.poser(); droite.poser() }
         // Le disque déjà retenu reste le seul plein, même si son popover est rouvert, jusqu'à ce que le dernier contenu
         // choisi soit plein. Un contenu sans bascule ronde ne recouvrira jamais l'ancien disque : rien n'est retenu, et
-        // l'ancien disque s'efface avec son contenu.
+        // l'ancien disque s'efface avec son contenu. Rouvert pendant la fermeture d'un passage (affiche nul), le disque
+        // retenu dont le fondu n'est pas fini reste la précédente : il ne retombe pas, puis reprend sa pleine opacité.
         if (!precedente || !(vue.item.disque ?? true)) vueRetenue = null
         else if (!vueRetenue && precedente !== vue) vueRetenue = precedente
         vueAffichee = vue
@@ -320,7 +326,7 @@ Item {
         height: hauteur.value
         visible: racine.dessine
         // Verre jamais estompé, sauf en mouvement réduit où tout le cadre s'efface en fondu court (objectif 6).
-        opacity: Theme.mouvementReduit ? presence.value : 1
+        opacity: mode.reduit ? presence.value : 1
         focus: true
         Keys.onEscapePressed: if (racine.courant) racine.courant.ouvert = false
         // Qt traite Tab avant de livrer la touche à Keys.onTabPressed : seul le passage « ShortcutOverride », qui le

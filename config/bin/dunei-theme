@@ -16,7 +16,7 @@
 # Sortie : « <famille> <moment> » sur la sortie standard après chaque appel réussi.
 # Erreurs : code 1 si coque-tokens.json est introuvable ou illisible (rien n'est écrit) ; code 2 pour un
 #   argument ou un nom inconnu (usage sur la sortie d'erreur, theme.json inchangé) ; code 1 aussi si jq manque.
-# Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, mv.
+# Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, chmod, mv.
 set -euo pipefail
 
 if [ "${1:-}" = reproposer ]; then
@@ -96,5 +96,6 @@ tmp=$(mktemp "$dir/.theme.json.XXXXXX")
 trap 'rm -f "$tmp"' EXIT  # sans effet après le mv (le temporaire n'existe plus), utile si jq ou mv échoue
 jq -n --arg f "$famille" --arg m "$moment" --arg t "$teinte" \
   '{famille: $f, moment: $m} + (if $t == "" then {} else {teinte: ($t | tonumber)} end)' > "$tmp"
+chmod 644 "$tmp"  # mktemp crée en 0600 ; la coque et les services doivent pouvoir relire le fichier
 mv "$tmp" "$choix"
 echo "$famille $moment"

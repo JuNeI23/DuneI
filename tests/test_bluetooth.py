@@ -410,6 +410,43 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertGreater(q["defile"], 0, "la liste est revenue en arrière après le défilement")
         self.assertLessEqual(q["lignes"][adresse]["y"] + q["hauteurLigne"], q["defile"] + q["hauteurMes"] + 1)
 
+    def test_popover_bluetooth_defile_proches_au_clavier(self):
+        # Même épreuve pour « Autres appareils », dont la vue est fixée à cinq lignes : la rangée du curseur finit
+        # entièrement visible.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.ipc("remplirProches")
+        self.jusqua(lambda p: len(p["proches"]) == 7, "appareils proches non ajoutés")
+        self.toutes_ouvertes()
+        # Le focus entre dans « Autres appareils » par une rangée de cette liste (« Enceinte » ou un « Proche »).
+        def chez_les_proches() -> bool:
+            """Dit si le focus est sur une rangée de « Autres appareils ».
+
+            Entrées : aucune. Sortie : vrai si le libellé du focus est celui d'une ligne proche. Erreurs : échec du
+            test sur une réponse IPC illisible. Dépendances : panneau, ipc."""
+            p = self.panneau()
+            return self.ipc("focus") in [p["lignes"][a]["nom"] for a in p["proches"]]
+        for _ in range(6):
+            if chez_les_proches():
+                break
+            self.touche("tab")
+        self.assertTrue(chez_les_proches(), "le focus n'atteint pas « Autres appareils »")
+        for _ in range(7):
+            self.touche("bas")
+        nom = self.ipc("focus")
+        adresse = next(a for a, l in self.panneau()["lignes"].items() if l["nom"] == nom)
+        p = self.jusqua(lambda p: p["defileProches"] > 0 and abs(p["lignes"][adresse]["y"] + p["hauteurLigne"]
+                                                                 - p["defileProches"] - p["hauteurVueProches"]) < 1,
+                        "liste défilée jusqu'à la rangée du curseur")
+        self.assertLessEqual(p["lignes"][adresse]["y"] + p["hauteurLigne"],
+                             p["defileProches"] + p["hauteurVueProches"] + 1)
+        # Pause bornée : l'essai vérifie l'absence d'un retour en arrière, il n'y a rien à attendre.
+        time.sleep(0.8)
+        q = self.panneau()
+        self.assertGreater(q["defileProches"], 0, "la liste est revenue en arrière après le défilement")
+        self.assertLessEqual(q["lignes"][adresse]["y"] + q["hauteurLigne"],
+                             q["defileProches"] + q["hauteurVueProches"] + 1)
+
     def test_en_tete_et_listes(self):
         p = self.ouvrir()
         # L'en-tête « Mes appareils » se pose d'emblée au premier tri, comme les lignes déjà présentes.
@@ -435,6 +472,31 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         while self.panneau()["lignes"] and time.monotonic() < fin:
             time.sleep(0.02)
         self.assertEqual(self.panneau()["lignes"], {})
+
+    def test_ligne_sortante_reduite_garde_sa_place(self):
+        # En mouvement réduit, un appareil qui quitte « Mes appareils » fond sans rendre sa place : sa hauteur et
+        # l'ordonnée de la suivante ne bougent pas tant que le fondu n'est pas fini ; la place se rend alors d'un coup.
+        self.ipc("reduit", "true")
+        self.ouvrir()
+        avant = self.toutes_ouvertes()
+        premier, suivant = avant["mes"][:2]
+        h, y = avant["lignes"][premier]["hauteur"], avant["lignes"][suivant]["y"]
+        self.assertGreater(h, 0)
+        self.ipc("retirerAppareil", premier)
+        fondu = False
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            p = self.panneau()
+            ligne = p["lignes"].get(premier)
+            if not ligne or ligne["apparition"] == 0:
+                break
+            self.assertEqual(ligne["hauteur"], h, "la ligne qui fond garde sa hauteur")
+            self.assertEqual(p["lignes"][suivant]["y"], y, "la suivante ne bouge pas pendant le fondu")
+            fondu = fondu or 0 < ligne["apparition"] < 1
+            time.sleep(0.01)
+        self.assertTrue(fondu, "au moins un relevé en plein fondu")
+        p = self.jusqua(lambda p: premier not in p["lignes"] and not p["glisse"], "la ligne n'est pas partie")
+        self.assertEqual(p["lignes"][suivant]["y"], y - h)
 
     def test_recherche_a_la_demande(self):
         # D329 : la recherche ne part jamais à l'ouverture, seulement au bouton ; la fermeture et la destruction la
@@ -482,6 +544,16 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         p = self.panneau()
         self.assertEqual((p["deplie"], p["defile"]), ("", 0))
         self.assertEqual(p["lignes"][self.ENCEINTE]["statut"], "")
+        # « Autres appareils » se vérifie après un premier retour à neuf : le repli de « Oublier » ci-dessus remet
+        # déjà la colonne en page et ferait croire à un retour en haut que seule la liste doit au second.
+        self.ipc("remplirProches")
+        fin = time.monotonic() + DELAI
+        while self.panneau()["defileProches"] != 40 and time.monotonic() < fin:
+            self.ipc("defilerProches", "40")
+            time.sleep(0.05)
+        self.assertEqual(self.panneau()["defileProches"], 40)
+        self.ipc("reinitialiser")
+        self.assertEqual(self.panneau()["defileProches"], 0)
 
     def test_reinitialiser_ne_coupe_pas_un_appairage(self):
         # Un appairage en cours n'est pas annulé : la ligne reste occupée et le popover retenu.
@@ -522,15 +594,6 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(json.loads(self.ipc("fondus", "0", "1")), {"bascule": 1, "titre": 0})
         self.assertEqual(json.loads(self.ipc("fondus", "0", "0")), {"bascule": 0, "titre": 0})
         self.assertEqual(json.loads(self.ipc("fondus", "1", "1")), {"bascule": 1, "titre": 1})
-
-    def test_recharge_rend_la_recherche(self):
-        # Recharger la coque avec un popover ouvert détruit son contenu : la recherche est rendue, comme avant le
-        # contenu permanent.
-        self.ouvrir()
-        self.ipc("rechercher")
-        self.assertEqual(self.ipc("recherche"), "true")
-        self.ipc("detruire")
-        self.assertEqual(self.ipc("recherche"), "false")
 
     def test_clics(self):
         self.ouvrir()

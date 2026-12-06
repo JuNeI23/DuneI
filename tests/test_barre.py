@@ -600,6 +600,8 @@ class FormeTest(BarreIpc, unittest.TestCase):
         self.assertEqual(ouvert["hauteur"], 300)
         nul = self.cibles(True, 400, 0, 200, 300, 1000, 8)
         self.assertTrue(8 <= nul["gauche"] and nul["droite"] <= 992)
+        # Plus large que l'écran : le cadre part de la marge gauche (ancrage.js).
+        self.assertEqual(self.cibles(True, 400, 30, 1200, 300, 1000, 8), {"gauche": 8, "droite": 1208, "hauteur": 300})
 
     def test_trajet(self):
         forme = '{"gauche":10,"droite":50,"hauteur":20}'
@@ -618,6 +620,8 @@ class FormeTest(BarreIpc, unittest.TestCase):
         self.assertEqual(self.appeler("opaciteDisque", False, True, 1, 0.3), "0.3")
         self.assertEqual(self.appeler("opaciteDisque", False, False, 0.5, 0.3), "0.3")
         self.assertEqual(self.appeler("opaciteDisque", True, True, 0.5, 0.3), "0.3")
+        self.assertEqual(self.appeler("opaciteDisque", False, True, 0, 0.3), "1")
+        self.assertEqual(self.appeler("opaciteDisque", True, True, 0, 0.3), "0.3")
 
     def test_rayon(self):
         self.assertEqual(self.appeler("rayon", 12, 200, 100), "12")
@@ -1092,6 +1096,66 @@ class HoteTest(HoteBase, unittest.TestCase):
             time.sleep(0.005)
         self.assertEqual(d, 0)
 
+    def passage_ferme_a_mi_course(self):
+        """Ouvre a puis b, ferme b en plein passage et attend que le disque de a soit entre 0 et 1.
+
+        Sortie : le relevé pris à cet instant, où a est retenu. Erreurs : AssertionError si le passage n'est pas
+        entamé, si le disque de a n'est jamais entre 0 et 1 ou si a n'est pas retenu.
+        Dépendances : panneaux_prets, ouvrir, forme_atteinte, jusqua."""
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.ouvrir("b")
+        self.jusqua(lambda e: e["passage"] and e["cadre"] != self.OUVERT_A, "passage non entamé")
+        self.ouvrir("b", False)
+        e = self.jusqua(lambda e: 0 < e["panneaux"]["a"]["disque"] < 1, "disque de a jamais à mi-course")
+        self.assertTrue(e["panneaux"]["a"]["retenu"], e)
+        return e
+
+    def test_reouverture_pendant_la_fermeture_d_un_passage(self):
+        # Rouvert en plein repli d'un passage : le disque de l'ancien contenu reste plein jusqu'à être recouvert.
+        e = self.passage_ferme_a_mi_course()
+        self.assertTrue(0 < e["panneaux"]["a"]["disque"] < 1, e)
+        e = self.ouvrir("b")
+        self.assertTrue(e["panneaux"]["a"]["retenu"], e)
+        self.assertGreater(e["panneaux"]["a"]["disque"], 0)
+        precedent = e["panneaux"]["a"]["disque"]
+        fin = time.monotonic() + DELAI
+        while (e := self.etat())["panneaux"]["b"]["contenu"] < 1 and time.monotonic() < fin:
+            self.assertGreaterEqual(e["panneaux"]["a"]["disque"], precedent - 0.05, e)
+            precedent = e["panneaux"]["a"]["disque"]
+            time.sleep(0.005)
+        self.assertGreaterEqual(e["panneaux"]["b"]["contenu"], 1, e)
+        e = self.forme_atteinte(self.OUVERT_B, "b")
+        self.assertFalse(e["panneaux"]["a"]["retenu"], e)
+        self.sans_erreur()
+
+    def test_reouverture_de_a_pendant_la_fermeture_d_un_passage(self):
+        # a puis b, fermé en plein passage, puis a rouvert : a recouvre son propre disque, qui ne se vide pas en route.
+        self.passage_ferme_a_mi_course()
+        e = self.ouvrir("a")
+        self.assertTrue(e["panneaux"]["a"]["retenu"], e)
+        self.assertGreater(e["panneaux"]["a"]["disque"], 0, e)
+        precedent = e["panneaux"]["a"]["disque"]
+        fin = time.monotonic() + DELAI
+        while (e := self.etat())["panneaux"]["a"]["contenu"] < 1 and time.monotonic() < fin:
+            self.assertGreaterEqual(e["panneaux"]["a"]["disque"], precedent - 0.05, e)
+            precedent = e["panneaux"]["a"]["disque"]
+            time.sleep(0.005)
+        self.assertGreaterEqual(e["panneaux"]["a"]["contenu"], 1, e)
+        e = self.forme_atteinte(self.OUVERT_A, "a")
+        self.assertFalse(e["panneaux"]["a"]["retenu"], e)
+        self.assertEqual(e["panneaux"]["a"]["disque"], 1, e)
+        self.sans_erreur()
+
+    def test_reouverture_pendant_la_fermeture_vers_un_contenu_sans_disque(self):
+        # Rouvert vers un contenu sans bascule ronde : il ne recouvrira jamais l'ancien disque, rien n'est retenu.
+        self.ipc("sansDisque", "c")
+        self.passage_ferme_a_mi_course()
+        e = self.ouvrir("c")
+        self.assertFalse(e["panneaux"]["a"]["retenu"], e)
+        self.sans_erreur()
+
     def test_infobulle_du_contenu_ferme(self):
         # Pointeur immobile sur une infobulle ouverte, Échap : le contenu n'est plus détruit, mais la bulle ne lui survit pas.
         self.panneaux_prets()
@@ -1132,8 +1196,39 @@ class HoteTest(HoteBase, unittest.TestCase):
         time.sleep(0.03)
         e = self.ouvrir("a")
         self.assertGreater(e["cadre"]["hauteur"], 0)
+        self.assertFalse(any(p["retenu"] for p in e["panneaux"].values()), e)
         e = self.forme_atteinte(self.OUVERT_A, "a")
         self.assertEqual(e["panneaux"]["a"]["remises"], 0)
+
+    def test_repli_normal_fini_malgre_le_reglage(self):
+        # Une sortie commencée en mouvement normal finit en mouvement normal, même si la préférence devient réduite :
+        # le cadre ne remonte pas à sa forme ouverte et le verre n'est jamais estompé.
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.ouvrir("a", False)
+        e = self.jusqua(lambda e: 0 < e["cadre"]["hauteur"] < self.OUVERT_A["hauteur"], "repli non entamé")
+        plafond = e["cadre"]["hauteur"]
+        self.ipc("reduit", True)
+        fin = time.monotonic() + DELAI
+        while (e := self.etat())["deploye"] and time.monotonic() < fin:
+            self.assertLessEqual(e["cadre"]["hauteur"], plafond, e)
+            if e["cadreVisible"]:
+                self.assertEqual(e["cadreOpacite"], 1, e)
+            time.sleep(0.005)
+        self.assertFalse(e["deploye"], e)
+        self.assertEqual(e["cadre"], self.FERME_A)
+        self.sans_erreur()
+
+    def test_reglage_change_popover_ouvert(self):
+        # La préférence change pendant que le popover est ouvert : le cadre reste plein et opaque dans les deux sens.
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        for valeur in (True, False):
+            e = self.decoder(lambda: self.ipc("reduit", valeur), essais=1)
+            self.assertEqual((e["cadre"], e["cadreOpacite"]), (self.OUVERT_A, 1), e)
+        self.sans_erreur()
 
     def test_clic_pendant_la_construction(self):
         # Ouvert avant que le contenu soit construit : le clic n'est pas perdu, le popover s'ouvre quand il est prêt.
@@ -1348,6 +1443,28 @@ class HoteReduitTest(HoteBase, unittest.TestCase):
         self.assertEqual(opacites, sorted(opacites), "l'opacité ne doit que monter")
         e = self.forme_atteinte(self.OUVERT_A, "a")
         self.assertEqual((e["cadreOpacite"], e["panneaux"]["a"]["xEcran"]), (1, 604))
+        self.sans_erreur()
+
+    def test_fermeture_reduite_finie_malgre_le_reglage(self):
+        # Une sortie commencée en mouvement réduit finit en fondu, même si la préférence redevient normale : le cadre
+        # garde sa forme ouverte tant qu'il s'estompe, et son opacité ne remonte jamais.
+        self.panneaux_prets()
+        self.ouvrir("a")
+        self.forme_atteinte(self.OUVERT_A, "a")
+        self.ouvrir("a", False)
+        e = self.decoder(lambda: self.ipc("reduit", False), essais=1)
+        self.assertLess(e["cadreOpacite"], 1, e)
+        self.assertEqual(e["cadre"], self.OUVERT_A)
+        derniere = e["cadreOpacite"]
+        fin = time.monotonic() + DELAI
+        while (e := self.etat())["deploye"] and time.monotonic() < fin:
+            if e["cadre"] == self.OUVERT_A:
+                self.assertLess(e["cadreOpacite"], 1, e)
+            self.assertLessEqual(e["cadreOpacite"], derniere, e)
+            derniere = e["cadreOpacite"]
+            time.sleep(0.005)
+        self.assertFalse(e["deploye"], e)
+        self.assertEqual((e["cadre"], e["cadreVisible"]), (self.FERME_A, False))
         self.sans_erreur()
 
     def test_fermeture_fondue_sur_place(self):

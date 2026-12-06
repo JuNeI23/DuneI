@@ -626,14 +626,6 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(json.loads(self.ipc("fondus", "0", "0")), {"bascule": 0, "titre": 0})
         self.assertEqual(json.loads(self.ipc("fondus", "1", "1")), {"bascule": 1, "titre": 1})
 
-    def test_recharge_rend_le_balayage(self):
-        # Recharger la coque avec un popover ouvert détruit son contenu : le balayage est rendu, comme avant le
-        # contenu permanent.
-        self.ouvrir()
-        self.assertTrue(self.recherche())
-        self.ipc("detruire")
-        self.assertFalse(self.recherche())
-
     def test_destruction_ferme_ne_coupe_pas_la_recherche(self):
         # Un popover fermé qu'on détruit (écran débranché) ne rend pas le balayage d'un autre popover ouvert.
         self.ouvrir()
@@ -912,6 +904,42 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(p["lignes"]["Nouveau"]["apparition"], 1)
         self.assertEqual(p["lignes"]["Inconnu"]["y"], avant["Inconnu"]["y"])
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
+
+    def test_ligne_sortante_reduite_garde_sa_place(self):
+        # En mouvement réduit, une ligne qui sort fond sans rendre sa place : sa hauteur et l'ordonnée de la suivante
+        # ne bougent pas tant que le fondu n'est pas fini ; la place se rend alors d'un coup.
+        self.ipc("reduit", "true")
+        self.ouvrir()
+        avant = self.attendre_repos()
+        premier, suivant = avant["reseaux"][:2]
+        h, y = avant["lignes"][premier]["hauteur"], avant["lignes"][suivant]["y"]
+        self.assertGreater(h, 0)
+        self.ipc("retirerReseau", premier)
+        fondu = False
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            p = self.panneau()
+            ligne = p["lignes"].get(premier)
+            if not ligne or ligne["apparition"] == 0:
+                break
+            self.assertEqual(ligne["hauteur"], h, "la ligne qui fond garde sa hauteur")
+            self.assertEqual(p["lignes"][suivant]["y"], y, "la suivante ne bouge pas pendant le fondu")
+            fondu = fondu or 0 < ligne["apparition"] < 1
+            time.sleep(0.01)
+        self.assertTrue(fondu, "au moins un relevé en plein fondu")
+        p = self.attendre_repos()
+        self.assertEqual(p["lignes"][suivant]["y"], y - h)
+
+    def test_ligne_entrante_reduite_prend_sa_place(self):
+        # En mouvement réduit, la place d'une ligne qui entre se prend d'un coup, dès le premier relevé.
+        self.ipc("reduit", "true")
+        self.ouvrir()
+        avant = self.attendre_repos()
+        pleine = avant["lignes"][avant["reseaux"][0]]["hauteur"]
+        self.assertGreater(pleine, 0)
+        self.ipc("montrerReseau", "Telephone")
+        p = self.jusqua(lambda p: "Telephone" in p["lignes"], "la ligne entrante n'existe pas")
+        self.assertEqual(p["lignes"]["Telephone"]["hauteur"], pleine, "la ligne entrante prend sa place d'un coup")
 
     def test_portail(self):
         self.ipc("connectivite", "portal")

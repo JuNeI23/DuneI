@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -83,6 +84,11 @@ class DuneiThemeTest(unittest.TestCase):
         avant = set(self.dir.iterdir())
         self.lance("jour")
         self.assertEqual(set(self.dir.iterdir()) - avant, {self.choix})
+
+    def test_droits_du_fichier(self):
+        """Le fichier écrit est lisible par tous (0644), non le 0600 hérité de mktemp."""
+        self.lance("jour")
+        self.assertEqual(stat.S_IMODE(self.choix.stat().st_mode), 0o644)
 
     def test_deux_noms_une_ecriture(self):
         """<famille> <moment> choisit les deux d'un coup ; un nom inconnu n'écrit rien."""

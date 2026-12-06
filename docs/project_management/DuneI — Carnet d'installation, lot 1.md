@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.86. Historique en fin de document.
+Version 1.87. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2847,7 +2847,9 @@ Rien de plus à installer : la fenêtre des popovers est dans la coque (`dunei-c
 Elle écrit la préférence de mouvement réduit dans `mouvement.json`, au dossier de `theme.json` (`$DUNEI_TOKENS_DIR`,
 sinon `~/.config/dunei`), par un fichier temporaire puis un renommage. La coque surveille ce fichier et applique le
 changement à chaud ; si Hyprland tourne, la commande lui fait relire sa configuration (`hyprctl reload`), car
-`modules.motion` lit le même fichier. Un fichier absent ou invalide vaut « normal ». `jq` est requis.
+`modules.motion` lit le même fichier. Un fichier absent ou invalide vaut « normal ». `jq` est requis. Le fichier est
+écrit en 0644, comme celui de `dunei-theme` (D357) ; un fichier écrit avant L2-59 garde 0600 jusqu'à sa prochaine
+écriture. Hyprland y lit la clé `reduit` même si d'autres clés l'entourent ; un fichier tronqué vaut « normal ».
 
 | Appel | Effet |
 | --- | --- |
@@ -3136,6 +3138,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.84 | 2026-12-03 | La zone d'état des applications tierces (L2-15, D306 à D314) : `multilib`, Steam, Bitwarden et son option, règle d'ordre de démarrage ; recette à l'écran en attente |
 | 1.85 | 2026-12-03 | Zone d'état (L2-15) : le bus privé des essais est un `dbus-daemon` par classe ; recette complétée (cadre du son immobile pendant l'arrivée et le départ de Bitwarden, clavier après une ouverture à la souris) |
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
+| 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |

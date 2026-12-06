@@ -16,7 +16,9 @@ end
 -- preference : lit la préférence de mouvement réduit, écrite par dunei-mouvement.
 -- Entrée : aucune ; lit mouvement.json dans $DUNEI_TOKENS_DIR, sinon $XDG_CONFIG_HOME/dunei, sinon
 -- $HOME/.config/dunei.
--- Sortie : vrai si le fichier contient "reduit": true. Absent, illisible ou invalide, il vaut faux.
+-- Sortie : vrai si le fichier est un objet {…} dont la clé "reduit" vaut true, quelles que soient les autres clés.
+-- Absent, illisible, tronqué ou sans cette clé, il vaut faux. La lecture reste un motif Lua, non un analyseur JSON :
+-- elle vérifie l'objet entier, puis cherche la clé précédée de « { » ou « , ».
 -- Erreurs : aucune. Dépendances : io, os.getenv.
 function M.preference()
     local dir = os.getenv("DUNEI_TOKENS_DIR")
@@ -25,7 +27,8 @@ function M.preference()
     if not f then return false end
     local text = f:read("a")
     f:close()
-    return text ~= nil and text:match('^%s*{%s*"reduit"%s*:%s*(%a+)%s*}%s*$') == "true"
+    return text ~= nil and text:match("^%s*{.*}%s*$") ~= nil
+        and text:match('[{,]%s*"reduit"%s*:%s*(%a+)%s*[,}]') == "true"
 end
 
 return M

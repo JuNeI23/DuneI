@@ -528,7 +528,15 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
 
     def test_ressort_sens_force(self):
         # Une cible qui baisse avec sens « in » avance comme une cible qui monte d'autant ; sans sens, elle suit « out ».
+        # Les réglages de « reveal » sont fixés ici, pour que le test ne dépende pas de motion.toml : « out » y est
+        # nettement plus raide et amorti que « in », et les durées se comparent en proportion, non en millisecondes.
         self.installer(55)
+        chemin = self.dir / "motion.json"
+        motion = json.loads(chemin.read_text())
+        reveal = motion["transitions"]["reveal"]
+        reveal["in"].update(mass=1, stiffness=600, dampening=50)
+        reveal["out"].update(mass=1, stiffness=2400, dampening=100)
+        chemin.write_text(json.dumps(motion))
         self.lancer(self.dir)
         self.attendre("essai : prêt true")
         self.ipc("ressort", "monte", "0", "10", "", "0", "deplacement", "reveal")
@@ -536,8 +544,8 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.ipc("ressort", "libre", "10", "0", "", "0", "deplacement", "reveal")
         monte, baisse, libre = (self.duree_pose(n, d, c) for n, d, c in
                                 (("monte", 0, 10), ("baisse", 10, 0), ("libre", 10, 0)))
-        self.assertLess(abs(monte - baisse), 80, self.journal())
-        self.assertGreater(baisse - libre, 40, self.journal())
+        self.assertLess(abs(monte - baisse), 0.25 * monte, self.journal())
+        self.assertLess(libre, 0.75 * baisse, self.journal())
 
     def test_ressort_seuil(self):
         # Le ressort se pose exactement sur sa cible dès que l'écart passe sous le seuil, et ne rampe pas plus loin.

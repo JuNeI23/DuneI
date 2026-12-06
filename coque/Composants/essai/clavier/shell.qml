@@ -578,6 +578,16 @@ ShellRoot {
                     essai.journal("basculer", fenetre.ligneForme(nom))
                 }
 
+                // regler — règle le mouvement réduit de la coque d'essai, puis journalise aussitôt la forme d'un
+                // Overlay.
+                // Entrées : nom, voir suivi ; reduit, « true » pour le mouvement réduit, autre valeur pour le normal.
+                // Sortie : aucune ; « essai : regler <ligneForme> ». Erreurs : aucune. Dépendances : Theme, ligneForme,
+                // journal.
+                function regler(nom: string, reduit: string): void {
+                    Theme.mouvementReduit = reduit === "true"
+                    essai.journal("regler", fenetre.ligneForme(nom))
+                }
+
                 // releve — journalise le relevé de forme d'un Overlay d'essai. Entrée : nom, voir suivi. Sortie : aucune ;
                 // « essai : releve <gauche> <droite> <hauteur> <changements> <hauteurMin> », la forme étant celle de la
                 // naissance de la fenêtre. Erreurs : TypeError sans relevé. Dépendances : essai.releves, journal.

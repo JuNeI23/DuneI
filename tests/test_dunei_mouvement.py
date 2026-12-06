@@ -6,6 +6,7 @@ Hyprland n'est jamais joint : un faux hyprctl, placé en tête du PATH, enregist
 import json
 import os
 import shutil
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -51,6 +52,11 @@ class DuneiMouvementTest(unittest.TestCase):
         res = self.lance()
         self.assertEqual((res.returncode, res.stdout), (0, "normal\n"))
         self.assertFalse(self.choix.exists())
+
+    def test_droits_du_fichier(self):
+        """Le fichier écrit est lisible par tous (0644), non le 0600 hérité de mktemp."""
+        self.lance("reduit")
+        self.assertEqual(stat.S_IMODE(self.choix.stat().st_mode), 0o644)
 
     def test_reduit_puis_normal(self):
         self.assertEqual(self.lance("reduit").stdout, "reduit\n")

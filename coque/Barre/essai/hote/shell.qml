@@ -199,7 +199,7 @@ ShellRoot {
                         panneaux[n] = { contenu: p.fonduContenu, disque: p.fonduDisque, remises: p.remises,
                                         clics: p.clics, xEcran: h ? p.mapToItem(null, 0, 0).x : 0,
                                         visible: v.montree, z: v.z, focus: v.focus, statut: v.status,
-                                        bulle: p.aide.bulle.ouvert }
+                                        bulle: p.aide.bulle.ouvert, retenu: v.retenue }
                     }
                     return JSON.stringify({
                         registre: nomme(Overlays.popover), courant: nomme(h?.courant), affiche: nomme(h?.affiche),
@@ -221,6 +221,14 @@ ShellRoot {
                 // inconnu. Dépendances : a, b, c, e, ordinaire, etat.
                 function ouvrir(nom: string, valeur: bool): string {
                     ({ a, b, c, e, ordinaire })[nom].ouvert = valeur
+                    return etat()
+                }
+
+                // reduit — fixe la préférence de mouvement réduit, puis rend l'état dans la même passe.
+                // Entrée : valeur, vrai pour le mouvement réduit. Sortie : texte JSON. Erreurs : aucune.
+                // Dépendances : Theme, etat.
+                function reduit(valeur: bool): string {
+                    Theme.mouvementReduit = valeur
                     return etat()
                 }
 

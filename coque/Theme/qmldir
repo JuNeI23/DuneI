@@ -2,4 +2,5 @@ module Theme
 singleton Theme 1.0 Theme.qml
 ColorSpring 1.0 ColorSpring.qml
 Ressort 1.0 Ressort.qml
+MouvementFige 1.0 MouvementFige.qml
 RessortVue 1.0 RessortVue.qml

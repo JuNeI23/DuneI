@@ -133,7 +133,7 @@ class ErrorsTest(unittest.TestCase):
                 with self.subTest(key=key, v=v):
                     r = raw(); r["popover"][key] = v
                     self.check(r, "popover", key, "strictement positif")
-        for v in (0, 1, 1.2):
+        for v in (-0.5, 0, 1, 1.2):
             with self.subTest(passage_content_at=v):
                 r = raw(); r["popover"]["passage_content_at"] = v
                 self.check(r, "popover", "passage_content_at", "exclus")

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.68. Historique en fin de document.
+Document normatif. Version 0.69. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -321,6 +321,8 @@ Ils agissent ensemble ; isolément, aucun ne fait grand-chose.
 Suppression des déplacements et changements d'échelle, **conservation d'un fondu court**. Une apparition sans aucune transition est plus désorientante, pour une personne sensible au mouvement, qu'un fondu de 100 ms.
 
 Pour un popover de la barre, le cadre paraît à sa forme finale et s'efface ou apparaît par ce fondu : le flou est alors coupé pendant ces 100 ms, **seule exception à la règle du verre jamais estompé**. L'icône ne descend pas ; la couleur d'état reste animée.
+
+Une surface qui se ferme termine sa sortie dans le mode où elle a commencé, même si la préférence change pendant ce temps (D354). Dans une liste, une ligne qui sort fond d'abord, puis sa place se libère d'un coup ; une ligne qui entre prend sa place d'un coup, puis apparaît en fondu (D355).
 
 Les valeurs vivent dans `motion.toml` ; `generate_motion.py` refuse toute infraction à ces règles.
 
@@ -1003,6 +1005,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.69 | 2026-12-06 | Suites du mouvement (L2-59) : chapitre 6, mouvement réduit, une sortie finit dans son mode (D354) et une ligne qui sort d'une liste fond avant de rendre sa place (D355) |
 | 0.68 | 2026-12-06 | Mouvement des surfaces surgissantes (L2-58) : annexe E, le cadre du menu contextuel, de la liste déroulante et de l'infobulle se déploie depuis son ancre et s'y replie sans estomper son verre, et leur fenêtre ne disparaît qu'au repos (D352) |
 | 0.67 | 2026-12-05 | Suites du popover Bluetooth (L2-57) : chapitre 7, listes figées sous le pointeur (D346) et échec de ligne en `color.error` (D345) au motif du popover de réglage, bouton de recherche Bluetooth au Tab (D347) et grains de recherche en sourdine hors du curseur (D348), ligne inerte d'un appareil disparu pendant le gel et en-tête « Mes appareils » qui suit ses lignes (D351) ; annexe E, indicateur d'activité d'un bouton de recherche (D348) ; aucune mention de l'avertissement pour les échecs Bluetooth n'était à corriger |
 | 0.66 | 2026-12-04 | Reliquats de L2-32 : filet de jour du bouton et de l'onglet fondu dans la plaque sous le curseur (D332), croix d'écart à l'accent sous le pointeur seul (D333), toasts hors du clavier (D334), « Actualiser » sans plaque au survol pendant la recherche (D335), focus au voisin d'écran après un retrait (D336) |
