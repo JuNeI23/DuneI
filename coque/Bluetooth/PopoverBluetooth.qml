@@ -579,7 +579,9 @@ Overlay {
             Item {
                 visible: panneau.listeVisible && voileMes.value > 0
                 Layout.fillWidth: true
-                implicitHeight: titreMes.implicitHeight * (Theme.mouvementReduit ? voileMes.cible : voileMes.value)
+                // Part de hauteur tenue par l'en-tête, posée d'emblée en mouvement réduit, comme la place des lignes.
+                readonly property real place: Theme.mouvementReduit ? voileMes.cible : voileMes.value
+                implicitHeight: titreMes.implicitHeight * place
                 opacity: voileMes.value
                 clip: voileMes.moving
                 Ressort { id: voileMes; transition: "reveal"; nature: "fondu"; cible: listeMes.garnie ? 1 : 0 }
