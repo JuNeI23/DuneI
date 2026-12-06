@@ -7123,3 +7123,74 @@ dégel, avec les autres changements en attente.
 
 *Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/essai/popover/shell.qml`,
 `tests/test_bluetooth.py` ; bible (0.67), backlog (2.08), notes de direction (1.99).*
+
+## 2026-12-06 — Mouvement des surfaces surgissantes (L2-58)
+
+### D352 · Le cadre d'une surface surgissante se déploie depuis son ancre, et sa fenêtre ne meurt qu'au repos
+
+6 décembre 2026 · L2-58, approche A de la fiche, choisie par Claude sur délégation de Nicolas, qui a confié la fiche, le
+plan et leur exécution. **Un `Overlay` non hébergé, contextuel ou infobulle, ne s'ouvre et ne se ferme plus par sa
+fenêtre entière : sa `PopupWindow` garde sa taille, et trois ressorts (gauche, droite, hauteur) animent le rectangle où
+le `Cadre` dessine sa Surface et son ombre, du segment de l'ancre, à hauteur nulle, jusqu'à la forme pleine, et retour.
+La fenêtre n'est détruite qu'une fois le cadre replié et une image vide présentée.**
+
+- **Mesure qui l'a décidé.** Au banc imbriqué (un Hyprland 0.57.2 lancé dans une fenêtre muette du bureau 4, chargé des
+  seuls jetons, ressorts et règles de calque de DuneI, sortie sans tête à l'échelle 1,25, fond de raies de 2 px), le
+  banc du verre a ouvert et fermé son infobulle sous l'œil de trois boucles `grim`. Hyprland n'anime pas l'apparition
+  d'une fenêtre surgissante portée par un calque : la bulle paraît d'un coup, même avec un `fadePopupsIn` ralenti à plus
+  d'une seconde. Il fond en revanche sa fermeture, et le flou se coupe dès la première image : le verre (60 %) passe
+  sous le seuil `ignore_alpha` (0,58), comme D111 l'avait relevé pour les popovers. La première image de la fermeture a
+  une luminance de 119,1, soit une fenêtre à 77 % de son opacité, et une netteté de 57,8, au-delà de ce qu'un mélange
+  de la bulle floutée et des raies nues permettrait (50,1) : les raies sont vues nettes à travers le verre. Nicolas ne
+  l'avait jamais remarqué ; le défaut se voit peu sur un vrai fond d'écran.
+- **Raison du choix.** C'est la règle des popovers (D111) : la forme bouge, jamais la transparence du verre. Elle vaut
+  sans réglage de Hyprland, dont toute retouche (couper `fadePopupsOut`, abaisser `ignore_alpha`) aurait touché toutes
+  les applications ou flouté la marge d'ombre des fenêtres de la coque. Héberger les bulles dans le calque de leur hôte
+  aurait posé du verre sur du verre, et ne valait ni pour la presqu'île ni pour la liste déroulante.
+- **Transitions.** `reveal` pour l'infobulle et pour un menu ouvert au point de clic, `overlay` pour un contextuel sous
+  une ancre, comme la liste déroulante (bible, annexe E) ; les trois ressorts prennent le même sens, `in` tant que
+  l'overlay est ouvert, `out` pendant la sortie. En mouvement réduit, le cadre garde sa forme pleine et son opacité,
+  verre compris, suit le fondu court de D115.
+- **Origine.** Le segment du bord haut qui couvre l'ancre (`Forme.origine`) est exact quand la coque place elle-même
+  le cadre, sous un calque ; sous une fenêtre flottante, où le compositeur peut glisser la fenêtre près d'un bord sans
+  le dire, l'ancre est supposée alignée à gauche (contextuel) ou centrée (infobulle). À un point de clic, le segment est
+  nul.
+- **Cycle de vie.** `ouvert = false` agit aussitôt (registre, `ferme()`, prise du clavier levée, masque vide) ; la
+  fenêtre, déclarée `vivant` à sa construction, garde le chargeur actif pendant la sortie (`enSortie`), puis le lâche.
+  Une réouverture pendant la sortie garde la même fenêtre et repart de la forme courante. Une ancre seulement cachée
+  (le contenu d'un popover hôte qui se ferme) n'ôte pas la fenêtre surgissante, qui ne suit que la fenêtre de son
+  ancre : le cadre s'y replie comme à toute fermeture. Si c'est la fenêtre de l'ancre qui se cache, la fenêtre
+  surgissante n'est plus affichée (`backingWindowVisible`) et elle est lâchée aussitôt.
+- **Défauts trouvés en chemin.** Le chargeur était commandé par une liaison : une fenêtre dont l'incubation avait
+  commencé s'achevait même si `activeAsync` repassait à faux dans le même tour (Quickshell 0.3.2), et restait affichée,
+  l'overlay fermé. Il est désormais commandé par écriture (`lacher`), et une fenêtre achevée trop tard se lâche au tour
+  suivant. La découpe du contenu était d'abord invisible sous le seuil, ce qui rendait le contenu inactif à la naissance
+  du cadre ; elle ne fait plus que rogner. Enfin, la fenêtre était détruite avant d'avoir présenté son image vide, et
+  Hyprland fondait pendant 250 ms la trace d'un cadre presque replié ; elle attend désormais deux images échangées.
+- **Relecture finale.** Elle a fait corriger trois défauts, chacun par un essai vu rouge puis vert. Le contenu, qui
+  n'est plus l'enfant de la Surface mais d'une découpe, n'héritait plus du rôle de fond `surfaceRaised` : les boutons
+  et les champs d'une attention auraient pris d'autres couleurs ; la découpe relaie désormais `dnRole` et
+  `dnInactive`. La fin immédiate de la sortie se fondait sur une ancre cachée, ce qui détruisait d'un coup, sous le
+  fondu sans flou de Hyprland, la bulle d'un popover fermé au clavier, et laissait en attente d'une image une fenêtre
+  qui n'était plus affichée. Enfin, `vivant` était un booléen : une fenêtre rouverte avant de se lâcher, ou une ancienne
+  fenêtre détruite en différé, pouvaient le laisser faux, si bien que la fermeture suivante se faisait sans repli ;
+  l'overlay tient désormais la fenêtre vivante elle-même (`vive`), qui s'y réinscrit à chaque réouverture.
+- **Ce que le banc ne prouve pas.** Le banc imbriqué ne filme pas la cadence : un calque animé en continu n'y change
+  d'image qu'environ toutes les 72 ms, avec des trous jusqu'à 350 ms. La fluidité a été relevée côté Qt (une image
+  échangée toutes les 17 ms pendant tout le mouvement) ; elle se juge à la recette. Au banc, chaque image de la croissance
+  et du repli montre un verre flouté, et plus aucune trace ne suit la fermeture.
+
+*Touché : `coque/Composants/Overlay.qml`, `coque/Composants/forme.js`, `coque/Composants/Deroulant.qml`,
+`coque/Composants/essai/clavier/shell.qml`, `tests/test_coque_composants.py`, `tests/test_reseau.py` ; bible (0.68),
+backlog (2.09), notes de direction (2.00), carnet (1.86).*
+
+### D353 · `forme.js` rejoint la bibliothèque des composants
+
+6 décembre 2026 · L2-58. **`forme.js` passe de `coque/Barre/` à `coque/Composants/`.** Ses fonctions pures servaient
+au seul cadre des popovers ; la fenêtre surgissante de l'`Overlay` en a désormais besoin (le rayon plafonné et la
+nouvelle fonction `origine`), et la bibliothèque ne doit pas dépendre de la barre. Le fichier dépendait déjà de
+`Composants/ancrage.js`. `CadrePopovers` et la coque d'essai de la barre l'importent depuis son nouvel emplacement,
+sans autre changement.
+
+*Touché : `coque/Composants/forme.js`, `coque/Barre/CadrePopovers.qml`, `coque/Barre/essai/shell.qml`,
+`coque/Composants/essai/clavier/shell.qml`.*

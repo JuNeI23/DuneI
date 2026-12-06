@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.85. Historique en fin de document.
+Version 1.86. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2008,6 +2008,53 @@ qs -p coque/outils/verre ipc call verre basculer menu   # ouvre ou ferme sans ge
   menus sans contour, rangées transparentes, texte net. Suite de tests : `make check` vert.
 - La consommation de la coque avec le verre n'a pas été relevée en chiffres (reliquat, L2-45).
 
+
+### Le banc imbriqué du flou des surfaces surgissantes (L2-58)
+
+Pour juger, image par image, ce que Hyprland fait du verre d'une fenêtre surgissante sans rien changer à l'écran de
+Nicolas, le banc du verre tourne dans un Hyprland imbriqué, lancé muet sur le bureau 4, réduit aux jetons, ressorts et
+règles de calque de DuneI, et filmé sur une sortie sans écran au-dessus d'un fond rayé (D352). Les fichiers vivent dans
+un dossier de brouillon ; aucun n'entre dans le dépôt.
+
+```lua
+-- hyprland.lua du Hyprland imbriqué : seulement le verre et le mouvement de DuneI.
+package.path = os.getenv("HOME") .. "/.config/hypr/?.lua;" .. package.path
+hl.config(require("generated.hyprland-tokens"))
+require("modules.motion").apply(false)
+for _, r in ipairs(require("generated.hyprland-layers")) do hl.layer_rule(r) end
+hl.config({ misc = { disable_hyprland_logo = true } })
+```
+
+```bash
+# Lancement muet, puis sortie sans tête à l'échelle de caladan, la fenêtre imbriquée désactivée.
+hyprctl dispatch 'hl.dsp.exec_cmd("Hyprland -c <brouillon>/hyprland.lua", { workspace = "4 silent" })'
+export HYPRLAND_INSTANCE_SIGNATURE=<signature de la seconde ligne de « hyprctl instances »>
+hyprctl output create headless ESSAI
+hyprctl eval 'hl.monitor({ output = "WAYLAND-1", disabled = true })'
+hyprctl eval 'hl.monitor({ output = "ESSAI", mode = "1920x1200", position = "0x0", scale = 1.25 })'
+# Fond rayé (calque Background, raies verticales noires et blanches de 2 px), puis banc du verre, sans verre.sh, qui
+# refuse de tourner à côté de la coque de session : tokens générés dans le brouillon par generate_tokens.py et
+# generate_motion.py, shader copié de generated/.
+export WAYLAND_DISPLAY=<socket de l'instance imbriquée, wayland-2 en général>
+qs -n -p <brouillon>/fond &
+DUNEI_TOKENS_DIR=<brouillon>/verre qs -n -p coque/outils/verre &
+# Film : trois boucles grim en parallèle sur un bandeau autour de la bulle, pendant une bascule.
+grim -t ppm -g "140,30 100x35" <film>/$(date +%s%N).ppm
+qs -p coque/outils/verre ipc call verre basculer bulle
+```
+
+- **Mesure.** Pour chaque image, la netteté du fond sous la bulle (moyenne des écarts horizontaux de luminance) et sa
+  luminance. Le flou garde la luminance moyenne : celle-ci donne la part de verre, et une netteté au-delà du mélange de
+  la bulle floutée et des raies nues prouve un verre sans flou. L'ombre, qui assombrit les raies sans les flouter,
+  fausse ce calcul quand elle déborde dans la zone mesurée : on juge alors les images agrandies.
+- **Limite.** Le banc ne filme pas la cadence : un calque animé en continu n'y change d'image qu'environ toutes les
+  72 ms, avec des trous jusqu'à 350 ms. La fluidité se relève côté Qt (`frameSwapped` de la fenêtre) et se juge à
+  l'écran.
+- **Fermeture.** Tuer les deux `qs` et le Hyprland imbriqué par leur PID ; un `pkill -f` sur un motif de chemin tue
+  aussi l'interpréteur qui le lance.
+- **Relevé du 6 décembre 2026.** Avant L2-58, Hyprland ne fondait pas l'apparition de l'infobulle, mais coupait son
+  flou dès la première image de sa fermeture. Après L2-58, chaque image de la croissance et du repli montre un verre
+  flouté, et plus aucune trace ne suit la fermeture.
 ### Ce qui reste à voir
 
 Les reliquats du backlog (L2-45) : liserés qui ne suivent pas l'arc des coins et liseré clair sur un quart de pixel
@@ -3088,6 +3135,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.83 | 2026-12-03 | Capture (L2-30) : recette validée à l'écran, épreuve au pixel tenue |
 | 1.84 | 2026-12-03 | La zone d'état des applications tierces (L2-15, D306 à D314) : `multilib`, Steam, Bitwarden et son option, règle d'ordre de démarrage ; recette à l'écran en attente |
 | 1.85 | 2026-12-03 | Zone d'état (L2-15) : le bus privé des essais est un `dbus-daemon` par classe ; recette complétée (cadre du son immobile pendant l'arrivée et le départ de Bitwarden, clavier après une ouverture à la souris) |
+| 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |

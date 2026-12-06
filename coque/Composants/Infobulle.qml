@@ -7,8 +7,8 @@ import "../Theme"
 // ou au clic, après lequel elle reste masquée jusqu'à ce que le pointeur reparte puis revienne. La bulle est un
 // Overlay de la famille infobulle : une PopupWindow centrée sous la cible, ou au-dessus s'il n'y a pas la place,
 // sans voile ni prise du clavier, au fond surfaceRaised et aux coins radius.small, qui porte le Texte d'échelon 1.
-// Sobriété (D80) : la fenêtre n'est construite qu'à l'ouverture et détruite à la fermeture, par le LazyLoader de
-// l'Overlay ; au repos, l'infobulle n'a qu'un HoverHandler et un TapHandler posés sur la cible, et un minuteur
+// Sobriété (D80) : la fenêtre n'est construite qu'à l'ouverture et détruite à la fermeture, une fois son cadre replié
+// (L2-58), par le LazyLoader de l'Overlay ; au repos, l'infobulle n'a qu'un HoverHandler et un TapHandler posés sur la cible, et un minuteur
 // arrêté. Elle se déclare n'importe où (c'est un QtObject, qui n'occupe aucune place dans une mise en page) :
 // Infobulle { cible: monBouton; texte: "…" }.
 // Entrées : cible, l'élément survolé, dans une fenêtre affichée ; texte, le contenu de la bulle ; une infobulle sans
