@@ -6844,33 +6844,44 @@ l'arrêtait sans ménage, et `bluetoothctl` pouvait survivre au script.
   `bluetoothctl` et le résultat ; la validation accepte toujours les deux casses.
 - **Groupe propre.** S'il n'est pas chef de son groupe de processus (lu par `ps -o pgid=`), le script se relance en
   place par `exec setsid --wait` : `setsid` n'a pas à forker un processus qui n'est pas chef de groupe, si bien que le
-  pid et le code de sortie restent ceux que voit l'appelant. Lancé d'un terminal, donc déjà chef de groupe, il ne se
-  relance pas et garde Ctrl-C et son code de sortie. Son ménage ne touche ainsi jamais le groupe de son appelant, coque
-  ou terminal.
+  pid et le code de sortie restent ceux que voit l'appelant. La relance n'a lieu qu'une fois, marquée dans
+  l'environnement (`DUNEI_BT_RELANCE`, retiré aussitôt) : si `ps` ne rendait rien, chaque tour relancerait le script,
+  devenu chef, et `setsid` forkerait sans fin. Lancé directement d'un terminal, donc déjà chef de groupe, le script ne
+  se relance pas et garde Ctrl-C et son code de sortie. Son ménage ne touche jamais le groupe de son appelant.
 - **Piège.** Sur INT, TERM et HUP, il tue son groupe, attend ses enfants, efface son fichier temporaire et sort en 128
   plus le numéro du signal (130, 143, 129) ; le piège EXIT reste pour la fin normale. Bash n'exécute pas un piège
   pendant une commande de premier plan : `bluetoothctl` tourne donc en arrière-plan, sous `setpriv --pdeathsig TERM`,
   et le script l'attend par `wait`.
-- **Veilleur.** Un veilleur du même groupe, lancé sous `setpriv --pdeathsig USR1`, reçoit USR1 à la mort du script et
-  tue alors tout le groupe (`bluetoothctl`, le sous-shell qui lui écrit ses commandes, les sondes), SIGKILL compris. Il
-  n'agit que si le fichier temporaire existe encore : la fin normale l'ayant effacé, il épargne les frères d'un tube
-  dont le script est chef. Ce défaut, un frère de tube tué à la fin normale, a été trouvé en relecture puis corrigé.
+- **Veilleur.** Un veilleur du même groupe, lancé sous `setpriv --pdeathsig USR1`, reçoit USR1 à la mort du script,
+  quel qu'en soit le signal, SIGKILL compris ; il efface alors le fichier temporaire, puis tue tout le groupe, lui
+  compris : `bluetoothctl` et le sous-shell qui lui écrit ses commandes. La sonde en cours lui échappe (voir les
+  limites). Il n'agit que si le fichier temporaire existe encore : la fin normale l'ayant effacé, il épargne les frères
+  d'un tube dont le script est chef. Il attend sur un `sleep` qu'il arrête lui-même une fois réveillé.
+- **Défauts trouvés en relecture, puis corrigés.** Un frère de tube tué à la fin normale ; à chaque fin normale, le
+  `sleep` du veilleur laissé orphelin jusqu'à la déconnexion, ce que les tests ne voyaient pas, car leur ménage tuait
+  le groupe avant de compter ; le fichier temporaire laissé après un SIGKILL ; une relance sans fin si `ps` était muet.
 - **Raison.** Le piège seul (approche A) laissait l'appairage continuer derrière une coque tuée net ; la liaison seule
   (approche B) achève `bluetoothctl`, mais ne fait ni le ménage du fichier temporaire ni celui de l'écrivain, qui
-  survivrait jusqu'à sa prochaine écriture dans le tube, soit jusqu'à une cinquantaine de secondes. Les deux ensemble
-  couvrent tous les signaux pour quelques lignes de plus, et le veilleur ferme le dernier cas, le script lui-même tué
-  net. Il a été préféré à une sonde `kill -0` dans l'écrivain, qui laissait ses `sleep` en cours.
+  survivrait jusqu'à sa prochaine écriture dans le tube, soit jusqu'à près d'une minute ; cette durée est la somme des
+  bornes du script (1 s, 6 s de recherche, 20 s d'appairage, trois attentes de connexion de 10 s), et non une mesure.
+  Les deux ensemble couvrent tous les signaux pour quelques lignes de plus, et le veilleur ferme le dernier cas, le
+  script lui-même tué net. Il a été préféré à une sonde `kill -0` dans l'écrivain, qui laissait ses `sleep` en cours.
 - **Limites.** Lancé d'un terminal dans un tube, le script est chef du groupe du tube et ne se relance pas : un TERM ou
   un HUP adressé à lui seul atteint aussi les autres commandes du tube. Ctrl-C et le raccrochage visent de toute façon
-  tout le groupe, et dans la coque le groupe est toujours le sien ; la limite est écrite dans l'en-tête du script. Les
-  `kill` prennent la forme `kill -s SIG --`, admise par dash, mais dash n'est pas installé sur `caladan` : seul bash l'a
-  éprouvée. Une sonde en cours (`timeout 3`, qui ouvre son propre groupe) échappe au ménage et s'éteint d'elle-même en
-  3 s au plus.
-- **Dépendances neuves.** `setsid` et `setpriv` (util-linux), `ps` (procps-ng), tous trois tirés par le groupe `base`
-  d'Arch.
+  tout le groupe, et dans la coque le groupe est toujours le sien. Lancé d'un terminal sans être chef de groupe
+  (`sh -c '…'`), le script passe par `setsid` dans une session neuve et quitte le terminal : Ctrl-C ne l'atteint plus.
+  Ces deux limites sont écrites dans l'en-tête du script. Les `kill` prennent la forme `kill -s SIG --`, admise par
+  dash, mais dash n'est pas installé sur `caladan` : seul bash l'a éprouvée. La sonde en cours (`timeout 3 bluetoothctl
+  info`) échappe au ménage, car GNU `timeout` se place dans son propre groupe ; elle s'éteint d'elle-même en 3 s.
+- **Tests.** Chaque fin de l'exécutable vérifie qu'aucun processus de ses sessions ne survit, avant le ménage du test ;
+  INT, TERM et HUP sont éprouvés pendant la recherche et pendant l'attente de connexion ; le fichier temporaire est
+  absent après un SIGKILL ; un `ps` muet ne fait relancer qu'une fois. Ces épreuves de la relecture finale ont été vues
+  rouges avant leur correctif, sauf celle de l'attente de connexion, déjà tenue, qui rougit sur une variante dont le
+  piège ne tue pas le groupe.
+- **Dépendances neuves.** `setsid` et `setpriv` (util-linux), `ps` (procps-ng), tous tirés par le groupe `base` d'Arch.
 
-*Touché : `config/bin/dunei-bluetooth-appairer`, `tests/test_bluetooth_appairer.py` ; backlog (2.08), notes de
-direction (1.99).*
+*Touché : `config/bin/dunei-bluetooth-appairer`,
+`tests/test_bluetooth_appairer.py` ; backlog (2.08), notes de direction (1.99).*
 
 ### D340 · La coque lance l'appairage lié à sa propre mort
 
@@ -6880,15 +6891,21 @@ groupe et la session de `qs`, et rien ne les lie à sa mort : une coque tuée ne
 `Relance.qml` sa surveillance (D278) : à la mort de la coque, le noyau envoie TERM à l'exécutable, dont le piège fait le
 ménage (D339). Le signal de mort du parent se conserve à travers l'`exec setsid` par lequel l'exécutable quitte le
 groupe de la coque, car aucun des deux programmes n'est privilégié. Au rechargement, Quickshell tue lui-même le
-processus suivi, d'un signal non documenté : un TERM, un INT ou un HUP déclenche le piège, un SIGKILL le veilleur, si
-bien que le ménage a lieu dans tous les cas.
+processus suivi, d'un signal que sa documentation ne dit pas ; son code (`Process::~Process`, 0.3.1) montre qu'un
+`Process` détruit en marche reçoit `kill()`, donc SIGKILL, et c'est alors le veilleur qui fait le ménage. Un TERM, un
+INT ou un HUP déclencherait le piège : le ménage a lieu dans tous les cas.
 
 - **Raison.** Un appairage qui se poursuit sans coque n'a plus personne pour en montrer l'issue ; D278 a montré ce que
   coûtent des enfants que rien ne lie à leur coque (1 610 `nmcli monitor` orphelins).
-- **Épreuve.** Le test de la coque relève le préfixe par un faux `setpriv` placé en tête du `PATH` ; l'effet réel du
-  signal de mort du parent est éprouvé par les tests de l'exécutable, et non de bout en bout depuis la coque.
+- **Épreuve.** Le test de la coque relève le préfixe par un faux `setpriv` placé en tête du `PATH`. L'effet du signal
+  de mort du parent est éprouvé de bout en bout, avec les faux `bluetoothctl` et `busctl`, par la relecture finale
+  puis par le test `test_pere_tue_net_emporte_le_script` : un père qui n'est pas chef de son groupe lance l'exécutable
+  sous `setpriv --pdeathsig TERM`, comme la coque ; tué par SIGKILL, il emporte en moins de 3 s le script, relancé
+  dans sa propre session, et tout ce qu'elle contient. Un témoin sans `setpriv` laisse six processus survivants. Aucun
+  essai ne tue la coque elle-même.
 
-*Touché : `coque/Bluetooth/EtatBluetooth.qml`, `coque/Bluetooth/essai/shell.qml`, `tests/test_bluetooth.py`.*
+*Touché : `coque/Bluetooth/EtatBluetooth.qml`, `coque/Bluetooth/essai/shell.qml`, `tests/test_bluetooth.py`,
+`tests/test_bluetooth_appairer.py`.*
 
 ### D341 · L'état Bluetooth suit les appareils par l'`ObjectModel`, pour la justesse et non pour la vitesse
 
@@ -6968,7 +6985,8 @@ impossible ») s'écrivait en `color.warning`, l'orange d'avertissement ; il pas
 le suivent. La bible, relue au chapitre 7 et à l'annexe E, ne nommait pas l'avertissement pour ces échecs : rien n'y
 était à corriger, et le motif du popover de réglage dit désormais la couleur d'un échec de ligne. Oublier un appareil
 efface aussi l'échec affiché pour son adresse, et `EtatBluetooth.oublier` purge son suivi de connexion avant
-`forget()` : aucun « Connexion impossible » ne surgit plus, 20 s plus tard, pour un appareil oublié.
+`forget()` : aucun « Connexion impossible » ne surgit plus, 20 s plus tard, pour un appareil oublié. L'appairage
+encore en cours d'un appareil oublié est arrêté de même (D350).
 
 - **Raison.** Les sémantiques de la bible distinguent l'erreur de l'avertissement ; un appairage refusé ou une
   connexion qui n'aboutit pas est un échec, et non une mise en garde.
@@ -6980,11 +6998,10 @@ efface aussi l'échec affiché pour son adresse, et `EtatBluetooth.oublier` purg
 
 5 décembre 2026 · L2-57, choix de Claude après la relecture de la fiche, montré à la recette. Une ligne ne glisse plus
 sous le pointeur : tant qu'il survole la zone des listes, « Mes appareils » et « Appareils à proximité » se figent
-toutes deux, avec leur hauteur et l'en-tête « Mes appareils », comme la page Wi-Fi ; à son départ, elles se retrient et
-glissent au ressort. Le gel vaut à tout survol, pendant une recherche ou non, car une connexion qui aboutit réordonne
-aussi « Mes appareils ». Il se lève tant qu'une ligne est occupée (appairage, connexion, déconnexion) : l'appareil
-qu'on vient de choisir gagne sa place, et ce glissement est la suite du clic. Formule :
-`gel: deplie !== "" || (survolListes && !occupe)`.
+toutes deux, avec leur hauteur, comme la page Wi-Fi ; à son départ, elles se retrient et glissent au ressort. Le gel
+vaut à tout survol, pendant une recherche ou non, car une connexion qui aboutit réordonne aussi « Mes appareils ». Il se
+lève tant qu'une ligne est occupée (appairage, connexion, déconnexion) : l'appareil qu'on vient de choisir gagne sa
+place, et ce glissement est la suite du clic. Formule : `gel: deplie !== "" || (survolListes && !occupe)`.
 
 - **Zone.** Un seul `HoverHandler` couvre la colonne ; la zone de gel va du haut de « Mes appareils » au bas de
   « Appareils à proximité », en-tête intermédiaire compris, bouton de recherche excepté, et l'en-tête du popover comme
@@ -6996,13 +7013,12 @@ qu'on vient de choisir gagne sa place, et ce glissement est la suite du clic. Fo
   « Mes appareils » et glisser les voisins sous le pointeur : un clic viserait un autre appareil que celui qu'on voit.
 - **Contrepartie.** Comme dans la page Wi-Fi, un appareil trouvé pendant que le pointeur est sur les listes n'apparaît
   qu'à son départ.
-- **Reste.** Un appareil qui disparaît pendant le gel referme encore sa ligne, par un mécanisme antérieur à cette
-  feature ; le corriger demanderait un instantané de l'appareil et une règle pour l'oubli volontaire, et la recette le
-  montre à Nicolas. `occupe` compte aussi une reconnexion automatique, qui lève donc le gel, alors que la fiche ne
-  visait que les demandes de Nicolas.
+- **Reste.** `occupe` compte aussi une reconnexion automatique, qui lève donc le gel, alors que la fiche ne visait que
+  les demandes de Nicolas. La ligne d'un appareil qui disparaît pendant le gel, d'abord laissée en réserve pour la
+  recette, est réglée par D351.
 
-*Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/essai/popover/shell.qml`, `tests/test_bluetooth.py` ;
-bible (0.67).*
+*Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/essai/popover/shell.qml`,
+`tests/test_bluetooth.py` ; bible (0.67).*
 
 ### D347 · Le bouton de recherche Bluetooth reste au Tab pendant la recherche
 
@@ -7024,8 +7040,8 @@ invisible, dans le popover Bluetooth comme dans le popover réseau. Dans les deu
 désormais à l'accent atténué (`activeMuted`, le mode `inactive` d'`Activite`) hors du curseur, et à l'accent plein quand
 le bouton porte le curseur du clavier. Le passage de l'un à l'autre se fait au ressort des états, par un `ColorSpring`
 qui porte la couleur des grains. Le drapeau `dnInactive` est posé sur un élément porteur de l'indicateur, et non sur le
-bouton, qui ne doit pas en hériter. Les autres indicateurs d'activité (lignes occupées, « Actualiser » de Paramètres) ne
-changent pas.
+bouton, qui ne doit pas en hériter. Les autres indicateurs d'activité, ceux des lignes occupées et celui
+d'« Actualiser » dans Paramètres, ne changent pas.
 
 - **Raison.** L'accent reste la marque du seul curseur (P2, D317), et l'activité se voit toujours.
 - **Écartées.** Garder l'icône sous le curseur masquait l'activité qu'on venait de lancer ; le statu quo laissait le
@@ -7040,14 +7056,61 @@ changent pas.
 5 décembre 2026 · L2-57. Le popover ne disait « Connecté » d'un appareil audio que si PipeWire avait sa sortie
 (`bluez_output.<adresse>`, D107) : un micro, qui n'a qu'une entrée, ne l'était jamais, et un clic sur un micro connecté
 le connectait au lieu de le déconnecter. `audioPret` reçoit désormais l'icône BlueZ : une icône `audio-input-*` cherche
-l'entrée, `bluez_input.<adresse>.`, et tout autre appareil audio sa sortie, `bluez_output.<adresse>.` (noms de
-WirePlumber, d'après la documentation de ses règles `monitor.bluez.rules`). Un casque en profil mains libres, qui expose
-une entrée et pas encore de sortie, n'est donc pas prêt : seul un micro l'est par son entrée. `EtatBluetooth.pret` et le
-clic suivent d'eux-mêmes. L'icône BlueZ `audio-input-microphone` prend le nom `microphone-sensitivity-high`, que
-`icones/correspondances.toml` dessine déjà par le glyphe Phosphor `microphone` ; la correspondance
-`audio-input-microphone` → `laptop`, qui sert au micro intégré du popover du son, ne change pas.
+l'entrée, `bluez_input.<adresse>.`, et tout autre appareil audio sa sortie, `bluez_output.<adresse>.`, où les « : » de
+l'adresse deviennent des « _ » (noms de WirePlumber, d'après la documentation de ses règles `monitor.bluez.rules`). Un
+casque en profil mains libres, qui expose une entrée et pas encore de sortie, n'est donc pas prêt : seul un micro l'est
+par son entrée. `EtatBluetooth.pret` et le clic suivent d'eux-mêmes. L'icône BlueZ `audio-input-microphone` prend le nom
+`microphone-sensitivity-high`, que `icones/correspondances.toml` dessine déjà par le glyphe Phosphor `microphone` ; la
+correspondance `audio-input-microphone` → `laptop`, qui sert au micro intégré du popover du son, ne change pas.
 
 - **Raison.** Le nom existant évite une correspondance neuve et laisse le popover du son intact.
 - **Épreuve.** Faute de micro Bluetooth, ce cas n'est éprouvé que sur des appareils simulés.
 
 *Touché : `coque/Bluetooth/bluetooth.js`, `coque/Bluetooth/EtatBluetooth.qml`, `tests/test_bluetooth.py`.*
+
+### D350 · Oublier un appareil pendant son appairage arrête l'exécutable, sans message
+
+6 décembre 2026 · L2-57, correctif de la relecture finale. Dès que `pair` réussit, l'appareil passe dans « Mes
+appareils », avec « Oublier », alors que l'exécutable tourne encore, jusqu'à trois attentes de 10 s de `connect`.
+`oublier()` ne purgeait que la connexion suivie : l'exécutable continuait, sa session gardait `scan on` et son `connect`
+pouvait réappairer l'appareil, ce qui défaisait l'oubli ; sorti en 2, il levait « Connexion impossible » pour un
+appareil oublié, ce que l'objectif 5 de la fiche interdit. La prémisse de la fiche (section 5 : un appairage en cours
+ne concerne qu'un appareil sans « Oublier ») était fausse ; la fiche passe en 1.2.
+
+- **Correctif.** `appairages` tient désormais, pour chaque adresse, le `Process` de l'exécutable. `oublier()` rend ce
+  processus muet et l'arrête (`running: false`, donc SIGTERM, que le piège de l'exécutable traduit en code 143), puis
+  purge la connexion suivie et appelle `forget()` comme avant. L'adresse quitte `appairages` à la fin du processus,
+  comme avant : la recherche reste suspendue jusqu'à ce que la session `bluetoothctl` soit close. `finAppairage` ne
+  lève aucun échec pour un appairage muet, et ignore un second appel pour une adresse déjà sortie.
+- **Raison.** L'oubli est un geste de Nicolas : rien ne doit rester de l'appareil, ni processus ni message.
+- **Épreuve.** Un scénario de la coque d'essai lance une commande qui attend 5 s puis sort en 2, et en 143 sur TERM,
+  et oublie l'appareil pendant l'attente : l'appairage n'est plus suivi en moins de 3 s, et aucun échec n'est émis.
+  Avant le correctif, l'appairage restait suivi, et « Connexion impossible » arrivait à la sortie de la commande.
+
+*Touché : `coque/Bluetooth/EtatBluetooth.qml`, `coque/Bluetooth/essai/shell.qml`,
+`tests/test_bluetooth.py` ; fiche de conception (1.2), backlog (2.08), notes de direction (1.99).*
+
+### D351 · Pendant le gel, la ligne d'un appareil disparu reste en place, inerte
+
+6 décembre 2026 · L2-57, arbitrage de Claude à la relecture finale, à montrer à la recette. BlueZ retire ses
+appareils temporaires 30 s après la fin d'une recherche (`TemporaryTimeout`). Si le pointeur reposait alors sur les
+listes figées (D346), la ligne de l'appareil disparu se refermait et ses voisines remontaient sous lui : un clic
+pouvait lancer l'appairage du voisin, contre l'objectif 4 de la fiche. Pendant le gel, cette ligne reste désormais à sa
+place, avec l'instantané de son nom, de son icône et de son statut, sans aucun changement d'aspect ; aucune action ne
+part d'elle (clic, Entrée, chevron), et elle se referme au ressort au dégel, avec les autres changements en attente.
+
+- **Exception.** La ligne de l'appareil que Nicolas vient d'oublier se referme aussitôt, gel ou non : c'est la suite
+  de son propre geste. Cette adresse est effacée au dégel, pour qu'un appareil réappairé plus tard retrouve sa ligne.
+- **En-tête.** « Mes appareils » suit les lignes montrées de sa liste, et non plus son ordre figé : il ne reste pas
+  au-dessus d'une liste vide après l'oubli du dernier appareil. Il paraît et s'efface avec elles, au ressort `reveal`,
+  en hauteur et en fondu, là où il apparaissait et disparaissait d'un coup ; il se pose d'emblée au premier tri.
+- **Repli.** Le chevron d'une ligne inerte ne la déplie pas, mais la replie encore : le gel que tient un « Oublier »
+  déplié peut ainsi cesser.
+- **Raison.** Le gel promet que rien ne bouge sous le pointeur ; une ligne qui part en serait l'exception la plus
+  dangereuse, puisqu'elle met un autre appareil sous le clic. L'instantané garde aussi son contenu à une ligne qui se
+  referme, qui montrait jusque-là un nom vide pendant sa sortie.
+- **Contrepartie.** Pendant le gel, une ligne peut montrer un appareil qui n'existe plus ; un clic n'y fait rien. Si
+  Nicolas préfère la voir partir, la retouche tient à une propriété de la ligne (`montre`).
+
+*Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/essai/popover/shell.qml`,
+`tests/test_bluetooth.py` ; bible (0.67), backlog (2.08), notes de direction (1.99).*

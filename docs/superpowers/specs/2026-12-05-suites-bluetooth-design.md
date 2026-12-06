@@ -1,6 +1,6 @@
 # Suites du popover Bluetooth et recherche Wi-Fi partagée — fiche de conception
 
-Version 1.1 · 5 décembre 2026 · éléments L2-57 et L2-53 · branche `feat/suites-bluetooth`
+Version 1.2 · 6 décembre 2026 · éléments L2-57 et L2-53 · branche `feat/suites-bluetooth`
 
 ## Intention
 
@@ -172,12 +172,24 @@ Nicolas a validé C, A et `Jonction` le 5 décembre 2026, ainsi que le report de
 - Contrepartie assumée, identique à la page Wi-Fi : un appareil trouvé pendant que le pointeur est posé sur les listes
   n'apparaît qu'au départ du pointeur.
 - Ces trois règles sont des choix de Claude, après la relecture de la fiche ; la recette les montre à Nicolas.
+- **Appareil disparu pendant le gel** (relecture finale, D351). BlueZ retire ses appareils temporaires 30 s après une
+  recherche : la ligne d'un appareil disparu pendant le gel reste en place, inerte, avec l'instantané de son nom, de son
+  icône et de son statut, et ne lance rien (clic, Entrée, chevron) ; elle se referme au dégel. La ligne de l'appareil
+  que Nicolas vient d'oublier se referme aussitôt. L'en-tête « Mes appareils » suit les lignes montrées, et paraît ou
+  s'efface avec elles au ressort. Arbitrage de Claude, montré à la recette.
 
 ### 5. Oubli d'un appareil
 
 - `EtatBluetooth.oublier(appareil)` purge son suivi de connexion (`oublierConnexion`) avant `forget()`.
 - Le popover efface l'échec affiché de cette adresse (`erreurs`).
-- Un appairage en cours ne concerne qu'un appareil non appairé, qui n'a pas d'« Oublier » : rien à purger de ce côté.
+- Un appairage en cours peut concerner un appareil qui porte déjà « Oublier » : dès que `pair` réussit, l'appareil
+  passe dans « Mes appareils », pendant que l'exécutable le connecte encore, jusqu'à trois attentes de 10 s. La
+  prémisse de la version 1.1, selon laquelle seul un appareil non appairé avait un appairage en cours, était fausse
+  (relecture finale, D350).
+- `EtatBluetooth` tient donc le `Process` de chaque appairage (`appairages`, adresse → `Process`) ; `oublier` l'arrête
+  (`running: false`, SIGTERM, code 143 par le piège de l'exécutable) et le rend muet : aucun échec n'est émis pour cet
+  appareil, et l'adresse quitte `appairages` à la fin du processus. Sans cet arrêt, la session gardait `scan on` et son
+  `connect` pouvait réappairer l'appareil oublié.
 
 ### 6. Couleur d'un échec
 
@@ -269,3 +281,4 @@ Nicolas vérifie, de jour et de nuit :
 |---|---|---|
 | 1.0 | 2026-12-05 | Première rédaction, après les épreuves sur `caladan` et le choix des approches par Nicolas |
 | 1.1 | 2026-12-05 | Relecture de la fiche : gel commun aux deux listes, exécutable lié à la coque, glyphe du micro ; marque du curseur pendant une recherche, décidée par Nicolas |
+| 1.2 | 2026-12-06 | Relecture finale : section 5 corrigée, l'oubli d'un appareil arrête son appairage en cours (D350) ; section 4, ligne inerte d'un appareil disparu pendant le gel et en-tête « Mes appareils » qui suit les lignes montrées (D351) |
