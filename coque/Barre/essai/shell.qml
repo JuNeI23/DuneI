@@ -13,7 +13,7 @@ import "Reseau"
 import "Notifications"
 import "Deconnexion"
 import "Barre/icones.js" as Icones
-import "Barre/forme.js" as Forme
+import "Composants/forme.js" as Forme
 
 // Coque d'essai du module Barre, sans aucune fenêtre visible (une seule, offscreen, pour la rangée des icônes tierces).
 // Rôle : expose par IPC (cible « barre ») les fonctions pures de icones.js, et porte un ElementBarre que le test

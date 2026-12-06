@@ -1239,6 +1239,23 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
                 self.assertEqual((float(dx), float(dy)), (0, dy_attendu))
                 self.assertEqual(flip_y, "false")
 
+    def test_origine_du_cadre(self):
+        # Le cadre d'une surface surgissante naît sur un segment du bord haut qui couvre son ancre (L2-58) : exact quand
+        # la coque place le cadre (serré), supposé aligné à gauche ou centré sinon, de largeur nulle au point de clic,
+        # et toujours ramené dans les bornes du cadre. Arguments : bulle, serre, gaucheCadre, ancreL, pointX, largeur.
+        self.demarrer()
+        cas = (
+            (("false", "true", "-40", "30", "", "200"), "40 70"),
+            (("true", "false", "0", "30", "", "120"), "45 75"),
+            (("false", "false", "0", "300", "", "200"), "0 200"),
+            (("false", "true", "-10", "0", "25", "200"), "35 35"),
+            (("false", "false", "0", "0", "25", "200"), "0 0"),
+            (("false", "true", "15", "30", "", "200"), "0 15"),
+        )
+        for arguments, attendu in cas:
+            with self.subTest(arguments=arguments):
+                self.assertEqual(self.valeur("origine", *arguments), attendu)
+
     def test_garde_hors_offscreen(self):
         # Contre-épreuve de la garde : sous la plateforme minimal, inoffensive (aucun affichage), demarrer échoue
         # en nommant la plateforme, et la coque, Theme pourtant chargé, n'ouvre jamais sa fenêtre.

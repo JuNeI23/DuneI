@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "Theme"
 import "Composants"
+import "Composants/forme.js" as Forme
 
 // Coque d'essai du clavier : parcours de tabulation et curseur de texte, dans une vraie fenêtre.
 // Rôle : ouvre une FloatingWindow (un Bouton « avant », une barre Onglets avec les onglets « tokens » et « composants
@@ -446,6 +447,17 @@ ShellRoot {
                     const dx = nom.startsWith("bulle") ? r.x + r.width / 2 - ancre.width / 2 : r.x + m
                     const flipY = (f.anchor.adjustment & PopupAdjustment.FlipY) !== 0
                     essai.journal("ancrage", [nom, dx, r.y + r.height + m - ancre.height, m, flipY].join(" "))
+                }
+
+                // origine — journalise le segment d'où naît le cadre d'une surface surgissante (Forme.origine).
+                // Entrées : bulle et serre, "true" ou "false" ; gaucheCadre, ancreL et largeur, nombres en texte ; pointX,
+                // nombre en texte ou chaîne vide pour null. Sortie : aucune ; « essai : origine <gauche> <droite> ».
+                // Erreurs : aucune. Dépendances : forme.js, journal.
+                function origine(bulle: string, serre: string, gaucheCadre: string, ancreL: string, pointX: string,
+                                 largeur: string): void {
+                    const o = Forme.origine(bulle === "true", serre === "true", Number(gaucheCadre), Number(ancreL),
+                                            pointX === "" ? null : Number(pointX), Number(largeur))
+                    essai.journal("origine", o.gauche + " " + o.droite)
                 }
 
                 // anneaux — journalise, pour la barre d'onglets, le segment « composants », la jauge, le compteur, la

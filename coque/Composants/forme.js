@@ -1,12 +1,14 @@
 .pragma library
-.import "../Composants/ancrage.js" as Ancrage
+.import "ancrage.js" as Ancrage
 
-// forme.js — forme et règles de passage du cadre des popovers.
+// forme.js — forme et règles de passage du cadre des popovers et des surfaces surgissantes.
 // Rôle : calcule la forme visée du cadre (bords et hauteur), la distance d'un trajet entre deux formes, le moment
-// où le contenu peut apparaître pendant un passage, l'opacité du disque de l'ancien popover et le rayon des coins.
-// Toutes les fonctions sont pures et sans QML : le cadre des popovers (CadrePopovers) les consomme, et la coque d'essai
-// de la barre les expose par IPC. Aucune valeur de mouvement n'y est écrite : les seuils viennent des appelants.
-// Dépendances : Composants/ancrage.js (gaucheCadre).
+// où le contenu peut apparaître pendant un passage, l'opacité du disque de l'ancien popover, le rayon des coins et
+// l'origine du cadre d'une surface surgissante. Toutes les fonctions sont pures et sans QML : le cadre des popovers
+// (CadrePopovers) et la fenêtre surgissante de l'Overlay les consomment, et les coques d'essai de la barre et du
+// clavier les exposent par IPC. Aucune valeur de mouvement n'y est écrite : les seuils viennent des appelants. Le
+// fichier vit dans la bibliothèque depuis L2-58 (D353), pour que l'Overlay ne dépende pas de la barre.
+// Dépendances : ancrage.js (gaucheCadre).
 
 // cibles — forme visée du cadre.
 // Rôle : fermé, le cadre se réduit à l'ancre (hauteur nulle) ; ouvert, il prend sa largeur et sa hauteur, son
@@ -58,4 +60,24 @@ function opaciteDisque(estAffiche, passageEnCours, opaciteNouveau, fondu) {
 // Sortie : le rayon, jamais négatif. Erreurs : aucune. Dépendances : aucune.
 function rayon(rayonPanneau, largeur, hauteur) {
     return Math.max(0, Math.min(rayonPanneau, largeur / 2, hauteur / 2))
+}
+
+// origine — segment d'où naît le cadre d'une surface surgissante, et où il se replie (L2-58).
+// Rôle : le cadre naît à hauteur nulle sur son bord haut, sur un segment qui couvre son ancre : celui de l'ancre sous
+// une ancre, un segment de largeur nulle au point de clic. Quand la coque place elle-même le cadre (serre), la position
+// de l'ancre est exacte ; sinon, le compositeur pouvant glisser la fenêtre sans le dire, l'ancre est supposée alignée à
+// gauche du cadre (contextuel) ou centrée sur lui (infobulle). Chaque bord est ramené dans les bornes du cadre.
+// Entrées : bulle, vrai pour une infobulle ; serre, vrai si la coque place le cadre ; gaucheCadre, bord gauche du cadre
+// relatif au bord gauche de l'ancre (lu seulement si serre) ; ancreL, largeur de l'ancre ; pointX, abscisse du point de
+// clic dans le repère de l'ancre, ou null sous une ancre ; largeur, largeur du cadre ouvert ; en pixels logiques.
+// Sortie : {gauche, droite}, dans le repère du cadre (0 au bord gauche du cadre ouvert).
+// Erreurs : aucune ; une largeur nulle donne le segment nul en 0. Dépendances : aucune.
+function origine(bulle, serre, gaucheCadre, ancreL, pointX, largeur) {
+    const borne = x => Math.max(0, Math.min(largeur, x))
+    if (pointX !== null && pointX !== undefined) {
+        const x = borne(serre ? pointX - gaucheCadre : 0)
+        return {gauche: x, droite: x}
+    }
+    const gauche = serre ? -gaucheCadre : bulle ? (largeur - ancreL) / 2 : 0
+    return {gauche: borne(gauche), droite: borne(gauche + ancreL)}
 }

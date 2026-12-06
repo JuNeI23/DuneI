@@ -1,7 +1,7 @@
 import QtQuick
 import "../Theme"
 import "../Composants"
-import "forme.js" as Forme
+import "../Composants/forme.js" as Forme
 
 // CadrePopovers — cadre de verre unique des popovers de la barre et contenu de chacun (L2-06, L2-56).
 // Rôle : partie visuelle et logique de HotePopovers, séparée de la fenêtre de calque pour se charger aussi sous la
