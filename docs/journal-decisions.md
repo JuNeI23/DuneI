@@ -7210,8 +7210,8 @@ tenue pendant le fondu et la fin de la sortie.
 - **Ce qui ne change pas.** Un ressort de déplacement se pose toujours aussitôt sur sa cible quand la préférence devient
   réduite (bible, ch. 6) : un repli normal interrompu par le passage au mouvement réduit s'achève donc d'un coup, sans
   remontée ni changement d'opacité.
-- **Raison du composant.** La règle valait pour deux cadres ; un composant la tient en un seul endroit, plutôt que trois
-  lignes copiées dans deux fichiers.
+- **Raison du composant.** La règle valait pour deux cadres ; un composant la tient en un seul endroit, plutôt qu'une
+  logique de retenue dupliquée dans les deux fichiers.
 
 *Touché : `coque/Theme/MouvementFige.qml`, `coque/Theme/qmldir`, `coque/Barre/CadrePopovers.qml`,
 `coque/Composants/Overlay.qml`, coques d'essai de l'hôte des popovers et du clavier.*
@@ -7231,10 +7231,10 @@ autres ressorts de la coque.
 
 6 décembre 2026 · L2-59. **Quand un popover est rouvert pendant la fermeture du cadre, le disque de bascule encore
 retenu reste retenu tant qu'il se voit, et remonte avec le cadre ; il n'est plus remplacé d'un coup par le fondu de son
-contenu.** Le cas demande trois gestes rapides : passer d'un popover à un autre, fermer avant que le nouveau contenu soit
-plein, puis rouvrir pendant la fermeture. Un disque déjà effacé (fondu du cadre à zéro) n'est pas repris, et un contenu
-sans bascule ronde ne retient rien, comme lors d'un passage ordinaire. Rouvrir le popover dont le disque est retenu le
-garde plein jusqu'à ce que son propre contenu le soit, comme pendant un passage.
+contenu.** Le cas demande trois gestes rapides : passer d'un popover à un autre, fermer avant que le nouveau contenu
+soit plein, puis rouvrir pendant la fermeture. Un disque déjà effacé (fondu du cadre à zéro) n'est pas repris, et un
+contenu sans bascule ronde ne retient rien, comme lors d'un passage ordinaire. Rouvrir le popover dont le disque est
+retenu le garde plein jusqu'à ce que son propre contenu le soit, comme pendant un passage.
 
 *Touché : `coque/Barre/CadrePopovers.qml`, coque d'essai de l'hôte des popovers.*
 
