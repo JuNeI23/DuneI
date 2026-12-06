@@ -713,6 +713,29 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertTrue(m["gel"], "le gel a cessé : l'essai ne prouve rien")
         self.jusqua(lambda p: p["lignes"][self.SOURIS]["apparition"] == 0, "ligne oubliée restée ouverte")
 
+    def test_deux_oublis_dans_un_meme_gel(self):
+        # Deux oublis coup sur coup, sans dégel entre eux : la ligne oubliée la première ne revient pas en fantôme
+        # inerte quand la seconde se referme, et l'en-tête « Mes appareils » s'en va avec la dernière (relecture
+        # ciblée de A3).
+        self.ouvrir()
+        self.ipc("retirer", self.BOSE)
+        self.jusqua(lambda p: p["mes"] == [self.DEMI, self.SOURIS] and self.BOSE not in p["lignes"],
+                    "Bose non retiré")
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Souris")
+        self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.ipc("deplier", self.SOURIS)
+        self.ipc("oublier")
+        self.attendre_journal(f"essai : oublier {self.SOURIS}")
+        self.jusqua(lambda p: p["lignes"][self.SOURIS]["apparition"] == 0, "Souris non refermée")
+        self.ipc("deplier", self.DEMI)
+        self.ipc("oublier")
+        self.attendre_journal(f"essai : oublier {self.DEMI}")
+        m = self.attendre_mesure(lambda m: not m["entete"], "en-tête « Mes appareils » resté pour une ligne fantôme")
+        self.assertTrue(m["gel"], "le gel a cessé : l'essai ne prouve rien")
+        p = self.jusqua(lambda p: p["lignes"][self.DEMI]["apparition"] == 0, "seconde ligne oubliée restée ouverte")
+        self.assertEqual(p["lignes"][self.SOURIS]["apparition"], 0, "la ligne oubliée la première est revenue")
+
     def test_gel_leve_par_une_ligne_occupee(self):
         # Une ligne occupée par une demande de Nicolas lève le gel : l'appareil qu'il vient de choisir gagne sa place.
         self.ouvrir()
