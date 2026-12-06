@@ -71,9 +71,10 @@ coûteux (le popover ne relit plus tous les appareils à chaque signal).
   et non qu'il laisse un état durable dans BlueZ.
 - WirePlumber nomme les sources Bluetooth `bluez_input.<adresse, tirets bas>.<…>` et les sorties
   `bluez_output.<adresse, tirets bas>.<…>` (documentation de WirePlumber, règles `monitor.bluez.rules`).
-- Quickshell 0.3.1 : `running: false` envoie SIGTERM ; un `Process` est tué quand la coque meurt ou recharge sa
-  configuration ; `signal()` ne vise que le processus lancé, pas ses descendants. Le signal envoyé au rechargement
-  n'est pas documenté.
+- Quickshell, d'après sa documentation (0.3.1) et le source de la version 0.3.2-1 installée sur `caladan` :
+  `running: false` envoie SIGTERM ; un `Process` est tué quand la coque meurt ou recharge sa configuration ; `signal()`
+  ne vise que le processus lancé, pas ses descendants. Le signal envoyé au rechargement n'est pas documenté ; le
+  source montre un SIGKILL (`Process::~Process`, D340).
 
 ## Approches
 
@@ -174,9 +175,10 @@ Nicolas a validé C, A et `Jonction` le 5 décembre 2026, ainsi que le report de
 - Ces trois règles sont des choix de Claude, après la relecture de la fiche ; la recette les montre à Nicolas.
 - **Appareil disparu pendant le gel** (relecture finale, D351). BlueZ retire ses appareils temporaires 30 s après une
   recherche : la ligne d'un appareil disparu pendant le gel reste en place, inerte, avec l'instantané de son nom, de son
-  icône et de son statut, et ne lance rien (clic, Entrée, chevron) ; elle se referme au dégel. La ligne de l'appareil
-  que Nicolas vient d'oublier se referme aussitôt. L'en-tête « Mes appareils » suit les lignes montrées, et paraît ou
-  s'efface avec elles au ressort. Arbitrage de Claude, montré à la recette.
+  icône, de son statut et de son indicateur d'activité, et ne lance rien (clic, Entrée, chevron) ; elle se referme au
+  dégel. Les lignes des appareils que Nicolas vient d'oublier, un ou plusieurs dans un même gel, se referment
+  aussitôt. L'en-tête « Mes appareils » suit les lignes montrées, et paraît ou s'efface avec elles au ressort,
+  l'espacement sous son titre compris. Arbitrage de Claude, montré à la recette.
 
 ### 5. Oubli d'un appareil
 
@@ -281,4 +283,4 @@ Nicolas vérifie, de jour et de nuit :
 |---|---|---|
 | 1.0 | 2026-12-05 | Première rédaction, après les épreuves sur `caladan` et le choix des approches par Nicolas |
 | 1.1 | 2026-12-05 | Relecture de la fiche : gel commun aux deux listes, exécutable lié à la coque, glyphe du micro ; marque du curseur pendant une recherche, décidée par Nicolas |
-| 1.2 | 2026-12-06 | Relecture finale : section 5 corrigée, l'oubli d'un appareil arrête son appairage en cours (D350) ; section 4, ligne inerte d'un appareil disparu pendant le gel et en-tête « Mes appareils » qui suit les lignes montrées (D351) |
+| 1.2 | 2026-12-06 | Relecture finale : section 5 corrigée, l'oubli d'un appareil arrête son appairage en cours (D350) ; section 4, ligne inerte d'un appareil disparu pendant le gel et en-tête « Mes appareils » qui suit les lignes montrées (D351), plusieurs oublis dans un même gel (relecture ciblée) ; épreuves de Quickshell rattachées à sa documentation 0.3.1 et au source de la version 0.3.2-1 installée |

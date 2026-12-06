@@ -6837,9 +6837,10 @@ l'arrêtait sans ménage, et `bluetoothctl` pouvait survivre au script.
   `bluetoothctl scan on` tué par SIGKILL laisse `Discovering` repasser à faux aussitôt : BlueZ libère la recherche d'un
   client mort, et sa documentation dit de même des agents d'une application qui quitte le bus. Le danger d'un
   `bluetoothctl` survivant est donc qu'il poursuive sa séquence (recherche, appairage, connexion), et non qu'il laisse
-  un état durable dans BlueZ. Enfin, dans Quickshell 0.3.1, `running: false` envoie SIGTERM, un `Process` est tué
-  quand la coque meurt ou recharge sa configuration, `signal()` ne vise que le processus lancé et jamais ses
-  descendants, et le signal envoyé au rechargement n'est pas documenté.
+  un état durable dans BlueZ. Enfin, d'après la documentation de Quickshell (0.3.1) et le source de la version
+  0.3.2-1 installée sur `caladan`, `running: false` envoie SIGTERM, un `Process` est tué quand la coque meurt ou
+  recharge sa configuration, `signal()` ne vise que le processus lancé et jamais ses descendants, et le signal envoyé
+  au rechargement n'est pas documenté.
 - **Adresse.** Elle est normalisée en majuscules dès la lecture des arguments, avant les sondes D-Bus, les commandes de
   `bluetoothctl` et le résultat ; la validation accepte toujours les deux casses.
 - **Groupe propre.** S'il n'est pas chef de son groupe de processus (lu par `ps -o pgid=`), le script se relance en
@@ -6876,8 +6877,7 @@ l'arrêtait sans ménage, et `bluetoothctl` pouvait survivre au script.
 - **Tests.** Chaque fin de l'exécutable vérifie qu'aucun processus de ses sessions ne survit, avant le ménage du test ;
   INT, TERM et HUP sont éprouvés pendant la recherche et pendant l'attente de connexion ; le fichier temporaire est
   absent après un SIGKILL ; un `ps` muet ne fait relancer qu'une fois. Ces épreuves de la relecture finale ont été vues
-  rouges avant leur correctif, sauf celle de l'attente de connexion, déjà tenue, qui rougit sur une variante dont le
-  piège ne tue pas le groupe.
+  rouges avant leur correctif, sauf celle de l'attente de connexion, déjà tenue, qui rougit sur une variante cassée.
 - **Dépendances neuves.** `setsid` et `setpriv` (util-linux), `ps` (procps-ng), tous tirés par le groupe `base` d'Arch.
 
 *Touché : `config/bin/dunei-bluetooth-appairer`,
@@ -6891,8 +6891,9 @@ groupe et la session de `qs`, et rien ne les lie à sa mort : une coque tuée ne
 `Relance.qml` sa surveillance (D278) : à la mort de la coque, le noyau envoie TERM à l'exécutable, dont le piège fait le
 ménage (D339). Le signal de mort du parent se conserve à travers l'`exec setsid` par lequel l'exécutable quitte le
 groupe de la coque, car aucun des deux programmes n'est privilégié. Au rechargement, Quickshell tue lui-même le
-processus suivi, d'un signal que sa documentation ne dit pas ; son code (`Process::~Process`, 0.3.1) montre qu'un
-`Process` détruit en marche reçoit `kill()`, donc SIGKILL, et c'est alors le veilleur qui fait le ménage. Un TERM, un
+processus suivi, d'un signal que sa documentation ne dit pas ; son source (`Process::~Process`, version 0.3.2-1
+installée sur `caladan`) montre qu'un `Process` détruit en marche reçoit `kill()`, donc SIGKILL, et c'est alors le
+veilleur qui fait le ménage. Un TERM, un
 INT ou un HUP déclencherait le piège : le ménage a lieu dans tous les cas.
 
 - **Raison.** Un appairage qui se poursuit sans coque n'a plus personne pour en montrer l'issue ; D278 a montré ce que
@@ -7096,21 +7097,29 @@ ne concerne qu'un appareil sans « Oublier ») était fausse ; la fiche passe en
 appareils temporaires 30 s après la fin d'une recherche (`TemporaryTimeout`). Si le pointeur reposait alors sur les
 listes figées (D346), la ligne de l'appareil disparu se refermait et ses voisines remontaient sous lui : un clic
 pouvait lancer l'appairage du voisin, contre l'objectif 4 de la fiche. Pendant le gel, cette ligne reste désormais à sa
-place, avec l'instantané de son nom, de son icône et de son statut, sans aucun changement d'aspect ; aucune action ne
-part d'elle (clic, Entrée, chevron), et elle se referme au ressort au dégel, avec les autres changements en attente.
+place, avec l'instantané de son nom, de son icône, de son statut et de son indicateur d'activité, sans aucun
+changement d'aspect ; aucune action ne part d'elle (clic, Entrée, chevron), et elle se referme au ressort au dégel,
+avec les autres changements en attente.
 
-- **Exception.** La ligne de l'appareil que Nicolas vient d'oublier se referme aussitôt, gel ou non : c'est la suite
-  de son propre geste. Cette adresse est effacée au dégel, pour qu'un appareil réappairé plus tard retrouve sa ligne.
+- **Exception.** Les lignes des appareils que Nicolas vient d'oublier, un ou plusieurs dans un même gel, se referment
+  aussitôt : c'est la suite de son propre geste. Ces adresses sont tenues ensemble (adresse → vrai) et effacées au
+  dégel, pour qu'un appareil réappairé plus tard retrouve sa ligne.
 - **En-tête.** « Mes appareils » suit les lignes montrées de sa liste, et non plus son ordre figé : il ne reste pas
   au-dessus d'une liste vide après l'oubli du dernier appareil. Il paraît et s'efface avec elles, au ressort `reveal`,
-  en hauteur et en fondu, là où il apparaissait et disparaissait d'un coup ; il se pose d'emblée au premier tri.
-- **Repli.** Le chevron d'une ligne inerte ne la déplie pas, mais la replie encore : le gel que tient un « Oublier »
-  déplié peut ainsi cesser.
+  en hauteur et en fondu, l'espacement qu'il porte sous son titre compris, là où il apparaissait et disparaissait d'un
+  coup ; il se pose d'emblée au premier tri.
+- **Repli.** Le chevron d'une ligne inerte ne la déplie pas, mais la replie encore, pour que cesse le gel que tient
+  son « Oublier » déplié, s'il l'était avant que l'appareil ne disparaisse.
 - **Raison.** Le gel promet que rien ne bouge sous le pointeur ; une ligne qui part en serait l'exception la plus
   dangereuse, puisqu'elle met un autre appareil sous le clic. L'instantané garde aussi son contenu à une ligne qui se
   referme, qui montrait jusque-là un nom vide pendant sa sortie.
 - **Contrepartie.** Pendant le gel, une ligne peut montrer un appareil qui n'existe plus ; un clic n'y fait rien. Si
   Nicolas préfère la voir partir, la retouche tient à une propriété de la ligne (`montre`).
+- **Correctif de la relecture ciblée.** La première version ne retenait qu'une adresse oubliée : deux oublis dans un
+  même gel faisaient revenir la ligne du premier en fantôme inerte, et l'en-tête restait pour elle. L'ensemble
+  d'adresses le corrige, et un test de régression l'éprouve, vu rouge puis vert. Dans la même reprise, l'indicateur
+  d'activité d'une ligne lit l'instantané, comme son statut, et l'espacement sous l'en-tête suit sa part de hauteur au
+  lieu de sauter à la fin du fondu.
 
 *Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/essai/popover/shell.qml`,
 `tests/test_bluetooth.py` ; bible (0.67), backlog (2.08), notes de direction (1.99).*
