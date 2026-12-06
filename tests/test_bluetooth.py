@@ -3,9 +3,13 @@ Quickshell sans fenêtre. Ignoré sans session Wayland ou sans Quickshell, comme
 """
 import json
 import os
+import shutil
+import stat
 import subprocess
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 
@@ -59,6 +63,7 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         attendus = {"audio-headset": "audio-headphones", "audio-headphones": "audio-headphones",
                     "audio-card": "audio-speakers", "input-mouse": "input-mouse", "input-keyboard": "input-keyboard",
                     "input-gaming": "input-gaming", "phone": "phone", "computer": "computer",
+                    "audio-input-microphone": "microphone-sensitivity-high",
                     "xyz": "bluetooth-active", "": "bluetooth-active"}
         for icone, nom in attendus.items():
             with self.subTest(icone=icone):
@@ -80,7 +85,13 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         noms = ["alsa_output.pci-0000_04_00.6.analog-stereo", "bluez_output.4C_87_5D_A2_58_8A.1"]
         self.assertTrue(self.appeler("audioPret", noms, "4C:87:5D:A2:58:8A"))
         self.assertFalse(self.appeler("audioPret", noms, "11:22:33:44:55:66"))
-        self.assertFalse(self.appeler("audioPret", ["bluez_input.4C_87_5D_A2_58_8A.0"], "4C:87:5D:A2:58:8A"))
+        bose = "4C:87:5D:A2:58:8A"
+        entree, sortie = ["bluez_input.4C_87_5D_A2_58_8A.0"], ["bluez_output.4C_87_5D_A2_58_8A.1"]
+        # Un micro est prêt par son entrée, tout autre appareil audio par sa sortie (casque en mains libres : pas prêt).
+        self.assertTrue(self.appeler("audioPret", entree, bose, "audio-input-microphone"))
+        self.assertFalse(self.appeler("audioPret", entree, bose, "audio-headset"))
+        self.assertFalse(self.appeler("audioPret", sortie, bose, "audio-input-microphone"))
+        self.assertTrue(self.appeler("audioPret", sortie, bose, "audio-headset"))
 
     def test_est_connecte(self):
         # Un appareil audio n'est connecté que si son audio l'est (recette du 2026-11-03) ; les autres, dès la liaison.
@@ -123,13 +134,61 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(json.loads(self.ipc_bt("rechercheVoulue")), True)
 
     def test_executable_introuvable(self):
-        # Une commande absente du PATH ne laisse pas l'appairage bloqué : échec, recherche rendue (I4).
+        # Une commande absente du PATH, derrière setpriv, ne laisse pas l'appairage bloqué : échec « Appairage
+        # impossible » et recherche rendue (I4). Le code reçu (127 de setpriv ou du repli) importe peu.
         self.scenario("introuvable")
         fin = time.monotonic() + DELAI
         while not (e := json.loads(self.ipc_bt("echecs"))) and time.monotonic() < fin:
             time.sleep(0.1)
         self.assertEqual(e, ["introuvable Appairage impossible"])
         self.assertEqual(json.loads(self.ipc_bt("rechercheVoulue")), True)
+
+    def test_indexer(self):
+        # indexer range les appareils par adresse et écarte les entrées nulles (L2-57).
+        r = self.appeler("indexer", [{"address": "A"}, None, {"address": "B"}])
+        self.assertEqual(sorted(r), ["A", "B"], r)
+        self.assertEqual(self.appeler("indexer", []), {})
+
+    def test_oubli_purge_la_connexion(self):
+        # Oublier un appareil dont la connexion était suivie purge ce suivi : l'échéance ne lève aucun échec (L2-57).
+        r = self.scenario("oubliPurge")
+        self.assertEqual(r["appels"], ["connect", "forget"])
+        self.assertEqual(r["echecs"], [])
+        self.assertEqual(r["connexions"], 0)
+
+    def test_oubli_pendant_l_appairage(self):
+        # Oublier un appareil dont l'appairage tourne encore (phase de connexion, où il est déjà appairé et porte
+        # « Oublier ») arrête l'exécutable : l'appairage cesse d'être suivi bien avant les 5 s de la commande
+        # d'essai, et aucun « Connexion impossible » ne vient de l'appareil oublié (relecture finale, A2). La pause
+        # laisse la commande entrer dans son attente.
+        cle = "oubliPendantAppairage"
+        self.assertTrue(self.scenario(cle)["suivi"])
+        time.sleep(0.5)
+        self.assertEqual(json.loads(self.ipc_bt("oublierEnAttente")), ["forget"])
+        fin = time.monotonic() + 3
+        while json.loads(self.ipc_bt("suivi", cle)) and time.monotonic() < fin:
+            time.sleep(0.1)
+        self.assertFalse(json.loads(self.ipc_bt("suivi", cle)), "appairage encore suivi : l'exécutable tourne")
+        self.assertEqual(json.loads(self.ipc_bt("echecs")), [])
+
+    def test_appairage_lie_a_la_coque(self):
+        # L'exécutable d'appairage est lancé sous « setpriv --pdeathsig TERM » : un faux setpriv, placé en tête du
+        # PATH, relève ses arguments (L2-57).
+        dossier = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dossier, True)
+        releve = dossier / "arguments"
+        faux = dossier / "setpriv"
+        faux.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {releve}\n")
+        faux.chmod(faux.stat().st_mode | stat.S_IXUSR)
+        self.environnement = {"PATH": f"{dossier}:{os.environ['PATH']}"}
+        self.lancer(self.dir)
+        self.attendre("bluetooth : prêt")
+        self.scenario("lien")
+        fin = time.monotonic() + DELAI
+        while not releve.exists() and time.monotonic() < fin:
+            time.sleep(0.1)
+        self.assertEqual(releve.read_text().split("\n")[:5],
+                         ["--pdeathsig", "TERM", "dunei-commande-essai", "lien", "auto"])
 
     def test_connexion_audio_suivie_jusqu_au_son(self):
         # Un casque dont la liaison monte sans audio reste suivi ; à l'échéance, « Connexion impossible » (I1).
@@ -353,6 +412,8 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
 
     def test_en_tete_et_listes(self):
         p = self.ouvrir()
+        # L'en-tête « Mes appareils » se pose d'emblée au premier tri, comme les lignes déjà présentes.
+        self.assertEqual(self.mesure()["opaciteEntete"], 1)
         self.assertEqual((p["titre"], p["etat"]), ("Bluetooth", "Bose NC 700 Headphones · 62 %"))
         self.assertEqual(p["bascule"], {"actif": True, "allumee": True})
         self.assertEqual(p["mes"], [self.BOSE, self.DEMI, self.SOURIS], "un casque sans audio n'est pas en tête")
@@ -520,6 +581,229 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertIn(self.ENCEINTE, p["mes"])
         self.assertNotIn(self.ENCEINTE, p["proches"])
+
+    def sans_erreur(self) -> None:
+        """Vérifie que le journal ne contient aucune lecture d'objet nul. Erreurs : échec du test sinon."""
+        self.assertNotIn("Cannot read", self.journal())
+
+    def tearDown(self):
+        """Clôt chaque test de la classe : le journal ne doit pas contenir « Cannot read », puis la coque s'arrête.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec du test si le journal en porte un ; la coque est arrêtée
+        dans tous les cas. Dépendances : sans_erreur ; le tearDown parent, qui efface le journal (d'où l'ordre).
+        """
+        try:
+            self.sans_erreur()
+        finally:
+            super().tearDown()
+
+    def mesure(self) -> dict:
+        """Gel, hauteurs et clés des deux listes, décodés. Dépendances : ipc."""
+        return json.loads(self.ipc("mesure"))
+
+    def attendre_mesure(self, condition, message: str) -> dict:
+        """Attend qu'une condition sur la mesure des listes devienne vraie. Erreurs : échec au délai, avec la mesure."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if condition(m := self.mesure()):
+                return m
+            time.sleep(0.05)
+        self.fail(f"{message}\n{m}")
+
+    def test_listes_figees_au_survol(self):
+        # L2-57 : le pointeur posé sur une ligne fige les deux listes (clés et hauteurs) ; un appareil trouvé alors ne
+        # paraît qu'au départ du pointeur.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Souris")
+        avant = self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.assertTrue(avant["gel"])
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        time.sleep(0.5)
+        apres = self.mesure()
+        self.assertEqual((apres["cleProches"], apres["hauteurProches"], apres["hauteurMes"]),
+                         (avant["cleProches"], avant["hauteurProches"], avant["hauteurMes"]))
+        self.assertNotIn("01:02:03:04:05:06", apres["cleProches"])
+        self.ipc("survoler", "")
+        self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent au départ")
+
+    def test_survol_de_l_entete_intermediaire_fige(self):
+        # Passer d'une liste à l'autre traverse l'en-tête « Appareils à proximité » : il fait partie de la zone de gel,
+        # sans quoi le tri en attente s'appliquerait pendant le passage.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Appareils à proximité")
+        self.attendre_mesure(lambda m: m["survol"], "survol de l'en-tête non pris")
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        time.sleep(0.5)
+        self.assertNotIn("01:02:03:04:05:06", self.mesure()["cleProches"])
+
+    def test_survol_du_bouton_ne_fige_pas(self):
+        # Point de vigilance 1 : seul le survol des deux listes fige, jamais celui du bouton de recherche, ici pendant
+        # une recherche.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("rechercher")
+        self.ipc("survoler", "recherche")
+        time.sleep(0.3)
+        self.assertFalse(self.mesure()["survol"], "le bouton de recherche fige les listes")
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent")
+
+    def test_ligne_disparue_reste_pendant_le_gel(self):
+        # Un voisin qui disparaît pendant le gel (BlueZ retire ses appareils temporaires 30 s après une recherche)
+        # garde sa ligne, à l'instantané de son nom, jusqu'au départ du pointeur : rien ne remonte sous lui (A3).
+        clavier = "01:02:03:04:05:06"
+        self.ouvrir()
+        self.ipc("ajouter", "Clavier", clavier)
+        self.attendre_mesure(lambda m: clavier in m["cleProches"], "« Clavier » absent")
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Enceinte")
+        avant = self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.ipc("retirer", clavier)
+        time.sleep(0.5)
+        apres = self.mesure()
+        self.assertEqual((apres["cleProches"], apres["hauteurProches"], apres["hauteurMes"]),
+                         (avant["cleProches"], avant["hauteurProches"], avant["hauteurMes"]))
+        ligne = self.panneau()["lignes"][clavier]
+        self.assertEqual((ligne["nom"], ligne["apparition"]), ("Clavier", 1))
+        self.ipc("survoler", "")
+        self.jusqua(lambda p: clavier not in p["lignes"], "ligne du « Clavier » restée après le dégel")
+
+    def test_ligne_disparue_inerte(self):
+        # Pendant le gel, la ligne d'un appareil disparu ne lance rien : ni Entrée, ni clic, ni chevron (A3). Le gel
+        # est tenu ici par « Oublier » déplié sous Bose : hébergé pour recevoir les touches, le popover ne reçoit pas le
+        # survol simulé.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.touche("tab", "tab", "tab", "tab")
+        self.attendre_focus("Enceinte")
+        self.ipc("deplier", self.BOSE)
+        self.attendre_mesure(lambda m: m["gel"], "listes non gelées")
+        self.ipc("retirer", self.ENCEINTE)
+        self.ipc("retirer", self.SOURIS)
+        self.touche("entree")
+        self.ipc("choisir", self.ENCEINTE)
+        self.ipc("choisir", self.SOURIS)
+        self.ipc("deplier", self.SOURIS)
+        time.sleep(0.3)
+        p = self.panneau()
+        self.assertEqual(p["deplie"], self.BOSE, "le chevron d'une ligne disparue a déplié « Oublier »")
+        self.assertEqual([p["lignes"][a]["apparition"] for a in (self.ENCEINTE, self.SOURIS)], [1, 1])
+        self.assertNotIn(f"essai : appairer {self.ENCEINTE}", self.journal())
+        self.assertNotIn(f"essai : basculer {self.SOURIS}", self.journal())
+
+    def test_oubli_du_dernier_appareil_pendant_le_gel(self):
+        # Oublier le dernier appareil appairé, pointeur sur les listes : sa ligne se referme aussitôt, suite du geste
+        # de Nicolas, et l'en-tête « Mes appareils » s'en va avec elle au lieu de rester au-dessus d'une liste vide
+        # (A3).
+        self.ouvrir()
+        self.ipc("retirer", self.BOSE)
+        self.ipc("retirer", self.DEMI)
+        self.jusqua(lambda p: p["mes"] == [self.SOURIS] and set(p["lignes"]) == {self.SOURIS, self.ENCEINTE},
+                    "appareils non retirés")
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Souris")
+        self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.ipc("deplier", self.SOURIS)
+        self.ipc("oublier")
+        self.attendre_journal(f"essai : oublier {self.SOURIS}")
+        m = self.attendre_mesure(lambda m: not m["entete"], "en-tête « Mes appareils » resté sur une liste vide")
+        self.assertTrue(m["gel"], "le gel a cessé : l'essai ne prouve rien")
+        self.jusqua(lambda p: p["lignes"][self.SOURIS]["apparition"] == 0, "ligne oubliée restée ouverte")
+
+    def test_deux_oublis_dans_un_meme_gel(self):
+        # Deux oublis coup sur coup, sans dégel entre eux : la ligne oubliée la première ne revient pas en fantôme
+        # inerte quand la seconde se referme, et l'en-tête « Mes appareils » s'en va avec la dernière (relecture
+        # ciblée de A3).
+        self.ouvrir()
+        self.ipc("retirer", self.BOSE)
+        self.jusqua(lambda p: p["mes"] == [self.DEMI, self.SOURIS] and self.BOSE not in p["lignes"],
+                    "Bose non retiré")
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Souris")
+        self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.ipc("deplier", self.SOURIS)
+        self.ipc("oublier")
+        self.attendre_journal(f"essai : oublier {self.SOURIS}")
+        self.jusqua(lambda p: p["lignes"][self.SOURIS]["apparition"] == 0, "Souris non refermée")
+        self.ipc("deplier", self.DEMI)
+        self.ipc("oublier")
+        self.attendre_journal(f"essai : oublier {self.DEMI}")
+        m = self.attendre_mesure(lambda m: not m["entete"], "en-tête « Mes appareils » resté pour une ligne fantôme")
+        self.assertTrue(m["gel"], "le gel a cessé : l'essai ne prouve rien")
+        p = self.jusqua(lambda p: p["lignes"][self.DEMI]["apparition"] == 0, "seconde ligne oubliée restée ouverte")
+        self.assertEqual(p["lignes"][self.SOURIS]["apparition"], 0, "la ligne oubliée la première est revenue")
+
+    def test_gel_leve_par_une_ligne_occupee(self):
+        # Une ligne occupée par une demande de Nicolas lève le gel : l'appareil qu'il vient de choisir gagne sa place.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("survoler", "Souris")
+        self.attendre_mesure(lambda m: m["survol"], "survol des listes non pris")
+        self.ipc("choisir", self.ENCEINTE)
+        self.jusqua(lambda p: p["occupe"], "ligne non occupée")
+        self.ipc("ajouter", "Clavier", "01:02:03:04:05:06")
+        self.attendre_mesure(lambda m: "01:02:03:04:05:06" in m["cleProches"], "« Clavier » absent")
+
+    def test_echec_en_couleur_d_erreur(self):
+        # L2-57 : le message d'un échec s'écrit en color.error ; l'encre rejoint la cible au ressort des états.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("choisir", self.ENCEINTE)
+        self.ipc("echouer", self.ENCEINTE)
+        fin = time.monotonic() + 2
+        while (e := json.loads(self.ipc("echecs", self.ENCEINTE)))["couleur"].lower() != e["erreur"].lower() \
+                and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(e["couleur"].lower(), e["erreur"].lower())
+
+    def test_oublier_efface_l_echec(self):
+        # Point de vigilance 3 : l'échec d'un appareil appairé disparaît avec lui quand Nicolas l'oublie.
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("echouer", self.SOURIS)
+        self.assertIn(self.SOURIS, json.loads(self.ipc("echecs", self.SOURIS))["erreurs"])
+        self.ipc("deplier", self.SOURIS)
+        self.ipc("oublier")
+        self.attendre_journal(f"essai : oublier {self.SOURIS}")
+        self.assertNotIn(self.SOURIS, json.loads(self.ipc("echecs", self.BOSE))["erreurs"])
+
+    def test_recherche_reste_au_tab(self):
+        # L2-57 : pendant une recherche, Tab s'arrête encore sur le bouton ; Entrée n'y relance rien.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("rechercher")
+        self.assertEqual(self.ipc("recherche"), "true")
+        self.touche("tab", "tab", "tab")
+        self.attendre_focus("recherche")
+        relances = self.journal().count("essai : recherche")
+        self.touche("entree")
+        time.sleep(0.3)
+        self.assertEqual(self.ipc("recherche"), "true", "la recherche tourne toujours")
+        self.assertEqual(self.journal().count("essai : recherche"), relances, "Entrée a relancé une recherche")
+
+    def test_grains_en_sourdine_hors_du_curseur(self):
+        # L2-57 : pendant une recherche, les grains sont à l'accent atténué ; le curseur du clavier sur le bouton les
+        # rend à l'accent plein. Le ressort de couleur a besoin d'un peu de temps : lecture bornée à 2 s.
+        self.ipc("heberger")
+        self.ouvrir()
+        self.toutes_ouvertes()
+        self.ipc("rechercher")
+
+        def attendre(cle: str) -> None:
+            fin = time.monotonic() + 2
+            while (a := json.loads(self.ipc("activiteRecherche")))["couleur"].lower() != a[cle].lower() \
+                    and time.monotonic() < fin:
+                time.sleep(0.05)
+            self.assertEqual(a["couleur"].lower(), a[cle].lower(), f"grains hors de {cle}")
+
+        attendre("sourdine")
+        self.touche("tab", "tab", "tab")
+        self.attendre_focus("recherche")
+        attendre("active")
 
     def test_radio_coupee(self):
         self.ouvrir()

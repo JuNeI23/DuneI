@@ -12,35 +12,37 @@ import "Composants/ancrage.js" as Ancrage
 // Rôle : instancie un arbre fixe (une Surface fenêtre contenant une Surface panneau, qui porte la sonde capteur, un
 // contrôle simulé avec son Etat, un Texte, une Icone, les cinq contrôles interactifs (Bouton, Case, Interrupteur,
 // Onglet, Curseur), trois Radio dans un même parent, une Jauge, une Progression, deux Separateur, un Champ, des
-// Pastilles, un Compteur, un Deroulant, une Recherche, un ChampSecret, une Activite, une Depliable, une Bascule, une Liste vide, une
-// Liste de trois Rangee et une cible nue, plus une Surface inactive et une Surface de verre à
-// l'écart, deux Overlay fermés, un de chaque famille, et trois objets factices pour le singleton Overlays) pour que tests/test_coque_composants.py
-// éprouve dans un vrai Quickshell les règles d'etats.js, l'héritage par remontée, l'import du Theme, les pièces de
-// base, les contrôles et les listes, en lisant le journal.
+// Pastilles, un Compteur, un Deroulant, une Recherche, un ChampSecret, une Activite, une Depliable, une Bascule, une
+// Liste vide, une Liste de trois Rangee et une cible nue, plus une Surface inactive et une Surface de verre à l'écart,
+// deux Overlay fermés, un de chaque famille, et trois objets factices pour le singleton Overlays) pour que
+// tests/test_coque_composants.py éprouve dans un vrai Quickshell les règles d'etats.js, l'héritage par remontée,
+// l'import du Theme, les pièces de base, les contrôles et les listes, en lisant le journal.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; thème d'icônes DuneI, posé par la directive IconTheme en tête.
 // Sortie : journal de Theme, plus « essai : prêt <bool> » à chaque changement de Theme.ready, et une ligne « essai :
-// <clé> <valeur> » par commande IPC de lecture (cran, interaction, selection, sonde, naissances, fond, texte,
-// etat, ressort, ressortsFiges, image, controles, coches, cotes, glyphes, radios, jauge, jaugeIcone, jaugeHors,
-// jaugeCibles, progression, separateur,
-// champ, indicatif, tailleIcone, liste, arrets, rangee, rangeeImposees, bouton, boutonTexte, overlays, overlaysFermes, pastilles, compteur,
-// compteurLargeur, deroulant, recherche, rechercheCouleurs, secret, secretCopie, activite, depliable, depliableCotes, courbe, tuile, iconesControles,
-// bascule, reglages, valeur, fenetreAttention, fondus, fondusFin, knobs, contours, materiauSurfaces, verre, cleVerre, champMateriau, ombres).
+// <clé> <valeur> » par commande IPC de lecture (cran, interaction, selection, sonde, naissances, fond, texte, etat,
+// ressort, ressortsFiges, image, controles, coches, cotes, glyphes, radios, jauge, jaugeIcone, jaugeHors, jaugeCibles,
+// progression, separateur, champ, indicatif, tailleIcone, liste, arrets, rangee, rangeeImposees, bouton, boutonTexte,
+// overlays, overlaysFermes, pastilles, compteur, compteurLargeur, deroulant, recherche, rechercheCouleurs, secret,
+// secretCopie, activite, activiteBascule, activiteGrain, depliable, depliableCotes, courbe, tuile, iconesControles,
+// bascule, reglages, valeur, fenetreAttention, fondus, fondusFin, knobs, contours, materiauSurfaces, verre, cleVerre,
+// champMateriau, ombres).
 // Commandes sans journal : « essai rechercheTexte <texte> », « essai secretTexte <texte> », « essai secretALire
-// <bool> », « essai secretOeil » (qui journalise « essai : revelationDemandee true » si le parent doit lire le
-// secret), « essai secretCopiable <bool> », « essai secretCopier » (qui journalise « essai : copieDemandee true »
-// et confirme la copie), « essai rechercheActive <bool> », « essai activiteEtat
-// <visible> <running> », « essai activitePhase <phase> », « essai activiteAncetre <bool> », « essai depliableOuvrir
-// <bool> », « essai basculeCocher <bool> », « essai valeurCopier », « essai pastillesForcer <état> », « essai pastillesReduire <bool> »,
-// « essai knobsActifs <bool> », « essai interrupteurCocher <bool> », « essai compteurValeur <n> », « essai deroulantRang <n> », « essai decocher »,
-// « essai radioCocher <rang> », « essai jaugeActive <bool> », « essai jaugeCoupe <bool> », « essai rangeeImposer <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres », « essai boutonDanger <bool> », « essai inactif
-// <bool> », « essai reparenter », « essai texteMoyen », « essai survol <bool> »,
-// « essai champActif <bool> », « essai champTexte <texte> », « essai selectionLibre », « essai icone <nom> <bool> »,
-// « essai ouvrirFactice <A…E> », « essai fermerFactice <A…E> » et « essai materiauHauteur <px> ».
+// <bool> », « essai secretOeil » (qui journalise « essai : revelationDemandee true » si le parent doit lire le secret),
+// « essai secretCopiable <bool> », « essai secretCopier » (qui journalise « essai : copieDemandee true » et confirme la
+// copie), « essai rechercheActive <bool> », « essai activiteEtat <visible> <running> », « essai activitePhase
+// <phase> », « essai activiteAncetre <bool> », « essai activiteDetruire », « essai depliableOuvrir <bool> »,
+// « essai basculeCocher <bool> », « essai valeurCopier », « essai pastillesForcer <état> », « essai pastillesReduire
+// <bool> », « essai knobsActifs <bool> », « essai interrupteurCocher <bool> », « essai compteurValeur <n> »,
+// « essai deroulantRang <n> », « essai decocher », « essai radioCocher <rang> », « essai jaugeActive <bool> »,
+// « essai jaugeCoupe <bool> », « essai rangeeImposer <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres »,
+// « essai boutonDanger <bool> », « essai inactif <bool> », « essai reparenter », « essai texteMoyen », « essai survol
+// <bool> », « essai champActif <bool> », « essai champTexte <texte> », « essai selectionLibre », « essai icone <nom>
+// <bool> », « essai ouvrirFactice <A…E> », « essai fermerFactice <A…E> » et « essai materiauHauteur <px> ».
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (Quickshell.Io :
 // IpcHandler), modules coque/Theme et coque/Composants.
-// Import : Quickshell ne résout pas un module situé au-dessus de la racine de la coque lancée ; les liens
-// essai/Theme -> ../../Theme et essai/Composants -> .. les posent côte à côte sous cette racine, comme dans la
-// coque réelle, et le "../Theme" de Surface y désigne essai/Theme, donc le même singleton.
+// Import : Quickshell ne résout pas un module situé au-dessus de la racine de la coque lancée ; les liens essai/Theme
+// -> ../../Theme et essai/Composants -> .. les posent côte à côte sous cette racine, comme dans la coque réelle, et le
+// "../Theme" de Surface y désigne essai/Theme, donc le même singleton.
 ShellRoot {
     id: essai
 
@@ -188,6 +190,15 @@ ShellRoot {
             Item {
                 id: porteActivite
                 Activite { id: activiteEssai }
+            }
+
+            // Modèle d'un indicateur jetable, créé puis détruit par activiteDetruire.
+            Component {
+                id: activiteJetable
+                Item {
+                    property alias activite: jetable
+                    Activite { id: jetable }
+                }
             }
 
             Depliable {
@@ -934,6 +945,33 @@ ShellRoot {
         // Dépendances : porteActivite.
         function activiteAncetre(visible: bool): void {
             porteActivite.visible = visible
+        }
+
+        // activiteDetruire — crée un indicateur visible et en marche dans un conteneur, le masque (les animations
+        // s'arrêtent, donc onRunningChanged), puis détruit le conteneur dans la même passe : les gestionnaires de
+        // l'indicateur s'exécutent alors que lui ou ses grains sont déjà nuls.
+        // Entrées : aucune. Sortie : aucune. Erreurs : celles des gestionnaires de l'indicateur, dans le journal.
+        // Dépendances : activiteJetable, porteActivite.
+        function activiteDetruire(): void {
+            const conteneur = activiteJetable.createObject(porteActivite)
+            conteneur.activite.visible = false
+            conteneur.destroy()
+        }
+
+        // activiteBascule — pose le modificateur inactive sur la Surface fenêtre puis, dans la même passe, journalise
+        // la couleur du premier grain : sans saut, elle est encore celle d'avant la bascule.
+        // Entrées : inactif, nouveau modificateur. Sortie : aucune ; « essai : activiteBascule <couleur> ».
+        // Erreurs : aucune. Dépendances : fenetre, activiteEssai (repeteur), journal.
+        function activiteBascule(inactif: bool): void {
+            fenetre.dnInactive = inactif
+            essai.journal("activiteBascule", String(activiteEssai.repeteur.itemAt(0).color))
+        }
+
+        // activiteGrain — journalise la couleur du premier grain de l'indicateur d'essai.
+        // Entrées : aucune. Sortie : aucune ; « essai : activiteGrain <couleur> ». Erreurs : aucune.
+        // Dépendances : activiteEssai (repeteur), journal.
+        function activiteGrain(): void {
+            essai.journal("activiteGrain", String(activiteEssai.repeteur.itemAt(0).color))
         }
 
         // depliable — journalise l'état de la section dépliable : ouverte, rotation du chevron, visibilité du

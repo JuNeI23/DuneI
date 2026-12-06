@@ -10,25 +10,30 @@ import "etats.js" as Etats
 // gauche à droite (conception, § 7.10) : le cycle d'un grain, d'une période, enchaîne une montée, une descente et un
 // repos d'un tiers chacun, décalé d'un tiers sur son voisin. Chaque étape est un Pas, un ScaleAnimator et un
 // OpacityAnimator sur le fil de rendu, image par image, sans pas discrets, selon la courbe spinner.easing du mouvement
-// (InOutSine), que douceur() reproduit pour les poses. La vague suit une horloge commune (l'heure, modulo la
-// période) : un indicateur qui paraît, reparaît ou vient d'être créé la prend où elle en est, par un raccord qui mène
-// chaque grain de sa pose du moment à la fin de l'étape en cours, puis la boucle enchaîne les étapes entières. Repartie
-// de zéro à chaque affichage, elle n'éclairait jamais le grain central d'un indicateur montré brièvement ou recréé
-// souvent, car ce grain ne monte qu'au deuxième tiers du cycle. La couleur est l'accent du rôle de son conteneur (sélection
-// active), ou activeMuted sous le modificateur inactive hérité (§ 7.5). Sobriété (D80) : les animations ne tournent que
-// si l'indicateur est visible, ancêtre masqué compris, et en marche ; arrêté, il reprend aussitôt la pose de sa phase
-// et ne coûte rien. Mouvement réduit (Theme.mouvementReduit) : la taille des grains ne varie plus (échelle constante,
-// à 1, car grossir est un mouvement) ; seule l'opacité garde sa vague, avec la même période.
+// (InOutSine), que douceur() reproduit pour les poses. La vague suit une horloge commune (l'heure, modulo la période) :
+// un indicateur qui paraît, reparaît ou vient d'être créé la prend où elle en est, par un raccord qui mène chaque grain
+// de sa pose du moment à la fin de l'étape en cours, puis la boucle enchaîne les étapes entières. Repartie de zéro à
+// chaque affichage, elle n'éclairait jamais le grain central d'un indicateur montré brièvement ou recréé souvent, car
+// ce grain ne monte qu'au deuxième tiers du cycle. La couleur est l'accent du rôle de son conteneur (sélection active),
+// ou activeMuted sous le modificateur inactive hérité (§ 7.5) ; les grains y arrivent par un ColorSpring, au ressort
+// des états, si bien que le passage d'un accent à l'autre s'anime. Sobriété (D80) : les animations ne tournent que si
+// l'indicateur est visible, ancêtre masqué compris, et en marche ; arrêté, il reprend aussitôt la pose de sa phase.
+// Seul le ressort de couleur des grains peut encore tourner, indicateur caché compris, quand l'accent change (thème,
+// modificateur inactive) : quelques images, un coût négligeable. Mouvement réduit (Theme.mouvementReduit) : la taille
+// des grains ne varie plus (échelle constante, à 1, car grossir est un mouvement) ; seule l'opacité garde sa vague,
+// avec la même période.
 // Entrées : running, vrai par défaut ; phase, fraction du cycle que montre la pose arrêtée (0 par défaut ; la
 //           planche fige ainsi l'indicateur à mi-cycle), sans effet en marche, où la vague suit l'horloge
 //           commune ; visible.
 // Sorties : anime, vrai si les animations doivent tourner, et marche, qui le suit un tour de boucle plus tard et les
 //           mène ; depart, phase de l'horloge commune relevée à la mise en marche ; accent, la couleur des grains ;
 //           repeteur, qui porte les trois grains (leur animation et sa boucle), lu par les essais.
-// Erreurs : aucune ; avant le chargement des tokens et du mouvement, les cotes sont nulles, les couleurs
-//           transparentes et rien ne s'anime. Réduit, la période et les opacités sont celles du mouvement normal.
-// Dépendances : Theme (icons.sizes, stateColors, motion.periods, motion.spinner), etats.js (herite) ; le rôle
-//               (dnRole) et le modificateur (dnInactive) viennent de la Surface englobante.
+// Erreurs : aucune ; détruit en marche, l'indicateur ne lit pas d'objet nul (les liaisons et gestionnaires se gardent
+//           d'un indicateur ou d'un grain déjà libéré) ; avant le chargement des tokens et du mouvement, les cotes
+//           sont nulles, les couleurs transparentes et rien ne s'anime. Réduit, la période et les opacités sont
+//           celles du mouvement normal.
+// Dépendances : Theme (icons.sizes, stateColors, motion.periods, motion.spinner), ColorSpring (couleur des grains),
+//               etats.js (herite) ; le rôle (dnRole) et le modificateur (dnInactive) viennent de la Surface englobante.
 // Cotes : grains du tiers de icons.sizes.default, espacés d'un demi-grain, sur la hauteur icons.sizes.default. Au
 //         repos, un grain tombe à l'échelle spinner.rest_scale (0,6) et à l'opacité spinner.rest_opacity (0,35) du
 //         mouvement ; il vaut 1 et 1 au sommet. Le tiers et le demi-grain restent ici : ce sont des proportions du
@@ -65,6 +70,9 @@ Item {
     readonly property color accent: Theme.stateColors(role, inactif ? "activeMuted" : "active", "rest")?.fill
                                     ?? "transparent"
     readonly property alias repeteur: repeteur
+
+    // Couleur des grains : elle rejoint l'accent au ressort des états. La cible est l'accent, jamais un autre ressort.
+    ColorSpring { id: fondu; target: activite.accent }
 
     // douceur — avancée adoucie d'une étape, selon la courbe des Animators.
     // Entrée : t, fraction de l'étape écoulée, de 0 à 1. Sortie : fraction du chemin parcouru, de 0 à 1.
@@ -123,12 +131,13 @@ Item {
                 // Pose tenue hors des Animators : celle de la phase à l'arrêt, celle du départ de la vague dès
                 // qu'elle doit tourner, pour que les images rendues avant le départ des Animators ne montrent pas
                 // une autre pose que celle d'où part le raccord.
-                readonly property var repos: pose(activite.anime ? activite.depart : activite.phase)
+                readonly property var repos: activite ? pose(activite.anime ? activite.depart : activite.phase) : [1, 0]
 
                 // pose — échelle et opacité du grain à une phase de son cycle.
-                // Entrée : p, phase. Sortie : [échelle, opacité]. Erreurs : aucune.
-                // Dépendances : activite (vague, bas, creux, reduit).
+                // Entrée : p, phase. Sortie : [échelle, opacité] ; la pose neutre [1, 0] si l'indicateur est déjà
+                // détruit. Erreurs : aucune. Dépendances : activite (vague, bas, creux, reduit).
                 function pose(p: real): var {
+                    if (!activite) return [1, 0]
                     const v = activite.vague(index, p)
                     return [activite.reduit ? 1 : activite.bas + (1 - activite.bas) * v, activite.creux + (1 - activite.creux) * v]
                 }
@@ -143,7 +152,7 @@ Item {
                 width: activite.diametre
                 height: width
                 radius: width / 2
-                color: activite.accent
+                color: fondu.value
                 scale: repos[0]
                 opacity: repos[1]
 
@@ -152,7 +161,10 @@ Item {
                 SequentialAnimation {
                     id: cycle
                     running: activite.marche
-                    onRunningChanged: if (!running) {
+                    // onRunningChanged — rend au grain la pose de sa phase quand l'animation s'arrête.
+                    // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; un grain déjà détruit n'est pas touché.
+                    // Dépendances : grain (repos).
+                    onRunningChanged: if (!running && grain) {
                         grain.scale = Qt.binding(() => grain.repos[0])
                         grain.opacity = Qt.binding(() => grain.repos[1])
                     }

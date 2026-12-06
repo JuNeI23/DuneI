@@ -251,6 +251,15 @@ ShellRoot {
                     return JSON.stringify({ couleur: String(icone.couleur), fond: String(etat.fond), curseur: etat.sousCurseur,
                                             accent: String(Theme.color.accentStandalone), secondaire: String(Theme.color.textSecondary) })
                 }
+                // activiteRecherche — couleur du premier grain de l'indicateur de recherche, et les deux couleurs que
+                // les jetons du rôle donnent à l'état actif et à l'état atténué, en JSON : {couleur, active, sourdine}.
+                // Entrées : aucune. Erreurs : TypeError sans panneau. Dépendances : Theme (stateColors), Activite.
+                function activiteRecherche(): string {
+                    const a = essai.trouver(porteur.item.panneau, o => o.objectName === "activiteRecherche")
+                    const t = etat => String(Theme.stateColors(a.role, etat, "rest").fill)
+                    return JSON.stringify({ couleur: String(a.repeteur.itemAt(0).color), active: t("active"),
+                                            sourdine: t("activeMuted") })
+                }
                 // survoler — pose le pointeur au milieu de la rangée d'un réseau, ou hors du panneau. Entrée : nom de la
                 // rangée, vide pour quitter. Sortie : aucune. Erreurs : rangée absente, TypeError au journal.
                 // Dépendances : QtTest (TestEvent).

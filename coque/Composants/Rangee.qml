@@ -38,7 +38,7 @@ import "etats.js" as Etats
 // (Etat.iconeCible), teinte imposée comprise, tandis que le libellé garde sa teinte imposée ou son accent autonome,
 // lisibles sur la plaque neutre (le réseau joint garde son accent) ; teinteSecondaire et teinteTertiaire, couleurs du
 // texte secondaire et tertiaire d'un suffixe, sous le curseur comme hors de lui, color.textSecondary et
-// color.textTertiary par défaut (le Bluetooth y met color.warning pour un appareil en erreur).
+// color.textTertiary par défaut (le Bluetooth y met color.error pour un appareil en erreur).
 // Sorties : etat, l'Etat de la rangée (rôle, interaction, sélection, curseur, couleurs) ; dansListe, vrai quand la
 // rangée est le délégué d'une Liste ; gras, vrai quand le libellé est en graisse moyenne (par défaut accentue, ou
 // rangée sélectionnée d'une colonne de navigation ; l'appelant peut le poser), que suit un contentItem remplacé ;

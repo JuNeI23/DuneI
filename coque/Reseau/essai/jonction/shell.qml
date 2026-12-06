@@ -8,12 +8,13 @@ import "Reseau"
 // Rôle : pose une Jonction seule sur un état et des réseaux factices, pour que tests/test_reseau.py (JonctionTest)
 // éprouve sa logique sans passer par une vue : aucune action ne touche le réseau réel. Les réseaux factices
 // journalisent leurs appels (connect, disconnect, connectWithPsk avec la seule longueur du mot de passe).
-// Entrées : aucune (la Jonction ne lit aucun jeton). Sortie : « essai : prêt » au chargement, puis les lignes
-// « essai : connect <nom> », « essai : disconnect <nom> » et « essai : connectWithPsk <nom> <longueur> ».
+// Entrées : le mouvement (delays.scan), qui borne la recherche de la Jonction. Sortie : « essai : prêt » au
+// chargement, puis les lignes « essai : connect <nom> », « essai : disconnect <nom> », « essai : connectWithPsk <nom>
+// <longueur> » et « essai : executer <arguments nmcli en JSON> ».
 // Commandes : voir chaque fonction de l'IpcHandler (cible « jonction »).
 // Erreurs : celles des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (IpcHandler),
-// Quickshell.Networking (énumérations), module Reseau (Jonction), par les liens Theme, Composants, Reseau et Barre
-// posés sous cette racine.
+// Quickshell.Networking (énumérations), module Reseau (Jonction), Theme (délai de la borne), par les liens Theme,
+// Composants, Reseau et Barre posés sous cette racine.
 ShellRoot {
     id: essai
 
@@ -32,9 +33,13 @@ ShellRoot {
         function connectWithPsk(psk) { essai.journal("connectWithPsk", name + " " + psk.length) }
     }
 
-    // État factice : la seule propriété de EtatReseau que lit la Jonction.
+    // État factice : les membres de EtatReseau que lit la Jonction ; executer journalise la commande nmcli demandée.
     QtObject {
         id: faux
+        // executer — journalise « essai : executer <arguments en JSON> ». Entrées : args, la commande ; fin,
+        // inutilisé ici, garde la signature d'EtatReseau.executer. Sortie : aucune. Erreurs : aucune.
+        // Dépendances : essai.journal.
+        function executer(args, fin) { essai.journal("executer", JSON.stringify(args)) }
         property list<QtObject> reseaux: [
             FauxReseau { name: "Joint"; connected: true; known: true },
             FauxReseau { name: "Connu"; known: true },
@@ -64,12 +69,17 @@ ShellRoot {
         function reseau(nom) { return Array.from(faux.reseaux).find(r => r.name === nom) }
 
         // etat — état de la Jonction, en JSON : {deplie, erreur, enCours (nom du réseau suivi, vide sans lui), fige,
-        // joints (noms reçus par joint), refus (nombre de refuse)}. Entrées : aucune. Sortie : texte JSON.
-        // Erreurs : aucune. Dépendances : jonction.
+        // joints (noms reçus par joint), refus (nombre de refuse), recherche (rechercheEnCours)}. Entrées : aucune.
+        // Sortie : texte JSON. Erreurs : aucune. Dépendances : jonction.
         function etat(): string {
             return JSON.stringify({ deplie: jonction.deplie, erreur: jonction.erreur, enCours: jonction.enCours?.name ?? "",
-                                    fige: jonction.fige, joints: essai.joints, refus: essai.refus })
+                                    fige: jonction.fige, joints: essai.joints, refus: essai.refus,
+                                    recherche: jonction.rechercheEnCours })
         }
+        // rechercher — relance le balayage de la Jonction, puis état. Entrées : aucune. Sortie : voir etat.
+        function rechercher(): string { jonction.rechercher(); return etat() }
+        // actualiser — relit les réseaux (la liste est revenue), puis état. Entrées : aucune. Sortie : voir etat.
+        function actualiser(): string { jonction.actualiser(); return etat() }
         // choisir — clic sur le réseau nommé, puis état de la Jonction. Entrée : nom. Sortie : voir etat.
         function choisir(nom: string): string { jonction.choisir(reseau(nom)); return etat() }
         // rejoindre — valide le mot de passe de la rangée dépliée, puis état de la Jonction. Entrée : secret.
