@@ -7157,14 +7157,24 @@ La fenêtre n'est détruite qu'une fois le cadre replié et une image vide prés
   nul.
 - **Cycle de vie.** `ouvert = false` agit aussitôt (registre, `ferme()`, prise du clavier levée, masque vide) ; la
   fenêtre, déclarée `vivant` à sa construction, garde le chargeur actif pendant la sortie (`enSortie`), puis le lâche.
-  Une réouverture pendant la sortie garde la même fenêtre et repart de la forme courante. Ancre cachée pendant la
-  sortie : la fenêtre ne présente plus rien et elle est lâchée aussitôt.
+  Une réouverture pendant la sortie garde la même fenêtre et repart de la forme courante. Une ancre seulement cachée
+  (le contenu d'un popover hôte qui se ferme) n'ôte pas la fenêtre surgissante, qui ne suit que la fenêtre de son
+  ancre : le cadre s'y replie comme à toute fermeture. Si c'est la fenêtre de l'ancre qui se cache, la fenêtre
+  surgissante n'est plus affichée (`backingWindowVisible`) et elle est lâchée aussitôt.
 - **Défauts trouvés en chemin.** Le chargeur était commandé par une liaison : une fenêtre dont l'incubation avait
   commencé s'achevait même si `activeAsync` repassait à faux dans le même tour (Quickshell 0.3.2), et restait affichée,
   l'overlay fermé. Il est désormais commandé par écriture (`lacher`), et une fenêtre achevée trop tard se lâche au tour
   suivant. La découpe du contenu était d'abord invisible sous le seuil, ce qui rendait le contenu inactif à la naissance
   du cadre ; elle ne fait plus que rogner. Enfin, la fenêtre était détruite avant d'avoir présenté son image vide, et
   Hyprland fondait pendant 250 ms la trace d'un cadre presque replié ; elle attend désormais deux images échangées.
+- **Relecture finale.** Elle a fait corriger trois défauts, chacun par un essai vu rouge puis vert. Le contenu, qui
+  n'est plus l'enfant de la Surface mais d'une découpe, n'héritait plus du rôle de fond `surfaceRaised` : les boutons
+  et les champs d'une attention auraient pris d'autres couleurs ; la découpe relaie désormais `dnRole` et
+  `dnInactive`. La fin immédiate de la sortie se fondait sur une ancre cachée, ce qui détruisait d'un coup, sous le
+  fondu sans flou de Hyprland, la bulle d'un popover fermé au clavier, et laissait en attente d'une image une fenêtre
+  qui n'était plus affichée. Enfin, `vivant` était un booléen : une fenêtre rouverte avant de se lâcher, ou une ancienne
+  fenêtre détruite en différé, pouvaient le laisser faux, si bien que la fermeture suivante se faisait sans repli ;
+  l'overlay tient désormais la fenêtre vivante elle-même (`vive`), qui s'y réinscrit à chaque réouverture.
 - **Ce que le banc ne prouve pas.** Le banc imbriqué ne filme pas la cadence : un calque animé en continu n'y change
   d'image qu'environ toutes les 72 ms, avec des trous jusqu'à 350 ms. La fluidité a été relevée côté Qt (une image
   échangée toutes les 17 ms pendant tout le mouvement) ; elle se juge à la recette. Au banc, chaque image de la croissance

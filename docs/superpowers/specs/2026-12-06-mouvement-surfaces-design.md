@@ -141,6 +141,9 @@ que le cadre ne s'ouvre pas de travers). Le seuil de repos est `popover.rest_thr
 - **Réouverture pendant la sortie** : la même fenêtre et le même contenu sont gardés ; les ressorts repartent vers la
   forme ouverte depuis leur position et leur vitesse courantes. La prise du clavier se rétablit par sa liaison.
 - **Destruction de l'Overlay** pendant la sortie (sa cible disparaît) : la fenêtre part avec lui, comme aujourd'hui.
+- **Ancre cachée** pendant la sortie : la fenêtre surgissante ne suit que la fenêtre de son ancre ; le cadre se replie
+  donc comme à toute fermeture. Si la fenêtre de l'ancre se cache, la fenêtre surgissante n'est plus affichée et elle
+  est lâchée aussitôt, sans attendre une image qui ne viendrait pas.
 
 Les sorties publiques changent de sens sur un point : `chargeur.active`, `chargeur.item` et `Deroulant.liste` ne
 reviennent à leur état fermé qu'à la fin de la sortie, et non plus à `ouvert = false`. Deux nouvelles sorties
@@ -182,5 +185,5 @@ garde exactement son rendu.
 
 | Version | Date | Changement |
 |---|---|---|
-| 1.1 | 2026-12-06 | Écarts de l'exécution : propriété `vivant`, chargeur commandé par écriture, deux images échangées avant la destruction, forme pleine à la taille implicite, ombre cachée sous le seuil (D352). |
+| 1.1 | 2026-12-06 | Écarts de l'exécution et de la relecture finale : propriété `vivant` (tenue par la fenêtre `vive`), ancre cachée, chargeur commandé par écriture, deux images échangées avant la destruction, forme pleine à la taille implicite, ombre cachée sous le seuil (D352). |
 | 1.0 | 2026-12-06 | Première écriture, après la mesure au banc imbriqué. |

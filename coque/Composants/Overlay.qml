@@ -27,14 +27,14 @@ import "forme.js" as Forme
 // déploie depuis son ancre, au ressort reveal (infobulle, menu au point de clic) ou overlay (sous une ancre), sans
 // jamais estomper son verre (D111), et s'y replie à la fermeture ; la fenêtre n'est détruite qu'une fois le cadre
 // replié. En mouvement réduit, le cadre entier s'efface en fondu court (D115). Voir fenetreContextuel.
-// Le contenu est posé au centre d'une Surface surfaceRaised (e3), entourée d'un retrait ; sa taille est celle du
-// contenu. Les formes suivent macOS (conception, § 7.10) : une attention a les coins radius.window et le retrait
+// Le contenu est posé au centre d'une Surface surfaceRaised (e3), dont il hérite le rôle de fond, entourée d'un
+// retrait ; sa taille est celle du contenu. Les formes suivent macOS (conception, § 7.10) : une attention a les coins radius.window et le retrait
 // space.scale[2] (12), comme une feuille d'alerte ; un contextuel a les coins radius.panel et le retrait
 // space.scale[0] (4), comme un menu, dont la pastille de sélection se tient ainsi près du bord ; une infobulle a
 // les coins radius.small et le même retrait (conception, § 7.10). Sobriété (D80) : la fenêtre et le contenu ne
-// sont construits qu'à l'ouverture et sont détruits à la fermeture ; ceux d'un contextuel ou d'une infobulle sont
-// incubés par le LazyLoader entre deux images, alors que la fenêtre d'attention, créée par le porteur que le
-// LazyLoader incube, se construit d'un bloc. Si elle ne peut l'être (fichier en erreur, plateforme sans dorsale
+// sont construits qu'à l'ouverture et sont détruits à la fermeture, ceux d'un contextuel ou d'une infobulle une fois
+// leur cadre replié (L2-58) ; ces derniers sont incubés par le LazyLoader entre deux images, alors que la fenêtre
+// d'attention, créée par le porteur que le LazyLoader incube, se construit d'un bloc. Si elle ne peut l'être (fichier en erreur, plateforme sans dorsale
 // de couches), l'échec est journalisé et l'Overlay se referme, pour que le registre Overlays ne retienne pas une
 // attention sans fenêtre.
 // Entrées : famille, "attention", "contextuel" ou "infobulle" ; ouvert, vrai pour ouvrir, faux pour fermer, qui
@@ -61,8 +61,9 @@ import "forme.js" as Forme
 //           fenêtre, exposé pour les essais et les relevés de mémoire ; fenetreAttention (un porteur de
 //           FenetreAttention) et fenetreContextuel, les composants que le chargeur instancie, internes à la
 //           primitive ; bulle, vrai pour la famille infobulle. La fenêtre d'une infobulle est fenetreContextuel ; elle
-//           expose forme ({gauche, droite, hauteur}, le cadre dessiné) et transition, lus par les essais. vivant, vrai
-//           de la construction d'une fenêtre surgissante à la fin de sa sortie, écrit par cette fenêtre seulement ;
+//           expose forme ({gauche, droite, hauteur}, le cadre dessiné) et transition, lus par les essais. vive, la
+//           fenêtre surgissante construite et pas encore repliée, inscrite par elle seule, et vivant, vrai tant
+//           qu'elle l'est ;
 //           enSortie, vrai quand l'overlay est fermé mais que sa fenêtre replie encore son cadre : le chargeur et son
 //           item ne reviennent à leur état fermé qu'à la fin de la sortie, et non à ouvert = false.
 // Erreurs : aucune ; un contextuel sans ancre affichée ne se montre pas (règle de PopupWindow) ; avant le
@@ -104,9 +105,12 @@ QtObject {
     readonly property real margeEcran: Theme.space?.scale[1] ?? 0
     signal ferme()
     readonly property bool bulle: famille === "infobulle"
-    // Fenêtre surgissante construite et pas encore repliée (L2-58) : sa fenêtre l'écrit, vrai à sa construction, faux
-    // quand son cadre a rejoint sa forme fermée ou à sa destruction. Le chargeur reste actif tant qu'elle vit.
-    property bool vivant: false
+    // Fenêtre surgissante construite et pas encore repliée (L2-58) : la fenêtre s'y inscrit à sa construction et à
+    // chaque réouverture, et s'en retire quand son cadre a rejoint sa forme fermée ; une propriété d'objet typée revient
+    // d'elle-même à null à la destruction de la fenêtre. Tenir la fenêtre, et non un booléen, empêche une ancienne
+    // fenêtre, détruite en différé, d'effacer l'inscription de la suivante. Le chargeur reste actif tant qu'elle vit.
+    property QtObject vive: null
+    readonly property bool vivant: vive !== null
     // Sortie en cours : fermé, mais la fenêtre surgissante replie encore son cadre ; en lecture pour les appelants.
     readonly property bool enSortie: vivant && !ouvert
 
@@ -165,8 +169,13 @@ QtObject {
         // Découpe à la forme, par laquelle le contenu est vu ; sans forme, elle couvre le cadre entier sans découper.
         // Elle reste visible à hauteur nulle : le contenu, seulement rogné, garde sa visibilité et peut prendre le focus
         // dès la naissance du cadre (une Liste invisible ne le prendrait pas, et GroupeClavier ignore un membre caché).
+        // Le contenu n'est plus l'enfant de la Surface : la découpe relaie son rôle de fond et son modificateur
+        // inactive, que les contrôles lisent par Etats.herite, pour qu'ils gardent les couleurs d'un contenu posé sur
+        // surfaceRaised.
         Item {
             id: decoupe
+            readonly property string dnRole: corps.dnRole
+            readonly property bool dnInactive: corps.dnInactive
             x: corps.x
             width: corps.width
             height: corps.height
@@ -331,41 +340,54 @@ QtObject {
                                            : { gauche: depart.gauche, droite: depart.droite, hauteur: 0 }
         readonly property string sens: overlay.ouvert ? "in" : "out"
         readonly property var forme: ({ gauche: gauche.value, droite: droite.value, hauteur: hauteur.value })
-        // Fin de la sortie : cadre replié (ou effacé, en mouvement réduit) et au repos, ou ancre devenue invisible, la
-        // fenêtre ne s'affichant plus et ses ressorts n'avançant plus.
-        readonly property bool fini: !overlay.ouvert && (!overlay.ancreVisible || (Theme.mouvementReduit
+        // Fin de la sortie : cadre replié (ou effacé, en mouvement réduit) et au repos, ou fenêtre qui n'est plus
+        // affichée (backingWindowVisible), parce que la fenêtre de son ancre s'est cachée : elle ne présenterait plus
+        // d'image. Une ancre seulement cachée, elle, n'ôte pas la fenêtre surgissante, qui ne suit que la fenêtre de
+        // son ancre : son cadre s'y replie comme à toute fermeture.
+        readonly property bool fini: !overlay.ouvert && (!backingWindowVisible || (Theme.mouvementReduit
             ? presence.value <= 0 && !presence.moving : hauteur.value <= seuil && !hauteur.moving))
         // La fenêtre n'est lâchée qu'après deux images échangées depuis la fin, pour que la dernière image présentée
         // soit vide : un échange en cours au moment de la fin porterait encore l'image d'avant, d'un cadre presque
         // replié, ombre comprise, que le fondu de fermeture de Hyprland montrerait. Chaque attente demande une image à
-        // la fenêtre, qui n'en rendrait pas d'elle-même une fois immobile. Ancre cachée : la fenêtre ne présente plus
-        // rien, elle est lâchée aussitôt.
+        // la fenêtre, qui n'en rendrait pas d'elle-même une fois immobile. Fenêtre qui n'est plus affichée, avant ou
+        // pendant cette attente : elle ne présente plus rien, elle est lâchée aussitôt.
         property int imagesRestantes: 0
         onFiniChanged: {
             imagesRestantes = 0
             if (!fini) return
-            if (!overlay.ancreVisible) return overlay.vivant = false
+            if (!backingWindowVisible) return retirer()
             imagesRestantes = 2
             cadrePopup.Window.window?.update()
         }
+        onBackingWindowVisibleChanged: if (fini && !backingWindowVisible) retirer()
         Connections {
             target: cadrePopup.Window.window
             function onFrameSwapped() {
                 if (popup.imagesRestantes <= 0 || !popup.fini) return
-                if (--popup.imagesRestantes === 0) overlay.vivant = false
+                if (--popup.imagesRestantes === 0) popup.retirer()
                 else cadrePopup.Window.window.update()
             }
+        }
+
+        // retirer — retire cette fenêtre de l'inscription de l'overlay, si elle y figure encore, ce qui lâche le chargeur.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : overlay.vive.
+        function retirer() {
+            if (overlay.vive === popup) overlay.vive = null
         }
 
         // Naissance : la fenêtre se déclare vivante ; ses ressorts, posés sur le départ à hauteur et opacité nulles,
         // visent leur cible au tour suivant (en mouvement réduit, les ressorts de déplacement s'y posent aussitôt). Une
         // fenêtre achevée alors que l'overlay a déjà été refermé ne se déclare pas vivante : le chargeur, inactif, la
-        // laisse tomber, au lieu d'une sortie dont la fin serait déjà acquise et ne serait jamais signalée.
+        // laisse tomber au tour suivant, au lieu d'une sortie dont la fin serait déjà acquise et ne serait jamais
+        // signalée. Si l'overlay est rouvert entre-temps, ou plus tard pendant une sortie, la fenêtre se réinscrit.
         Component.onCompleted: {
-            if (overlay.ouvert) overlay.vivant = true
+            if (overlay.ouvert) overlay.vive = popup
             else Qt.callLater(overlay.lacher)
         }
-        Component.onDestruction: overlay.vivant = false
+        Connections {
+            target: overlay
+            function onOuvertChanged() { if (overlay.ouvert) overlay.vive = popup }
+        }
         Timer { id: naissance; interval: 0; running: true; onTriggered: popup.ne = true }
 
         Ressort { id: gauche; transition: popup.transition; sens: popup.sens; seuil: popup.seuil; cible: popup.visee.gauche }

@@ -1387,14 +1387,50 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertIsNone(self.forme("contextuel"))
 
     def test_sortie_ancre_cachee(self):
-        # Ancre cachée pendant la sortie : la fenêtre ne s'affiche plus et ses ressorts n'avancent plus, la sortie
-        # s'achève donc aussitôt, sans attendre un repos qui ne viendrait pas.
+        # Ancre cachée pendant la sortie (le contenu d'un popover hôte qui se ferme) : la fenêtre surgissante reste
+        # affichée, car elle ne suit que la fenêtre de son ancre ; le cadre se replie donc comme à toute fermeture, au
+        # lieu de disparaître d'un coup sous le fondu de Hyprland, puis la sortie s'achève.
         self.demarrer()
         self.ipc("basculer", "contextuel")
         self.suivre("contextuel", self.ouverte)
         self.ipc("fermerEtCacher", "contextuel")
-        self.suivre("contextuel", lambda f: f is None, essais=3)
+        f = self.forme("contextuel")
+        self.assertIsNotNone(f)
+        self.assertTrue(f["enSortie"])
+        self.suivre("contextuel", lambda f: f is None)
         self.assertEqual(self.valeur("sortie", "contextuel"), "false")
+
+    def test_sortie_fenetre_ancre_cachee(self):
+        # Fenêtre de l'ancre cachée pendant la sortie : la fenêtre surgissante n'est plus affichée et ne présentera
+        # plus d'image ; elle est lâchée aussitôt, au lieu d'attendre une image qui ne viendrait pas.
+        self.demarrer()
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", self.ouverte)
+        self.ipc("fermerEtCacherFenetre", "contextuel")
+        self.suivre("contextuel", lambda f: f is None, essais=10)
+        self.assertEqual(self.valeur("sortie", "contextuel"), "false")
+        self.ipc("montrerFenetre")
+
+    def test_reouverture_pendant_la_naissance(self):
+        # Fenêtre achevée après une fermeture, puis overlay rouvert avant qu'elle ne se lâche : elle se déclare vivante
+        # à la réouverture, si bien que la fermeture suivante replie son cadre au lieu de la détruire d'un coup.
+        self.demarrer()
+        self.ipc("courseReouverture", "contextuel")
+        self.suivre("contextuel", self.ouverte)
+        f = self.lire_forme(self.valeur("basculer", "contextuel"))
+        self.assertIsNotNone(f)
+        self.assertTrue(f["enSortie"])
+
+    def test_role_herite_dans_un_overlay(self):
+        # Le contenu d'un overlay hérite le rôle de fond surfaceRaised de la Surface du cadre (et son modificateur
+        # inactive), même vu à travers la découpe de la forme : un Bouton y prend les couleurs de controlRaised.
+        self.demarrer()
+        for _ in range(100):
+            lu = self.valeur("roleOverlay")
+            if lu != "absent":
+                break
+            time.sleep(0.05)
+        self.assertEqual(lu, "surfaceRaised false")
 
     def test_overlay_detruit_en_sortie(self):
         # Un Overlay détruit pendant la sortie de son cadre emporte sa fenêtre sans erreur.

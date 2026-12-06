@@ -5,6 +5,7 @@ import Quickshell.Io
 import "Theme"
 import "Composants"
 import "Composants/forme.js" as Forme
+import "Composants/etats.js" as Etats
 
 // Coque d'essai du clavier : parcours de tabulation et curseur de texte, dans une vraie fenêtre.
 // Rôle : ouvre une FloatingWindow (un Bouton « avant », une barre Onglets avec les onglets « tokens » et « composants
@@ -74,6 +75,10 @@ ShellRoot {
     property var contenus: ({ contextuel: 0, bulle: 0 })
     property Overlay jetable: null
     property bool rouvert: false
+    // Course de réouverture : nom de l'Overlay à rouvrir dès que sa fenêtre, achevée après sa fermeture, lui est remise.
+    property string rouvrirANaissance: ""
+    // Bouton posé dans le contenu de l'Overlay roleEssai, pour lire le rôle de fond qu'il hérite.
+    property Item boutonRole: null
 
     // suivreForme — ouvre le relevé d'une fenêtre d'Overlay qui naît, et le tient à jour à chaque changement de forme.
     // Entrées : nom, nom de l'Overlay suivi ; f, sa fenêtre (chargeur.item), ou null à sa destruction.
@@ -412,7 +417,23 @@ ShellRoot {
             }
             Connections {
                 target: contextuelAncre.chargeur
-                function onItemChanged() { essai.suivreForme("contextuel", target.item) }
+                function onItemChanged() {
+                    essai.suivreForme("contextuel", target.item)
+                    if (essai.rouvrirANaissance === "contextuel" && target.item) {
+                        essai.rouvrirANaissance = ""
+                        contextuelAncre.ouvert = true
+                    }
+                }
+            }
+            // Overlay dont le contenu porte un Bouton, pour lire le rôle de fond hérité dans un cadre ouvert.
+            Overlay {
+                id: roleEssai
+                famille: "contextuel"
+                ancre: ancreCourte
+                Bouton {
+                    text: "rôle"
+                    Component.onCompleted: essai.boutonRole = this
+                }
             }
             Connections {
                 target: bulleAncree.chargeur
@@ -572,6 +593,38 @@ ShellRoot {
                 function derniereImage(nom: string): void {
                     const i = essai.releves[nom].image
                     essai.journal("derniereImage", i ? i.join(" ") : "aucune")
+                }
+
+                // roleOverlay — ouvre l'Overlay roleEssai si besoin, puis journalise le rôle de fond et le modificateur
+                // inactive que son Bouton hérite. Entrées : aucune. Sortie : aucune ; « essai : roleOverlay <rôle>
+                // <inactive> », « absent » tant que le contenu n'est pas construit. Erreurs : aucune.
+                // Dépendances : roleEssai, essai.boutonRole, etats.js, journal.
+                function roleOverlay(): void {
+                    roleEssai.ouvert = true
+                    const b = essai.boutonRole
+                    essai.journal("roleOverlay", b ? Etats.herite(b, "dnRole", "aucun") + " "
+                                                     + Etats.herite(b, "dnInactive", "aucun") : "absent")
+                }
+
+                // courseReouverture — ouvre puis ferme l'Overlay d'essai dans le même tour, et le rouvre dès que sa fenêtre,
+                // achevée malgré la fermeture, lui est remise, avant que cette fenêtre ne se lâche. Entrée : nom,
+                // « contextuel ». Sortie : aucune. Erreurs : aucune. Dépendances : fenetre.suivi, essai.rouvrirANaissance.
+                function courseReouverture(nom: string): void {
+                    const o = fenetre.suivi(nom)
+                    essai.rouvrirANaissance = nom
+                    o.ouvert = true
+                    o.ouvert = false
+                }
+
+                // fermerEtCacherFenetre — ferme l'Overlay d'essai puis cache la fenêtre de son ancre dans le même tour ;
+                // montrerFenetre la remontre. Entrée : nom, voir suivi. Sortie : aucune. Erreurs : aucune.
+                // Dépendances : fenetre.suivi, fenetre.
+                function fermerEtCacherFenetre(nom: string): void {
+                    fenetre.suivi(nom).ouvert = false
+                    fenetre.visible = false
+                }
+                function montrerFenetre(): void {
+                    fenetre.visible = true
                 }
 
                 // sortie — journalise enSortie d'un Overlay d'essai. Entrée : nom, voir suivi. Sortie : aucune ;
