@@ -17,7 +17,8 @@ import "Theme/fichiers.js" as Fichiers
 // Hyprland) et un popover exclusif factice ; l'écran actif, le plein écran, la commande d'application et le dossier
 // lu y sont réglés par l'IPC. Sous la plateforme offscreen (les tests), la fenêtre
 // n'apparaît jamais à l'écran ; lancée à la main dans la session, elle s'ouvre en fenêtre flottante pour la capture.
-// Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM, posé à offscreen par le test. Commandes IPC : filtres,
+// Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM, posé à offscreen par le test ; DUNEI_ESSAI_VIGNETTES,
+// le faux générateur de miniatures de l'ouvreuse (aucun sans elle). Commandes IPC : filtres,
 // borner, deplacer, initial, cran, identique, url, developper, cle, dossiercache, jeton, presquile, actuel, cache,
 // monter, etat, touche,
 // molette, molettereelle, cliquer, cliquerreel, capturer, regler, etatOuvreuse, releve, tailles, popover, validerOuvreuse,
@@ -78,6 +79,8 @@ ShellRoot {
         ecranActif: null
         pleinEcran: false
         commande: []
+        // Générateur de miniatures : le faux script des essais (DUNEI_ESSAI_VIGNETTES), aucun sinon.
+        vignettes: Quickshell.env("DUNEI_ESSAI_VIGNETTES") ? [Quickshell.env("DUNEI_ESSAI_VIGNETTES")] : []
         galerie: Component {
             Galerie {
                 objectName: "galerie"

@@ -735,3 +735,64 @@ class OuvreuseTest(GalerieDossier, unittest.TestCase):
         self.assertEqual(apres["tailles"][len(avant["tailles"]):], [],
                          "une hauteur réservée a changé pendant les ouvertures et fermetures")
         self.assertEqual(apres["actuelles"], avant["actuelles"])
+
+
+class VignettesOuvreuseTest(GalerieDossier, unittest.TestCase):
+    """L'ouvreuse fait fabriquer les miniatures (L2-63) : dunei-vignettes est remplacé, par DUNEI_ESSAI_VIGNETTES, par
+    un script qui consigne le début de chaque exécution avec ses arguments, dort une seconde, puis consigne sa fin."""
+
+    def preparer(self):
+        self.consigne = Path(self.tmp.name) / "vignettes.log"
+        script = Path(self.tmp.name) / "vignettes.sh"
+        script.write_text("#!/bin/sh\n{ printf 'debut'; for a in \"$@\"; do printf '\\t%s' \"$a\"; done; "
+                          f"printf '\\n'; }} >> '{self.consigne}'\nsleep 1\necho fin >> '{self.consigne}'\n",
+                          encoding="utf-8")
+        script.chmod(0o755)
+        self.environnement = {**self.environnement, "DUNEI_ESSAI_VIGNETTES": str(script)}
+
+    def lignes(self) -> list[list[str]]:
+        """Lignes consignées par le faux générateur. Sortie : [["debut", arguments…] ou ["fin"], …]."""
+        if not self.consigne.exists():
+            return []
+        return [ligne.split("\t") for ligne in self.consigne.read_text(encoding="utf-8").splitlines()]
+
+    def debuts(self) -> int:
+        """Nombre d'exécutions commencées. Dépendances : lignes."""
+        return sum(1 for ligne in self.lignes() if ligne[0] == "debut")
+
+    def attendre_fins(self, n: int) -> None:
+        """Attend la fin de n exécutions. Erreurs : échec du test au délai dépassé. Dépendances : lignes, sonder."""
+        self.sonder(lambda: sum(1 for ligne in self.lignes() if ligne == ["fin"]) >= n, f"{n} exécutions finies")
+
+    def basculer(self) -> None:
+        """Appelle basculer() par la vraie cible IPC « galerie ». Erreurs : CalledProcessError."""
+        subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "galerie", "basculer"],
+                       check=True, capture_output=True, text=True, timeout=DELAI)
+
+    def test_vignettes_au_demarrage(self):
+        """Sans aucune ouverture, une exécution part au démarrage, sur le dossier et le cache de la session, aux
+        dimensions des jetons multipliées par la densité."""
+        self.sonder(lambda: self.debuts() >= 1, "exécution au démarrage")
+        home = os.environ["HOME"]
+        dossier = self.appeler("developper", self.json("jeton", "dossier"), home)
+        cache = self.appeler("dossiercache", os.environ.get("XDG_CACHE_HOME", ""), home)
+        self.assertEqual(self.lignes()[0], ["debut", dossier, cache, str(2 * self.jetons["largeur"]),
+                                            str(2 * self.jetons["hauteur"])])
+
+    def test_vignettes_a_l_ouverture(self):
+        self.attendre_fins(1)
+        self.appeler("regler", "B", False, "/bin/true", str(self.images))
+        self.basculer()
+        self.sonder(lambda: self.debuts() == 2, "exécution à l'ouverture")
+
+    def test_vignettes_une_a_la_fois(self):
+        """Ouvrir, fermer et rouvrir pendant une exécution n'en lance pas une seconde."""
+        self.attendre_fins(1)
+        self.appeler("regler", "B", False, "/bin/true", str(self.images))
+        self.basculer()
+        self.sonder(lambda: self.debuts() == 2, "exécution à l'ouverture")
+        self.basculer()
+        self.basculer()
+        self.attendre_fins(2)
+        time.sleep(0.3)
+        self.assertEqual(self.debuts(), 2, self.lignes())
