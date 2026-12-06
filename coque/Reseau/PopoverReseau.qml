@@ -519,8 +519,8 @@ Overlay {
                             readonly property alias decalage: decalage
                             readonly property alias apparition: apparition
                             // Part de la hauteur de la ligne : elle suit le fondu, sauf en mouvement réduit, où la place se prend
-                            // ou se rend d'un coup et où seule l'opacité s'anime.
-                            readonly property real place: Theme.mouvementReduit ? apparition.cible : apparition.value
+                            // d'un coup et ne se rend d'un coup qu'à la fin du fondu de sortie ; seule l'opacité s'anime.
+                            readonly property real place: apparition.place()
                             // Faux le temps d'une passe pour une ligne qui entre : son ressort part ainsi de zéro.
                             property bool posee: !entre
                             // Refermée et sortie du tri : la ligne se retire du modèle.

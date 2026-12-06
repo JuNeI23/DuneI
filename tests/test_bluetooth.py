@@ -436,6 +436,31 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.02)
         self.assertEqual(self.panneau()["lignes"], {})
 
+    def test_ligne_sortante_reduite_garde_sa_place(self):
+        # En mouvement réduit, un appareil qui quitte « Mes appareils » fond sans rendre sa place : sa hauteur et
+        # l'ordonnée de la suivante ne bougent pas tant que le fondu n'est pas fini ; la place se rend alors d'un coup.
+        self.ipc("reduit", "true")
+        self.ouvrir()
+        avant = self.toutes_ouvertes()
+        premier, suivant = avant["mes"][:2]
+        h, y = avant["lignes"][premier]["hauteur"], avant["lignes"][suivant]["y"]
+        self.assertGreater(h, 0)
+        self.ipc("retirerAppareil", premier)
+        fondu = False
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            p = self.panneau()
+            ligne = p["lignes"].get(premier)
+            if not ligne or ligne["apparition"] == 0:
+                break
+            self.assertEqual(ligne["hauteur"], h, "la ligne qui fond garde sa hauteur")
+            self.assertEqual(p["lignes"][suivant]["y"], y, "la suivante ne bouge pas pendant le fondu")
+            fondu = fondu or 0 < ligne["apparition"] < 1
+            time.sleep(0.01)
+        self.assertTrue(fondu, "au moins un relevé en plein fondu")
+        p = self.jusqua(lambda p: premier not in p["lignes"] and not p["glisse"], "la ligne n'est pas partie")
+        self.assertEqual(p["lignes"][suivant]["y"], y - h)
+
     def test_recherche_a_la_demande(self):
         # D329 : la recherche ne part jamais à l'ouverture, seulement au bouton ; la fermeture et la destruction la
         # rendent, et une réouverture ne la relance pas.

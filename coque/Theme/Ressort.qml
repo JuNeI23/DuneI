@@ -16,7 +16,9 @@ import "physics.js" as Physics
 //          critère de physics.js) ; nature « deplacement » (défaut) ou « fondu », ce que le ressort anime.
 // Sorties : value valeur affichée ; moving vrai tant que le ressort avance ; vitesse() vitesse courante ; poser()
 //          pose le ressort sur sa cible sans animation ; reprendre(x, v) le relance depuis une position et une vitesse,
-//          pour qu'un autre ressort continue un mouvement sans rupture.
+//          pour qu'un autre ressort continue un mouvement sans rupture ; place() part de la place qu'une ligne tient
+//          pendant son fondu, prise d'un coup à l'entrée et rendue d'un coup à la fin du fondu de sortie en
+//          mouvement réduit.
 // Erreurs : aucune ; avant que Theme soit prêt, ou si la transition est inconnue, value prend cible sans
 //           animation, ainsi qu'à la création : la cible initiale se pose d'un coup. Sans le réglage `reduced` (motion.json
 //           ancien), un fondu réduit garde le réglage ordinaire de sa transition.
@@ -60,6 +62,14 @@ Item {
         _st = { x: cible, v: 0, acc: 0 }
         _x = cible
     }
+
+    // place — part de la place qu'un élément tient pendant son fondu : la valeur du ressort hors mouvement réduit ; en
+    // mouvement réduit, 1 dès que le fondu est visé ou qu'il n'a pas fini de s'effacer, 0 ensuite. La place se prend donc
+    // d'un coup à l'entrée et ne se rend qu'à la fin du fondu de sortie, ce qui laisse les voisines où elles sont.
+    // Entrées : aucune. Sortie : réel, la valeur hors mouvement réduit, sinon 0 ou 1. Erreurs : aucune.
+    // Dépendances : Theme (mouvementReduit), cible, value. Réservée aux ressorts de nature « fondu » dont la cible vaut
+    // 0 ou 1.
+    function place() { return Theme.mouvementReduit ? (cible > 0 || _x > 0 ? 1 : 0) : _x }
 
     // reprendre — relance le ressort depuis une position et une vitesse données, vers sa cible courante : un ressort
     // qui prend le relais d'un autre (même transition) continue son mouvement sans saut de valeur ni de vitesse.

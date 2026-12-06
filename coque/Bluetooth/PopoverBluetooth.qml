@@ -289,9 +289,9 @@ Overlay {
         readonly property alias depliage: depliage
         readonly property alias decalage: decalage
         readonly property alias apparition: apparition
-        // Part de la hauteur que prend la ligne : elle suit le fondu, sauf en mouvement réduit, où la place se prend ou
-        // se rend d'un coup et où seule l'opacité s'anime.
-        readonly property real place: Theme.mouvementReduit ? apparition.cible : apparition.value
+        // Part de la hauteur que prend la ligne : elle suit le fondu, sauf en mouvement réduit, où la place se prend
+        // d'un coup et ne se rend d'un coup qu'à la fin du fondu de sortie ; seule l'opacité s'anime.
+        readonly property real place: apparition.place()
         property bool posee: !entre
         readonly property bool partie: rang < 0 && apparition.value === 0 && !apparition.moving
 
@@ -592,9 +592,9 @@ Overlay {
                 Item {
                     visible: voileMes.value > 0
                     Layout.fillWidth: true
-                    // Part de hauteur tenue par l'en-tête, posée d'emblée en mouvement réduit, comme la place des
-                    // lignes.
-                    readonly property real place: Theme.mouvementReduit ? voileMes.cible : voileMes.value
+                    // Part de hauteur tenue par l'en-tête : en mouvement réduit, prise d'un coup et rendue d'un coup à la
+                    // fin du fondu de sortie, comme la place des lignes.
+                    readonly property real place: voileMes.place()
                     implicitHeight: (titreMes.implicitHeight + colonne.spacing) * place
                     opacity: voileMes.value
                     clip: voileMes.moving
