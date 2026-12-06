@@ -9,8 +9,9 @@
 # Entrées : <dossier> <cache> <largeur> <hauteur>, largeur et hauteur en pixels réels.
 # Sortie : rien sur la sortie standard ; les miniatures dans <cache>.
 # Erreurs : code 0 en cas de succès, y compris quand des images illisibles sont sautées (une ligne
-#   « dunei-vignettes : <nom> illisible » chacune sur la sortie d'erreur) et quand le dossier est absent ou illisible
-#   (rien n'est fabriqué ni purgé) ; code 1 si le cache ne peut être créé ou écrit ; code 2 pour des arguments invalides.
+#   « dunei-vignettes : <nom> illisible » chacune sur la sortie d'erreur) et quand le dossier est absent, illisible ou
+#   vide (rien n'est purgé : un disque démonté laisse un point de montage vide) ; une image dont le nom n'est pas de
+#   l'UTF-8 est sautée sans message, la galerie ne la montrant pas ; code 1 si le cache ne peut être créé ou écrit ; code 2 pour des arguments invalides.
 # Dépendances : Python 3, Pillow (WebP).
 import hashlib
 import os
@@ -56,7 +57,7 @@ def ecrire(miniature: Image.Image, cible: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-    """Fabrique les miniatures manquantes du dossier, puis purge le cache.
+    """Fabrique les miniatures manquantes du dossier, puis purge le cache si le dossier n'est pas vide.
     Entrée : argv, les arguments sans le nom du programme. Sortie : le code de sortie (voir l'en-tête).
     Erreurs : celles de l'en-tête. Dépendances : cle, reduire, ecrire."""
     try:
@@ -80,9 +81,9 @@ def main(argv: list[str]) -> int:
     for image in images:
         try:
             info = image.stat()
-        except OSError:
-            continue  # image retirée pendant le parcours
-        cible = cache / cle(image.name, info.st_mtime, info.st_size, largeur, hauteur)
+            cible = cache / cle(image.name, info.st_mtime, info.st_size, largeur, hauteur)
+        except (OSError, UnicodeEncodeError):
+            continue  # image retirée pendant le parcours, ou nom qui n'est pas de l'UTF-8
         attendues.add(cible.name)
         if cible.exists():
             continue
@@ -96,7 +97,7 @@ def main(argv: list[str]) -> int:
         except OSError as e:
             print(f"dunei-vignettes : cache inutilisable ({e})", file=sys.stderr)
             return 1
-    for orpheline in cache.glob("*.webp"):
+    for orpheline in cache.glob("*.webp") if images else ():
         if orpheline.name not in attendues:
             orpheline.unlink(missing_ok=True)
     return 0

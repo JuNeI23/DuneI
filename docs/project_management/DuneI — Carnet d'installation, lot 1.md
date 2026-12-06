@@ -2939,7 +2939,8 @@ Les vignettes viennent de miniatures précalculées (L2-63, D359). `dunei-vignet
 `make install`, les fabrique hors de la coque dans `${XDG_CACHE_HOME:-~/.cache}/dunei/vignettes` : une miniature WebP de
 quelques kilo-octets par image, au double des dimensions des jetons. La coque le lance à son démarrage, au rechargement
 des jetons et à chaque ouverture de la galerie ; il ne refait que les miniatures manquantes et efface celles des images
-disparues. Le cache peut être vidé à la main sans risque (`rm -r ~/.cache/dunei/vignettes`) : la galerie montre alors
+disparues, sauf si le dossier est vide, absent ou illisible, pour qu'un disque démonté ne vide pas le cache. Il s'appuie
+sur Pillow, déjà installé par le groupe `socle` de `paquets.toml`. Le cache peut être vidé à la main sans risque (`rm -r ~/.cache/dunei/vignettes`) : la galerie montre alors
 les images d'origine, et le cache se reconstruit à l'ouverture suivante. On peut aussi le remplir à la main :
 `dunei-vignettes ~/Documents/Images/Wallpapers ~/.cache/dunei/vignettes 320 180`.
 
@@ -2964,8 +2965,9 @@ les images d'origine, et le cache se reconstruit à l'ouverture suivante. On peu
   « galerie : dunei-fond a échoué »).
 - Si la galerie s'ouvre lentement sur un gros dossier, ou décode encore les images d'origine : `ls ~/.cache/dunei/vignettes`
   doit compter une miniature par image. Un échec du script s'écrit au journal de la coque (ligne
-  « galerie : dunei-vignettes a échoué ») ; lancé à la main, il nomme chaque image illisible sur sa sortie d'erreur.
-  `command -v dunei-vignettes` vide signifie que `make install` n'a pas été rejoué.
+  « galerie : dunei-vignettes a échoué ») ; lancé à la main, il nomme chaque image illisible sur sa sortie d'erreur. Un
+  script introuvable laisse plutôt au journal « Process failed to start », et `command -v dunei-vignettes` vide signifie
+  alors que `make install` n'a pas été rejoué.
 
 ### Essais
 
@@ -3153,7 +3155,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.85 | 2026-12-03 | Zone d'état (L2-15) : le bus privé des essais est un `dbus-daemon` par classe ; recette complétée (cadre du son immobile pendant l'arrivée et le départ de Bitwarden, clavier après une ouverture à la souris) |
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
-| 1.88 | 2026-12-06 | Cache de miniatures de la galerie (L2-63, D359) : `dunei-vignettes`, emplacement du cache, vidage et remplissage à la main, dépannage |
+| 1.88 | 2026-12-06 | Cache de miniatures de la galerie (L2-63, D359) : `dunei-vignettes`, emplacement du cache, vidage et remplissage à la main, cache gardé quand le dossier est vide, Pillow en dépendance d'usage, dépannage |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
 | 1.72 | 2026-12-01 | L'aide-mémoire des raccourcis (L2-28, D271 à D277) : section et recette, touche de l'AZERTY, jetons `[raccourcis]` ; `SUPER + /` n'est plus une touche réservée |

@@ -57,10 +57,13 @@ Script Python, dans `config/bin/`, installé comme les autres par `make install`
   première image. L'écriture passe par un fichier `.part` renommé à la fin : une coque qui lit pendant la fabrication ne
   voit jamais une miniature à moitié écrite, et deux exécutions simultanées ne se gênent pas.
 - **Purge** : après la fabrication, tout `*.webp` du cache qui ne correspond à aucune image retenue est effacé, sauf si le
-  dossier est absent ou illisible (un disque démonté ne doit pas vider le cache).
+  dossier est absent, illisible ou vide (un disque démonté, qui laisse son point de montage vide, ne doit pas vider le
+  cache). Une image dont le nom n'est pas de l'UTF-8 est sautée : la clé ne peut s'en calculer, et la galerie ne la
+  montre pas.
 - **Priorité** : le script s'abaisse lui-même au niveau 19 (`os.nice`).
 - **Codes** : 0 en cas de succès, y compris quand des images illisibles sont sautées (une ligne
-  « dunei-vignettes : <nom> illisible » par image sur la sortie d'erreur) et quand le dossier est absent ; 1 si le cache
+  « dunei-vignettes : <nom> illisible » par image sur la sortie d'erreur) et quand le dossier est absent ou vide ; 1 si
+  le cache
   ne peut être créé ou écrit ; 2 pour des arguments invalides.
 
 ### Coque

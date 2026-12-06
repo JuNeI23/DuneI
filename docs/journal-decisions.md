@@ -7274,12 +7274,16 @@ image pas encore traitée.** Un script, `dunei-vignettes`, fabrique chaque minia
 coque et à la priorité 19 : redressée selon l'EXIF, recadrée au centre en 16:9, au double des dimensions des jetons
 (320 × 180 pour des vignettes de 160 × 90, ce qui couvre un rapport de pixels jusqu'à 2), en WebP qualité 90, qui garde
 la transparence. Son nom est le md5 de `v1|<nom>|<date en secondes>|<octets>|<largeur>x<hauteur>` : une image modifiée,
-remplacée ou renommée change de nom de miniature, si bien qu'une miniature périmée ne peut jamais s'afficher. La coque
+remplacée ou renommée change de nom de miniature, si bien qu'une miniature périmée ne s'affiche pas ; seule une image
+remplacée par une autre de même taille au cours de la même seconde, cas que la clé ne distingue pas, garderait
+l'ancienne miniature jusqu'à sa prochaine modification. La coque
 calcule ce même nom par `Qt.md5`, à partir des rôles que son modèle de dossier lui donne déjà, sans lire le disque. Une
 miniature absente ou illisible fait se replier la vignette sur l'image d'origine, comme avant. L'ouvreuse lance le
 script au démarrage de la coque, à chaque rechargement des jetons et à chaque ouverture de la galerie, une exécution à
-la fois ; il complète ce qui manque et efface les miniatures orphelines, sauf si le dossier est absent ou illisible, pour
-qu'un disque démonté ne vide pas le cache.
+la fois ; il complète ce qui manque et efface les miniatures orphelines, sauf si le dossier est absent, illisible ou
+vide, pour qu'un disque démonté, qui laisse son point de montage vide, ne vide pas le cache. Une image dont le nom n'est
+pas de l'UTF-8, que la galerie ne montre pas, est sautée. Pillow, déjà installé par le groupe `socle` pour la chaîne de
+thème et la capture d'écran, devient aussi une dépendance d'usage de la galerie.
 
 - **Raison.** Le décodage pleine taille d'un PNG 4K avait une crête de 32 Mio dans la coque, et, sur un gros dossier, les
   vignettes arrivaient environ 0,6 s après l'étirement (D135). Une miniature pèse 5 à 9 Kio : les six fonds de Nicolas

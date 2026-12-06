@@ -1,5 +1,6 @@
 """Miniatures de la galerie — dunei-vignettes exécuté sur un dossier et un cache temporaires (L2-63)."""
 
+import os
 import subprocess
 import tempfile
 import unittest
@@ -124,6 +125,25 @@ class DuneiVignettesTest(unittest.TestCase):
         r = self.lancer(str(self.images / "absent"), str(self.cache), *map(str, TAILLE))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.cache / "garde.webp").exists())
+
+    def test_dossier_vide(self):
+        # Un disque démonté laisse son point de montage, vide mais lisible : le cache doit survivre.
+        self.cache.mkdir(parents=True)
+        (self.cache / "garde.webp").write_bytes(b"x")
+        r = self.lancer()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.cache / "garde.webp").exists())
+
+    def test_nom_non_utf8(self):
+        # Un nom venu d'une vieille archive (octet Latin-1) ne s'encode pas en UTF-8 : l'image est sautée, les autres
+        # sont traitées et la purge a lieu.
+        Image.new("RGB", (1600, 900), "red").save(self.images / "a.jpg")
+        Image.new("RGB", (1600, 900), "blue").save(os.fsdecode(os.fsencode(self.images) + b"/caf\xe9.jpg"), "JPEG")
+        self.cache.mkdir(parents=True)
+        (self.cache / "orphelin.webp").write_bytes(b"x")
+        r = self.lancer()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(list(self.cache.iterdir()), [self.miniature("a.jpg")])
 
     def test_illisible(self):
         Image.new("RGB", (1600, 900), "red").save(self.images / "a.jpg")
