@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 1.99. Historique en fin de document.
+Version 2.00. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -825,6 +825,8 @@ Les suites du popover Bluetooth et la recherche Wi-Fi partagée sont écrites (L
 
 Nicolas a validé L2-57 et L2-53 à l'écran le 6 décembre 2026, avec les deux arbitrages de Claude qui lui étaient montrés : une ligne dont l'appareil disparaît pendant le gel reste inerte jusqu'au départ du pointeur (D351), et l'oubli d'un appareil pendant son appairage arrête l'appairage sans message (D350) ; la PR #97 est fusionnée. Une réserve demeure : le micro Bluetooth n'est éprouvé que sur des appareils simulés. Prochaine étape : L2-58, confirmée par Nicolas le 6 décembre 2026, l'élément ouvert qui suit dans l'ordre du lot 2 : le mouvement des menus contextuels de la zone d'état, des listes déroulantes et des infobulles (suite de L2-06). Sa ligne du backlog est élaguée de deux points périmés : le chevron de la section dépliable pivote au ressort depuis L2-65 (D157), et le menu contextuel du bureau est retiré (D331).
 
+
+Le mouvement des surfaces surgissantes est écrit (L2-58, D352, D353). Le repérage a réduit la ligne : les menus de la zone d'état étaient déjà animés par le cadre des popovers depuis L2-15, et la liste déroulante n'est posée sur aucun écran. Restaient les quatre infobulles gardées par D315. Une mesure au banc imbriqué, un Hyprland lancé à part sur une sortie sans écran et filmé au-dessus d'un fond rayé, a montré que Hyprland ne fond jamais leur apparition, mais qu'il fond leur fermeture en coupant le flou dès la première image : les raies se voyaient nettes à travers le verre. Nicolas ne l'avait jamais remarqué et a confié la fiche, le plan et leur exécution à Claude. Désormais, la fenêtre d'une infobulle, d'une liste déroulante ou d'un menu ouvert au point de clic garde sa taille, et son cadre se déploie depuis son ancre au ressort `reveal` ou `overlay`, sans jamais estomper son verre, comme celui des popovers (D111), puis s'y replie ; la fenêtre n'est détruite qu'après avoir présenté une image vide, si bien que le fondu de Hyprland ne montre plus rien. En mouvement réduit, le cadre entier s'efface en fondu court (D115). En chemin, trois défauts ont été corrigés : une fenêtre ouverte puis fermée dans le même tour restait affichée, l'overlay fermé, parce que le chargeur suivait une liaison ; le contenu était inactif à la naissance du cadre ; et Hyprland fondait la trace d'un cadre presque replié. `forme.js` passe de la barre à la bibliothèque des composants. Le banc ne filme pas la cadence ; la fluidité, relevée côté Qt à une image toutes les 17 ms, reste à juger à l'écran. Prochaine étape : la recette à l'écran de Nicolas, sur les bulles « Rechercher les réseaux » et « Rechercher les appareils » en jour et en nuit, les deux boutons de la proposition de teinte et la liste déroulante de la planche, puis L2-59 (suites du mouvement), l'élément ouvert qui suit dans l'ordre du lot 2, à confirmer par Nicolas.
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -839,6 +841,7 @@ Nicolas a validé L2-57 et L2-53 à l'écran le 6 décembre 2026, avec les deux 
 | 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
 | 1.95 | 2026-12-04 | Recette de L2-32 : navigation validée, retours soldés (D327 à D330) ; prochaine étape : vérification de l'ouverture express, fusion, puis L2-20 |
 | 1.96 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) ; prochaine étape : choix de l'élément suivant du lot 2 |
+| 2.00 | 2026-12-06 | L2-58 écrit (D352, D353) : cadre des surfaces surgissantes déployé depuis l'ancre, fenêtre détruite au repos, mesure au banc imbriqué ; prochaine étape : recette à l'écran, puis L2-59, à confirmer par Nicolas |
 | 1.99 | 2026-12-05 | L2-57 et L2-53 faits (D339 à D351, relecture finale comprise), recette validée le 2026-12-06, PR #97 fusionnée ; prochaine étape : L2-58, élagué de ses points périmés, confirmée par Nicolas |
 | 1.98 | 2026-12-05 | Recette des reliquats de L2-32 et de L2-62 validée, PR #96 fusionnée ; prochaine étape : L2-57 avec L2-53 |
 | 1.97 | 2026-12-04 | Reliquats de L2-32 et L2-62 soldés (D332 à D338) ; prochaine étape : leur recette, puis L2-57 avec L2-53 |

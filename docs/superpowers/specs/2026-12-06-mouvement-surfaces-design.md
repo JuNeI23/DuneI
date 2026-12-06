@@ -1,6 +1,6 @@
 # L2-58 — Mouvement des surfaces surgissantes : fiche de conception
 
-Version 1.0 · 6 décembre 2026 · branche `feat/mouvement-surfaces`
+Version 1.1 · 6 décembre 2026 · branche `feat/mouvement-surfaces`
 
 ## 1. Intention
 
@@ -101,10 +101,11 @@ sous une fenêtre flottante, le compositeur peut glisser la fenêtre près d'un 
 segment est alors calculé comme si la fenêtre n'avait pas glissé (aligné à gauche pour un contextuel, centré pour une
 infobulle). L'origine peut donc être décalée du glissement près d'un bord de l'écran ; c'est accepté et noté.
 
-Le rayon des coins est plafonné à la moitié du plus petit côté, comme pour les popovers. La règle vit dans
+La forme pleine suit la taille implicite du cadre, connue dès la construction, que la fenêtre arrondit ensuite au pixel
+entier (moins d'un demi-pixel d'écart). Le rayon des coins est plafonné à la moitié du plus petit côté, comme pour les popovers. La règle vit dans
 `forme.js`, qui passe de `coque/Barre/` à `coque/Composants/` : elle sert désormais à deux composants, et la
 bibliothèque ne doit pas dépendre de la barre. Sous 0,5 px de hauteur (`popover.rest_threshold_px`), le cadre n'est
-pas dessiné.
+pas dessiné, ni son ombre.
 
 Le contenu reste à sa place sur l'écran : le cadre le découvre en grandissant, sans le déplacer (D111). Il n'a pas de
 fondu propre.
@@ -129,16 +130,21 @@ que le cadre ne s'ouvre pas de travers). Le seuil de repos est `popover.rest_thr
 - **Fermeture logique** : `ouvert = false` agit comme aujourd'hui et aussitôt : `survolCadre` repasse à faux, le
   registre `Overlays` est mis à jour, `ferme()` est émis, la prise du clavier se lève. La fenêtre ne prend plus aucun
   clic (masque vide) : un clic pendant la sortie atteint ce qui est dessous.
-- **Sortie** : la fenêtre reste construite, et ses ressorts visent la forme fermée. Une propriété interne de l'Overlay,
-  `enSortie`, garde le chargeur actif ; elle repasse à faux quand le cadre a rejoint la forme fermée, et la fenêtre est
-  alors détruite. Sa dernière image est vide : le fondu de Hyprland ne montre plus rien.
+- **Sortie** : la fenêtre reste construite, et ses ressorts visent la forme fermée. La fenêtre se déclare `vivant` à
+  sa construction, ce qui garde le chargeur actif après `ouvert = false` (`enSortie` le dit) ; quand le cadre a rejoint
+  la forme fermée, elle attend deux images échangées, pour que la dernière image présentée soit vide, puis repasse
+  `vivant` à faux, et le chargeur la détruit. Le fondu de Hyprland ne montre alors plus rien.
+- **Chargeur** : il est commandé par écriture (ouverture, puis `lacher()` à la fermeture ou à la fin de la sortie), et
+  non par une liaison : sous Quickshell 0.3.2, une fenêtre dont l'incubation a commencé s'achève même si `activeAsync`
+  repasse à faux dans le même tour, et restait affichée. Une fenêtre achevée après la fermeture se lâche au tour
+  suivant.
 - **Réouverture pendant la sortie** : la même fenêtre et le même contenu sont gardés ; les ressorts repartent vers la
   forme ouverte depuis leur position et leur vitesse courantes. La prise du clavier se rétablit par sa liaison.
 - **Destruction de l'Overlay** pendant la sortie (sa cible disparaît) : la fenêtre part avec lui, comme aujourd'hui.
 
-Les sorties publiques changent de sens sur un point : `chargeur.active`, `Deroulant.liste` et `Infobulle.bulle` ne
-reviennent à leur état fermé qu'à la fin de la sortie, et non plus à `ouvert = false`. Une nouvelle sortie publique,
-`enSortie`, le dit aux essais.
+Les sorties publiques changent de sens sur un point : `chargeur.active`, `chargeur.item` et `Deroulant.liste` ne
+reviennent à leur état fermé qu'à la fin de la sortie, et non plus à `ouvert = false`. Deux nouvelles sorties
+publiques, `vivant` et `enSortie`, le disent aux essais.
 
 ### 6.4 Mouvement réduit (D115)
 
@@ -176,4 +182,5 @@ garde exactement son rendu.
 
 | Version | Date | Changement |
 |---|---|---|
+| 1.1 | 2026-12-06 | Écarts de l'exécution : propriété `vivant`, chargeur commandé par écriture, deux images échangées avant la destruction, forme pleine à la taille implicite, ombre cachée sous le seuil (D352). |
 | 1.0 | 2026-12-06 | Première écriture, après la mesure au banc imbriqué. |
