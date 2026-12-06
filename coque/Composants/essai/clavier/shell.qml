@@ -80,9 +80,18 @@ ShellRoot {
     // Sortie : aucune ; releves[nom] est remplacé. Erreurs : aucune. Dépendances : la propriété forme de la fenêtre.
     function suivreForme(nom, f) {
         if (!f) return
-        const r = { naissance: f.forme, changements: 0, hmin: f.forme.hauteur }
+        const r = { naissance: f.forme, changements: 0, hmin: f.forme.hauteur, image: null }
         releves[nom] = r
         f.formeChanged.connect(() => { r.changements++; r.hmin = Math.min(r.hmin, f.forme.hauteur) })
+        // Dernière image présentée par la fenêtre : hauteur et opacité du cadre à chaque image échangée, relevées par
+        // une sonde posée dans le cadre, qui lit l'image de sa fenêtre (Window.window, frameSwapped).
+        const sonde = Qt.createQmlObject(`import QtQuick
+            Item {
+                id: s
+                signal image()
+                Connections { target: s.Window.window; function onFrameSwapped() { s.image() } }
+            }`, f.cadre)
+        sonde.image.connect(() => r.image = [f.forme.hauteur, f.cadre.opacity])
     }
 
     LazyLoader {
@@ -554,6 +563,15 @@ ShellRoot {
                 function releve(nom: string): void {
                     const r = essai.releves[nom], n = r.naissance
                     essai.journal("releve", [n.gauche, n.droite, n.hauteur, r.changements, r.hmin].join(" "))
+                }
+
+                // derniereImage — journalise la hauteur et l'opacité du cadre dans la dernière image présentée par la
+                // fenêtre d'un Overlay d'essai, détruite ou non. Entrée : nom, voir suivi. Sortie : aucune ;
+                // « essai : derniereImage <hauteur> <opacite> », « aucune » sans image. Erreurs : TypeError sans relevé.
+                // Dépendances : essai.releves, journal.
+                function derniereImage(nom: string): void {
+                    const i = essai.releves[nom].image
+                    essai.journal("derniereImage", i ? i.join(" ") : "aucune")
                 }
 
                 // sortie — journalise enSortie d'un Overlay d'essai. Entrée : nom, voir suivi. Sortie : aucune ;

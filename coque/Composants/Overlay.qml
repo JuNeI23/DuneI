@@ -148,6 +148,7 @@ QtObject {
             cible: corps
             niveau: "e3"
             evidee: true
+            visible: corps.visible
         }
 
         Surface {
@@ -324,9 +325,9 @@ QtObject {
         // Component.onCompleted n'est pas garanti), puis vrai au tour suivant de la boucle, par la minuterie naissance.
         property bool ne: false
         readonly property bool plein: ne && (overlay.ouvert || Theme.mouvementReduit)
-        // Forme pleine : la taille réelle du cadre, que la fenêtre arrondit au pixel entier (le départ, calculé à la
-        // construction, lit la taille implicite, seule connue à ce moment).
-        readonly property var visee: plein ? { gauche: 0, droite: cadrePopup.width, hauteur: cadrePopup.height }
+        // Forme pleine : la taille implicite du cadre, celle que la fenêtre demande et qu'elle arrondit au pixel entier
+        // (moins d'un demi-pixel d'écart) ; elle est connue dès la construction, avant toute réponse du compositeur.
+        readonly property var visee: plein ? { gauche: 0, droite: cadrePopup.implicitWidth, hauteur: cadrePopup.implicitHeight }
                                            : { gauche: depart.gauche, droite: depart.droite, hauteur: 0 }
         readonly property string sens: overlay.ouvert ? "in" : "out"
         readonly property var forme: ({ gauche: gauche.value, droite: droite.value, hauteur: hauteur.value })
@@ -334,7 +335,27 @@ QtObject {
         // fenêtre ne s'affichant plus et ses ressorts n'avançant plus.
         readonly property bool fini: !overlay.ouvert && (!overlay.ancreVisible || (Theme.mouvementReduit
             ? presence.value <= 0 && !presence.moving : hauteur.value <= seuil && !hauteur.moving))
-        onFiniChanged: if (fini) overlay.vivant = false
+        // La fenêtre n'est lâchée qu'après deux images échangées depuis la fin, pour que la dernière image présentée
+        // soit vide : un échange en cours au moment de la fin porterait encore l'image d'avant, d'un cadre presque
+        // replié, ombre comprise, que le fondu de fermeture de Hyprland montrerait. Chaque attente demande une image à
+        // la fenêtre, qui n'en rendrait pas d'elle-même une fois immobile. Ancre cachée : la fenêtre ne présente plus
+        // rien, elle est lâchée aussitôt.
+        property int imagesRestantes: 0
+        onFiniChanged: {
+            imagesRestantes = 0
+            if (!fini) return
+            if (!overlay.ancreVisible) return overlay.vivant = false
+            imagesRestantes = 2
+            cadrePopup.Window.window?.update()
+        }
+        Connections {
+            target: cadrePopup.Window.window
+            function onFrameSwapped() {
+                if (popup.imagesRestantes <= 0 || !popup.fini) return
+                if (--popup.imagesRestantes === 0) overlay.vivant = false
+                else cadrePopup.Window.window.update()
+            }
+        }
 
         // Naissance : la fenêtre se déclare vivante ; ses ressorts, posés sur le départ à hauteur et opacité nulles,
         // visent leur cible au tour suivant (en mouvement réduit, les ressorts de déplacement s'y posent aussitôt). Une

@@ -1301,10 +1301,12 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
     def ouverte(f: dict | None) -> bool:
         """Vrai si le cadre est ouvert et au repos sur sa forme pleine. Entrée : f, forme ou None. Sortie : booléen.
 
-        Erreurs : aucune. Dépendances : aucune.
+        Rôle : la forme pleine suit la taille implicite du cadre, que la fenêtre arrondit au pixel entier ; un écart de
+        moins d'un demi-pixel avec la taille réelle est donc admis. Erreurs : aucune. Dépendances : aucune.
         """
-        return f is not None and f["ouvert"] and f["hauteurCadre"] > 0 and (f["gauche"], f["droite"], f["hauteur"]) \
-            == (0, f["largeur"], f["hauteurCadre"])
+        return f is not None and f["ouvert"] and f["hauteurCadre"] > 0 and all(
+            abs(lu - voulu) < 0.5 for lu, voulu in zip((f["gauche"], f["droite"], f["hauteur"]),
+                                                      (0, f["largeur"], f["hauteurCadre"])))
 
     def releve(self, nom: str) -> tuple:
         """Lit le relevé d'un Overlay d'essai : forme à la naissance de la fenêtre, changements de forme et hauteur minimale.
@@ -1348,6 +1350,18 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         lues = self.suivre("contextuel", lambda f: f is None)
         self.assertTrue(all(x["opacite"] == 1 and x["masque"] == "vide" for x in lues[:-1]), lues)
         self.assertEqual(self.valeur("sortie", "contextuel"), "false")
+
+    def test_derniere_image_vide(self):
+        # La fenêtre n'est détruite qu'après avoir présenté une image où le cadre n'est plus dessiné : sans elle, le
+        # fondu de fermeture de Hyprland porterait la dernière image d'un cadre presque replié, ombre comprise.
+        self.demarrer()
+        seuil = self.tokens55()[1]["popover"]["rest_threshold_px"]
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", self.ouverte)
+        self.ipc("basculer", "contextuel")
+        self.suivre("contextuel", lambda f: f is None)
+        hauteur, _ = map(float, self.valeur("derniereImage", "contextuel").split())
+        self.assertLess(hauteur, seuil)
 
     def test_reouverture_pendant_sortie(self):
         # Une réouverture pendant la sortie garde la fenêtre et son contenu, et le cadre repart de sa forme courante :
@@ -1403,9 +1417,10 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.ipc("basculer", "bulle")
         self.suivre("bulle", lambda f: self.ouverte(f) and f["opacite"] == 1)
         f = self.lire_forme(self.valeur("basculer", "bulle"))
-        self.assertEqual((f["enSortie"], f["hauteur"]), (True, f["hauteurCadre"]))
+        self.assertTrue(f["enSortie"])
+        self.assertAlmostEqual(f["hauteur"], f["hauteurCadre"], delta=0.5)
         lues = self.suivre("bulle", lambda f: f is None)
-        self.assertTrue(all(x["hauteur"] == x["hauteurCadre"] for x in lues[:-1]), lues)
+        self.assertTrue(all(abs(x["hauteur"] - x["hauteurCadre"]) < 0.5 for x in lues[:-1]), lues)
         self.assertTrue(any(0 < x["opacite"] < 1 for x in lues[:-1]) or len(lues) == 1, lues)
         self.ipc("basculer", "bulle")
         self.suivre("bulle", lambda f: self.ouverte(f) and f["opacite"] == 1)
