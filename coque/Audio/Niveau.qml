@@ -6,22 +6,22 @@ import "audio.js" as Audio
 // Niveau — l'écoute d'un nœud PipeWire et la dynamique de sa bande de niveau (L2-66).
 // Rôle : ouvre une écoute de crête (PwNodePeakMonitor) sur un nœud tant qu'elle est demandée, et en tire une valeur de
 // 0 à 1 pour la bande d'une jauge : montée instantanée, retombée linéaire en une durée fixée par les jetons. L'écoute
-// est un vrai flux de capture : elle n'existe que tant que « actif » est vrai, et jamais sur un nœud Bluetooth (le
-// niveau d'un micro Bluetooth n'est jamais rendu : la règle est celle de la fiche, pas une économie). Hors écoute, la
+// est un vrai flux de capture : elle n'existe que tant que « actif » est vrai, et jamais sur un micro Bluetooth (« bluez_input » :
+// son niveau n'est jamais rendu ; la règle est celle de la fiche, pas une économie ; une sortie Bluetooth s'écoute). Hors écoute, la
 // valeur retombe à 0 d'un coup.
 // Entrées : noeud, nœud PipeWire (ou objet portant un « name » : l'essai y passe un faux nœud), nul permis ; actif,
 // vrai tant que la page est montrée et la jauge audible (le propriétaire coupe aussi pour une jauge muette).
 // Sorties : valeur, de 0 à 1 ; ecoute, vrai quand une écoute est réellement ouverte. La FrameAnimation de retombée ne
 // tourne que tant que la valeur est au-dessus de sa cible : aucun travail par image au repos.
-// Erreurs : aucune ; un nœud absent, Bluetooth ou un « actif » faux donnent une valeur de 0. Dépendances :
+// Erreurs : aucune ; un nœud absent, micro Bluetooth ou un « actif » faux donnent une valeur de 0. Dépendances :
 // Quickshell.Services.Pipewire (PwNodePeakMonitor, PwObjectTracker), Theme.son (niveauPlancherDb, niveauRetombee),
-// audio.js (positionNiveau, retomber, estBluetooth).
+// audio.js (positionNiveau, retomber, estMicroBluetooth).
 Item {
     id: niveau
 
     property var noeud: null
     property bool actif: false
-    readonly property bool ecoute: actif && !!noeud && !Audio.estBluetooth(noeud)
+    readonly property bool ecoute: actif && !!noeud && !Audio.estMicroBluetooth(noeud)
     readonly property real valeur: _valeur
 
     property real _valeur: 0

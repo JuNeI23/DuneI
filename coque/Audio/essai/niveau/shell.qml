@@ -39,7 +39,7 @@ ShellRoot {
         // activer — allume ou éteint l'écoute. Entrée : valeur. Sortie : aucune. Erreurs : aucune.
         function activer(valeur: bool): void { niveau.actif = valeur }
 
-        // etat — état du Niveau en JSON. Entrées : aucune. Sortie : {valeur, ecoute}. Erreurs : aucune.
-        function etat(): string { return JSON.stringify({ valeur: niveau.valeur, ecoute: niveau.ecoute }) }
+        // etat — état du Niveau en JSON. Entrées : aucune. Sortie : {valeur, ecoute, nom}, nom étant celui du nœud lié (vide s'il n'y en a pas). Erreurs : aucune.
+        function etat(): string { return JSON.stringify({ valeur: niveau.valeur, ecoute: niveau.ecoute, nom: niveau.noeud?.name ?? "" }) }
     }
 }

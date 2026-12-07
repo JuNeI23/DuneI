@@ -121,10 +121,11 @@ function rechercheFlux(p) {
     return p["application.process.binary"] || p["application.name"] || ""
 }
 
-// estBluetooth — dit si un nœud est un appareil Bluetooth, dont l'écoute de niveau est proscrite.
-// Entrée : n, nœud PipeWire (ou null). Sortie : booléen. Erreurs : aucune.
-function estBluetooth(n) {
-    return !!n && (n.name || "").startsWith("bluez_")
+// estMicroBluetooth — dit si un nœud est un micro Bluetooth, dont l'écoute de niveau est proscrite (elle ne rend jamais
+// de niveau). Une sortie Bluetooth (« bluez_output ») s'écoute comme toute autre.
+// Entrée : n, nœud PipeWire (ou null). Sortie : booléen, vrai quand le nom commence par « bluez_input ». Erreurs : aucune.
+function estMicroBluetooth(n) {
+    return !!n && (n.name || "").startsWith("bluez_input")
 }
 
 // positionNiveau — position de 0 à 1 d'une crête sur une jauge graduée en décibels.

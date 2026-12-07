@@ -124,9 +124,10 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(json.loads(self.appeler("rechercheFlux", None)), "")
 
     def test_bluetooth(self):
-        self.assertEqual(self.appeler("estBluetooth", {"name": "bluez_input.4C:87:5D:A2:58:8A"}), "true")
-        self.assertEqual(self.appeler("estBluetooth", {"name": "alsa_input.pci-0000_33_00.6.HiFi__Mic1__source"}), "false")
-        self.assertEqual(self.appeler("estBluetooth", None), "false")
+        self.assertEqual(self.appeler("estMicroBluetooth", {"name": "bluez_input.4C:87:5D:A2:58:8A"}), "true")
+        self.assertEqual(self.appeler("estMicroBluetooth", {"name": "alsa_input.pci-0000_33_00.6.HiFi__Mic1__source"}), "false")
+        self.assertEqual(self.appeler("estMicroBluetooth", {"name": "bluez_output.4C_87_5D_A2_58_8A.1"}), "false")
+        self.assertEqual(self.appeler("estMicroBluetooth", None), "false")
 
     def test_position_niveau(self):
         p = lambda c: float(self.appeler("positionNiveau", c, -60))
@@ -418,8 +419,24 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
                               check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
 
     def etat(self) -> dict:
-        """État du Niveau du banc, décodé : {valeur, ecoute}. Dépendances : ipc."""
+        """État du Niveau du banc, décodé : {valeur, ecoute, nom}. Dépendances : ipc."""
         return json.loads(self.ipc("etat"))
+
+    def exiger(self, cible: str) -> None:
+        """Pose le nœud d'une cible du banc et saute le test quand la machine n'en offre pas un d'écoutable.
+
+        Entrée : cible, « sortie » ou « entree » (appareil par défaut). Sortie : aucune. Erreurs : SkipTest, en
+        français, quand l'appareil par défaut manque après 3 s ou que c'est un micro Bluetooth, dont le niveau ne
+        se rend jamais ; une sortie Bluetooth s'écoute. Dépendances : ipc, etat.
+        """
+        self.ipc("poser", cible)
+        fin = time.monotonic() + 3
+        while not (nom := self.etat()["nom"]) and time.monotonic() < fin:
+            time.sleep(0.1)
+        if not nom:
+            self.skipTest(f"aucun appareil par défaut pour « {cible} » sur cette machine")
+        if nom.startswith("bluez_input"):
+            self.skipTest("l'entrée par défaut est un micro Bluetooth, dont le niveau ne s'écoute jamais")
 
     def ecoutes(self) -> int:
         """Nombre de flux « Quickshell Peak Detect » que PipeWire montre en ce moment.
@@ -441,19 +458,20 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
         return ecart
 
     def test_niveau_ecoute_et_libere(self):
-        self.ipc("poser", "sortie")
+        self.exiger("sortie")
         self.ipc("activer", "true")
         self.assertEqual(self.attendre_ecoutes(1), 1, self.journal())
         self.assertTrue(self.etat()["ecoute"])
         self.ipc("activer", "false")
         self.assertEqual(self.attendre_ecoutes(0), 0, self.journal())
-        self.assertEqual(self.etat(), {"valeur": 0, "ecoute": False})
+        etat = self.etat()
+        self.assertEqual((etat["valeur"], etat["ecoute"]), (0, False))
 
     def test_niveau_change_de_noeud(self):
-        self.ipc("poser", "sortie")
+        self.exiger("sortie")
         self.ipc("activer", "true")
         self.assertEqual(self.attendre_ecoutes(1), 1, self.journal())
-        self.ipc("poser", "entree")
+        self.exiger("entree")
         time.sleep(0.5)
         self.assertEqual(self.attendre_ecoutes(1), 1, self.journal())
         self.assertTrue(self.etat()["ecoute"])
@@ -463,4 +481,5 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
         self.ipc("activer", "true")
         time.sleep(0.8)
         self.assertEqual(self.ecoutes() - self.base, 0)
-        self.assertEqual(self.etat(), {"valeur": 0, "ecoute": False})
+        etat = self.etat()
+        self.assertEqual((etat["valeur"], etat["ecoute"], etat["nom"]), (0, False, "bluez_input.X"))
