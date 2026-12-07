@@ -30,7 +30,7 @@ socle = [
     "make",                  # chaîne de génération
     "python",                # chaîne de génération et commandes du dépôt
     "python-numpy",          # chaîne de thème
-    "python-pillow",         # chaîne de thème et rognage de la capture d'écran (L2-30)
+    "python-pillow",         # chaîne de thème, rognage de la capture d'écran (L2-30), miniatures de la galerie (L2-63)
     "less",                  # paginateur
     "man-db",                # pages de manuel (D52)
     "pacman-contrib",        # paccache, nettoyage du cache

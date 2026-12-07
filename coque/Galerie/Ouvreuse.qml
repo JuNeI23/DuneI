@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import "../Theme"
 import "../Composants"
 import "galerie.js" as Logique
+import "../Theme/fichiers.js" as Fichiers
 
 // Ouvreuse — contrôleur unique de la galerie de fonds d'écran (L2-60) : ouverture, fermeture et application.
 // Rôle : expose par IPC (cible « galerie ») basculer(), que lie SUPER + W. Ouvrir monte le module Galerie dans la
@@ -25,22 +26,29 @@ import "galerie.js" as Logique
 // Cette galerie de préchauffage donne aussi la hauteur du module (hauteurModule), que chaque presqu'île réserve pour
 // que sa surface ne change jamais de taille. Elle est mesurée dès que Theme est prêt, dans la notification même, pour
 // que la première taille de la surface soit déjà la bonne, puis remesurée à chaque rechargement des jetons.
+// À chacune de ces mesures et à chaque ouverture, l'ouvreuse lance dunei-vignettes sur le dossier de la galerie, pour
+// que les miniatures manquantes soient fabriquées hors de la coque (L2-63) ; une seule exécution à la fois, un appel
+// pendant qu'elle tourne restant sans effet.
 // Entrées : les presqu'îles, inscrites par inscrire() et retirées par retirer() ; chacune porte modelData (son écran),
 //           module (composant arbitré, lu), demander() et liberer() (par lesquelles l'ouvreuse réclame et rend la
 //           presqu'île), contenu et phase (lus), et fenetre (la fenêtre du grab, ou null) ;
 //           ecranActif, l'écran du moniteur focalisé d'Hyprland ; pleinEcran, vrai s'il montre un vrai plein écran
 //           (PleinEcran), dont le début referme la galerie ;
-//           commande, le programme d'application, dunei-fond par défaut ; galerie, le composant du module.
-//           Les essais remplacent ecranActif, pleinEcran, commande et galerie.
+//           commande, le programme d'application, dunei-fond par défaut ; galerie, le composant du module ;
+//           vignettes, le générateur de miniatures, dunei-vignettes par défaut (liste vide : aucun lancement) ;
+//           dossier et cache, ceux que la galerie lit par défaut (jetons et galerie.js dossierCache).
+//           Les essais remplacent ecranActif, pleinEcran, commande, galerie et vignettes.
 // Sorties : ouvert ; cible, la presqu'île qui porte la galerie (null fermée) ; famille et exclusif, lus par Overlays ;
 //           hauteurModule, hauteur implicite d'une galerie (0 avant la première mesure ou sans jetons) ;
 //           un processus « commande <chemin> » à chaque validation d'une autre image que le fond actuel, lancé dès le
-//           signal choisi.
+//           signal choisi ; un processus « vignettes <dossier> <cache> <largeur> <hauteur> » (dimensions des jetons
+//           multipliées par galerie.js DENSITE) au démarrage, au rechargement des jetons et à chaque ouverture.
 // Erreurs : sans presqu'île sur l'écran actif, basculer() n'ouvre rien ; un code de sortie non nul de la commande
 //           écrit « galerie : <programme> a échoué (<code>) » au journal (le nom de base du premier élément de la
-//           commande, dunei-fond par défaut), le fond reste inchangé.
+//           commande, dunei-fond par défaut), le fond reste inchangé ; un code non nul du générateur écrit
+//           « galerie : <programme> a échoué (<code>) » de même, et la galerie se replie sur les images d'origine.
 // Dépendances : quickshell ≥ 0.3 (IpcHandler, Process, Hyprland, HyprlandFocusGrab), Theme (imageBureau), Overlays, PleinEcran,
-//               Galerie, galerie.js (identique).
+//               Galerie, galerie.js (identique, DENSITE, dossierCache), fichiers.js (developper).
 Scope {
     id: ouvreuse
 
@@ -60,6 +68,9 @@ Scope {
     property bool pleinEcran: PleinEcran.sur(Hyprland.focusedMonitor?.name ?? "")
     property var commande: ["dunei-fond"]
     property Component galerie: Component { Galerie {} }
+    property var vignettes: ["dunei-vignettes"]
+    property string dossier: Fichiers.developper(Theme.galerie?.dossier ?? "", Quickshell.env("HOME"))
+    property string cache: Logique.dossierCache(Quickshell.env("XDG_CACHE_HOME") ?? "", Quickshell.env("HOME"))
 
     // Galerie montée et visible pour l'ouvreuse : nulle pendant le fondu de sortie de l'ancien contenu, pour qu'un
     // module sur le départ ne puisse pas refermer une ouverture neuve.
@@ -75,6 +86,19 @@ Scope {
         const g = galerie?.createObject(null, { ecran: null, dossier: "" }) ?? null
         _hauteurModule = g?.implicitHeight ?? 0
         g?.destroy()
+        preparer()
+    }
+
+    // preparer — lance le générateur de miniatures sur le dossier de la galerie, hors de la coque.
+    // Entrées : aucune (lit vignettes, dossier, cache, Theme.galerie). Sortie : aucune.
+    // Erreurs : sans effet si vignettes est vide, avant les jetons, ou si une exécution tourne encore.
+    // Dépendances : miniatures, Logique.DENSITE.
+    function preparer() {
+        const j = Theme.galerie
+        if (vignettes.length === 0 || !j || miniatures.running) return
+        miniatures.command = [...vignettes, dossier, cache, String(Math.round(j.largeur * Logique.DENSITE)),
+                              String(Math.round(j.hauteur * Logique.DENSITE))]
+        miniatures.running = true
     }
 
     // inscrire — fait connaître une presqu'île à l'ouvreuse. Entrée : p, la presqu'île. Sortie : aucune.
@@ -97,6 +121,7 @@ Scope {
     // Erreurs : sans effet en plein écran, déjà ouverte, ou sans presqu'île sur l'écran actif.
     // Dépendances : Overlays.ouvrir, galerie.
     function ouvrir() {
+        preparer()
         const p = presquiles.find(q => q.modelData === ecranActif)
         if (ouvert || pleinEcran || !p) return
         cible = p
@@ -161,6 +186,14 @@ Scope {
         windows: ouvreuse.cible?.fenetre ? [ouvreuse.cible.fenetre] : []
         active: ouvreuse.ouvert && windows.length > 0
         onCleared: ouvreuse.ouvert = false
+    }
+
+    // Générateur de miniatures, une exécution à la fois.
+    Process {
+        id: miniatures
+        onExited: code => {
+            if (code !== 0) console.warn("galerie : " + ouvreuse.vignettes[0].split("/").pop() + " a échoué (" + code + ")")
+        }
     }
 
     // Processus d'application, un par validation, détruit à sa sortie.
