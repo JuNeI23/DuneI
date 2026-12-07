@@ -166,6 +166,14 @@ function presents(arrivees, maintenant, delai) {
     return Object.keys(arrivees).filter(c => maintenant - arrivees[c] >= delai).sort((a, b) => arrivees[a] - arrivees[b])
 }
 
+// fluxCaches — nombre de flux que la carte Applications de la page Son cache derrière « Afficher les N autres… ».
+// La carte ne replie que deux flux ou plus : un seul flux de trop est montré, jamais « Afficher les 1 autres… ».
+// Entrées : nombre, flux de la carte ; limite, rangées montrées d'emblée (reglages.networksShown). Sortie : entier,
+// nombre - limite à partir de deux flux cachés, 0 sinon. Erreurs : aucune.
+function fluxCaches(nombre, limite) {
+    return nombre - limite >= 2 ? nombre - limite : 0
+}
+
 // ordonnerFlux — met à jour l'ordre des lignes de la liste des flux : les lignes existantes gardent leur place, les
 // nouvelles s'ajoutent à la fin, celles qui disparaissent partent ou, liste figée, restent inertes. Le départ est
 // définitif : une ligne déjà « part » le reste même si la liste est de nouveau figée, car sa rangée se replie déjà.

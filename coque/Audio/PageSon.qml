@@ -25,9 +25,10 @@ import "../Barre/icones.js" as Icones
 // dans l'ordre d'arrivée, retenu tant que le pointeur survole la carte (EtatFlux.fige) ; une rangée qui paraît ou
 // part le fait en hauteur et en fondu au ressort reveal (Pli) : une rangée présente à l'ouverture (« initiale ») paraît
 // sans animation, une rangée partie se replie puis est ôtée du modèle (EtatFlux.retirer). Un flux parti sous le
-// pointeur garde sa rangée, inerte et inchangée, jusqu'au départ du pointeur (D351). Au-delà de reglages.networksShown
-// flux (cinq, bible, « Liste longue »), la carte n'en montre que ce nombre et se termine par « Afficher les N
-// autres… », qui déplie le reste sur place puis devient « Réduire la liste », comme la page Wi-Fi. Sans flux, la carte
+// pointeur garde sa rangée, inerte et inchangée, jusqu'au départ du pointeur (D351). La carte ne replie que deux flux
+// ou plus (audio.js, fluxCaches) : jusqu'à reglages.networksShown flux plus un (six, bible, « Liste longue »), elle
+// les montre tous ; à partir de sept, elle en montre cinq et se termine par « Afficher les N autres… » (N vaut au
+// moins 2), qui déplie le reste sur place puis devient « Réduire la liste », comme la page Wi-Fi. Sans flux, la carte
 // porte « Aucune application ne joue de son. », au texte secondaire, qui cède la place à la première rangée en fondu.
 // Niveau : chaque jauge dessine dans sa partie remplie la bande du niveau de ce qu'elle règle (Jauge.niveau), tiré
 // d'une écoute (Niveau) sur la sortie par défaut, l'entrée par défaut et chaque flux montré. Une écoute n'existe que
@@ -55,8 +56,8 @@ import "../Barre/icones.js" as Icones
 // Dépendances : EnTetePage, TitreSection, Apparition, Registre (Parametres) ; Groupe, Ligne (Reseau) ; GroupeClavier,
 // Separateur, ZoneCurseur, Icone, Texte (Composants) ; Ressort, ColorSpring, Theme (reglages, space, color, icons,
 // motion.popover) ; EtatAudio, EtatFlux, Niveau, JaugeVolume, RangeeFlux (Audio) ; Quickshell (ScriptModel),
-// Quickshell.Services.Pipewire (Pipewire) ; audio.js (libelle, iconeAppareil, natureAppareil) ; Barre/icones.js
-// (iconeAudio, iconeMicro).
+// Quickshell.Services.Pipewire (Pipewire) ; audio.js (libelle, iconeAppareil, natureAppareil, fluxCaches) ;
+// Barre/icones.js (iconeAudio, iconeMicro).
 Item {
     id: page
 
@@ -81,7 +82,7 @@ Item {
         for (let i = 0; i < m.count; i++) if (!m.get(i).part) cles.push(m.get(i).cle)
         return cles
     }
-    readonly property int autres: Math.max(0, restantes.length - limite)
+    readonly property int autres: Audio.fluxCaches(restantes.length, limite)
     readonly property string phrase: !etat.presente ? qsTr("Aucune sortie") : etat.muet ? qsTr("Son coupé")
         : qsTr("%1 · %2 %").arg(nomSortie).arg(etat.volume)
     readonly property alias enTete: enTete
@@ -428,7 +429,7 @@ Item {
                             readonly property alias niveau: niveau
 
                             naissante: !initiale
-                            montre: rang >= 0 && (page.tous || rang < page.limite)
+                            montre: rang >= 0 && (page.tous || page.autres === 0 || rang < page.limite)
                             // Repliée, la ligne d'un flux parti quitte le modèle, au tour suivant de la boucle.
                             onReplie: if (part) {
                                 const c = cle

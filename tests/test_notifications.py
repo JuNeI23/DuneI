@@ -1437,7 +1437,9 @@ class JetonsSonTest(unittest.TestCase):
         # Inversées à l'écoute du 17 novembre 2026 : la brève pour l'arrivée, la plus longue pour l'urgence.
         self.assertEqual(son, {"arrivee": "/usr/share/sounds/ocean/stereo/dialog-warning.oga",
                                "urgence": "/usr/share/sounds/ocean/stereo/message-new-instant.oga",
-                               "salve": 2000, "renouvellement": 60000})
+                               "salve": 2000, "renouvellement": 60000,
+                               "niveauPlancherDb": -60, "niveauRetombee": 1000, "niveauOpacite": 0.26, "presence": 500,
+                               "appliCoupeeOpacite": 0.45})
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")

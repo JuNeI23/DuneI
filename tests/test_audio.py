@@ -162,6 +162,11 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(pr({"b": 1000, "a": 1100}, 1600), ["b", "a"])
         self.assertEqual(pr({}, 1600), [])
 
+    def test_flux_caches(self):
+        # La carte Applications ne replie que deux flux ou plus : jamais « Afficher les 1 autres… ».
+        fc = lambda n: json.loads(self.appeler("fluxCaches", n, 5))
+        self.assertEqual([fc(n) for n in (0, 5, 6, 7, 9)], [0, 0, 0, 2, 4])
+
     def test_ordonner_flux(self):
         o = lambda l, v, f: json.loads(self.appeler("ordonnerFlux", l, v, f))
         L = lambda c, i=False, p=False: {"cle": c, "inerte": i, "part": p}
@@ -859,8 +864,13 @@ class PageSonTest(EssaiCoque, unittest.TestCase):
                          [(firefox, "Firefox", "Dune — YouTube"), (steam, "Steam", "")])
         self.assertEqual([a["valeur"] for a in self.montrees(e)], [50, 50])
         e = self.attendre_etat(lambda e: e["vide"] == "", "rangée vide repliée")
-        for ident in range(122, 127):
+        # Six flux : un seul serait caché, la carte les montre tous, sans rangée « Afficher… ».
+        for ident in range(122, 126):
             self.ajouter(ident, f"Application {ident}")
+        e = self.attendre_etat(lambda e: len(self.montrees(e)) == 6, "six rangées")
+        self.assertEqual((len(e["applications"]), e["plus"]), (6, ""))
+        # Sept flux : cinq rangées, puis « Afficher les 2 autres… ».
+        self.ajouter(126, "Application 126")
         e = self.attendre_etat(lambda e: len(e["applications"]) == 7 and e["plus"] == "Afficher les 2 autres…",
                                "cinq rangées et la rangée « Afficher… »")
         self.assertEqual(len(self.montrees(e)), 5)
