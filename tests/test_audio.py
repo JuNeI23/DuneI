@@ -114,6 +114,14 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
                                                                     "application.name": "Firefox"})), "firefox")
         self.assertEqual(json.loads(self.appeler("rechercheFlux", {"application.name": "Steam"})), "Steam")
 
+    def test_flux_proprietes_absentes(self):
+        # Les propriétés d'un nœud peuvent n'être pas encore liées : aucune de ces fonctions ne doit lever.
+        self.assertEqual(self.appeler("fluxMasque", None), "false")
+        self.assertEqual(json.loads(self.appeler("nomFlux", None, "spotify")), "spotify")
+        self.assertEqual(json.loads(self.appeler("aideFlux", None, "spotify")), "")
+        self.assertEqual(json.loads(self.appeler("iconeFlux", None)), "")
+        self.assertEqual(json.loads(self.appeler("rechercheFlux", None)), "")
+
     def test_bluetooth(self):
         self.assertEqual(self.appeler("estBluetooth", {"name": "bluez_input.4C:87:5D:A2:58:8A"}), "true")
         self.assertEqual(self.appeler("estBluetooth", {"name": "alsa_input.pci-0000_33_00.6.HiFi__Mic1__source"}), "false")

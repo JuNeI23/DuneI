@@ -80,41 +80,44 @@ function estFluxLecture(n) {
 
 // fluxMasque — dit si un flux de lecture doit rester caché de la liste des applications : la coque elle-même, les
 // flux de surveillance ou de gestion, les nœuds virtuels ou liés en groupe, et les sons d'événement ou de notification.
-// Entrée : p, table « properties » du nœud. Sortie : booléen. Erreurs : aucune.
+// Entrée : p, table « properties » du nœud, ou null tant qu'elle n'est pas liée (traitée comme vide). Sortie : booléen.
+// Erreurs : aucune.
 function fluxMasque(p) {
+    p = p || {}
     return p["application.name"] === "DuneI" || String(p["stream.monitor"]) === "true"
         || ["Monitor", "Manager"].includes(p["media.category"]) || "node.link-group" in p
         || String(p["node.virtual"]) === "true" || ["event", "notification"].includes((p["media.role"] || "").toLowerCase())
 }
 
 // nomFlux — nom affiché d'un flux de lecture.
-// Entrées : p, table « properties » du nœud ; nomNoeud, nom du nœud, repli. Sortie : nom de l'application, à défaut
+// Entrées : p, table « properties » du nœud (null toléré, traité comme vide) ; nomNoeud, nom du nœud, repli. Sortie : nom de l'application, à défaut
 // nomNoeud. Erreurs : aucune.
 function nomFlux(p, nomNoeud) {
-    return p["application.name"] || nomNoeud
+    return (p || {})["application.name"] || nomNoeud
 }
 
 // Titres génériques, en minuscules, qui n'apprennent rien sur ce que joue un flux.
 const GENERIQUES = ["playback", "audiostream", "audio stream", "audio-stream", "media stream", "stream"]
 
 // aideFlux — précision affichée sous le nom d'un flux : le titre du média qu'il joue.
-// Entrées : p, table « properties » du nœud ; nomNoeud, nom du nœud. Sortie : « media.name », ou chaîne vide quand il
+// Entrées : p, table « properties » du nœud (null toléré, traité comme vide) ; nomNoeud, nom du nœud. Sortie : « media.name », ou chaîne vide quand il
 // est absent, égal au nom affiché ou générique. Erreurs : aucune. Dépendances : nomFlux, GENERIQUES.
 function aideFlux(p, nomNoeud) {
-    const titre = p["media.name"] || ""
+    const titre = (p || {})["media.name"] || ""
     return !titre || titre === nomFlux(p, nomNoeud) || GENERIQUES.includes(titre.trim().toLowerCase()) ? "" : titre
 }
 
 // iconeFlux — nom freedesktop de l'icône d'un flux.
-// Entrée : p, table « properties » du nœud. Sortie : « application.icon-name », ou chaîne vide. Erreurs : aucune.
+// Entrée : p, table « properties » du nœud (null toléré, traité comme vide). Sortie : « application.icon-name », ou chaîne vide. Erreurs : aucune.
 function iconeFlux(p) {
-    return p["application.icon-name"] || ""
+    return (p || {})["application.icon-name"] || ""
 }
 
 // rechercheFlux — clé de recherche d'une entrée de bureau pour un flux.
-// Entrée : p, table « properties » du nœud. Sortie : binaire du processus, à défaut nom de l'application, à défaut
+// Entrée : p, table « properties » du nœud (null toléré, traité comme vide). Sortie : binaire du processus, à défaut nom de l'application, à défaut
 // chaîne vide. Erreurs : aucune.
 function rechercheFlux(p) {
+    p = p || {}
     return p["application.process.binary"] || p["application.name"] || ""
 }
 
