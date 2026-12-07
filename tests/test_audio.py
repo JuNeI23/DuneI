@@ -2,6 +2,7 @@
 Quickshell sans fenêtre. Ignoré sans session Wayland ou sans Quickshell, comme les autres tests de coque.
 """
 import json
+import shutil
 import os
 import subprocess
 import time
@@ -387,3 +388,79 @@ class PopoverAudioTest(EssaiCoque, unittest.TestCase):
         p = self.attendre_panneau(lambda p: p["hauteur"] > h)
         self.assertEqual([s["nom"] for s in p["sorties"]][-1], "Écouteurs")
         self.assertEqual(p["hauteur"] - h, p["hauteurLigne"])
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS and shutil.which("pw-dump"),
+                     "session Wayland, Quickshell et pw-dump requis")
+class NiveauTest(EssaiCoque, unittest.TestCase):
+    """L'écoute de niveau d'un nœud, éprouvée sur le vrai PipeWire de la machine, sans toucher à aucun réglage.
+
+    Le banc pose un Niveau sur la sortie ou l'entrée par défaut, ou sur un nœud factice Bluetooth ; le test compte
+    par pw-dump les flux « Quickshell Peak Detect » et les compare toujours au compte pris avant, la coque en
+    service pouvant avoir ses propres écoutes.
+    """
+
+    essai = ESSAI / "niveau"
+    teintes = (55,)
+
+    def setUp(self):
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("niveau : prêt")
+        self.base = self.ecoutes()
+
+    def ipc(self, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC du banc de Niveau (cible « niveau »). Sortie : la sortie standard. Erreurs :
+        CalledProcessError. Dépendances : qs.
+        """
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "niveau", fonction, *args],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État du Niveau du banc, décodé : {valeur, ecoute}. Dépendances : ipc."""
+        return json.loads(self.ipc("etat"))
+
+    def ecoutes(self) -> int:
+        """Nombre de flux « Quickshell Peak Detect » que PipeWire montre en ce moment.
+
+        Entrées : aucune. Sortie : entier. Erreurs : CalledProcessError si pw-dump échoue. Dépendances : pw-dump.
+        """
+        noeuds = json.loads(subprocess.run(["pw-dump"], check=True, capture_output=True, text=True, timeout=DELAI).stdout)
+        return sum(1 for o in noeuds if (o.get("info", {}).get("props", {}) or {}).get("application.name") == "Quickshell Peak Detect")
+
+    def attendre_ecoutes(self, attendu: int) -> int:
+        """Attend que le compte d'écoutes, relatif à celui d'avant le test, atteigne une valeur.
+
+        Entrée : attendu, écart voulu par rapport à la base. Sortie : l'écart lu en dernier. Erreurs : aucune ;
+        l'appelant vérifie. Dépendances : ecoutes.
+        """
+        fin = time.monotonic() + 2.5
+        while (ecart := self.ecoutes() - self.base) != attendu and time.monotonic() < fin:
+            time.sleep(0.1)
+        return ecart
+
+    def test_niveau_ecoute_et_libere(self):
+        self.ipc("poser", "sortie")
+        self.ipc("activer", "true")
+        self.assertEqual(self.attendre_ecoutes(1), 1, self.journal())
+        self.assertTrue(self.etat()["ecoute"])
+        self.ipc("activer", "false")
+        self.assertEqual(self.attendre_ecoutes(0), 0, self.journal())
+        self.assertEqual(self.etat(), {"valeur": 0, "ecoute": False})
+
+    def test_niveau_change_de_noeud(self):
+        self.ipc("poser", "sortie")
+        self.ipc("activer", "true")
+        self.assertEqual(self.attendre_ecoutes(1), 1, self.journal())
+        self.ipc("poser", "entree")
+        time.sleep(0.5)
+        self.assertEqual(self.attendre_ecoutes(1), 1, self.journal())
+        self.assertTrue(self.etat()["ecoute"])
+
+    def test_niveau_bluetooth_sans_ecoute(self):
+        self.ipc("poser", "bluetooth")
+        self.ipc("activer", "true")
+        time.sleep(0.8)
+        self.assertEqual(self.ecoutes() - self.base, 0)
+        self.assertEqual(self.etat(), {"valeur": 0, "ecoute": False})

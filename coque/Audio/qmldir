@@ -1,3 +1,4 @@
 module Audio
 singleton EtatAudio 1.0 EtatAudio.qml
 PopoverAudio 1.0 PopoverAudio.qml
+Niveau 1.0 Niveau.qml
