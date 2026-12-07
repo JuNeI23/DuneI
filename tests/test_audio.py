@@ -253,8 +253,12 @@ class PopoverAudioTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((p["exclusif"], p["fermeAuDepart"]), (True, True))
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
 
-    def test_reglages_inactif(self):
-        self.assertEqual(self.ouvrir()["reglages"], {"texte": "Réglages du son…", "actif": False})
+    def test_reglages_ouvre_la_page_son(self):
+        # La rangée est active ; l'activer ouvre Paramètres sur la page Son et ferme le popover, comme le lien du réseau.
+        self.assertEqual(self.ouvrir()["reglages"], {"texte": "Réglages du son…", "actif": True})
+        self.assertEqual(json.loads(self.ipc("parametres")), {"page": "notifications", "ouverte": False, "ouvert": True})
+        self.ipc("activerReglages")
+        self.assertEqual(json.loads(self.ipc("parametres")), {"page": "son", "ouverte": True, "ouvert": False})
 
     def test_choisir_sortie_et_entree(self):
         self.ouvrir()
@@ -327,18 +331,19 @@ class PopoverAudioTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(lu, attendu, message)
 
     def test_popover_son_tab(self):
-        # L2-32 : quatre arrêts, dans l'ordre de lecture et en boucle : la jauge du volume, les sorties, la jauge du micro,
-        # les entrées (un groupe, un seul arrêt chacun). Le groupe des actions, dont l'unique rangée est inactive, est sauté.
+        # L2-32 : cinq arrêts, dans l'ordre de lecture et en boucle : la jauge du volume, les sorties, la jauge du micro,
+        # les entrées (un groupe, un seul arrêt chacun), puis le groupe des actions du pied (« Réglages du son… »).
         # Hébergé dans la fenêtre d'essai : la fenêtre d'un popover offscreen n'est jamais active, aucune touche ne l'atteint.
         self.ipc("heberger")
         self.ouvrir()
         suite = []
-        for _ in range(5):
+        for _ in range(6):
             self.touche("tab")
             suite.append(self.ipc("focus"))
-        self.assertEqual(suite, ["jaugeSon", "Haut-parleurs", "jaugeMicro", "Micro intégré", "jaugeSon"])
+        self.assertEqual(suite, ["jaugeSon", "Haut-parleurs", "jaugeMicro", "Micro intégré", "Réglages du son…",
+                                 "jaugeSon"])
         self.touche("majtab")
-        self.assertEqual(self.ipc("focus"), "Micro intégré", "Maj+Tab revient au groupe précédent")
+        self.assertEqual(self.ipc("focus"), "Réglages du son…", "Maj+Tab revient au groupe précédent")
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
 
     def test_popover_son_clavier(self):
