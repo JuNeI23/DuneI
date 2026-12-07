@@ -21,6 +21,7 @@ import "Composants/ancrage.js" as Ancrage
 // Sortie : journal de Theme, plus « essai : prêt <bool> » à chaque changement de Theme.ready, et une ligne « essai :
 // <clé> <valeur> » par commande IPC de lecture (cran, interaction, selection, sonde, naissances, fond, texte, etat,
 // ressort, ressortsFiges, image, controles, coches, cotes, glyphes, radios, jauge, jaugeIcone, jaugeHors, jaugeCibles,
+// jaugeBande,
 // progression, separateur, champ, indicatif, tailleIcone, liste, arrets, rangee, rangeeImposees, bouton, boutonTexte,
 // overlays, overlaysFermes, pastilles, compteur, compteurLargeur, deroulant, recherche, rechercheCouleurs, secret,
 // secretCopie, activite, activiteBascule, activiteGrain, depliable, depliableCotes, courbe, tuile, iconesControles,
@@ -34,7 +35,7 @@ import "Composants/ancrage.js" as Ancrage
 // « essai basculeCocher <bool> », « essai valeurCopier », « essai pastillesForcer <état> », « essai pastillesReduire
 // <bool> », « essai knobsActifs <bool> », « essai interrupteurCocher <bool> », « essai compteurValeur <n> »,
 // « essai deroulantRang <n> », « essai decocher », « essai radioCocher <rang> », « essai jaugeActive <bool> »,
-// « essai jaugeCoupe <bool> », « essai rangeeImposer <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres »,
+// « essai jaugeCoupe <bool> », « essai jaugeNiveau <réel> », « essai rangeeImposer <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres »,
 // « essai boutonDanger <bool> », « essai inactif <bool> », « essai reparenter », « essai texteMoyen », « essai survol
 // <bool> », « essai champActif <bool> », « essai champTexte <texte> », « essai selectionLibre », « essai icone <nom>
 // <bool> », « essai ouvrirFactice <A…E> », « essai fermerFactice <A…E> » et « essai materiauHauteur <px> ».
@@ -633,6 +634,21 @@ ShellRoot {
         // Erreurs : aucune. Dépendances : jaugeEssai.
         function jaugeCoupe(valeur: bool): void {
             jaugeEssai.coupe = valeur
+        }
+
+        // jaugeBande — journalise la bande de niveau de la jauge d'essai. Entrées : aucune. Sortie : aucune ; « essai :
+        // jaugeBande <bool visible> <largeur> <largeurRemplie> <hauteur> <rayon> <#couleur> <opacité> ».
+        // Erreurs : aucune. Dépendances : jaugeEssai (sortie bande).
+        function jaugeBande(): void {
+            const b = jaugeEssai.bande
+            essai.journal("jaugeBande", [b.visible, b.width, jaugeEssai.remplie.width, b.height, b.radius, b.color,
+                b.opacity].join(" "))
+        }
+
+        // jaugeNiveau — règle le niveau de la jauge d'essai. Entrée : valeur, niveau (négatif : aucune bande).
+        // Sortie : aucune. Erreurs : aucune. Dépendances : jaugeEssai.
+        function jaugeNiveau(valeur: real): void {
+            jaugeEssai.niveau = valeur
         }
 
         // pastilles — journalise le diamètre du premier disque, l'écart des disques, la couleur visée de chacun,
