@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Services.Pipewire
 import "../Theme"
 import "../Composants"
@@ -19,8 +18,9 @@ import "../Barre/icones.js" as Icones
 // cliquable : elle coupe ou rétablit), puis un filet parti du bord du texte et une rangée par appareil (Appareils) :
 // médaillon indicateur au glyphe d'audio.js, nom de l'appareil, sa nature en aide. L'appareil en service garde le fond
 // neutre de son médaillon et prend le glyphe plein à l'accent autonome, et son titre la graisse moyenne au texte
-// accentué, en fondu ; un clic, Entrée ou Espace en fait le défaut. Chaque section est portée par une Apparition :
-// sans appareil, elle disparaît au ressort.
+// accentué, en fondu ; un clic, Entrée ou Espace en fait le défaut. Un appareil qui paraît ou part (le Bose qui se
+// connecte) déplie ou replie sa rangée au ressort reveal, comme une application. Chaque section est portée par une
+// Apparition : sans appareil, elle disparaît au ressort.
 // Applications : une rangée (RangeeFlux) par flux de lecture d'EtatFlux, la liste vivante instanciée par la page,
 // dans l'ordre d'arrivée, retenu tant que le pointeur survole la carte (EtatFlux.fige) ; une rangée qui paraît ou
 // part le fait en hauteur et en fondu au ressort reveal (Pli) : une rangée présente à l'ouverture (« initiale ») paraît
@@ -55,8 +55,8 @@ import "../Barre/icones.js" as Icones
 // Erreurs : aucune ; sans sortie, l'en-tête dit « Aucune sortie » et la section Sortie est cachée.
 // Dépendances : EnTetePage, TitreSection, Apparition, Registre (Parametres) ; Groupe, Ligne (Reseau) ; GroupeClavier,
 // Separateur, ZoneCurseur, Icone, Texte (Composants) ; Ressort, ColorSpring, Theme (reglages, space, color, icons,
-// motion.popover) ; EtatAudio, EtatFlux, Niveau, JaugeVolume, RangeeFlux (Audio) ; Quickshell (ScriptModel),
-// Quickshell.Services.Pipewire (Pipewire) ; audio.js (libelle, iconeAppareil, natureAppareil, fluxCaches) ;
+// motion.popover) ; EtatAudio, EtatFlux, Niveau, JaugeVolume, RangeeFlux (Audio) ; Quickshell.Services.Pipewire
+// (Pipewire) ; audio.js (libelle, iconeAppareil, natureAppareil, fluxCaches) ;
 // Barre/icones.js (iconeAudio, iconeMicro).
 Item {
     id: page
@@ -136,15 +136,16 @@ Item {
         action()
     }
 
-    // Pli — bloc de la carte Applications qui paraît et part en hauteur et en fondu au ressort reveal (bible, « Liste
-    // longue »). La hauteur implicite, que lit la colonne de la carte, est animée ; le contenu est calé en bas, si bien
-    // qu'au repli il remonte sous la rangée précédente et que son filet, en haut, part le premier ; un seuil de repos
-    // en pixels coupe la traîne du ressort, pour un repli d'un seul geste (L2-68). Caché et replié, le bloc sort de la
-    // mise en page.
-    // Entrées : montre ; naissante, vrai pour un bloc construit replié qui se déplie aussitôt (une application qui
-    // arrive) ; le contenu, déclaré comme enfant, à la largeur du bloc.
-    // Sorties : signal replie(), émis quand le bloc caché a fini de se replier et de s'effacer ; poser(), qui pose le
-    // bloc sur son état sans animation. Erreurs : aucune. Dépendances : Ressort, Theme (motion.popover).
+    // Pli — rangée ou bloc d'une carte qui paraît et part en hauteur et en fondu au ressort reveal (bible, « Liste
+    // longue ») : appareils, applications et rangées de fin. La hauteur implicite, que lit la colonne de la carte,
+    // est animée ; le contenu est calé en bas, si bien qu'au repli il remonte sous la rangée précédente et que son
+    // filet, en haut, part le premier ; un seuil de repos en pixels coupe la traîne du ressort, pour un repli d'un seul
+    // geste (L2-68). Caché et replié, le bloc sort de la mise en page.
+    // Entrées : montre ; naissante, vrai pour un bloc construit replié qui se déplie aussitôt (un appareil ou une
+    // application qui arrive) ; le contenu, déclaré comme enfant, à la largeur du bloc.
+    // Sorties : ferme, vrai tant que le bloc est caché, replié et effacé (dès sa construction s'il naît caché) ;
+    // poser(), qui pose le bloc sur son état sans animation. Erreurs : aucune. Dépendances : Ressort, Theme
+    // (motion.popover).
     component Pli: Item {
         id: pli
 
@@ -152,7 +153,6 @@ Item {
         property bool naissante: false
         default property alias contenu: interieur.data
         readonly property bool ferme: !montre && hauteur.value <= 0 && fondu.value <= 0
-        signal replie()
 
         // poser — pose le bloc sur son état, sans animation. Entrées, sortie, erreurs : aucune. Dépendances : Ressort.
         function poser() {
@@ -165,7 +165,6 @@ Item {
         opacity: fondu.value
         visible: implicitHeight > 0 || opacity > 0
         clip: hauteur.moving
-        onFermeChanged: if (ferme) replie()
 
         Column { id: interieur; width: pli.width; anchors.bottom: parent.bottom }
         Ressort {
@@ -185,11 +184,14 @@ Item {
     }
 
     // Appareils — les appareils d'un sens, une rangée cliquable chacun, dans l'ordre de l'état ; un GroupeClavier, donc
-    // un seul arrêt de tabulation. Le modèle est un ScriptModel : un appareil qui paraît ou part ajoute ou ôte sa seule
-    // rangée, les autres restent construites.
+    // un seul arrêt de tabulation. Le modèle est un ListModel synchronisé (synchroniser), jamais reconstruit : un
+    // appareil qui paraît insère sa seule rangée, qui se déplie au ressort reveal (Pli) ; un appareil qui part marque
+    // la sienne « part » : elle sort du groupe clavier (désactivée), se replie inchangée (nom, icône et aide sont
+    // gardés dans la ligne, le nœud pouvant être détruit), puis quitte le modèle. Les rangées présentes à la
+    // construction paraissent sans animation.
     // Entrées : noeuds, les PwNode ; actif, le défaut courant ; entree, vrai pour les micros.
-    // Sortie : signal choisi(n).
-    // Erreurs : aucune. Dépendances : GroupeClavier, Ligne, ScriptModel, audio.js (libelle, iconeAppareil,
+    // Sorties : signal choisi(n). Fonction : synchroniser.
+    // Erreurs : aucune. Dépendances : GroupeClavier, Ligne, Pli, ListModel, audio.js (libelle, iconeAppareil,
     // natureAppareil), Theme (color).
     component Appareils: GroupeClavier {
         id: appareils
@@ -197,32 +199,85 @@ Item {
         property var noeuds: []
         property var actif: null
         property bool entree: false
+        // Vrai après la première synchronisation : les rangées insérées ensuite naissent repliées.
+        property bool _pret: false
         signal choisi(var n)
 
         Layout.fillWidth: true
         implicitHeight: colonneAppareils.implicitHeight
+        onNoeudsChanged: if (_pret) synchroniser()
+        Component.onCompleted: {
+            synchroniser()
+            _pret = true
+        }
+
+        // synchroniser — met le modèle au pas des nœuds : une ligne dont le nœud a quitté la liste (ou a été détruit)
+        // passe « part » ; une ligne vivante met à jour sur place son nom, son icône et son aide s'ils ont changé ; un
+        // nœud sans ligne vivante en reçoit une, insérée après celle du nœud qui le précède dans la liste, ou en tête.
+        // Entrées : aucune (noeuds, entree, lignes). Sortie : aucune ; écrit lignes. Erreurs : aucune.
+        // Dépendances : audio.js (libelle, iconeAppareil, natureAppareil).
+        function synchroniser() {
+            for (let i = 0; i < lignes.count; i++)
+                if (!lignes.get(i).part && !noeuds.includes(lignes.get(i).noeud)) lignes.setProperty(i, "part", true)
+            // Rang de la ligne vivante d'un nœud, -1 sans elle.
+            const vivante = n => {
+                for (let i = 0; i < lignes.count; i++) if (!lignes.get(i).part && lignes.get(i).noeud === n) return i
+                return -1
+            }
+            noeuds.forEach((n, k) => {
+                const ligne = {libelle: Audio.libelle(n), icone: Audio.iconeAppareil(n, entree),
+                               aide: Audio.natureAppareil(n, entree)}
+                const i = vivante(n)
+                if (i >= 0) {
+                    for (const r in ligne) if (lignes.get(i)[r] !== ligne[r]) lignes.setProperty(i, r, ligne[r])
+                    return
+                }
+                lignes.insert(k > 0 ? vivante(noeuds[k - 1]) + 1 : 0,
+                              Object.assign(ligne, {noeud: n, part: false, nouvelle: _pret}))
+            })
+        }
+
+        ListModel { id: lignes }
 
         ColumnLayout {
             id: colonneAppareils
             width: appareils.width
             spacing: 0
             Repeater {
-                model: ScriptModel { values: appareils.noeuds }
-                delegate: Ligne {
-                    required property var modelData
+                model: lignes
+                delegate: Pli {
+                    id: rangee
                     required property int index
-                    readonly property bool enService: modelData === appareils.actif
-                    objectName: "appareil"
-                    filet: index > 0
-                    icone: Audio.iconeAppareil(modelData, appareils.entree)
-                    iconeActive: enService
-                    libelle: Audio.libelle(modelData)
-                    aide: Audio.natureAppareil(modelData, appareils.entree)
-                    moyen: enService
-                    couleurLibelle: (enService ? Theme.color?.textEmphasis : Theme.color?.textPrimary) ?? "transparent"
-                    cliquable: true
-                    bordABord: true
-                    onClique: appareils.choisi(modelData)
+                    required property var noeud
+                    required property string libelle
+                    required property string icone
+                    required property string aide
+                    required property bool part
+                    required property bool nouvelle
+                    readonly property bool enService: !!noeud && noeud === appareils.actif
+
+                    naissante: nouvelle
+                    montre: !part
+                    // Repliée, la ligne d'un appareil parti quitte le modèle, au tour suivant de la boucle.
+                    readonly property bool aRetirer: part && ferme
+                    onARetirerChanged: if (aRetirer) Qt.callLater(() => lignes.remove(rangee.index))
+
+                    Ligne {
+                        objectName: "appareil"
+                        width: rangee.width
+                        enabled: !rangee.part
+                        filet: rangee.index > 0
+                        icone: rangee.icone
+                        iconeActive: rangee.enService
+                        libelle: rangee.libelle
+                        aide: rangee.aide
+                        moyen: rangee.enService
+                        couleurLibelle: (rangee.enService ? Theme.color?.textEmphasis : Theme.color?.textPrimary)
+                            ?? "transparent"
+                        cliquable: true
+                        bordABord: true
+                        onClique: appareils.choisi(rangee.noeud)
+                    }
                 }
             }
         }
@@ -331,7 +386,8 @@ Item {
         id: etatFlux
         noeuds: page.noeudsFlux
         lier: page.lierFlux
-        fige: survolApplis.hovered
+        // Seulement page montrée : une fenêtre cachée sous le pointeur ne retient aucun flux parti.
+        fige: page.montre && survolApplis.hovered
     }
     Connections {
         target: etatFlux.modele
@@ -430,8 +486,10 @@ Item {
 
                             naissante: !initiale
                             montre: rang >= 0 && (page.tous || page.autres === 0 || rang < page.limite)
-                            // Repliée, la ligne d'un flux parti quitte le modèle, au tour suivant de la boucle.
-                            onReplie: if (part) {
+                            // La ligne d'un flux parti quitte le modèle, au tour suivant de la boucle, une fois
+                            // repliée : dès son départ si elle l'était déjà (cachée derrière « Afficher… »).
+                            readonly property bool aRetirer: part && ferme
+                            onARetirerChanged: if (aRetirer) {
                                 const c = cle
                                 Qt.callLater(() => etatFlux.retirer(c))
                             }
@@ -451,7 +509,9 @@ Item {
                                 libelle: pli.nom
                                 aide: pli.aide
                                 image: pli.image
-                                inerte: pli.inerte
+                                // Partie, la rangée se replie comme une rangée inerte : jauge désactivée, hors du
+                                // clavier.
+                                inerte: pli.inerte || pli.part
                                 etat: page.etat
                                 bande: page.bande(niveau)
                             }

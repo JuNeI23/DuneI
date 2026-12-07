@@ -158,11 +158,14 @@ ShellRoot {
                 function etat(): string {
                     const objet = (racine, nom) => essai.trouver(racine, o => o.objectName === nom)
                     const titre = l => essai.trouver(l, o => o.text === l.libelle && o.font !== undefined)
+                    // La rangée d'un appareil est posée dans un pli (Ligne, colonne du pli, pli).
                     const lignes = nom => essai.tous(objet(page, nom), o => o.objectName === "appareil" && o.visible, page)
                         .map(l => {
                             const m = essai.trouver(l, o => o.indicateur !== undefined && o.plein !== undefined)
                             return { nom: l.libelle, aide: l.aide, pleine: m.children[0].pleine, glyphe: String(m.glyphe),
-                                     poids: titre(l).font.weight, teinteTitre: String(titre(l).color) }
+                                     poids: titre(l).font.weight, teinteTitre: String(titre(l).color),
+                                     montre: l.parent.parent.montre, hauteur: l.parent.parent.implicitHeight,
+                                     hauteurPleine: l.implicitHeight }
                         })
                     const jauge = j => ({ valeur: Math.round(j.value), coupe: j.coupe, icone: j.icone, niveau: j.niveau,
                                           texte: j.parent.parent.children[1].text })
@@ -235,6 +238,24 @@ ShellRoot {
                     const n = fabriqueNoeud.createObject(essai, { name: nom, description: "Bose NC 700" })
                     if (sens === "entree") { faux.entrees = faux.entrees.concat([n]); faux.entree = n }
                     else { faux.sorties = faux.sorties.concat([n]); faux.sortie = n }
+                }
+
+                // brancher — un appareil nouveau paraît dans la liste d'un sens, sans en devenir le défaut.
+                // Entrées : sens, « sortie » ou « entree » ; nom, sa description. Sortie : aucune.
+                function brancher(sens: string, nom: string): void {
+                    const n = fabriqueNoeud.createObject(essai, { name: "alsa_output.usb-essai", description: nom })
+                    if (sens === "entree") faux.entrees = faux.entrees.concat([n])
+                    else faux.sorties = faux.sorties.concat([n])
+                }
+                // debrancher — un appareil posé par brancher quitte la liste d'un sens (casque éteint), puis son nœud
+                // est détruit, comme un PwNode retiré par PipeWire. Entrées : sens ; nom, sa description. Sortie :
+                // aucune. Erreurs : un appareil déclaré dans la coque d'essai ne peut être détruit (journal).
+                function debrancher(sens: string, nom: string): void {
+                    const liste = sens === "entree" ? faux.entrees : faux.sorties
+                    const n = liste.find(x => x.description === nom)
+                    if (sens === "entree") faux.entrees = liste.filter(x => x !== n)
+                    else faux.sorties = liste.filter(x => x !== n)
+                    Qt.callLater(() => n.destroy())
                 }
 
                 // ajouter — un flux de lecture paraît, lié ; la liste des nœuds est remplacée, comme Pipewire.nodes.

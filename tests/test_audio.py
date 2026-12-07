@@ -879,6 +879,46 @@ class PageSonTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(e["plus"], "Réduire la liste")
         self.assertNotRegex(self.journal(), ERREURS)
 
+    def test_flux_cache_retire(self):
+        # Une rangée cachée derrière « Afficher… » (déjà repliée) dont le flux part quitte aussi le modèle : le départ
+        # ne dépend pas d'un repli qui, pour elle, n'a jamais lieu.
+        for ident in range(120, 127):
+            self.ajouter(ident, f"Application {ident}")
+        self.attendre_etat(lambda e: len(e["applications"]) == 7 and e["plus"] == "Afficher les 2 autres…")
+        self.ipc("enlever", "126")
+        e = self.attendre_etat(lambda e: "126" not in [a["cle"] for a in e["applications"]], "rangée cachée retirée")
+        self.assertEqual(len(self.montrees(e)), 6)
+        self.assertEqual(e["plus"], "")
+        self.assertNotRegex(self.journal(), ERREURS)
+
+    def test_appareil_parait_et_part(self):
+        # Une sortie qui paraît se déplie au ressort ; quand elle part et que son nœud est détruit, sa rangée, inchangée,
+        # se replie puis quitte la carte : la hauteur de la carte ne saute jamais.
+        self.attendre_etat(lambda e: len(e["sorties"]) == 2)
+        self.ipc("brancher", "sortie", "Casque USB")
+        hauteurs, fin = [], time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            neuf = [s for s in self.etat()["sorties"] if s["nom"] == "Casque USB"]
+            if neuf:
+                hauteurs.append((neuf[0]["hauteur"], neuf[0]["hauteurPleine"]))
+                if neuf[0]["hauteur"] == neuf[0]["hauteurPleine"]:
+                    break
+            time.sleep(0.02)
+        self.assertTrue(hauteurs and hauteurs[-1][0] == hauteurs[-1][1], f"rangée jamais dépliée : {hauteurs}")
+        self.assertTrue(any(h < plein for h, plein in hauteurs), f"rangée parue sans se déplier : {hauteurs}")
+        self.assertEqual(self.etat()["sorties"][2]["aide"], "USB")
+        self.ipc("debrancher", "sortie", "Casque USB")
+        vus, fin = [], time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            casque = [s for s in self.etat()["sorties"] if s["nom"] == "Casque USB"]
+            if not casque:
+                break
+            vus.append((casque[0]["montre"], casque[0]["aide"]))
+            time.sleep(0.02)
+        self.assertEqual([s["nom"] for s in self.etat()["sorties"]], ["Haut-parleurs", "Bose NC 700"])
+        self.assertIn((False, "USB"), vus, "rangée retirée sans se replier, ou changée en partant")
+        self.assertNotRegex(self.journal(), ERREURS)
+
     def test_sourdine_application(self):
         c = self.couleurs()
         estompe = self.vue(55)["son"]["appliCoupeeOpacite"]
