@@ -21,8 +21,7 @@ import "Composants/ancrage.js" as Ancrage
 // Sortie : journal de Theme, plus « essai : prêt <bool> » à chaque changement de Theme.ready, et une ligne « essai :
 // <clé> <valeur> » par commande IPC de lecture (cran, interaction, selection, sonde, naissances, fond, texte, etat,
 // ressort, ressortsFiges, image, controles, coches, cotes, glyphes, radios, jauge, jaugeIcone, jaugeHors, jaugeCibles,
-// jaugeBande,
-// progression, separateur, champ, indicatif, tailleIcone, liste, arrets, rangee, rangeeImposees, bouton, boutonTexte,
+// jaugeBande, progression, separateur, champ, indicatif, tailleIcone, liste, arrets, rangee, rangeeImposees, bouton, boutonTexte,
 // overlays, overlaysFermes, pastilles, compteur, compteurLargeur, deroulant, recherche, rechercheCouleurs, secret,
 // secretCopie, activite, activiteBascule, activiteGrain, depliable, depliableCotes, courbe, tuile, iconesControles,
 // bascule, reglages, valeur, fenetreAttention, fondus, fondusFin, knobs, contours, materiauSurfaces, verre, cleVerre,
