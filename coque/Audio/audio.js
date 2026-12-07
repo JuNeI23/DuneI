@@ -151,11 +151,15 @@ function presents(arrivees, maintenant, delai) {
 }
 
 // ordonnerFlux — met à jour l'ordre des lignes de la liste des flux : les lignes existantes gardent leur place, les
-// nouvelles s'ajoutent à la fin, celles qui disparaissent partent ou, liste figée, restent inertes.
+// nouvelles s'ajoutent à la fin, celles qui disparaissent partent ou, liste figée, restent inertes. Le départ est
+// définitif : une ligne déjà « part » le reste même si la liste est de nouveau figée, car sa rangée se replie déjà.
 // Entrées : lignes, [{ cle, inerte, part }] courantes ; visibles, clés présentes, dans l'ordre ; fige, vrai pour garder
-// les lignes disparues. Sortie : nouvelles lignes ; une ligne revenue perd « inerte » et « part ». Erreurs : aucune.
+// les lignes disparues. Sortie : nouvelles lignes ; seule une ligne revenue dans visibles perd « inerte » et « part ».
+// Erreurs : aucune.
 function ordonnerFlux(lignes, visibles, fige) {
     const connues = lignes.map(l => l.cle)
-    return lignes.map(l => ({ cle: l.cle, inerte: !visibles.includes(l.cle) && fige, part: !visibles.includes(l.cle) && !fige }))
-        .concat(visibles.filter(c => !connues.includes(c)).map(c => ({ cle: c, inerte: false, part: false })))
+    return lignes.map(l => {
+        const absente = !visibles.includes(l.cle)
+        return { cle: l.cle, inerte: absente && fige && !l.part, part: absente && (!fige || !!l.part) }
+    }).concat(visibles.filter(c => !connues.includes(c)).map(c => ({ cle: c, inerte: false, part: false })))
 }

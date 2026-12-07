@@ -154,6 +154,7 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(o([L("a", i=True), L("b")], ["a", "b"], True), [L("a"), L("b")])
         self.assertEqual(o([L("a", i=True), L("b")], ["b"], False), [L("a", p=True), L("b")])
         self.assertEqual(o([L("a", p=True), L("b")], ["a", "b"], False), [L("a"), L("b")])
+        self.assertEqual(o([L("a", p=True), L("b")], ["b"], True), [L("a", p=True), L("b")])
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
@@ -492,7 +493,9 @@ class EtatFluxTest(EssaiCoque, unittest.TestCase):
     Le banc pose un EtatFlux non lié (« lier » faux) sur des nœuds factices que le test ajoute, change sur place et
     retire par IPC (cible « flux ») ; un changement sur place ne remplace jamais la liste des nœuds, comme pour un
     vrai PwNode. Le banc journalise « essai : insertion <clé> » et « essai : retrait <clé> » à chaque ligne insérée
-    dans le modèle ou ôtée de lui. La présence minimale vaut 500 ms (jeton son.presence).
+    dans le modèle ou ôtée de lui. La présence minimale vaut 500 ms (jeton son.presence). EtatFlux n'est construit
+    qu'à la commande « ouvrir », comme la page qui le porte ; chaque test commence une fois passée sa fenêtre
+    d'ouverture, pendant laquelle un flux lisible paraît sans attendre.
     """
 
     essai = ESSAI / "flux"
@@ -504,6 +507,8 @@ class EtatFluxTest(EssaiCoque, unittest.TestCase):
         self.installer(55)
         self.lancer(self.dir)
         self.attendre("essai : prêt")
+        self.ipc("ouvrir", "true")
+        time.sleep(0.6)
 
     def ipc(self, fonction: str, *args: str) -> str:
         """Appelle une fonction IPC du banc de EtatFlux (cible « flux »). Sortie : la sortie standard. Erreurs :
@@ -556,7 +561,25 @@ class EtatFluxTest(EssaiCoque, unittest.TestCase):
                          self.journal()[-2000:])
         self.assertEqual(e["nombre"], 2)
 
+    def test_flux_presents_a_l_ouverture(self):
+        # EtatFlux est reconstruit sur un flux qui joue déjà : sa ligne paraît aussitôt, marquée initiale.
+        self.ipc("ouvrir", "false")
+        initial = self.ajouter(200, {"application.name": "Firefox"})
+        self.ipc("ouvrir", "true")
+        ouverture = time.monotonic()
+        e = self.attendre_etat(lambda e: e["nombre"] == 1)
+        self.assertLess(time.monotonic() - ouverture, 0.3)
+        self.assertEqual([(l["cle"], l["initiale"]) for l in e["lignes"]], [(initial, True)])
+        # Fenêtre d'ouverture passée : un flux neuf attend sa présence et n'est pas initial.
+        time.sleep(0.6)
+        tardif = self.ajouter(201, {"application.name": "Steam"})
+        ajout = time.monotonic()
+        e = self.attendre_etat(lambda e: e["nombre"] == 2)
+        self.assertGreaterEqual(time.monotonic() - ajout, 0.45)
+        self.assertEqual([(l["cle"], l["initiale"]) for l in e["lignes"]], [(initial, True), (tardif, False)])
+
     def test_son_bref_jamais_montre(self):
+        # La fenêtre d'ouverture est passée (setUp) : le son bref est soumis au délai de présence.
         cle = self.ajouter(150, {"application.name": "Discord"})
         debut, retire = time.monotonic(), False
         while (ecoule := time.monotonic() - debut) < 1.0:

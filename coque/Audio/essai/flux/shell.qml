@@ -6,8 +6,10 @@ import "Audio"
 import "Applications"
 
 // Coque d'essai de EtatFlux, sans fenêtre, sur des nœuds factices.
-// Rôle : porte un EtatFlux non lié (« lier » faux) dont tests/test_audio.py (EtatFluxTest) ajoute, change et retire
-// les nœuds par IPC (cible « flux »), puis lit le modèle. Un nœud factice est une façade JavaScript dont chaque membre
+// Rôle : porte un EtatFlux non lié (« lier » faux), construit et détruit à la commande « ouvrir » comme la page qui
+// le porte, dont tests/test_audio.py (EtatFluxTest) ajoute, change et retire les nœuds par IPC (cible « flux »), puis
+// lit le modèle. Les nœuds vivent dans la coque d'essai et non dans EtatFlux : un nœud ajouté avant « ouvrir » joue
+// déjà quand EtatFlux est construit. Un nœud factice est une façade JavaScript dont chaque membre
 // se lit, au moment de la lecture, sur une réserve QtObject : « id » est un nom réservé en QML, qu'aucun QtObject ne
 // peut porter, et la façade garde les signaux de changement de la réserve. Un changement sur place (ready,
 // properties) touche donc la seule réserve, sans remplacer la liste des nœuds, comme pour un vrai PwNode : EtatFlux
@@ -50,16 +52,23 @@ ShellRoot {
     }
     Component { id: fabrique; Reserve {} }
 
-    EtatFlux { id: flux; lier: false; noeuds: essai.noeuds }
+    // EtatFlux, construit à la commande « ouvrir » comme par la page qui le porte : sa fenêtre d'ouverture part de là.
+    LazyLoader {
+        id: porteur
+        active: false
+        EtatFlux { lier: false; noeuds: essai.noeuds }
+    }
+    readonly property var flux: porteur.item
 
-    // Journal des insertions et des retraits du modèle, pour vérifier qu'une ligne change sur place.
+    // Journal des insertions et des retraits du modèle, pour vérifier qu'une ligne change sur place. Les lignes
+    // insérées pendant la construction de EtatFlux précèdent ce branchement et ne sont pas journalisées.
     Connections {
-        target: flux.modele
+        target: essai.flux?.modele ?? null
         function onRowsInserted(parent, premier, dernier) {
-            for (let i = premier; i <= dernier; i++) essai.journal("insertion", flux.modele.get(i).cle)
+            for (let i = premier; i <= dernier; i++) essai.journal("insertion", essai.flux.modele.get(i).cle)
         }
         function onRowsAboutToBeRemoved(parent, premier, dernier) {
-            for (let i = premier; i <= dernier; i++) essai.journal("retrait", flux.modele.get(i).cle)
+            for (let i = premier; i <= dernier; i++) essai.journal("retrait", essai.flux.modele.get(i).cle)
         }
     }
 
@@ -98,23 +107,28 @@ ShellRoot {
             delete essai.reserves[cle]
         }
 
+        // ouvrir — construit ou détruit EtatFlux, comme l'ouverture ou la fermeture de la page. Entrée : valeur.
+        // Sortie : aucune ; vrai, EtatFlux est construit avant le retour. Erreurs : aucune. Dépendances : porteur.
+        function ouvrir(valeur: bool): void { porteur.active = valeur }
+
         // figer — fige ou libère la liste, comme le survol de la carte. Entrée : valeur. Sortie : aucune.
-        // Erreurs : aucune.
-        function figer(valeur: bool): void { flux.fige = valeur }
+        // Erreurs : EtatFlux non construit, au journal.
+        function figer(valeur: bool): void { essai.flux.fige = valeur }
 
         // retirer — ôte une ligne partie, comme la page une fois sa rangée repliée. Entrée : cle. Sortie : aucune.
-        // Erreurs : aucune. Dépendances : EtatFlux.retirer.
-        function retirer(cle: string): void { flux.retirer(cle) }
+        // Erreurs : EtatFlux non construit, au journal. Dépendances : EtatFlux.retirer.
+        function retirer(cle: string): void { essai.flux.retirer(cle) }
 
         // etat — modèle de EtatFlux en JSON. Entrées : aucune. Sortie : {lignes: [{cle, inerte, part, nom, aide,
-        // image}], nombre}. Erreurs : aucune.
+        // image, initiale}], nombre} ; sans EtatFlux construit, aucune ligne. Erreurs : aucune.
         function etat(): string {
-            const lignes = []
-            for (let i = 0; i < flux.modele.count; i++) {
-                const l = flux.modele.get(i)
-                lignes.push({cle: l.cle, inerte: l.inerte, part: l.part, nom: l.nom, aide: l.aide, image: l.image})
+            const f = essai.flux, lignes = []
+            for (let i = 0; i < (f?.modele.count ?? 0); i++) {
+                const l = f.modele.get(i)
+                lignes.push({cle: l.cle, inerte: l.inerte, part: l.part, nom: l.nom, aide: l.aide, image: l.image,
+                             initiale: l.initiale})
             }
-            return JSON.stringify({lignes, nombre: flux.nombre})
+            return JSON.stringify({lignes, nombre: f?.nombre ?? 0})
         }
 
         // icone — image que Applications donne à un nom d'icône, pour comparaison. Entrée : nom. Sortie : url.
