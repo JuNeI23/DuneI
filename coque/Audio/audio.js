@@ -71,3 +71,87 @@ function annonce(genre, sortie, entree, muetSortie, muetEntree, butee = "") {
 function fusionner(genre, derniereSortieMs, maintenant) {
     return genre === "entree" && maintenant - derniereSortieMs < 1000
 }
+
+// estFluxLecture — dit si un nœud PipeWire est le flux de lecture d'une application.
+// Entrée : n, nœud PipeWire. Sortie : booléen. Erreurs : aucune.
+function estFluxLecture(n) {
+    return n.isStream && n.isSink && !!n.audio
+}
+
+// fluxMasque — dit si un flux de lecture doit rester caché de la liste des applications : la coque elle-même, les
+// flux de surveillance ou de gestion, les nœuds virtuels ou liés en groupe, et les sons d'événement ou de notification.
+// Entrée : p, table « properties » du nœud. Sortie : booléen. Erreurs : aucune.
+function fluxMasque(p) {
+    return p["application.name"] === "DuneI" || String(p["stream.monitor"]) === "true"
+        || ["Monitor", "Manager"].includes(p["media.category"]) || "node.link-group" in p
+        || String(p["node.virtual"]) === "true" || ["event", "notification"].includes((p["media.role"] || "").toLowerCase())
+}
+
+// nomFlux — nom affiché d'un flux de lecture.
+// Entrées : p, table « properties » du nœud ; nomNoeud, nom du nœud, repli. Sortie : nom de l'application, à défaut
+// nomNoeud. Erreurs : aucune.
+function nomFlux(p, nomNoeud) {
+    return p["application.name"] || nomNoeud
+}
+
+// Titres génériques, en minuscules, qui n'apprennent rien sur ce que joue un flux.
+const GENERIQUES = ["playback", "audiostream", "audio stream", "audio-stream", "media stream", "stream"]
+
+// aideFlux — précision affichée sous le nom d'un flux : le titre du média qu'il joue.
+// Entrées : p, table « properties » du nœud ; nomNoeud, nom du nœud. Sortie : « media.name », ou chaîne vide quand il
+// est absent, égal au nom affiché ou générique. Erreurs : aucune. Dépendances : nomFlux, GENERIQUES.
+function aideFlux(p, nomNoeud) {
+    const titre = p["media.name"] || ""
+    return !titre || titre === nomFlux(p, nomNoeud) || GENERIQUES.includes(titre.trim().toLowerCase()) ? "" : titre
+}
+
+// iconeFlux — nom freedesktop de l'icône d'un flux.
+// Entrée : p, table « properties » du nœud. Sortie : « application.icon-name », ou chaîne vide. Erreurs : aucune.
+function iconeFlux(p) {
+    return p["application.icon-name"] || ""
+}
+
+// rechercheFlux — clé de recherche d'une entrée de bureau pour un flux.
+// Entrée : p, table « properties » du nœud. Sortie : binaire du processus, à défaut nom de l'application, à défaut
+// chaîne vide. Erreurs : aucune.
+function rechercheFlux(p) {
+    return p["application.process.binary"] || p["application.name"] || ""
+}
+
+// estBluetooth — dit si un nœud est un appareil Bluetooth, dont l'écoute de niveau est proscrite.
+// Entrée : n, nœud PipeWire (ou null). Sortie : booléen. Erreurs : aucune.
+function estBluetooth(n) {
+    return !!n && (n.name || "").startsWith("bluez_")
+}
+
+// positionNiveau — position de 0 à 1 d'une crête sur une jauge graduée en décibels.
+// Entrées : crete, crête de Quickshell (racine cubique de l'amplitude, d'où le facteur 60) ; plancherDb, décibels
+// négatifs au pied de la jauge. Sortie : réel borné à 0–1, 0 pour une crête nulle ou négative. Erreurs : aucune.
+function positionNiveau(crete, plancherDb) {
+    return crete <= 0 ? 0 : Math.max(0, Math.min(1, (60 * Math.log10(crete) - plancherDb) / -plancherDb))
+}
+
+// retomber — fait redescendre linéairement une valeur vers sa cible, et la fait monter d'un bond.
+// Entrées : valeur, valeur courante ; cible, valeur visée ; ecouleMs, temps écoulé depuis l'image précédente ;
+// dureeMs, durée d'une chute complète de 1 à 0. Sortie : nouvelle valeur ; la cible si elle est au moins égale à la
+// valeur ou si la durée est nulle. Erreurs : aucune.
+function retomber(valeur, cible, ecouleMs, dureeMs) {
+    return cible >= valeur || dureeMs <= 0 ? cible : Math.max(cible, valeur - ecouleMs / dureeMs)
+}
+
+// presents — clés dont la présence dure depuis assez longtemps pour être montrées.
+// Entrées : arrivees, table { clé : instant d'arrivée en ms } ; maintenant, instant courant ; delai, présence minimale
+// en ms. Sortie : clés triées par instant d'arrivée. Erreurs : aucune.
+function presents(arrivees, maintenant, delai) {
+    return Object.keys(arrivees).filter(c => maintenant - arrivees[c] >= delai).sort((a, b) => arrivees[a] - arrivees[b])
+}
+
+// ordonnerFlux — met à jour l'ordre des lignes de la liste des flux : les lignes existantes gardent leur place, les
+// nouvelles s'ajoutent à la fin, celles qui disparaissent partent ou, liste figée, restent inertes.
+// Entrées : lignes, [{ cle, inerte, part }] courantes ; visibles, clés présentes, dans l'ordre ; fige, vrai pour garder
+// les lignes disparues. Sortie : nouvelles lignes ; une ligne revenue perd « inerte » et « part ». Erreurs : aucune.
+function ordonnerFlux(lignes, visibles, fige) {
+    const connues = lignes.map(l => l.cle)
+    return lignes.map(l => ({ cle: l.cle, inerte: !visibles.includes(l.cle) && fige, part: !visibles.includes(l.cle) && !fige }))
+        .concat(visibles.filter(c => !connues.includes(c)).map(c => ({ cle: c, inerte: false, part: false })))
+}

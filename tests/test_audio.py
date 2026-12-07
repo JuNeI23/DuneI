@@ -84,6 +84,67 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.appeler("fusionner", "entree", 0, 1000), "false")
         self.assertEqual(self.appeler("fusionner", "sortie", 0, 10), "false")
 
+    def test_flux_lecture(self):
+        self.assertEqual(self.appeler("estFluxLecture", {"isStream": True, "isSink": True, "audio": {}}), "true")
+        self.assertEqual(self.appeler("estFluxLecture", {"isStream": True, "isSink": False, "audio": {}}), "false")
+        self.assertEqual(self.appeler("estFluxLecture", {"isStream": False, "isSink": True, "audio": {}}), "false")
+
+    def test_flux_masques(self):
+        m = lambda p: self.appeler("fluxMasque", p)
+        self.assertEqual(m({"application.name": "Firefox", "media.name": "YouTube"}), "false")
+        for p in ({"application.name": "DuneI"}, {"stream.monitor": "true"}, {"media.category": "Monitor"},
+                  {"media.category": "Manager"}, {"node.link-group": "x"}, {"node.virtual": "true"},
+                  {"media.role": "event"}, {"media.role": "Notification"}):
+            self.assertEqual(m(p), "true", p)
+
+    def test_nom_et_aide(self):
+        nom = lambda p, n: json.loads(self.appeler("nomFlux", p, n))
+        aide = lambda p, n: json.loads(self.appeler("aideFlux", p, n))
+        self.assertEqual(nom({"application.name": "Firefox"}, "Firefox"), "Firefox")
+        self.assertEqual(nom({}, "spotify"), "spotify")
+        self.assertEqual(aide({"application.name": "Firefox", "media.name": "Dune — YouTube"}, "Firefox"), "Dune — YouTube")
+        self.assertEqual(aide({"application.name": "Steam", "media.name": "Steam"}, "Steam"), "")
+        for generique in ("Playback", "AudioStream", "audio stream", " playback "):
+            self.assertEqual(aide({"application.name": "Jeu", "media.name": generique}, "Jeu"), "", generique)
+
+    def test_icone_et_recherche(self):
+        self.assertEqual(json.loads(self.appeler("iconeFlux", {"application.icon-name": "firefox"})), "firefox")
+        self.assertEqual(json.loads(self.appeler("iconeFlux", {})), "")
+        self.assertEqual(json.loads(self.appeler("rechercheFlux", {"application.process.binary": "firefox",
+                                                                    "application.name": "Firefox"})), "firefox")
+        self.assertEqual(json.loads(self.appeler("rechercheFlux", {"application.name": "Steam"})), "Steam")
+
+    def test_bluetooth(self):
+        self.assertEqual(self.appeler("estBluetooth", {"name": "bluez_input.4C:87:5D:A2:58:8A"}), "true")
+        self.assertEqual(self.appeler("estBluetooth", {"name": "alsa_input.pci-0000_33_00.6.HiFi__Mic1__source"}), "false")
+        self.assertEqual(self.appeler("estBluetooth", None), "false")
+
+    def test_position_niveau(self):
+        p = lambda c: float(self.appeler("positionNiveau", c, -60))
+        self.assertEqual((p(0), p(1), p(1.2), p(0.1), p(-0.5)), (0, 1, 1, 0, 0))
+        self.assertAlmostEqual(p(10 ** -0.5), 0.5, places=6)   # crête cubique 0,316 : −30 dB
+
+    def test_retomber(self):
+        r = lambda *a: float(self.appeler("retomber", *a))
+        self.assertAlmostEqual(r(0.8, 0.2, 500, 1000), 0.3)
+        self.assertEqual((r(0.8, 0.5, 500, 1000), r(0.2, 0.6, 16, 1000), r(0.8, 0.2, 16, 0)), (0.5, 0.6, 0.2))
+
+    def test_presents(self):
+        pr = lambda a, t: json.loads(self.appeler("presents", a, t, 500))
+        self.assertEqual(pr({"b": 1000, "a": 1200}, 1600), ["b"])
+        self.assertEqual(pr({"b": 1000, "a": 1100}, 1600), ["b", "a"])
+        self.assertEqual(pr({}, 1600), [])
+
+    def test_ordonner_flux(self):
+        o = lambda l, v, f: json.loads(self.appeler("ordonnerFlux", l, v, f))
+        L = lambda c, i=False, p=False: {"cle": c, "inerte": i, "part": p}
+        self.assertEqual(o([], ["a", "b"], False), [L("a"), L("b")])
+        self.assertEqual(o([L("a"), L("b")], ["b", "c"], False), [L("a", p=True), L("b"), L("c")])
+        self.assertEqual(o([L("a"), L("b")], ["b", "c"], True), [L("a", i=True), L("b"), L("c")])
+        self.assertEqual(o([L("a", i=True), L("b")], ["a", "b"], True), [L("a"), L("b")])
+        self.assertEqual(o([L("a", i=True), L("b")], ["b"], False), [L("a", p=True), L("b")])
+        self.assertEqual(o([L("a", p=True), L("b")], ["a", "b"], False), [L("a"), L("b")])
+
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
 class PopoverAudioTest(EssaiCoque, unittest.TestCase):
