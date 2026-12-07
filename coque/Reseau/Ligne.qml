@@ -22,8 +22,10 @@ import "../Composants/etats.js" as Etats
 // couleurLibelle, couleur du libellé, texte principal par défaut (une action destructrice y met color.error) ;
 // couleurAide, couleur de l'aide, texte secondaire par défaut (l'accent autonome d'un réseau en cours de connexion) ;
 // titre, faux par défaut : vrai, le libellé passe à l'échelon 3 en graisse moyenne, pour le nom d'un réseau en tête
-// de son dépliant détaillé (Recette 1 de L2-65, D156) ; cote, le retrait du contenu aux deux bords, space.scale[2] par
-// défaut (0 pour une rangée posée dans un dépliant, alignée sur sa grille) ; bordABord, vrai pour une plaque du curseur
+// de son dépliant détaillé (Recette 1 de L2-65, D156) ; moyen, la graisse moyenne du libellé, celle de titre par
+// défaut : vrai seul, le libellé garde son échelon (l'appareil en service de la page Son, L2-66) ; cote, le retrait
+// du contenu aux deux bords, space.scale[2] par défaut (0 pour une rangée posée dans un dépliant, alignée sur sa
+// grille) ; bordABord, vrai pour une plaque du curseur
 // qui va d'un bord à l'autre de la carte, au rayon radius.panel (rangées des cartes de l'application Paramètres), faux
 // par défaut ; et le contrôle déclaré comme enfant.
 // Sortie : signal clique(), émis au clic, à Entrée ou à Espace d'une rangée cliquable ; hovered, down, visualFocus
@@ -51,6 +53,7 @@ ColumnLayout {
     property color couleurLibelle: Theme.color?.textPrimary ?? "transparent"
     property color couleurAide: Theme.color?.textSecondary ?? "transparent"
     property bool titre: false
+    property bool moyen: titre
     default property alias controle: emplacement.data
     property real cote: Theme.space?.scale[2] ?? 0
     // Vrai pour une rangée posée dans une carte de l'application Paramètres : sa plaque du curseur va d'un bord à
@@ -137,7 +140,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: ligne.libelle
                     echelon: ligne.titre ? 3 : 2
-                    moyen: ligne.titre
+                    moyen: ligne.moyen
                     color: teinteLibelle.value
                 }
                 Texte {

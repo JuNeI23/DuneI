@@ -2,6 +2,7 @@
 Quickshell sans fenêtre. Ignoré sans session Wayland ou sans Quickshell, comme les autres tests de coque.
 """
 import json
+import re
 import shutil
 import os
 import subprocess
@@ -59,6 +60,22 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
                              "properties": {}}, True), "audio-headset")
         self.assertEqual(ia({"name": "alsa_input.pci", "description": "Ryzen HD Audio Controller Digital Microphone",
                              "properties": {}}, True), "audio-input-microphone")
+
+    def test_nature_appareil(self):
+        # L'aide d'une rangée d'appareil de la page Son (L2-66) : Bluetooth, USB et HDMI par le nom du nœud, la prise
+        # casque par l'icône d'audio.js ou le nom de la route, sinon l'appareil intégré, accordé au nom qu'il suit.
+        na = lambda n, e: json.loads(self.appeler("natureAppareil", n, e))
+        self.assertEqual(na({"name": "bluez_output.4C_87_5D_A2_58_8A.1"}, False), "Bluetooth")
+        self.assertEqual(na({"name": "bluez_input.4C:87:5D:A2:58:8A"}, True), "Bluetooth")
+        self.assertEqual(na({"name": "alsa_output.usb-Focusrite_Scarlett-00.analog-stereo"}, False), "USB")
+        self.assertEqual(na({"name": "alsa_output.pci-0000_33_00.1.HiFi__HDMI1__sink"}, False), "HDMI")
+        self.assertEqual(na({"name": "alsa_output.pci-0000_33_00.6.HiFi__Speaker__sink",
+                             "description": "Ryzen HD Audio Controller Speaker"}, False), "Intégrés")
+        self.assertEqual(na({"name": "alsa_output.pci-0000_33_00.6.HiFi__Headphones__sink"}, False), "Prise casque")
+        self.assertEqual(na({"name": "alsa_input.pci-0000_33_00.6.HiFi__Mic1__source",
+                             "description": "Ryzen HD Audio Controller Digital Microphone"}, True), "Intégré")
+        self.assertEqual(na({"name": "alsa_input.pci-0000_33_00.6.HiFi__Mic2__source",
+                             "description": "Ryzen HD Audio Controller Stereo Microphone"}, True), "Prise casque")
 
     def test_annonce_micro(self):
         a = json.loads(self.appeler("annonce", "micro", None, None, False, True))
@@ -678,3 +695,274 @@ class EtatAudioTest(EssaiCoque, unittest.TestCase):
         presents = self.etat()["presents"]
         self.assertIn("sortie", presents, self.journal())
         self.assertIn("micro", presents, self.journal())
+
+
+# Erreurs de liaison et de type qu'aucun banc de la page Son ne doit écrire tant que ses écoutes sont éteintes.
+ERREURS = r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop|is not a type"
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class PageSonTest(EssaiCoque, unittest.TestCase):
+    """La page Son des Paramètres (L2-66), ouverte dans une fenêtre offscreen sur un état et des flux factices.
+
+    La coque d'essai passe à la page l'état factice du banc du popover, qui journalise chaque action (« essai :
+    choisirSortie <nom> »…) et la garde des gestes (« essai : poserGardeGeste ») : aucune action ne touche PipeWire.
+    Les flux de lecture sont des nœuds factices que le test ajoute et retire par IPC (cible « page ») ; leur volume et
+    leur sourdine vivent dans la coque d'essai. Les écoutes de niveau sont éteintes (« ecoute » faux), sauf dans les
+    tests qui les allument sur ces seuls nœuds factices. Sorties : « Haut-parleurs » (défaut) et « Bose NC 700 » ;
+    entrées : « Micro intégré » (défaut) et « Prise casque ». Volume 50 %, micro 100 %, rien de coupé. Un flux ne
+    paraît qu'après 500 ms de présence (jeton son.presence).
+    """
+
+    essai = ESSAI / "page"
+    teintes = (55,)
+    # Sous offscreen, Qt Quick Controls n'active pas le survol par défaut, que la session active.
+    environnement = {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_CONTROLS_HOVER_ENABLED": "1"}
+
+    def setUp(self):
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def ipc(self, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC du banc de la page Son (cible « page »). Sortie : la sortie standard.
+        Erreurs : CalledProcessError. Dépendances : qs.
+        """
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "page", fonction, *args],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État de la page, décodé (voir la fonction etat du banc). Dépendances : ipc, decoder."""
+        return self.decoder(lambda: self.ipc("etat"))
+
+    def attendre_etat(self, test, message: str = "") -> dict:
+        """Relit l'état de la page toutes les 50 ms jusqu'à ce qu'il satisfasse un test (les couleurs et les replis
+        suivent un ressort). Entrées : test, fonction de l'état ; message. Sortie : l'état. Erreurs : échec du test
+        au-delà du délai, avec l'état et la fin du journal. Dépendances : etat.
+        """
+        fin = time.monotonic() + DELAI
+        while not test(e := self.etat()) and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertTrue(test(e), f"{message}\n{e}\n{self.journal()[-2000:]}")
+        return e
+
+    def attendre_journal(self, ligne: str) -> None:
+        """Attend qu'une ligne paraisse au journal. Entrée : ligne. Erreurs : échec du test au-delà du délai."""
+        fin = time.monotonic() + DELAI
+        while ligne not in self.journal() and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertIn(ligne, self.journal())
+
+    def actions(self) -> list:
+        """Actions journalisées par l'état factice, dans l'ordre : le texte qui suit « essai : », hors « prêt ».
+        Dépendances : journal."""
+        return [m.group(1) for l in self.journal().splitlines() if (m := re.search(r"essai : (.+)$", l))
+                and m.group(1) != "prêt"]
+
+    def couleurs(self) -> dict:
+        """Couleurs du thème par défaut de la teinte 55, en minuscules. Dépendances : vue."""
+        return {k: v.lower() for k, v in self.vue(55)["color"].items() if isinstance(v, str)}
+
+    def ajouter(self, ident: int, nom: str, media: str | None = None, volume: float = 0.5) -> str:
+        """Ajoute un flux de lecture factice, lié, au volume donné et non coupé.
+
+        Entrées : ident, identifiant du nœud ; nom, application.name ; media, media.name (absent si None) ; volume.
+        Sortie : la clé de sa rangée. Erreurs : CalledProcessError. Dépendances : ipc.
+        """
+        proprietes = {"application.name": nom, **({"media.name": media} if media else {})}
+        self.ipc("ajouter", json.dumps({"id": ident, "name": f"noeud.{ident}", "volume": volume,
+                                        "properties": proprietes}))
+        return str(ident)
+
+    def flux(self, cle: str) -> dict:
+        """Volume et sourdine d'un nœud factice, décodés : {volume, muted}. Dépendances : ipc."""
+        return json.loads(self.ipc("flux", cle))
+
+    @staticmethod
+    def montrees(e: dict) -> list:
+        """Rangées d'applications montrées (ni repliées ni parties) de l'état e, dans l'ordre."""
+        return [a for a in e["applications"] if a["montre"]]
+
+    def test_contenu(self):
+        c = self.couleurs()
+        typo = self.vue(55)["typo"]
+        e = self.attendre_etat(lambda e: len(e["sorties"]) == 2, "sorties construites")
+        self.assertEqual(e["phrase"], "Haut-parleurs · 50 %")
+        self.assertEqual(e["sections"], ["Sortie", "Micro", "Applications"])
+        actif, autre = e["sorties"]
+        # La sortie en service est un indicateur : glyphe plein à l'accent autonome, titre moyen au texte accentué.
+        self.assertEqual((actif["nom"], actif["aide"], actif["pleine"], actif["glyphe"]),
+                         ("Haut-parleurs", "Intégrés", True, c["accentStandalone"]))
+        self.assertEqual((actif["poids"], actif["teinteTitre"]), (typo["weightMedium"], c["textEmphasis"]))
+        self.assertEqual((autre["nom"], autre["aide"], autre["pleine"], autre["glyphe"]),
+                         ("Bose NC 700", "Bluetooth", False, c["textSecondary"]))
+        self.assertEqual((autre["poids"], autre["teinteTitre"]), (typo["weightRegular"], c["textPrimary"]))
+        self.assertEqual([l["nom"] for l in e["entrees"]], ["Micro intégré", "Prise casque"])
+        self.assertEqual(e["jaugeSortie"], {"valeur": 50, "coupe": False, "icone": "audio-volume-medium",
+                                            "niveau": -1, "texte": "50 %"})
+        self.assertEqual(e["jaugeMicro"], {"valeur": 100, "coupe": False, "icone": "microphone-sensitivity-high",
+                                           "niveau": -1, "texte": "100 %"})
+        self.assertEqual((e["applications"], e["vide"], e["plus"]), ([], "Aucune application ne joue de son.", ""))
+        self.assertNotRegex(self.journal(), ERREURS)
+
+    def test_sourdine(self):
+        c = self.couleurs()
+        self.attendre_etat(lambda e: len(e["sorties"]) == 2)
+        self.ipc("cliquerIcone", "jaugeSortie")
+        self.attendre_journal("essai : basculerSon")
+        self.assertEqual(self.actions(), ["poserGardeGeste", "basculerSon"])
+        e = self.attendre_etat(lambda e: e["couleurSortie"] == c["error"], "titre de section au rouge")
+        self.assertEqual((e["sections"][0], e["phrase"]), ("Sortie · son coupé", "Son coupé"))
+        self.assertEqual((e["jaugeSortie"]["coupe"], e["jaugeSortie"]["icone"]), (True, "audio-volume-muted"))
+        self.assertNotIn("reglerVolume", self.journal())
+
+    def test_choisir_appareils(self):
+        self.attendre_etat(lambda e: len(e["sorties"]) == 2 and len(e["entrees"]) == 2)
+        self.ipc("choisir", "sortie", "Bose NC 700")
+        self.ipc("choisir", "micro", "Prise casque")
+        self.attendre_journal("essai : choisirEntree Prise casque")
+        self.assertEqual(self.actions(), ["poserGardeGeste", "choisirSortie Bose NC 700",
+                                          "poserGardeGeste", "choisirEntree Prise casque"])
+
+    def test_glisser_sans_retour_en_arriere(self):
+        # Review Focus 4 : PipeWire renvoie le volume en retard. Le banc retient l'écho jusqu'à « renvoyer » : la jauge
+        # garde la valeur du doigt pendant le glisser et après le relâchement, sans jamais revenir à 50.
+        self.attendre_etat(lambda e: e["jaugeSortie"]["valeur"] == 50)
+        self.ipc("poser", "differe", "true")
+        self.assertEqual(self.ipc("tenir", "jaugeSortie", "80"), "80")
+        self.assertIn("essai : reglerVolume 80", self.journal())
+        lus = []
+        for _ in range(5):
+            time.sleep(0.05)
+            lus.append(self.ipc("valeur", "jaugeSortie"))
+        self.ipc("lacher", "jaugeSortie")
+        for _ in range(5):
+            time.sleep(0.05)
+            lus.append(self.ipc("valeur", "jaugeSortie"))
+        self.assertEqual(lus, ["80"] * 10)
+        self.ipc("renvoyer")
+        self.assertEqual(self.etat()["jaugeSortie"]["valeur"], 80)
+        # L'écho rendu, la jauge suit de nouveau l'état : un volume venu d'ailleurs la fait glisser jusqu'à lui.
+        self.ipc("poser", "volume", "30")
+        self.attendre_etat(lambda e: e["jaugeSortie"]["valeur"] == 30, "jauge rendue à l'état")
+        self.assertEqual(self.actions().count("poserGardeGeste"), 1)
+
+    def test_applications(self):
+        firefox = self.ajouter(120, "Firefox", "Dune — YouTube")
+        steam = self.ajouter(121, "Steam")
+        # Une rangée naît sur le volume de son flux : sa jauge ne glisse pas depuis 0.
+        e = self.attendre_etat(lambda e: e["applications"], "première rangée")
+        self.assertEqual({a["valeur"] for a in e["applications"]}, {50})
+        e = self.attendre_etat(lambda e: len(self.montrees(e)) == 2, "deux rangées")
+        self.assertEqual([(a["cle"], a["nom"], a["aide"]) for a in self.montrees(e)],
+                         [(firefox, "Firefox", "Dune — YouTube"), (steam, "Steam", "")])
+        self.assertEqual([a["valeur"] for a in self.montrees(e)], [50, 50])
+        e = self.attendre_etat(lambda e: e["vide"] == "", "rangée vide repliée")
+        for ident in range(122, 127):
+            self.ajouter(ident, f"Application {ident}")
+        e = self.attendre_etat(lambda e: len(e["applications"]) == 7 and e["plus"] == "Afficher les 2 autres…",
+                               "cinq rangées et la rangée « Afficher… »")
+        self.assertEqual(len(self.montrees(e)), 5)
+        self.ipc("afficher")
+        e = self.attendre_etat(lambda e: len(self.montrees(e)) == 7, "sept rangées")
+        self.assertEqual(e["plus"], "Réduire la liste")
+        self.assertNotRegex(self.journal(), ERREURS)
+
+    def test_sourdine_application(self):
+        c = self.couleurs()
+        estompe = self.vue(55)["son"]["appliCoupeeOpacite"]
+        cle = self.ajouter(120, "Firefox")
+        e = self.attendre_etat(lambda e: len(self.montrees(e)) == 1)
+        self.assertEqual((e["applications"][0]["opacite"], e["applications"][0]["teinteTitre"]),
+                         (1, c["textPrimary"]))
+        self.ipc("cliquerIcone", "jaugeFlux:Firefox")
+        self.assertEqual(self.flux(cle), {"volume": 0.5, "muted": True})
+        self.assertEqual(self.actions(), ["poserGardeGeste"])
+        e = self.attendre_etat(lambda e: abs(e["applications"][0]["opacite"] - estompe) < 1e-6
+                               and e["applications"][0]["teinteTitre"] == c["textSecondary"], "icône estompée")
+        self.assertEqual((e["applications"][0]["coupee"], e["applications"][0]["desaturee"]), (True, True))
+        self.assertNotRegex(self.journal(), ERREURS)
+
+    def test_depart_sous_le_pointeur(self):
+        cle = self.ajouter(120, "Firefox")
+        self.attendre_etat(lambda e: len(self.montrees(e)) == 1)
+        self.ipc("survoler", "applications")
+        self.attendre_etat(lambda e: e["fige"], "liste figée sous le pointeur")
+        self.ipc("enlever", cle)
+        e = self.attendre_etat(lambda e: e["applications"] and e["applications"][0]["inerte"], "rangée inerte")
+        time.sleep(0.6)
+        a = self.etat()["applications"]
+        self.assertEqual([(x["nom"], x["montre"], x["inerte"], x["actif"], x["valeur"]) for x in a],
+                         [("Firefox", True, True, False, 50)])
+        # Le pointeur parti, la rangée se replie au ressort (on la lit encore, cachée), puis quitte le modèle.
+        self.ipc("survoler", "entete")
+        vus, fin = [], time.monotonic() + DELAI
+        while (e := self.etat())["applications"] and time.monotonic() < fin:
+            vus.append(e["applications"][0]["montre"])
+            time.sleep(0.02)
+        self.assertEqual(e["applications"], [], "rangée jamais retirée")
+        self.assertIn(False, vus, "rangée retirée sans se replier")
+        self.attendre_etat(lambda e: e["vide"] == "Aucune application ne joue de son.", "rangée vide revenue")
+        self.assertNotRegex(self.journal(), ERREURS)
+
+    def test_micro_bluetooth_sans_bande(self):
+        # Un micro Bluetooth n'est jamais écouté : sa jauge n'a pas de bande, même écoutes allumées.
+        self.ipc("ecouter", "true")
+        self.ipc("defaut", "entree", "bluez_input.X")
+        e = self.attendre_etat(lambda e: e["niveaux"]["micro"]["nom"] == "bluez_input.X", "micro Bluetooth posé")
+        self.assertLess(e["jaugeMicro"]["niveau"], 0)
+        self.assertFalse(e["niveaux"]["micro"]["ecoute"])
+
+    def test_ecoutes_suivent_la_page(self):
+        # Review Focus 5 : les écoutes de la page (sortie, micro, chaque flux montré) ne vivent que page montrée.
+        self.ajouter(120, "Firefox")
+        self.attendre_etat(lambda e: len(self.montrees(e)) == 1)
+        actifs = lambda e: ([n["actif"] for n in (e["niveaux"]["sortie"], e["niveaux"]["micro"])]
+                            + [a["niveau"] for a in e["applications"]])
+        self.assertEqual(actifs(self.etat()), [False] * 3, "écoutes allumées alors que le banc les éteint")
+        self.ipc("ecouter", "true")
+        self.attendre_etat(lambda e: actifs(e) == [True] * 3, "écoutes allumées, page montrée")
+        self.ipc("montrer", "false")
+        self.attendre_etat(lambda e: actifs(e) == [False] * 3, "écoutes arrêtées, fenêtre cachée")
+        self.ipc("montrer", "true")
+        self.attendre_etat(lambda e: actifs(e) == [True] * 3, "écoutes rallumées, fenêtre rouverte")
+        # Une autre page montrée (la page Son cachée par le conteneur) les arrête aussi.
+        self.ipc("cacher", "true")
+        self.attendre_etat(lambda e: actifs(e) == [False] * 3, "écoutes arrêtées, page cachée")
+
+    def touche(self, *noms: str) -> None:
+        """Frappe des touches dans la fenêtre du banc, l'une après l'autre. Dépendances : ipc."""
+        for nom in noms:
+            self.ipc("touche", nom)
+
+    def attendre_focus(self, attendu: str) -> None:
+        """Attend que l'arrêt nommé ait le focus. Erreurs : échec du test au délai, avec le focus lu. Dépendances : ipc."""
+        fin = time.monotonic() + DELAI
+        while (lu := self.ipc("focus")) != attendu and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(lu, attendu)
+
+    def test_clavier(self):
+        self.ajouter(120, "Firefox")
+        steam = self.ajouter(121, "Steam")
+        self.attendre_etat(lambda e: len(self.montrees(e)) == 2)
+        suite = []
+        for _ in range(5):
+            self.touche("tab")
+            suite.append(self.ipc("focus"))
+        self.assertEqual(suite, ["jaugeSortie", "Haut-parleurs", "jaugeMicro", "Micro intégré", "jaugeFlux:Firefox"])
+        self.touche("bas")
+        self.attendre_focus("jaugeFlux:Steam")
+        self.touche("droite")
+        fin = time.monotonic() + DELAI
+        while abs(self.flux(steam)["volume"] - 0.51) > 1e-6 and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertAlmostEqual(self.flux(steam)["volume"], 0.51, places=6)
+        self.touche("entree")
+        fin = time.monotonic() + DELAI
+        while not self.flux(steam)["muted"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertTrue(self.flux(steam)["muted"])
+        self.assertEqual(self.actions(), ["poserGardeGeste", "poserGardeGeste"])
+        self.assertNotRegex(self.journal(), ERREURS)

@@ -1,7 +1,7 @@
 .pragma library
 
-// audio.js — logique pure de l'audio (L2-12) : filtres des nœuds PipeWire, pourcentage du volume, libellé et icône
-// d'un appareil, garde anti-écho et construction de l'annonce de la presqu'île. Aucun accès à Quickshell : les
+// audio.js — logique pure de l'audio (L2-12) : filtres des nœuds PipeWire, pourcentage du volume, libellé, icône et
+// nature d'un appareil, garde anti-écho et construction de l'annonce de la presqu'île. Aucun accès à Quickshell : les
 // fonctions reçoivent des valeurs simples, pour s'éprouver par tests/test_audio.py.
 // Dépendances : aucune.
 
@@ -40,6 +40,22 @@ function iconeAppareil(n, entree) {
     const casque = (n.name || "").startsWith("bluez_") || /^(headphones|headset)$/.test(forme)
     if (!entree) return casque ? "audio-headphones" : "audio-speakers"
     return casque || /headset|jack|stereo microphone/i.test(n.description || "") ? "audio-headset" : "audio-input-microphone"
+}
+
+// natureAppareil — nature d'un appareil audio, montrée en aide sous son nom dans la page Son (L2-66).
+// Entrées : n, nœud PipeWire ; entree, vrai pour une entrée. Sortie : « Bluetooth » pour un nœud « bluez_ » ; « USB »
+// pour un nœud ALSA d'un appareil USB ; « HDMI » pour une sortie HDMI ou DisplayPort ; « Prise casque » pour un casque
+// ou un micro branché sur la prise jack (icône de casque d'iconeAppareil, ou route « Headphones » ou « Headset ») ;
+// sinon « Intégrés » pour une sortie (les haut-parleurs) et « Intégré » pour une entrée (le micro). Seuls le nom et la
+// description sont lus : ils le sont sans que le nœud soit lié. Erreurs : aucune. Dépendances : iconeAppareil.
+function natureAppareil(n, entree) {
+    const nom = n.name || ""
+    if (nom.startsWith("bluez_")) return "Bluetooth"
+    if (/^alsa_(output|input)\.usb-/.test(nom)) return "USB"
+    if (/hdmi|displayport/i.test(nom)) return "HDMI"
+    if (/head(phone|set)/i.test(nom) || iconeAppareil(n, entree) !== (entree ? "audio-input-microphone" : "audio-speakers"))
+        return "Prise casque"
+    return entree ? "Intégré" : "Intégrés"
 }
 
 // dansGarde — dit si l'instant courant est encore dans la garde qui suit une action de l'utilisateur.
