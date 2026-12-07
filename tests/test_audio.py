@@ -483,3 +483,130 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.ecoutes() - self.base, 0)
         etat = self.etat()
         self.assertEqual((etat["valeur"], etat["ecoute"], etat["nom"]), (0, False, "bluez_input.X"))
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class EtatFluxTest(EssaiCoque, unittest.TestCase):
+    """La liste vivante des flux de lecture (EtatFlux), éprouvée hors écran sur des nœuds factices.
+
+    Le banc pose un EtatFlux non lié (« lier » faux) sur des nœuds factices que le test ajoute, change sur place et
+    retire par IPC (cible « flux ») ; un changement sur place ne remplace jamais la liste des nœuds, comme pour un
+    vrai PwNode. Le banc journalise « essai : insertion <clé> » et « essai : retrait <clé> » à chaque ligne insérée
+    dans le modèle ou ôtée de lui. La présence minimale vaut 500 ms (jeton son.presence).
+    """
+
+    essai = ESSAI / "flux"
+    teintes = (55,)
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+
+    def setUp(self):
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def ipc(self, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC du banc de EtatFlux (cible « flux »). Sortie : la sortie standard. Erreurs :
+        CalledProcessError. Dépendances : qs.
+        """
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "flux", fonction, *args],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def ajouter(self, ident: int, proprietes: dict | None, **champs) -> str:
+        """Ajoute un nœud factice, par défaut un flux de lecture lié.
+
+        Entrées : ident, identifiant du nœud ; proprietes, sa table « properties » (None : aucune) ; champs, membres
+        qui remplacent ceux par défaut (ready, isSink…). Sortie : la clé de sa ligne. Erreurs : CalledProcessError.
+        Dépendances : ipc.
+        """
+        noeud = {"id": ident, "name": f"noeud.{ident}", "isStream": True, "isSink": True, "audio": True,
+                 "ready": True, "properties": proprietes, **champs}
+        self.ipc("ajouter", json.dumps(noeud))
+        return str(ident)
+
+    def etat(self) -> dict:
+        """État du modèle, décodé : {lignes: [{cle, inerte, part, nom, aide, image}], nombre}. Dépendances : ipc."""
+        return self.decoder(lambda: self.ipc("etat"))
+
+    def attendre_etat(self, test) -> dict:
+        """Relit l'état toutes les 50 ms jusqu'à ce qu'il satisfasse un test. Entrée : test, fonction de l'état.
+        Sortie : l'état. Erreurs : échec du test au-delà du délai. Dépendances : etat.
+        """
+        fin = time.monotonic() + DELAI
+        while not test(e := self.etat()) and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertTrue(test(e), f"{e}\n{self.journal()[-2000:]}")
+        return e
+
+    def compter(self, genre: str, cle: str) -> int:
+        """Nombre de lignes « essai : <genre> <clé> » du journal. Entrées : genre, « insertion » ou « retrait » ;
+        cle. Sortie : entier. Erreurs : aucune. Dépendances : journal.
+        """
+        return sum(1 for l in self.journal().splitlines() if l.endswith(f"essai : {genre} {cle}"))
+
+    def test_flux_masques_et_ordre(self):
+        # Firefox arrive d'abord mais porte l'identifiant le plus grand : l'ordre suit l'arrivée, pas l'identifiant.
+        firefox = self.ajouter(120, {"application.name": "Firefox"})
+        steam = self.ajouter(110, {"application.name": "Steam"})
+        self.ajouter(130, {"application.name": "DuneI"})
+        self.ajouter(140, {"application.name": "OBS"}, isSink=False)
+        time.sleep(0.6)
+        e = self.etat()
+        self.assertEqual([(l["cle"], l["nom"]) for l in e["lignes"]], [(firefox, "Firefox"), (steam, "Steam")],
+                         self.journal()[-2000:])
+        self.assertEqual(e["nombre"], 2)
+
+    def test_son_bref_jamais_montre(self):
+        cle = self.ajouter(150, {"application.name": "Discord"})
+        debut, retire = time.monotonic(), False
+        while (ecoule := time.monotonic() - debut) < 1.0:
+            if ecoule >= 0.3 and not retire:
+                self.ipc("enlever", cle)
+                retire = True
+            self.assertEqual(self.etat()["lignes"], [], f"paru après {ecoule:.2f} s")
+            time.sleep(0.05)
+        self.assertEqual(self.compter("insertion", cle), 0)
+
+    def test_depart_et_gel(self):
+        cle = self.ajouter(160, {"application.name": "Firefox"})
+        self.attendre_etat(lambda e: e["nombre"] == 1)
+        self.ipc("figer", "true")
+        self.ipc("enlever", cle)
+        e = self.attendre_etat(lambda e: e["nombre"] == 0)
+        self.assertEqual([(l["cle"], l["inerte"], l["part"], l["nom"]) for l in e["lignes"]],
+                         [(cle, True, False, "Firefox")])
+        self.ipc("figer", "false")
+        e = self.attendre_etat(lambda e: e["lignes"] and e["lignes"][0]["part"])
+        self.assertEqual([(l["cle"], l["inerte"], l["part"]) for l in e["lignes"]], [(cle, False, True)])
+        self.ipc("retirer", cle)
+        self.attendre_etat(lambda e: e["lignes"] == [])
+        self.assertEqual(self.compter("retrait", cle), 1)
+
+    def test_flux_lu_tardivement(self):
+        cle = self.ajouter(170, None, ready=False)
+        time.sleep(0.8)
+        self.assertEqual(self.etat()["lignes"], [])
+        self.ipc("changer", cle, json.dumps({"properties": {"application.name": "Firefox"}, "ready": True}))
+        lisible = time.monotonic()
+        e = self.attendre_etat(lambda e: e["lignes"])
+        ecoule = time.monotonic() - lisible
+        self.assertEqual([(l["cle"], l["nom"]) for l in e["lignes"]], [(cle, "Firefox")])
+        self.assertGreaterEqual(ecoule, 0.45)
+        self.assertLess(ecoule, 0.9)
+
+    def test_aide_mise_a_jour_sur_place(self):
+        cle = self.ajouter(180, {"application.name": "Firefox", "media.name": "Vidéo A"})
+        e = self.attendre_etat(lambda e: e["nombre"] == 1)
+        self.assertEqual(e["lignes"][0]["aide"], "Vidéo A")
+        self.ipc("changer", cle, json.dumps({"properties": {"application.name": "Firefox", "media.name": "Vidéo B"}}))
+        self.attendre_etat(lambda e: e["lignes"][0]["aide"] == "Vidéo B")
+        self.assertEqual((self.compter("insertion", cle), self.compter("retrait", cle)), (1, 0), self.journal())
+
+    def test_image_et_repli(self):
+        firefox = self.ajouter(190, {"application.name": "Firefox", "application.icon-name": "firefox"})
+        inconnue = self.ajouter(191, {"application.name": "Zqxw inconnue"})
+        e = self.attendre_etat(lambda e: e["nombre"] == 2)
+        images = {l["cle"]: l["image"] for l in e["lignes"]}
+        self.assertEqual(images[firefox], self.ipc("icone", "firefox"))
+        self.assertEqual(images[inconnue], self.ipc("icone", "application-x-executable"))
+        self.assertTrue(images[inconnue])
