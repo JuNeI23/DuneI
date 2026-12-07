@@ -4,7 +4,8 @@ import QtQuick
 // Rôle : un FocusScope dont les membres (tout descendant visible et activé qui déclare « property bool dnMembre:
 // true ») se parcourent aux flèches, dans l'ordre visuel (y puis x), sans boucle ; le groupe seul est
 // activeFocusOnTab, ses membres ne le sont plus. Tab y entre sur le membre courant, c'est-à-dire le dernier
-// qui a eu le focus (le premier au départ), et Maj + Tab y revient de même. Un membre qui déclare « property Item
+// qui a eu le focus (au départ, le premier à l'écran au moment de l'entrée, quel que soit l'ordre dans lequel les
+// membres ont été construits), et Maj + Tab y revient de même. Un membre qui déclare « property Item
 // dnSecondaire » porte une action secondaire : dans un groupe vertical, flèche droite y entre et flèche gauche en
 // revient, et ↑ ou ↓ en reviennent aussi, en passant d'un seul geste au membre voisin. Un membre courant qui
 // disparaît (caché, désactivé ou détruit) passe le focus au premier membre, dans l'ordre de l'écran relu au retrait,
@@ -40,18 +41,23 @@ FocusScope {
     property var _chaine: []
     property var _suivis: new Map()
     property bool _vivant: true
+    // Vrai dès qu'un membre a reçu le focus actif. Avant, le membre courant est le premier dans l'ordre de l'écran,
+    // relu à chaque recensement et à l'entrée : des délégués construits de façon asynchrone (une fenêtre incubée par
+    // activeAsync) arrivent dans un ordre quelconque, et le premier arrivé n'est pas toujours le premier à l'écran.
+    property bool _visite: false
 
     implicitWidth: childrenRect.width
     implicitHeight: childrenRect.height
     activeFocusOnTab: nombre > 0
     on_CourantChanged: if (_vivant) poursuivre()
 
-    // entrer — donne le focus au membre courant, ou au premier membre s'il n'y en a pas encore.
+    // entrer — donne le focus au membre courant, ou au premier membre s'il n'y en a pas encore ; tant qu'aucun membre
+    // n'a eu le focus, au premier membre dans l'ordre de l'écran relu à cet instant.
     // Entrées : raison, la raison du focus, Qt.TabFocusReason par défaut (le membre montre alors sa marque) ; une autre
     // raison, comme Qt.OtherFocusReason, donne le focus sans marque (ouverture à la souris d'un popover).
-    // Sortie : aucune. Erreurs : aucune ; sans membre, rien. Dépendances : _courant, _liste.
+    // Sortie : aucune. Erreurs : aucune ; sans membre, rien. Dépendances : _courant, _liste, _visite, ordonner.
     function entrer(raison = Qt.TabFocusReason) {
-        const m = _courant ?? _liste[0]
+        const m = _visite ? _courant ?? _liste[0] : _liste.slice().sort(ordonner)[0]
         if (m) m.forceActiveFocus(raison)
     }
 
@@ -70,7 +76,7 @@ FocusScope {
     // Dépendances : _suivis, demander, relever.
     function relier(item, membre) {
         if (_suivis.has(item)) return
-        const suivre = () => { if (item.activeFocus) { _courant = item; relever() } }
+        const suivre = () => { if (item.activeFocus) { _courant = item; _visite = true; relever() } }
         _suivis.set(item, [membre, suivre])
         item.childrenChanged.connect(demander)
         if (!membre) return
@@ -150,26 +156,28 @@ FocusScope {
     // à la place de l'ancien ou après elle (y puis x, à un pixel près : celui qui prend sa place ou qui la suit), sinon
     // le dernier. Cette place est la sienne, lue maintenant, s'il est encore dans le groupe (caché ou désactivé), et
     // sinon (détruit ou sorti du groupe) la dernière relevée par poursuivre ; faute de place, c'est le premier membre.
-    // Sans membre, le courant et la place sont oubliés. Le membre courant porte le focus de la portée, pour que Tab y
-    // entre ; si le groupe tenait le focus sans qu'aucun membre ne l'ait plus (le membre vient de disparaître), le
-    // nouveau courant le reprend.
+    // Sans membre, le courant, la place et la visite sont oubliés. Tant qu'aucun membre n'a eu le focus (_visite), le
+    // courant est le premier membre de l'ordre relu, et il ne porte pas le focus de la portée : Tab donne alors le
+    // focus au groupe, qui le passe par entrer au premier membre de l'écran à cet instant, mise en page faite. Ensuite,
+    // le membre courant porte le focus de la portée, pour que Tab y entre ; si le groupe tenait le focus sans qu'aucun
+    // membre ne l'ait plus (le membre vient de disparaître), le nouveau courant le reprend.
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : parcourir, ordonner, comparer, relever, _liste, _courant, _place.
+    // Dépendances : parcourir, ordonner, comparer, relever, _liste, _courant, _place, _visite.
     function recenser() {
         if (!_vivant) return
         const tous = []
         parcourir(groupe, tous)
         const apres = tous.filter(m => m.visible && m.enabled).sort(ordonner)
         _liste = apres
-        if (_courant && apres.includes(_courant)) { relever(); return }
-        const place = tous.includes(_courant) ? _courant.mapToItem(groupe, 0, 0) : _place
+        if (_visite && _courant && apres.includes(_courant)) { relever(); return }
+        const place = !_visite ? null : tous.includes(_courant) ? _courant.mapToItem(groupe, 0, 0) : _place
         _courant = !place ? apres[0] ?? null
             : apres.find(m => comparer(m.mapToItem(groupe, 0, 0), place) >= 0) ?? apres[apres.length - 1] ?? null
-        if (!_courant) { _place = null; return }
+        if (!_courant) { _place = null; _visite = false; return }
         const tenait = groupe.activeFocus && !apres.some(m => m.activeFocus || m.dnSecondaire?.activeFocus)
         // Poser focus sur un groupe actif lui donnerait le focus avec une autre raison : la reprise passe donc seule.
         if (tenait) _courant.forceActiveFocus(Qt.TabFocusReason)
-        else _courant.focus = true
+        else if (_visite) _courant.focus = true
     }
 
     // deplacer — donne le focus au voisin du membre courant, sans boucle.
