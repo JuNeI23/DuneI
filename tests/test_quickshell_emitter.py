@@ -141,6 +141,15 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(self.out["notifications"], {"largeur": 340, "marge": 8, "ecart": 8, "plafond": 5,
                                                      "duree": 5000, "icone": 36, "interieur": 12, "lignes": 3, "reprise": 1000})
 
+    def test_jetons_du_niveau(self):
+        """Vérifie les cinq jetons du niveau sonore de la page Son (L2-66) : plancher en dB, retombée, opacité de la
+        bande, durée de présence d'une application et opacité d'une application coupée."""
+        son = self.out["son"]
+        for cle, valeur in (("niveauPlancherDb", -60), ("niveauRetombee", 1000), ("niveauOpacite", 0.26),
+                            ("presence", 500), ("appliCoupeeOpacite", 0.45)):
+            with self.subTest(cle=cle):
+                self.assertEqual(son[cle], valeur)
+
     def test_cloche_et_panneau(self):
         """Vérifie les jetons de la pastille de la cloche et du panneau des notifications (L2-67)."""
         self.assertEqual(self.out["cloche"], {"hauteur": 13, "corps": 9.5, "interieur": 3, "boule": 8,

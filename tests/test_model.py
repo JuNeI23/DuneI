@@ -3,6 +3,7 @@
 import unittest
 from pathlib import Path
 
+from dunei_theme.color import to_hex
 from dunei_theme.checks import check, mesures
 from dunei_theme.model import defaut, load, resolve, theme_data, themes
 
@@ -153,6 +154,16 @@ class ModelTest(unittest.TestCase):
         m = resolve(theme_data(self.data, "dominante", "nuit"), 55)
         self.assertTrue(all(c.c == 0 for c in m["ramp"]))
         self.assertEqual(m["accent"], self.models[55]["accent"])
+
+    def test_sixieme_teinte(self):
+        """La palette catégorielle porte six teintes (L2-66) : les cinq premières sont inchangées, la sixième, décalée de
+        -30 degrés, vaut #ee857e la nuit et #a03f3c le jour (famille dominante, teinte 55)."""
+        attendu = {"nuit": ["#e69052", "#c1a637", "#66be7b", "#01bbda", "#e783ac", "#ee857e"],
+                   "jour": ["#974c00", "#766200", "#137738", "#006f83", "#9a3e67", "#a03f3c"]}
+        for moment, hexes in attendu.items():
+            with self.subTest(moment=moment):
+                cat = resolve(theme_data(self.data, "dominante", moment), 55)["categorical"]
+                self.assertEqual([to_hex(c) for c in cat], hexes)
 
     def test_fusion_profonde(self):
         data = {"a": {"x": 1, "y": 2}, "moments": {"m": {"a": {"x": 3}}}, "familles": {"f": {}}}
