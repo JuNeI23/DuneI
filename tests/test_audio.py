@@ -633,3 +633,48 @@ class EtatFluxTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(images[firefox], self.ipc("icone", "firefox"))
         self.assertEqual(images[inconnue], self.ipc("icone", "application-x-executable"))
         self.assertTrue(images[inconnue])
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class EtatAudioTest(EssaiCoque, unittest.TestCase):
+    """La garde des gestes et les conditions de recherche de EtatAudio, sur le vrai PipeWire de la machine.
+
+    Le banc charge le vrai EtatAudio et compte ses signaux annoncer (cible « etatAudio ») ; aucun volume, aucune
+    sourdine ni aucun appareil par défaut n'est modifié : le test appelle emettre directement.
+    """
+
+    essai = ESSAI / "etat"
+    teintes = (55,)
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+
+    def setUp(self):
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def ipc(self, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC du banc de EtatAudio (cible « etatAudio »). Sortie : la sortie standard. Erreurs :
+        CalledProcessError. Dépendances : qs.
+        """
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "etatAudio", fonction, *args],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État du banc, décodé : {annonces, presents}. Dépendances : ipc."""
+        return json.loads(self.ipc("etat"))
+
+    def test_garde_des_gestes(self):
+        self.ipc("emettre")
+        self.assertEqual(self.etat()["annonces"], 1, self.journal())
+        self.ipc("geste")
+        self.ipc("emettre")
+        self.assertEqual(self.etat()["annonces"], 1, "annonce émise pendant la garde des gestes")
+        time.sleep(1.2)
+        self.ipc("emettre")
+        self.assertEqual(self.etat()["annonces"], 2, "garde des gestes toujours posée après 1,2 s")
+
+    def test_conditions_declarees(self):
+        presents = self.etat()["presents"]
+        self.assertIn("sortie", presents, self.journal())
+        self.assertIn("micro", presents, self.journal())
