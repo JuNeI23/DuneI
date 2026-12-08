@@ -943,6 +943,17 @@ class PageSonTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((rangee["cle"], rangee["hauteur"]), (cle, rangee["hauteurPleine"]))
         self.assertEqual(intermediaires(e["relevesFlux"][cle], rangee["hauteurPleine"]), [],
                          f"rangée initiale dépliée au ressort : {e['relevesFlux'][cle]}")
+        # Seule l'ouverture est exemptée : un flux arrivé après elle (fenêtre de 500 ms, jeton son.presence) se déplie
+        # toujours au ressort.
+        time.sleep(0.6)
+        tard = self.ajouter(121, "Lecteur")
+        cherche = lambda e: next((r for r in e["applications"] if r["cle"] == tard), None)
+        e = self.attendre_etat(lambda e: (r := cherche(e)) is not None and r["hauteur"] == r["hauteurPleine"] > 0,
+                               "rangée tardive dépliée")
+        rangee = cherche(e)
+        self.assertFalse(rangee["initiale"], e)
+        self.assertNotEqual(intermediaires(e["relevesFlux"][tard], rangee["hauteurPleine"]), [],
+                            f"rangée tardive parue sans ressort : {e['relevesFlux'][tard]}")
         self.assertNotRegex(self.journal(), ERREURS)
 
     def test_appareil_parait_et_part(self):

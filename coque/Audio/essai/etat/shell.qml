@@ -30,10 +30,6 @@ ShellRoot {
         // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : EtatAudio.emettre.
         function emettre(): void { EtatAudio.emettre("volume") }
 
-        // geste — pose la garde des gestes de la page. Entrées, sortie, erreurs : aucune. Dépendances :
-        // EtatAudio.poserGardeGeste.
-        function geste(): void { EtatAudio.poserGardeGeste() }
-
         // emettreApresGeste — pose la garde des gestes puis demande une annonce de volume, dans le même appel : la
         // demande tombe dans la garde quelle que soit la charge de la machine, ce que deux appels IPC successifs ne
         // garantissent pas. Entrées, sortie, erreurs : aucune. Dépendances : EtatAudio (poserGardeGeste, emettre).

@@ -137,9 +137,10 @@ Item {
     // à chaque ligne « initiale » insérée. Le liage des nœuds est asynchrone : les flux qui jouaient déjà à l'ouverture
     // arrivent quelques millisecondes après le premier tri, quand la rangée vide est déjà posée ; et la rangée d'un flux
     // naît sur un rang lu avant que restantes ne la compte, donc repliée, et se déplierait au ressort.
-    // Entrées, sortie, erreurs : aucune. Dépendances : flux (Pli.poser de chaque délégué « initiale »), vide, plus.
+    // Une rangée initiale déjà partie garde son repli au ressort. Entrées, sortie, erreurs : aucune. Dépendances : flux
+    // (Pli.poser de chaque délégué « initiale » encore présent), vide, plus.
     function poserOuverture() {
-        for (let i = 0; i < flux.count; i++) if (flux.itemAt(i)?.initiale) flux.itemAt(i).poser()
+        for (let i = 0; i < flux.count; i++) if (flux.itemAt(i)?.initiale && !flux.itemAt(i).part) flux.itemAt(i).poser()
         vide.poser()
         plus.poser()
     }
