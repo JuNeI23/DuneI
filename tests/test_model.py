@@ -211,6 +211,19 @@ class ModelTest(unittest.TestCase):
                     self.assertEqual(check(jour), [])
                     self.assertGreaterEqual(mesures(jour)["knob-off"], 15)
 
+    def test_piste_du_jour_composee(self):
+        """Vérifie que, le jour, control-off est text-primary à controls.off_fill_opacity posé sur surface-raised (le
+        gris plein d'aujourd'hui, #dbdbdb, à toutes les teintes), et que la nuit garde l'échelon de son rôle."""
+        for h in HUES:
+            with self.subTest(hue=h):
+                self.assertEqual(to_hex(self._jour("dominante", h)["roles"]["control-off"]), "#dbdbdb")
+                # Le rôle suit l'opacité : à 0,24, le gris de la pression d'aujourd'hui.
+                donnees = theme_data(self.data, "dominante", "jour")
+                donnees["controls"] = {**donnees["controls"], "off_fill_opacity": 0.24}
+                self.assertEqual(to_hex(resolve(donnees, h)["roles"]["control-off"]), "#cacaca")
+                nuit = resolve(theme_data(self.data, "thematisee", "nuit"), h)
+                self.assertEqual(nuit["roles"]["control-off"], nuit["roles"]["surface-raised"])
+
     def test_theme_inconnu(self):
         with self.assertRaisesRegex(KeyError, "famille inconnue : verre"):
             theme_data(self.data, "verre", "nuit")

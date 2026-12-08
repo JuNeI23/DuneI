@@ -6,7 +6,7 @@ import copy
 import tomllib
 from pathlib import Path
 
-from .color import Oklch, oklch
+from .color import Oklch, compose, oklch
 
 
 def load(src: Path) -> dict:
@@ -129,9 +129,11 @@ def resolve(data: dict, hue_override: float | None = None) -> dict:
     Entrées : data — TOML brut ; hue_override — teinte simulée (sans toucher la source).
     Sortie : modèle {hue, ramp, roles, elevation, accent, accent_standalone, accent_discret, on_accent,
              categorical, semantic, knob, raw}, couleurs de type Oklch.
+             Quand controls.off_fill_opacity dépasse 0, roles["control-off"] est text-primary à cette opacité composé
+             sur surface-raised, le pixel qu'affiche la coque.
     Erreurs : KeyError si une section attendue manque dans le TOML ;
               IndexError si un échelon dépasse l'échelle de luminosité.
-    Dépendances : color.Oklch, color.oklch.
+    Dépendances : color.Oklch, color.oklch, color.compose.
     """
     th = dict(data["theme"])
     if hue_override is not None:
@@ -158,6 +160,10 @@ def resolve(data: dict, hue_override: float | None = None) -> dict:
                      th["accent_chroma"] * scale * chroma_ratio, hue, ceiling)
 
     roles = {name: ramp[i] for name, i in data["roles"].items()}
+    # Piste éteinte translucide (le jour) : le rôle opaque est text-primary à cette opacité posé sur surface-raised, le
+    # blanc des cartes, support le plus clair et donc le cas le moins favorable au contraste du knob blanc (L2-97).
+    if (opacite := data["controls"]["off_fill_opacity"]) > 0:
+        roles["control-off"] = compose(roles["text-primary"], opacite, roles["surface-raised"])
     kn = data["knob"]
     # Une luminosité explicite l'emporte sur le rôle : un moment surcharge ainsi le rôle de la base sans pouvoir le retirer.
     knob = oklch(kn["lightness"], 0, hue, ceiling) if "lightness" in kn else roles[kn["role"]]
