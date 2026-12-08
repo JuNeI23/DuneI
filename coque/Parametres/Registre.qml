@@ -14,8 +14,8 @@ import Quickshell
 // index de toutes les pages. Fonction : page.
 // Erreurs : aucune.
 // Dépendances : Quickshell (Singleton) ; les fichiers de page nommés par composant.
-// Ordre (D328) : le groupe « Système » (Notifications, Écran) vient avant « Réseau » (Wi-Fi, Filaire, VPN), pour que
-// la page la plus lourde à construire, Wi-Fi, ne soit pas celle qui ouvre l'application.
+// Ordre (D328) : le groupe « Système » (Notifications, Son, Écran) vient avant « Réseau » (Wi-Fi, Filaire, VPN), pour
+// que la page la plus lourde à construire, Wi-Fi, ne soit pas celle qui ouvre l'application.
 // Pages du réseau : PageWifi, PageFilaire et PageVpn du module Reseau, nommées par leur URL (aucun import : le
 // registre ne charge rien). L'index de la page Wi-Fi déclare l'interrupteur, le réseau joint et ses tuiles (proposés
 // seulement quand un réseau est joint : exige « joint »), les réseaux enregistrés et le réseau masqué ; celui de la
@@ -24,7 +24,11 @@ import Quickshell
 // « Système » ; son index déclare « ne pas déranger » et les applications retirées. Page Écran (L2-29) : PageEcran du
 // module Luminosite, groupe « Système », teinte 4, la seule qu'aucune autre page ne porte ; son index déclare la
 // luminosité et le rétroéclairage du clavier, proposés seulement quand le matériel est repéré (exige « ecran » et
-// « clavier », L2-88). Les conditions sont déclarées par les services, voir EtatParametres.declarer.
+// « clavier », L2-88). Page Son (L2-66) : PageSon du module Audio, groupe « Système », entre Notifications et Écran,
+// teinte 5, la sixième de la palette catégorielle ; son index déclare le volume et la sortie audio (proposés seulement
+// quand une sortie existe : exige « sortie », le volume menant dans la section Sortie, qui disparaît sans elle), le
+// micro (seulement quand une entrée existe : exige « micro » ; les deux conditions sont déclarées par EtatAudio) et
+// les applications (« mixeur »). Les conditions sont déclarées par les services, voir EtatParametres.declarer.
 Singleton {
     property var pages: [
         { id: "notifications", groupe: "Système", libelle: "Notifications", glyphe: "preferences-system-notifications", teinte: 0,
@@ -32,6 +36,13 @@ Singleton {
             { page: "notifications", chemin: ["notifications", "ne-pas-deranger"], libelle: "Ne pas déranger", motsCles: ["silence", "cartes", "retenir"], exige: "" },
             { page: "notifications", chemin: ["notifications", "son"], libelle: "Son", motsCles: ["volume", "sonnerie", "volume des notifications"], exige: "" },
             { page: "notifications", chemin: ["notifications", "retirees"], libelle: "Applications retirées", motsCles: ["ne plus garder", "remettre", "exclure"], exige: "" }
+          ] },
+        { id: "son", groupe: "Système", libelle: "Son", glyphe: "audio-volume-high", teinte: 5,
+          composant: Qt.resolvedUrl("../Audio/PageSon.qml"), index: [
+            { page: "son", chemin: ["son", "volume"], libelle: "Volume", motsCles: ["son", "haut-parleurs", "sourdine", "couper le son"], exige: "sortie" },
+            { page: "son", chemin: ["son", "sortie"], libelle: "Sortie audio", motsCles: ["haut-parleurs", "casque", "sortie", "appareil"], exige: "sortie" },
+            { page: "son", chemin: ["son", "micro"], libelle: "Micro", motsCles: ["entrée", "microphone", "volume du micro", "casque"], exige: "micro" },
+            { page: "son", chemin: ["son", "applications"], libelle: "Applications", motsCles: ["mixeur", "volume par application", "flux"], exige: "" }
           ] },
         { id: "ecran", groupe: "Système", libelle: "Écran", glyphe: "video-display", teinte: 4,
           composant: Qt.resolvedUrl("../Luminosite/PageEcran.qml"), index: [

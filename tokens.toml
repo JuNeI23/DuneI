@@ -208,7 +208,7 @@ wal_cache = "~/.cache/wal/colors.json"
 # types de périphériques, pages de réglages. JAMAIS deux accents dans une même fenêtre.
 
 [categorical]
-hue_offsets = [0, 40, 95, 160, -60]
+hue_offsets = [0, 40, 95, 160, -60, -30]   # -30 : page Son, entre Notifications et Écran (L2-66)
 min_angular_separation = 30   # imposé aussi à la coloration syntaxique
 lightness_step = 9            # catégorielles uniquement — l'accent a ses propres échelons
 chroma = 0.13
@@ -563,11 +563,16 @@ interieur = 12                # marge intérieure de la carte
 lignes = 3                    # nombre maximal de lignes de corps affichées
 reprise = 1000                # ms d'attente après la fin d'un plein écran avant que la file ne s'écoule
 
-[son]                         # voix des notifications (L2-68, D185) ; sons KDE Ocean du paquet ocean-sound-theme
+[son]                         # voix des notifications (L2-68, D185) et niveau sonore de la page Son (L2-66) ; sons KDE Ocean du paquet ocean-sound-theme
 arrivee = "/usr/share/sounds/ocean/stereo/dialog-warning.oga"       # notification gardée, d'urgence normale : bref, discret
 urgence = "/usr/share/sounds/ocean/stereo/message-new-instant.oga"   # notification critique : plus long, il appelle
 salve = 2000                  # ms après le dernier son joué pendant lesquelles une normale reste muette
 renouvellement = 60000        # ms : une mise à jour sonne si la version remplacée est au moins aussi ancienne
+niveau_plancher_db = -60      # dB : niveau crête ramené à zéro sous cette cote, plancher de la bande de niveau (L2-66)
+niveau_retombee = 1000        # ms que met la bande de niveau à retomber sur toute sa course (L2-66)
+niveau_opacite = 0.26         # opacité de la bande de niveau, teinte Theme.material.highlight (L2-66)
+presence = 500                # ms de présence continue exigée avant qu'un flux paraisse dans la liste des applications (L2-66)
+appli_coupee_opacite = 0.45   # opacité de l'icône d'une application coupée, dans sa rangée (L2-66)
 
 [cloche]                      # pastille posée sur la cloche de la barre (L2-67) ; px logiques
 hauteur = 13                  # hauteur de la pilule du nombre, et sa largeur minimale

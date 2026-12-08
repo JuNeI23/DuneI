@@ -22,19 +22,23 @@ import "../Theme"
 // l'étendue, pas des flèches (T.Slider avancerait sinon de 0,1 en valeur absolue, quelle que soit l'étendue) ;
 // icone, nom freedesktop de l'icône, vide par défaut (aucune icône, donc aucune zone cliquable) ; iconeCliquable,
 // vrai par défaut : faux, l'icône n'est qu'un symbole et sa zone ne prend aucun clic, qui revient à T.Slider (jauge
-// sans sourdine, comme la luminosité de la page Écran, D144) ; coupe, faux par défaut, l'état coupé.
+// sans sourdine, comme la luminosité de la page Écran, D144) ; coupe, faux par défaut, l'état coupé ;
+// niveau, réel de 0 à 1 que la page Son écrit à chaque image, négatif par défaut (aucune bande, jauge inchangée) : la
+// bande de niveau vivant, dans la partie remplie, sous l'icône, du bord gauche à remplie.width × niveau borné à [0, 1],
+// en material.highlight sous l'opacité son.niveauOpacite ; masquée quand la jauge est coupée ou à la valeur nulle (rien
+// ne sort), sans animation de largeur (la dynamique du niveau est celle de sa source).
 // marquePropre, vrai par défaut : la jauge marque elle-même le curseur du clavier (sa partie remplie passe à l'accent
 // pressé) ; faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), la
 // jauge reste hors de l'arbitre de la vue et garde ses couleurs.
 // Signal : iconeCliquee(), émis par un clic sur l'icône cliquable.
 // L'orientation verticale n'est pas habillée.
 // Sorties : etat, l'Etat de la jauge (rôle, interaction, sélection, couleurs de la partie remplie et de l'icône) ;
-// down, copie de pressed, que lit Etats.interaction (T.Slider n'a pas de down) ; barre, remplie et symbole, la
-// barre, sa partie remplie et l'icône, lus par les essais ; zoneIcone, la zone cliquable de
+// down, copie de pressed, que lit Etats.interaction (T.Slider n'a pas de down) ; barre, remplie, bande et symbole,
+// la barre, sa partie remplie, la bande de niveau et l'icône, lus par les essais ; zoneIcone, la zone cliquable de
 // l'icône ; fondRemplie et fondIcone, les ressorts de couleur de la partie remplie et de l'icône.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes ; un nom
 // d'icône introuvable ne peint rien.
-// Dépendances : QtQuick.Templates, Theme (density, elevation, color, ColorSpring), Etat, Icone.
+// Dépendances : QtQuick.Templates, Theme (density, elevation, color, material, son, ColorSpring), Etat, Icone.
 // Cotes : largeur implicite density.sliderWidth, hauteur implicite density.controlHeight, comme le curseur,
 // pour s'aligner sur une rangée de contrôles ; barre de density.sliderBar de haut ; icône de density.sliderBarIcon ;
 // rayons en demi-hauteur.
@@ -44,12 +48,14 @@ T.Slider {
     property string icone
     property bool iconeCliquable: true
     property bool coupe: false
+    property real niveau: -1
     property bool marquePropre: true
     signal iconeCliquee()
     readonly property alias etat: etat
     readonly property bool down: pressed
     readonly property alias barre: barre
     readonly property alias remplie: remplie
+    readonly property alias bande: bande
     readonly property alias symbole: symbole
     readonly property alias zoneIcone: zoneIcone
     readonly property alias fondRemplie: fondRemplie
@@ -119,6 +125,19 @@ T.Slider {
             height: barre.height
             radius: height / 2
             color: fondRemplie.value
+
+            // Bande de niveau vivant, du bord gauche de la partie remplie, qu'elle ne dépasse jamais ; sous l'icône.
+            // À la valeur nulle, la partie remplie n'est que le disque de l'icône et rien ne sort (la crête d'un puits
+            // est prise avant son volume) : la bande se cache.
+            Rectangle {
+                id: bande
+                width: remplie.width * Math.min(1, Math.max(0, jauge.niveau))
+                height: remplie.height
+                radius: height / 2
+                visible: jauge.niveau > 0 && !jauge.coupe && jauge.position > 0
+                color: Theme.material?.highlight ?? "transparent"
+                opacity: Theme.son?.niveauOpacite ?? 0
+            }
         }
 
         Icone {

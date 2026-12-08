@@ -165,9 +165,11 @@ ShellRoot {
         function atteindre(page: string, cheminJson: string): void { EtatParametres.ouvrir(page, JSON.parse(cheminJson).chemin) }
 
         // registre — pages du registre telles qu'elles sont déclarées, avant le remplacement des pages.
-        // Entrées : aucune. Sortie : JSON [{ id, composant (URL en texte), index }]. Erreurs : aucune.
+        // Entrées : aucune. Sortie : JSON [{ id, groupe, libelle, glyphe, teinte, composant (URL en texte), index }].
+        // Erreurs : aucune.
         function registre(): string {
-            return JSON.stringify(essai.registre.map(p => ({ id: p.id, composant: String(p.composant), index: p.index })))
+            return JSON.stringify(essai.registre.map(p => ({ id: p.id, groupe: p.groupe, libelle: p.libelle, glyphe: p.glyphe,
+                                                             teinte: p.teinte, composant: String(p.composant), index: p.index })))
         }
 
         // ecran — état de la page Écran ouverte (la page au sommet du conteneur). Entrées : aucune. Sortie : JSON

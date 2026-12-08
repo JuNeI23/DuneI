@@ -1,3 +1,8 @@
 module Audio
 singleton EtatAudio 1.0 EtatAudio.qml
 PopoverAudio 1.0 PopoverAudio.qml
+Niveau 1.0 Niveau.qml
+EtatFlux 1.0 EtatFlux.qml
+JaugeVolume 1.0 JaugeVolume.qml
+RangeeFlux 1.0 RangeeFlux.qml
+PageSon 1.0 PageSon.qml

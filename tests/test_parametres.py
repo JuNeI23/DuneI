@@ -143,7 +143,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         # Le registre nomme la vraie page Wi-Fi (le banc la remplace par une page factice pour ne pas lire le réseau
         # de la machine) et déclare son index : l'interrupteur, le réseau joint et ses tuiles, qui exigent un réseau
         # joint, les réseaux enregistrés et le réseau masqué.
-        notifications, ecran, wifi, filaire, vpn = json.loads(self.ipc("essai", "registre"))
+        notifications, son, ecran, wifi, filaire, vpn = json.loads(self.ipc("essai", "registre"))
         self.assertTrue(wifi["composant"].endswith("/Reseau/PageWifi.qml"), wifi["composant"])
         self.assertTrue((ROOT / "coque" / "Reseau" / "PageWifi.qml").is_file())
         self.assertEqual([(e["chemin"], e["exige"]) for e in wifi["index"]], [
@@ -165,6 +165,29 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         # La page Écran (L2-29) vit dans le module Luminosite et déclare la luminosité et le clavier.
         self.assertTrue(ecran["composant"].endswith("/Luminosite/PageEcran.qml"), ecran["composant"])
         self.assertEqual([e["chemin"] for e in ecran["index"]], [["ecran", "luminosite"], ["ecran", "clavier"]])
+
+    def test_registre_son(self):
+        # La page Son (L2-66) vit dans le module Audio, dans le groupe « Système » entre Notifications et Écran, à la
+        # sixième teinte de la palette catégorielle ; son index déclare le volume et les sorties (proposés seulement
+        # quand une sortie existe : le volume mène dans la section Sortie), le micro (seulement quand une entrée existe)
+        # et les applications.
+        pages = json.loads(self.ipc("essai", "registre"))
+        self.assertEqual([p["id"] for p in pages], ["notifications", "son", "ecran", "wifi", "filaire", "vpn"])
+        son = pages[1]
+        self.assertEqual((son["groupe"], son["libelle"], son["glyphe"], son["teinte"]),
+                         ("Système", "Son", "audio-volume-high", 5))
+        self.assertTrue(son["composant"].endswith("/Audio/PageSon.qml"), son["composant"])
+        self.assertTrue((ROOT / "coque" / "Audio" / "PageSon.qml").is_file())
+        self.assertEqual([(e["chemin"], e["exige"]) for e in son["index"]], [
+            (["son", "volume"], "sortie"), (["son", "sortie"], "sortie"), (["son", "micro"], "micro"),
+            (["son", "applications"], "")])
+        self.assertTrue(all(e["page"] == "son" and e["libelle"] and e["motsCles"] for e in son["index"]))
+
+    def test_recherche_mixeur(self):
+        # « mixeur » trouve les applications de la page Son, et elles seules.
+        self.ouvrir("vpn")
+        self.ipc("essai", "saisir", "mixeur")
+        self.assertEqual(self.etat()["resultats"], [{"libelle": "Applications", "origine": "Son"}])
 
     def test_recherche_ne_pas_deranger(self):
         self.ouvrir("vpn")
@@ -328,7 +351,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((e["ouverte"], e["page"], e["titre"]), (True, "vpn", "Paramètres"))
         # Seule la page affichée est construite ; les autres le sont à leur première visite, puis gardées.
         self.assertEqual(e["chargees"], ["vpn"])
-        self.assertEqual(e["entrees"], ["Notifications", "Écran", "Wi-Fi", "Filaire", "VPN"])
+        self.assertEqual(e["entrees"], ["Notifications", "Son", "Écran", "Wi-Fi", "Filaire", "VPN"])
         self.assertEqual(e["groupes"], ["Système", "Réseau"])
         self.ipc("parametres", "ouvrir", "wifi")
         e = self.jusqua(lambda e: e["page"] == "wifi" and len(e["chargees"]) == 2, "seconde page construite")
@@ -356,52 +379,52 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
     def test_plaque_suit_la_page(self):
         e = self.ouvrir("wifi")
         ys = e["ys"]
-        # Les entrées du groupe « Réseau » sont aux rangs 2, 3 et 4, sous le groupe « Système » (D328).
-        self.assertEqual([ys[3] - ys[2], ys[4] - ys[3]], [self.entree, self.entree])
+        # Les entrées du groupe « Réseau » sont aux rangs 3, 4 et 5, sous le groupe « Système » (D328, L2-66).
+        self.assertEqual([ys[4] - ys[3], ys[5] - ys[4]], [self.entree, self.entree])
         # Sous charge, la plaque peut ne pas être encore posée au premier relevé : on attend sa première pose.
         e = self.jusqua(lambda e: e["plaque"]["hauteur"] == self.entree, "plaque posée")
-        self.assertEqual((e["plaque"]["y"], e["plaque"]["hauteur"], e["gras"]), (ys[2], self.entree, "Wi-Fi"))
+        self.assertEqual((e["plaque"]["y"], e["plaque"]["hauteur"], e["gras"]), (ys[3], self.entree, "Wi-Fi"))
         self.ipc("parametres", "ouvrir", "vpn")
         # La plaque vise aussitôt la nouvelle entrée, puis la rejoint par son ressort.
         e = self.etat()
-        self.assertEqual((e["plaque"]["cible"], e["gras"]), (ys[4], "VPN"))
-        self.jusqua(lambda e: e["plaque"]["y"] == ys[4], "plaque arrivée")
+        self.assertEqual((e["plaque"]["cible"], e["gras"]), (ys[5], "VPN"))
+        self.jusqua(lambda e: e["plaque"]["y"] == ys[5], "plaque arrivée")
         # Les flèches du clavier changent de page, comme une barre latérale de macOS.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "filaire", "page suivie au clavier")
-        self.assertEqual(e["plaque"]["cible"], ys[3])
+        self.assertEqual(e["plaque"]["cible"], ys[4])
 
     def test_page_courante_sans_ombre(self):
         # La page courante est marquée par la seule plaque de la liste, au fond neutre, sans ombre (D195).
         e = self.ouvrir("filaire")
         c = e["curseur"]
         self.assertEqual(c["ombres"], 0)
-        self.assertEqual((c["pages"]["courant"], c["pages"]["dedans"], c["pages"]["teinte"]), (3, False, c["neutre"]))
+        self.assertEqual((c["pages"]["courant"], c["pages"]["dedans"], c["pages"]["teinte"]), (4, False, c["neutre"]))
 
     def test_barre_laterale_un_curseur(self):
         # Le survol d'une autre entrée y porte la plaque d'accent, sans ouvrir sa page.
         self.ouvrir("filaire")
-        self.ipc("essai", "survoler", "2")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 2, "plaque sur l'entrée survolée")
+        self.ipc("essai", "survoler", "3")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "plaque sur l'entrée survolée")
         p = e["curseur"]["pages"]
         self.assertEqual((p["dedans"], e["page"]), (True, "filaire"))
         self.assertNotEqual(p["teinte"], e["curseur"]["neutre"])
         # Le pointeur sorti de la liste, la plaque revient, neutre, à la page courante, et non à la dernière survolée.
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "plaque rendue à la page courante")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 4, "plaque rendue à la page courante")
         self.assertEqual((e["curseur"]["pages"]["dedans"], e["curseur"]["pages"]["teinte"]),
                          (False, e["curseur"]["neutre"]))
         # Au clavier, la flèche ouvre la page voisine, qui porte la plaque d'accent.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "wifi", "page suivie au clavier")
-        self.assertEqual((e["curseur"]["pages"]["courant"], e["curseur"]["pages"]["dedans"]), (2, True))
+        self.assertEqual((e["curseur"]["pages"]["courant"], e["curseur"]["pages"]["dedans"]), (3, True))
         # Après le clavier, le survol déplace encore le curseur seul : il n'ouvre aucune page.
         self.ipc("essai", "survoler", "0")
         e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 0, "plaque sur l'entrée survolée")
         time.sleep(0.2)
         self.assertEqual(self.etat()["page"], "wifi")
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 2, "plaque rendue à la page courante")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "plaque rendue à la page courante")
         self.assertEqual((e["page"], e["curseur"]["pages"]["dedans"]), ("wifi", False))
 
     def test_resultat_retenu_porte_le_curseur(self):

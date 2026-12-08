@@ -250,7 +250,8 @@
             "#bb92e9",
             "#e983a4",
             "#df9545",
-            "#01becd"
+            "#01becd",
+            "#43b4ed"
           ]
         },
         "states": {
@@ -765,7 +766,8 @@
             "#bb92e9",
             "#e983a4",
             "#df9545",
-            "#01becd"
+            "#01becd",
+            "#43b4ed"
           ]
         },
         "states": {
@@ -1278,7 +1280,8 @@
             "#754d9e",
             "#9c3e60",
             "#8e5300",
-            "#00717a"
+            "#00717a",
+            "#006c97"
           ]
         },
         "states": {
@@ -1907,7 +1910,12 @@
     "arrivee": "/usr/share/sounds/ocean/stereo/dialog-warning.oga",
     "urgence": "/usr/share/sounds/ocean/stereo/message-new-instant.oga",
     "salve": 2000,
-    "renouvellement": 60000
+    "renouvellement": 60000,
+    "niveauPlancherDb": -60,
+    "niveauRetombee": 1000,
+    "niveauOpacite": 0.26,
+    "presence": 500,
+    "appliCoupeeOpacite": 0.45
   },
   "verrou": {
     "horloge": 700,

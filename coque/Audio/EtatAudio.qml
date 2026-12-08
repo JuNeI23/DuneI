@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "audio.js" as Audio
+import "../Parametres"
 
 // EtatAudio — état et actions de l'audio pour la coque, adossés à Quickshell.Services.Pipewire (L2-12).
 // Rôle : lit les sorties et entrées matérielles, la sortie et l'entrée par défaut, leur volume et leur sourdine ; porte
@@ -17,9 +18,11 @@ import "audio.js" as Audio
 //   s'efface si une annonce de sortie survient dans l'intervalle, ou s'il suit une annonce de sortie de moins d'une
 //   seconde (audio.js, fusionner) : la sortie l'emporte, qu'elle arrive avant ou après l'entrée ;
 // - le volume de la sortie hors garde annonce « volume », sa sourdine « son », la sourdine de l'entrée « micro » ;
-// - tant qu'un popover audio est ouvert, sur quelque écran que ce soit, rien n'est annoncé.
+// - tant qu'un popover audio est ouvert, sur quelque écran que ce soit, rien n'est annoncé ;
+// - la page Son des Paramètres pose une garde de geste d'une seconde (poserGardeGeste) juste avant chaque geste : la
+//   page montre déjà la valeur, la presqu'île se tait ; les touches de volume du clavier, elles, annoncent.
 // Entrées : tenirPopover(proprietaire, ouvert), appelé par l'indicateur de chaque barre à chaque changement de son
-// popover et à sa destruction.
+// popover et à sa destruction ; poserGardeGeste(), appelé par la page Son avant chaque geste.
 // Sorties : sorties, entrees, listes de PwNode ; sortie, entree, défauts courants (null pendant une bascule) ;
 // presente, vrai si une sortie existe ; popoverOuvert, vrai tant qu'au moins un popover audio est ouvert ; volume,
 // niveauMicro (0 à 100), muet, micMuet, qui gardent leur dernière valeur tant que le défaut est nul ;
@@ -27,9 +30,11 @@ import "audio.js" as Audio
 // (butee : « haut », « bas » ou vide) construit par audio.js (annonce). À l'instant où annoncer est émis, volume et
 // muet peuvent valoir encore leur valeur précédente (les liaisons se réévaluent après le gestionnaire du signal de
 // PipeWire) : un lecteur lie EtatAudio.volume, il ne le recopie jamais dans son gestionnaire d'annoncer.
+// Les Paramètres reçoivent les conditions « sortie » (une sortie existe) et « micro » (une entrée existe), à la
+// construction et à chaque changement : la recherche ne propose Sortie et Micro que sur une machine qui les a.
 // Erreurs : aucune ; sans défaut, les actions ne font rien.
 // Dépendances : Quickshell (Singleton), Quickshell.Services.Pipewire (Pipewire, PwObjectTracker), audio.js (estSortie,
-// estEntree, pourcent, dansGarde, fusionner, annonce).
+// estEntree, pourcent, dansGarde, fusionner, annonce), EtatParametres (declarer).
 Singleton {
     id: etat
 
@@ -61,6 +66,7 @@ Singleton {
         property int idSortie: -1
         property int idEntree: -1
         property real finGarde: Date.now() + 1000
+        property real finGeste: 0
         property real derniereSortieMs: -Infinity
     }
 
@@ -75,7 +81,10 @@ Singleton {
     Component.onCompleted: {
         memoire.idSortie = sortie?.id ?? -1
         memoire.idEntree = entree?.id ?? -1
+        declarer()
     }
+    onPresenteChanged: declarer()
+    onEntreesChanged: declarer()
 
     // Appelé par le script dunei-volume quand le volume reste inchangé après une pression de touche.
     IpcHandler {
@@ -146,6 +155,19 @@ Singleton {
         memoire.finGarde = Date.now() + 1000
     }
 
+    // poserGardeGeste — ouvre la garde des gestes de la page Son pour une seconde, la durée de la garde de liaison.
+    // Entrées : aucune. Sortie : aucune ; emettre se tait tant qu'elle dure. Erreurs : aucune. Dépendances : memoire.
+    function poserGardeGeste(): void {
+        memoire.finGeste = Date.now() + 1000
+    }
+
+    // declarer — déclare aux Paramètres les conditions « sortie » et « micro », vraies quand une sortie ou une entrée
+    // existe. Entrées, sortie, erreurs : aucune. Dépendances : EtatParametres.declarer, presente, entrees.
+    function declarer(): void {
+        EtatParametres.declarer("sortie", presente)
+        EtatParametres.declarer("micro", entrees.length > 0)
+    }
+
     // signaler — annonce un changement de volume ou de sourdine, sauf pendant la garde de liaison.
     // Entrée : genre, « volume », « son » ou « micro ». Sortie : aucune. Erreurs : aucune.
     // Dépendances : audio.js (dansGarde), emettre.
@@ -153,13 +175,14 @@ Singleton {
         if (!Audio.dansGarde(Date.now(), memoire.finGarde)) emettre(genre)
     }
 
-    // emettre — construit l'annonce, la retient dans annonceCourante et l'émet, sauf popover ouvert.
+    // emettre — construit l'annonce, la retient dans annonceCourante et l'émet, sauf popover ouvert ou garde des
+    // gestes posée.
     // Entrées : genre, « volume », « micro », « sortie » ou « entree » ; butee, « haut » ou « bas » (facultatif,
     // vide par défaut), propre au genre « volume ». Sortie : aucune ; signal annoncer, émis avant
     // que volume et muet ne suivent le nœud : les lecteurs les lient, ils ne les recopient pas ici.
-    // Erreurs : aucune. Dépendances : audio.js (annonce), sortie, entree, muet, micMuet.
+    // Erreurs : aucune. Dépendances : audio.js (annonce, dansGarde), sortie, entree, muet, micMuet.
     function emettre(genre: string, butee): void {
-        if (popoverOuvert) return
+        if (popoverOuvert || Audio.dansGarde(Date.now(), memoire.finGeste)) return
         annonceCourante = Audio.annonce(genre, sortie, entree, sortie?.audio?.muted ?? muet,
                                         entree?.audio?.muted ?? micMuet, butee ?? "")
         annoncer(annonceCourante)

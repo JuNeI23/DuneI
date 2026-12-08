@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "Theme"
 import "Audio"
+import "Parametres"
 
 // Coque d'essai du popover audio, dans une fenêtre offscreen.
 // Rôle : ouvre une FloatingWindow qui porte une ancre de la taille d'un indicateur de la barre et un PopoverAudio,
@@ -145,6 +146,18 @@ ShellRoot {
                         disque: p.disque, exclusif: porteur.item.exclusif, fermeAuDepart: porteur.item.fermeAuDepart,
                         hauteur: p.implicitHeight, hauteurLigne: p.hauteurLigne,
                     })
+                }
+                // activerReglages — active la rangée « Réglages du son… », comme un clic ou Entrée. Entrées : aucune.
+                // Sortie : aucune. Erreurs : TypeError si la rangée est introuvable. Dépendances : essai.trouver.
+                function activerReglages(): void {
+                    essai.trouver(porteur.item.panneau, o => o.objectName === "reglages").active()
+                }
+                // parametres — demande faite à l'application Paramètres et état du popover, en JSON : {page, ouverte
+                // (EtatParametres), ouvert (le popover)}. Entrées : aucune. Erreurs : aucune.
+                // Dépendances : EtatParametres, porteur.
+                function parametres(): string {
+                    return JSON.stringify({ page: EtatParametres.page, ouverte: EtatParametres.ouverte,
+                                            ouvert: porteur.item.ouvert })
                 }
                 // puisLire — appelle une fonction de cette cible puis rend l'état du panneau dans la même passe.
                 // Entrées : fonction, son nom ; argument, passé tel quel. Sortie : texte JSON, voir panneau.

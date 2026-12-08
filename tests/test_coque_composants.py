@@ -555,6 +555,40 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(remplie, fond)
         self.assertNotEqual(icone, t["error"].lower())
 
+    def test_jauge_niveau(self):
+        # La bande de niveau est facultative : à niveau négatif (défaut), elle est invisible. À 0,5, elle part du bord
+        # gauche de la partie remplie, en fait la moitié, à la hauteur de la barre et au rayon demi-hauteur, en
+        # material.highlight sous l'opacité son.niveauOpacite. Coupée, elle disparaît ; au-delà de 1, elle est bornée
+        # à la largeur de la partie remplie.
+        self.demarrer()
+        tokens = self.tokens55()[0]
+        h = tokens["density"]["comfortable"]["sliderBar"]
+        demi = str(h / 2).rstrip("0").rstrip(".")
+        clair, opacite = tokens["material"]["highlight"].lower(), str(tokens["son"]["niveauOpacite"])
+        self.assertEqual(self.valeur("jaugeBande").split()[0], "false")
+        visible, largeur, remplie, hauteur, rayon, couleur, op = self.lire_bande("0.5").lower().split()
+        self.assertEqual((visible, hauteur, rayon, couleur, op), ("true", str(h), demi, clair, opacite))
+        self.assertAlmostEqual(float(largeur), float(remplie) / 2, places=2)
+        self.ipc("jaugeCoupe", "true")
+        self.assertEqual(self.valeur("jaugeBande").split()[0], "false")
+        self.ipc("jaugeCoupe", "false")
+        visible, largeur, remplie = self.lire_bande("1.4").split()[:3]
+        self.assertEqual((visible, largeur), ("true", remplie))
+        # À la valeur 0, la partie remplie n'est que le disque de l'icône et rien ne sort : la bande est cachée.
+        self.ipc("jaugeValeur", "0")
+        self.assertEqual(self.lire_bande("0.5").split()[0], "false")
+        self.ipc("jaugeValeur", "0.5")
+        self.assertEqual(self.lire_bande("0.5").split()[0], "true")
+
+    def lire_bande(self, niveau: str) -> str:
+        """Règle le niveau de la jauge d'essai et rend la ligne « jaugeBande » qui en résulte.
+
+        Entrée : niveau — réel, en texte. Sortie : la valeur journalisée par jaugeBande. Erreurs : celles de valeur.
+        Dépendances : ipc, valeur.
+        """
+        self.ipc("jaugeNiveau", niveau)
+        return self.valeur("jaugeBande")
+
     def attendre_jauge(self, attendu: list) -> None:
         """Relit la couleur de la partie remplie et celle de l'icône de la jauge jusqu'à ce qu'elles valent attendu.
 

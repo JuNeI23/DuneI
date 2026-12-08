@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import "../Theme"
 import "../Composants"
+import "../Parametres"
 import "audio.js" as Audio
 import "../Barre/icones.js" as Icones
 
@@ -13,7 +14,7 @@ import "../Barre/icones.js" as Icones
 // sortie active et son volume (« Haut-parleurs · 50 % ») ou « Coupé » ; la jauge du volume ; la section « Sortie » et
 // la liste des sorties ; la section « Micro », la jauge du niveau du micro et la liste des entrées ; puis, sous un
 // filet,
-// « Réglages du son… », affiché mais inactif tant que la fenêtre Son n'existe pas (L2-65). Une jauge se règle au clic
+// « Réglages du son… », qui ouvre Paramètres sur la page Son et ferme le popover (L2-66). Une jauge se règle au clic
 // et
 // au glisser, au centième, sans jamais toucher la sourdine ; un clic sur son icône coupe ou rétablit (seul moyen, avec
 // F1, de rétablir le son : décision 4). Un clic sur une ligne en fait l'appareil par défaut. La ligne active n'a pas de
@@ -24,9 +25,9 @@ import "../Barre/icones.js" as Icones
 // (D108) : en ouvrir un autre le ferme ; il se ferme 1,5 s après le départ de la souris, sauf pendant le glisser d'une
 // jauge (retenu). Pour l'hôte, le panneau offre fonduContenu, fonduDisque, disque (faux : aucune bascule ronde) et
 // reinitialiser().
-// Clavier (L2-32, bible, « Clavier ») : quatre arrêts de tabulation, dans l'ordre de lecture et en boucle : la jauge du
+// Clavier (L2-32, bible, « Clavier ») : cinq arrêts de tabulation, dans l'ordre de lecture et en boucle : la jauge du
 // volume, le groupe des sorties, la jauge du micro, le groupe des entrées (un GroupeClavier chacun, flèches haut et
-// bas), puis le groupe des actions du pied, que Tab saute tant que « Réglages du son… » est inactif. Sur une jauge,
+// bas), puis le groupe des actions du pied (« Réglages du son… »). Sur une jauge,
 // les flèches règlent le niveau au centième et Entrée ou Espace coupent ou rétablissent (l'icône n'a pas d'autre
 // chemin au clavier) ; sur une rangée, Entrée et Espace font ce que fait le clic. Le curseur ne se montre que venu du
 // clavier (visualFocus) ; les jauges, isolées sans plaque (recette de L2-73), n'en portent aucune.
@@ -37,7 +38,7 @@ import "../Barre/icones.js" as Icones
 // Erreurs : aucune ; sans sortie ou sans entrée par défaut, le sous-titre est vide et aucune ligne n'est active. Un
 // nœud qui ne peut devenir défaut (micro d'une prise sans fiche) garde sa ligne : la choisir ne change rien.
 // Dépendances : QtQuick.Templates (Slider.SnapAlways), Overlay (famille contextuel), Jauge, ZoneCurseur, GroupeClavier,
-// Rangee, Separateur, Texte, VueCurseur, Ressort, Theme (density, space, color,
+// Rangee, Separateur, Texte, VueCurseur, Ressort, EtatParametres (ouvrir), Theme (density, space, color,
 // material), EtatAudio, audio.js (libelle, iconeAppareil), Barre/icones.js (iconeAudio, iconeMicro).
 // Cotes : celles du popover Bluetooth ; surface de 288 px, panneau de 70 * space.scale[0] (280), contenu à
 // space.scale[2] (12) du bord, rangées de density.controlHeight plus space.scale[0] (32 px).
@@ -256,7 +257,7 @@ Overlay {
                 onChoisi: n => panneau.etat.choisirEntree(n)
             }
 
-            // Pied : filet translucide en retrait (material.glassLine, D103), puis le lien en texte seul, inactif.
+            // Pied : filet translucide en retrait (material.glassLine, D103), puis le lien en texte seul.
             Separateur {
                 Layout.fillWidth: true
                 Layout.leftMargin: panneau.marge
@@ -265,18 +266,18 @@ Overlay {
                 Layout.bottomMargin: Theme.space?.scale[0] ?? 0
                 color: Theme.material?.glassLine ?? "transparent"
             }
-            // Les actions du pied forment un GroupeClavier, un arrêt de tabulation à elles seules : tant que « Réglages du
-            // son… » est inactif (L2-65), le groupe n'a aucun membre et Tab le saute.
+            // Les actions du pied forment un GroupeClavier, un arrêt de tabulation à elles seules. « Réglages du son… »
+            // ouvre Paramètres sur la page Son puis ferme le popover, comme « Réglages réseau… » (L2-66).
             GroupeClavier {
                 Layout.fillWidth: true
                 implicitHeight: panneau.hauteurLigne
                 Rangee {
                     objectName: "reglages"
                     index: 0
-                    enabled: false
                     width: parent.width
                     implicitHeight: panneau.hauteurLigne
                     text: "Réglages du son…"
+                    onActive: { EtatParametres.ouvrir("son", []); popover.ouvert = false }
                 }
             }
         }
