@@ -59,6 +59,22 @@ def _eteint(model: dict, col: Oklch, fond: Oklch) -> Oklch:
                  model["raw"]["theme"]["chroma_ceiling"])
 
 
+def _piste_eteinte(model: dict) -> dict | None:
+    """Piste éteinte translucide — text-primary aux opacités de [controls] (L2-97).
+
+    Entrée : model — sortie de model.resolve.
+    Sortie : dict {rest, hover, pressed, disabled} de couleurs `#AArrggbb`, le désactivé à l'opacité du repos ; None
+             quand controls.off_fill_opacity vaut 0, la piste gardant alors le rôle opaque control-off.
+    Erreurs : KeyError si une opacité manque à [controls]. Dépendances : _argb.
+    """
+    c, texte = model["raw"]["controls"], model["roles"]["text-primary"]
+    if not c["off_fill_opacity"]:
+        return None
+    repos = _argb(texte, c["off_fill_opacity"])
+    return {"rest": repos, "hover": _argb(texte, c["off_fill_hover_opacity"]),
+            "pressed": _argb(texte, c["off_fill_pressed_opacity"]), "disabled": repos}
+
+
 def _states(model: dict) -> dict:
     """Combinaisons d'états précalculées — rôle, sélection, interaction vers fond et texte.
 
@@ -69,8 +85,10 @@ def _states(model: dict) -> dict:
 
     Entrée : model — sortie de model.resolve.
     Sortie : dict states[rôle][sélection][interaction] = {"fill": "#rrggbb", "text": "#rrggbb"},
-             soit 5 × 4 × 4 entrées (controlOff : piste éteinte et rail d'onglets). Erreurs : KeyError si une section du TOML manque.
-    Dépendances : color.oklch, color.to_hex, model.accent_muet, model.role_text.
+             soit 5 × 4 × 4 entrées (controlOff : piste éteinte et rail d'onglets). Quand _piste_eteinte rend des
+             couleurs (le jour), les fonds de controlOff.none sont ces couleurs translucides `#AArrggbb`.
+             Erreurs : KeyError si une section du TOML manque.
+    Dépendances : color.oklch, color.to_hex, model.accent_muet, model.role_text, _piste_eteinte.
     """
     raw, roles = model["raw"], model["roles"]
     ceiling, st = raw["theme"]["chroma_ceiling"], raw["states"]
@@ -111,8 +129,12 @@ def _states(model: dict) -> dict:
                 "disabled": (fond_off, eteint(txt, fond_off))}
         return {k: {"fill": to_hex(f), "text": to_hex(t)} for k, (f, t) in cols.items()}
 
-    return {_camel(r): {s: combinaisons(r, s) for s in ("none", "active", "inactive", "activeMuted")}
-            for r in ("surface-window", "surface-panel", "surface-raised", "control-raised", "control-off")}
+    out = {_camel(r): {s: combinaisons(r, s) for s in ("none", "active", "inactive", "activeMuted")}
+           for r in ("surface-window", "surface-panel", "surface-raised", "control-raised", "control-off")}
+    # Piste éteinte translucide (le jour) : la sélection none prend les couleurs translucides, le texte reste.
+    for k, fill in (_piste_eteinte(model) or {}).items():
+        out["controlOff"]["none"][k]["fill"] = fill
+    return out
 
 
 def _focus(model: dict) -> dict:
@@ -158,7 +180,8 @@ def _theme(model: dict) -> dict:
              `material.cardShadow`, `cardShadowBlur` et `cardShadowOffsetY` (ombre courte d'une carte de réglages) et
              `material.medallionSheen` et `medallionSheenReach` (reflet d'un médaillon actif) suivent le moment.
     Erreurs : KeyError si une section du TOML manque.
-    Dépendances : _camel, _argb, _states, _focus, _eteint, _controles, color.oklch, color.to_hex.
+             `color.controlOff` est la couleur translucide de repos de _piste_eteinte quand elle en rend une (le jour).
+    Dépendances : _camel, _argb, _states, _focus, _eteint, _controles, _piste_eteinte, color.oklch, color.to_hex.
     """
     raw, sem = model["raw"], model["semantic"]
     mat, ceiling = raw["surface_material"], raw["theme"]["chroma_ceiling"]
@@ -195,6 +218,7 @@ def _theme(model: dict) -> dict:
             "knob": to_hex(model["knob"]),
             **{k: to_hex(sem[k]) for k in ("error", "warning", "success", "info")},
             "categorical": [to_hex(c) for c in model["categorical"]],
+            **({"controlOff": piste["rest"]} if (piste := _piste_eteinte(model)) else {}),
         },
         "states": _states(model),
         "focus": _focus(model),

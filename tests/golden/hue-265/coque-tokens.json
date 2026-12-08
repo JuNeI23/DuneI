@@ -1265,7 +1265,7 @@
           "textPrimary": "#222222",
           "textEmphasis": "#121212",
           "controlRaised": "#ffffff",
-          "controlOff": "#dbdbdb",
+          "controlOff": "#29222222",
           "accent": "#4066c2",
           "accentStandalone": "#3054ae",
           "accentDiscret": "#7d97d0",
@@ -1584,19 +1584,19 @@
           "controlOff": {
             "none": {
               "rest": {
-                "fill": "#dbdbdb",
+                "fill": "#29222222",
                 "text": "#222222"
               },
               "hover": {
-                "fill": "#d1d1d1",
+                "fill": "#36222222",
                 "text": "#222222"
               },
               "pressed": {
-                "fill": "#cacaca",
+                "fill": "#3d222222",
                 "text": "#222222"
               },
               "disabled": {
-                "fill": "#dbdbdb",
+                "fill": "#29222222",
                 "text": "#818181"
               }
             },
@@ -1614,7 +1614,7 @@
                 "text": "#fafcff"
               },
               "disabled": {
-                "fill": "#a0a7b6",
+                "fill": "#a0a8b6",
                 "text": "#cccccd"
               }
             },

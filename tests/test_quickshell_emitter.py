@@ -281,6 +281,31 @@ class QuickshellEmitterTest(unittest.TestCase):
                     self.assertRegex(t["controls"]["shadow"], r"^#[0-9a-f]{8}$")
                 self.assertEqual(t["states"]["controlOff"]["none"]["rest"]["fill"], t["color"]["controlOff"])
 
+    def test_piste_jour_translucide(self):
+        """Vérifie que, le jour, la piste éteinte est text-primary translucide (#222222) : 0,16 au repos et désactivée,
+        0,21 au survol, 0,24 à la pression, dans color.controlOff comme dans states.controlOff.none ; les sélections
+        à l'accent restent opaques (L2-97)."""
+        t = self.out["themes"]["dominante"]["jour"]
+        self.assertEqual(t["color"]["controlOff"], "#29222222")
+        none = t["states"]["controlOff"]["none"]
+        self.assertEqual([none[k]["fill"] for k in ("rest", "hover", "pressed", "disabled")],
+                         ["#29222222", "#36222222", "#3d222222", "#29222222"])
+        self.assertEqual(none["rest"]["text"], t["color"]["textPrimary"])
+        for sel in ("active", "inactive", "activeMuted"):
+            with self.subTest(selection=sel):
+                self.assertRegex(t["states"]["controlOff"][sel]["rest"]["fill"], r"^#[0-9a-f]{6}$")
+
+    def test_piste_nuit_inchangee(self):
+        """Vérifie que la nuit, dans chaque famille, la piste éteinte et tous ses états restent opaques (L2-97)."""
+        for f, m in themes(self.data):
+            if m != "nuit":
+                continue
+            t = self.out["themes"][f][m]
+            with self.subTest(famille=f):
+                self.assertRegex(t["color"]["controlOff"], r"^#[0-9a-f]{6}$")
+                for etat in t["states"]["controlOff"]["none"].values():
+                    self.assertRegex(etat["fill"], r"^#[0-9a-f]{6}$")
+
     def test_roles_en_srgb(self):
         c, m = self.nuit["color"], self.model
         self.assertEqual(c["surfaceRaised"], to_hex(m["roles"]["surface-raised"]))
