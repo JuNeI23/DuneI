@@ -1,6 +1,6 @@
 # Creux du jour : les pistes des contrôles en remplissage translucide (L2-97) — fiche
 
-Version 1.0 — 2026-12-08
+Version 1.1 — 2026-12-08
 
 ## Intention
 
@@ -127,8 +127,8 @@ Nicolas tranche.
 
 - La forme exacte des jetons d'opacité et leur nom, et la façon dont le modèle et l'émetteur en tirent le rôle et les
   états (un rôle opaque composé sur blanc pour les contrôles, et une couleur ARGB pour la coque, par exemple).
-- Vérifier que le ressort de couleur de la `VignetteVerre` et les fondus de l'`Etat` interpolent l'opacité, pour
-  qu'un passage de l'opaque au translucide reste continu.
+- Le mélange prémultiplié de `ColorSpring` (voir les décisions de Claude), qui sert aux fondus de l'`Etat` comme à
+  ceux de la `VignetteVerre` : un passage de l'opaque au translucide reste continu et ne fonce jamais.
 - Les essais : émetteur (ARGB du jour, nuit inchangée), contrôles de contraste, golden, et les essais de composants
   qui lisent les couleurs des pistes.
 
@@ -140,15 +140,24 @@ Nicolas tranche.
   qu'aujourd'hui sur blanc.
 - **Les opacités de départ copient le gris d'aujourd'hui sur blanc**, pour que rien ne change sur une carte hors de la
   jauge et du curseur, et que l'écart se juge sur le verre.
+- **Le ressort de couleur interpole en couleurs prémultipliées.** `ColorSpring` mélange aujourd'hui rouge, vert, bleu
+  et opacité chacun de son côté. Entre une piste translucide et l'accent opaque, ce mélange passe par une couleur plus
+  sombre que les deux bouts : à mi-course, l'interrupteur qu'on allume foncerait d'environ 30 niveaux sur le rouge
+  avant de rejoindre l'accent, alors qu'il passe aujourd'hui droit du gris à l'orange. Le mélange prémultiplié, celui
+  de la composition elle-même, reproduit exactement le passage d'aujourd'hui sur une carte blanche. Il corrige du même
+  coup une quarantaine de fondus depuis `transparent` (plaques, liserés), qui foncent aujourd'hui vers le noir à
+  mi-course ; leur aspect change donc un peu le jour, et la recette les regarde.
 
 ## Recette à l'écran
 
 Le jour : jauges de la page Son et de la page Écran lisibles sur leur carte ; popovers du son, réseau et Bluetooth sur
 un fond d'écran clair puis sombre ; interrupteur, bascule et onglets au repos, au survol et à la pression ; passage
-d'un interrupteur et d'une vignette de l'éteint à l'allumé, en fondu. La nuit : planche avant/après, à trancher.
+d'un interrupteur et d'une vignette de l'éteint à l'allumé, en fondu, sans passage plus sombre ; plaques de survol
+d'une liste qui paraissent et s'effacent sans griser. La nuit : planche avant/après, à trancher.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 |---------|------|------------|
 | 1.0 | 2026-12-08 | Première version : périmètre A et approche 1 choisis par Nicolas. |
+| 1.1 | 2026-12-08 | Le ressort de couleur interpole en couleurs prémultipliées (décision de Claude, relevée au plan). |
