@@ -174,13 +174,14 @@ def _theme(model: dict) -> dict:
 
     Entrée : model — sortie de model.resolve sur les données d'un thème (model.theme_data).
     Sortie : dict {color, states, focus, disabled, elevation, material, glass, render, knob, controls}, `color.knob` compris.
-             `material.thumb` ({tint, sheen, edge, halo, edgeTinted, sheenCenter, sheenReach, haloCenter, haloReach, ground},
-             verre des vignettes de réglages ; ground est la couleur du rôle nommé par thumb.ground), `material.headerGlow`
+             `material.thumb` ({tint, sheen, edge, halo, edgeTinted, sheenCenter, sheenReach, haloCenter, haloReach, ground,
+             neutralGround}, verre des vignettes de réglages ; ground est la couleur du rôle nommé par thumb.ground,
+             neutralGround le fond opaque d'une vignette neutre, le rôle control-off), `material.headerGlow`
              et `material.headerGlowReach` (lueur d'en-tête), `material.highlight` (blanc des reflets),
              `material.cardShadow`, `cardShadowBlur` et `cardShadowOffsetY` (ombre courte d'une carte de réglages) et
              `material.medallionSheen` et `medallionSheenReach` (reflet d'un médaillon actif) suivent le moment.
-    Erreurs : KeyError si une section du TOML manque.
              `color.controlOff` est la couleur translucide de repos de _piste_eteinte quand elle en rend une (le jour).
+    Erreurs : KeyError si une section du TOML manque.
     Dépendances : _camel, _argb, _states, _focus, _eteint, _controles, _piste_eteinte, color.oklch, color.to_hex.
     """
     raw, sem = model["raw"], model["semantic"]
@@ -238,7 +239,10 @@ def _theme(model: dict) -> dict:
             "shadowOffsetY": raw["window"]["floating_shadow"]["offset_y"],
             "thumb": {**{_camel(k): mat["thumb"][k] for k in ("tint", "sheen", "edge", "halo", "edge_tinted", "sheen_center",
                                                               "sheen_reach", "halo_center", "halo_reach")},
-                      "ground": to_hex(model["roles"][mat["thumb"]["ground"]])},
+                      "ground": to_hex(model["roles"][mat["thumb"]["ground"]]),
+                      # Fond neutre opaque, rôle control-off composé : posé sur le voile (déconnexion), il ne peut pas
+                      # suivre la piste translucide du jour, qui s'y perdrait sur le sombre (L2-97).
+                      "neutralGround": to_hex(model["roles"]["control-off"])},
             "headerGlow": mat["header_glow"],
             "headerGlowReach": mat["header_glow_reach"],
             "highlight": to_hex(_BLANC),

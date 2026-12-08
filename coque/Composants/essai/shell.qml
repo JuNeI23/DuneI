@@ -139,6 +139,12 @@ ShellRoot {
                 valeur: 0.5
             }
 
+            VignetteVerre {
+                id: vignetteNeutreEssai
+                glyphe: "system-lock-screen"
+                neutre: true
+            }
+
             Separateur {
                 id: separateurEssai
                 width: 100
@@ -795,6 +801,13 @@ ShellRoot {
         function pistes(): void {
             essai.journal("pistes", [jaugeEssai.background.color, curseurEssai.background.color,
                 progressionEssai.color].join(" "))
+        }
+
+        // vignetteNeutre — journalise le fond d'une vignette neutre, son premier Rectangle (les ressorts n'ont pas de color).
+        // Entrées : aucune. Sortie : aucune ; « essai : vignetteNeutre <#fond> ». Erreurs : aucune.
+        // Dépendances : vignetteNeutreEssai.
+        function vignetteNeutre(): void {
+            essai.journal("vignetteNeutre", Array.from(vignetteNeutreEssai.children).find(c => c.color !== undefined).color)
         }
 
         // contours — journalise le traitement des contrôles blancs : épaisseur du contour du bouton, du disque de

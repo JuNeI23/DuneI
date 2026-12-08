@@ -691,6 +691,17 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
             with self.subTest(moment=moment or "nuit"):
                 self.assertEqual(self.lire_jusqua("pistes", attendu), attendu.lower())
 
+    def test_vignette_neutre_opaque(self):
+        # Le fond d'une vignette neutre (boutons gris de la déconnexion, posés sur le voile) reste opaque aux deux
+        # moments, material.thumb.neutralGround : la piste translucide du jour s'y perdrait sur le sombre (L2-97).
+        self.demarrer()
+        for famille, moment in ((None, None), ("dominante", "jour")):
+            if famille:
+                self.choisir(famille, moment)
+            attendu = self.vue(55, famille, moment)["material"]["thumb"]["neutralGround"]
+            with self.subTest(moment=moment or "nuit"):
+                self.assertEqual(self.lire_jusqua("vignetteNeutre", attendu), attendu.lower())
+
     def test_fondus(self):
         # Recette 1 de L2-65 (D157) : les pastilles, le bouton de l'interrupteur et le médaillon rejoignent leur nouvel
         # état par un ressort. Dans le tour même du changement, leur rendu n'a pas bougé et le disque vise une autre

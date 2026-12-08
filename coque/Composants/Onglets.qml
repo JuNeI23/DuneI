@@ -12,8 +12,8 @@ import "../Theme"
 // radius.control moins ce retrait, concentrique à la piste (règle d'imbrication, § 7.10). L'accent est sur
 // le segment sous le curseur, jamais sur la piste (Onglet, § 7.5, L2-73). La barre est l'unique arrêt de tabulation
 // (Onglet) ; elle n'a pas d'anneau de focus : au clavier, le curseur se pose sur le segment coché.
-// Quand le thème traite les contrôles blancs (controls.offTrack, au jour), la piste prend le gris plein
-// color.controlOff, sur lequel le segment coché, blanc, cerné et ombré, se détache (Onglet).
+// Quand le thème traite les contrôles blancs (controls.offTrack, au jour), la piste prend le remplissage translucide
+// color.controlOff (L2-97), sur lequel le segment coché, blanc, cerné et ombré, se détache (Onglet).
 // Entrées : les Onglet déclarés comme enfants ; currentIndex et le reste de l'API de T.TabBar.
 // Sorties : currentIndex, l'onglet coché ; retrait, retrait des segments dans la piste ; largeurSegment,
 // largeur commune des segments.

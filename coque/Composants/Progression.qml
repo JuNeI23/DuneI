@@ -11,7 +11,7 @@ import "etats.js" as Etats
 // Entrées : valeur, fraction accomplie ; elle est bornée à [0, 1] et une valeur non numérique vaut 0.
 // Sorties : aucune hors l'état visuel ; le remplissage est le premier enfant de la piste.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
-// Dépendances : Theme (density, elevation, stateColors), etats.js (herite) ; le rôle (dnRole) et le
+// Dépendances : Theme (density, elevation, controls, color, stateColors), etats.js (herite) ; le rôle (dnRole) et le
 // modificateur (dnInactive) viennent de la Surface englobante.
 // Cotes : largeur implicite density.sliderWidth, épaisseur density.sliderTrack, rayons en demi-hauteur.
 Rectangle {

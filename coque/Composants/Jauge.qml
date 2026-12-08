@@ -9,13 +9,14 @@ import "../Theme"
 // (elevation.field.fill), comme le champ, la nuit ; le jour (controls.offTrack), elle prend la piste éteinte
 // translucide color.controlOff, qui se lit sur une carte blanche comme sur le verre (L2-97). La partie remplie part de
 // son bord gauche et ne descend jamais sous un disque : sa largeur minimale est la hauteur de la barre, si bien qu'à la
-// valeur 0 elle montre encore un disque, où se pose l'icône. La partie remplie prend l'accent du thème : son Etat, au rôle controlRaised, est toujours sélectionné,
-// si bien qu'il donne l'accent, ou l'accent sans chroma sous le modificateur inactive (§ 7.5), à l'interaction de la
-// jauge (survol, pression, et désactivé, qui la ternit), par les ressorts de couleur de l'Etat. L'icône facultative,
-// centrée dans le disque minimal, prend le texte de ce même Etat, le sur-accent : elle se lit sur l'accent comme la
-// coche d'une case. Le focus clavier n'a pas d'anneau (L2-73), la rangée qui porte la jauge le montre ; un clic ne
-// vole pas le focus d'un champ (focusPolicy Qt.TabFocus, § 7.3). Sous la plaque neutre du curseur d'une rangée
-// (marque P2, L2-32), la jauge garde ses couleurs, accent ou coupure : l'inversion de L2-73 (D198) est retirée.
+// valeur 0 elle montre encore un disque, où se pose l'icône. La partie remplie prend l'accent du thème : son Etat, au
+// rôle controlRaised, est toujours sélectionné, si bien qu'il donne l'accent, ou l'accent sans chroma sous le
+// modificateur inactive (§ 7.5), à l'interaction de la jauge (survol, pression, et désactivé, qui la ternit), par les
+// ressorts de couleur de l'Etat. L'icône facultative, centrée dans le disque minimal, prend le texte de ce même Etat, le
+// sur-accent : elle se lit sur l'accent comme la coche d'une case. Le focus clavier n'a pas d'anneau (L2-73), la
+// rangée qui porte la jauge le montre ; un clic ne vole pas le focus d'un champ (focusPolicy Qt.TabFocus, § 7.3). Sous
+// la plaque neutre du curseur d'une rangée (marque P2, L2-32), la jauge garde ses couleurs, accent ou coupure :
+// l'inversion de L2-73 (D198) est retirée.
 // Quand la jauge pilote une sourdine, l'icône est cliquable : un clic sur le carré de la hauteur de la barre, à
 // gauche, émet iconeCliquee sans toucher à value, et la jauge peut être coupée : son remplissage prend alors
 // text-disabled et son icône error, en fondu (ColorSpring).
@@ -39,7 +40,8 @@ import "../Theme"
 // l'icône ; fondRemplie et fondIcone, les ressorts de couleur de la partie remplie et de l'icône.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes ; un nom
 // d'icône introuvable ne peint rien.
-// Dépendances : QtQuick.Templates, Theme (density, elevation, color, material, son, ColorSpring), Etat, Icone.
+// Dépendances : QtQuick.Templates, Theme (density, elevation, controls, color, material, son, ColorSpring), Etat,
+// Icone.
 // Cotes : largeur implicite density.sliderWidth, hauteur implicite density.controlHeight, comme le curseur,
 // pour s'aligner sur une rangée de contrôles ; barre de density.sliderBar de haut ; icône de density.sliderBarIcon ;
 // rayons en demi-hauteur.

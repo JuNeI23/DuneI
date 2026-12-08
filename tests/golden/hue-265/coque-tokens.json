@@ -700,7 +700,8 @@
             "sheenReach": 0.55,
             "haloCenter": 0.3,
             "haloReach": 0.75,
-            "ground": "#1f242e"
+            "ground": "#1f242e",
+            "neutralGround": "#1f242e"
           },
           "headerGlow": 0.13,
           "headerGlowReach": 0.42,
@@ -1216,7 +1217,8 @@
             "sheenReach": 0.55,
             "haloCenter": 0.3,
             "haloReach": 0.75,
-            "ground": "#1d1d1d"
+            "ground": "#1d1d1d",
+            "neutralGround": "#1d1d1d"
           },
           "headerGlow": 0.13,
           "headerGlowReach": 0.42,
@@ -1730,7 +1732,8 @@
             "sheenReach": 0.55,
             "haloCenter": 0.3,
             "haloReach": 0.75,
-            "ground": "#f4f4f4"
+            "ground": "#f4f4f4",
+            "neutralGround": "#dbdbdb"
           },
           "headerGlow": 0.13,
           "headerGlowReach": 0.42,

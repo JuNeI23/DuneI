@@ -56,7 +56,8 @@ class QuickshellEmitterTest(unittest.TestCase):
     def test_reglages_parametres(self):
         """Vérifie les jetons de l'application Paramètres : les quatre cotes de la barre latérale et de la liste des
         réseaux sous reglages, puis, dans chaque thème, sous material, le verre des vignettes propre à son moment (son
-        fond est la couleur du rôle nommé par thumb.ground), la lueur d'en-tête, le blanc des reflets, l'ombre courte
+        fond est la couleur du rôle nommé par thumb.ground, et son fond neutre, thumb.neutralGround, le rôle opaque
+        control-off, #dbdbdb le jour même quand la piste est translucide, L2-97), la lueur d'en-tête, le blanc des reflets, l'ombre courte
         des cartes et le reflet du médaillon ; enfin le niveau d'élévation card, à la couleur de surface-raised."""
         for cle, valeur in (("entryHeight", 32), ("thumb", 22), ("thumbGlyph", 14), ("networksShown", 5)):
             self.assertEqual(self.out["reglages"][cle], valeur, cle)
@@ -64,13 +65,15 @@ class QuickshellEmitterTest(unittest.TestCase):
         attendu = {"nuit": {"tint": 0.24, "sheen": 0.24, "edge": 0.10, "halo": 0.0, "edgeTinted": False, **forme},
                    "jour": {"tint": 0.0, "sheen": 0.14, "edge": 0.38, "halo": 0.42, "edgeTinted": True, **forme}}
         fond = {"nuit": "surfaceRaised", "jour": "surfaceWindow"}
+        neutre = {"nuit": lambda c: c["controlOff"], "jour": lambda c: "#dbdbdb"}
         ombre = {"nuit": ("#73000000", 3), "jour": ("#21000000", 4)}
         self.assertEqual({m for _, m in themes(self.data)}, set(attendu))
         for f, m in themes(self.data):
             with self.subTest(famille=f, moment=m):
                 matiere = self.out["themes"][f][m]["material"]
                 couleurs = self.out["themes"][f][m]["color"]
-                self.assertEqual(matiere["thumb"], {**attendu[m], "ground": couleurs[fond[m]]})
+                self.assertEqual(matiere["thumb"], {**attendu[m], "ground": couleurs[fond[m]],
+                                                    "neutralGround": neutre[m](couleurs)})
                 self.assertEqual((matiere["headerGlow"], matiere["headerGlowReach"]), (0.13, 0.42))
                 self.assertEqual((matiere["highlight"], matiere["medallionSheen"], matiere["medallionSheenReach"]),
                                  ("#ffffff", 0.14, 0.6))
