@@ -6,9 +6,10 @@ import "../Theme"
 // Rôle : habille le gabarit sans style T.Slider (conception, § 7.1 et 7.10), qui fournit le glissement, le clic sur la
 // barre et les flèches du clavier. C'est un composant distinct du Curseur, et non un de ses modes : la barre remplace
 // la piste et la poignée, et les deux fichiers restent simples. La barre est une pilule au fond enfoncé
-// (elevation.field.fill), comme le champ ; la partie remplie part de son bord gauche et ne descend jamais sous un
-// disque : sa largeur minimale est la hauteur de la barre, si bien qu'à la valeur 0 elle montre encore un disque, où se
-// pose l'icône. La partie remplie prend l'accent du thème : son Etat, au rôle controlRaised, est toujours sélectionné,
+// (elevation.field.fill), comme le champ, la nuit ; le jour (controls.offTrack), elle prend la piste éteinte
+// translucide color.controlOff, qui se lit sur une carte blanche comme sur le verre (L2-97). La partie remplie part de
+// son bord gauche et ne descend jamais sous un disque : sa largeur minimale est la hauteur de la barre, si bien qu'à la
+// valeur 0 elle montre encore un disque, où se pose l'icône. La partie remplie prend l'accent du thème : son Etat, au rôle controlRaised, est toujours sélectionné,
 // si bien qu'il donne l'accent, ou l'accent sans chroma sous le modificateur inactive (§ 7.5), à l'interaction de la
 // jauge (survol, pression, et désactivé, qui la ternit), par les ressorts de couleur de l'Etat. L'icône facultative,
 // centrée dans le disque minimal, prend le texte de ce même Etat, le sur-accent : elle se lit sur l'accent comme la
@@ -116,7 +117,7 @@ T.Slider {
         width: jauge.availableWidth
         height: Theme.density?.sliderBar ?? 0
         radius: height / 2
-        color: Theme.elevation?.field?.fill ?? "transparent"
+        color: (Theme.controls?.offTrack ? Theme.color?.controlOff : Theme.elevation?.field?.fill) ?? "transparent"
 
         // La partie remplie, du disque minimal (valeur 0) à toute la barre (valeur 1).
         Rectangle {

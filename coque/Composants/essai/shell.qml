@@ -789,6 +789,14 @@ ShellRoot {
                 curseurEssai.handle.color].join(" "))
         }
 
+        // pistes — journalise la couleur de la barre de la jauge et des pistes du curseur et de la barre de progression.
+        // Entrées : aucune. Sortie : aucune ; « essai : pistes <#jauge> <#curseur> <#progression> ».
+        // Erreurs : aucune. Dépendances : jaugeEssai, curseurEssai (leur fond est la piste), progressionEssai.
+        function pistes(): void {
+            essai.journal("pistes", [jaugeEssai.background.color, curseurEssai.background.color,
+                progressionEssai.color].join(" "))
+        }
+
         // contours — journalise le traitement des contrôles blancs : épaisseur du contour du bouton, du disque de
         // l'interrupteur, de la poignée du curseur, de l'onglet et du disque de la bascule ; visibilité de l'ombre
         // de la poignée ; couleur de la piste de l'interrupteur et du disque de la bascule.

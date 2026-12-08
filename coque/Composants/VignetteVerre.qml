@@ -9,7 +9,8 @@ import "../Theme"
 // sans halo), le jour un verre à halo (halo et liseré marqués, sans teinte mêlée). Une couche d'intensité nulle n'est
 // pas peinte. Aucune couleur n'est calculée : chaque couche est un aplat ou un dégradé d'une couleur du thème, dont
 // seule l'opacité est réglée. En mode neutre, le verre est gris : ni teinte mêlée ni halo, le reflet seul, le fond
-// d'une commande éteinte (color.controlOff, qui vaut thumb.ground la nuit et un gris plus sombre le jour), un liseré
+// d'une commande éteinte (color.controlOff, qui vaut thumb.ground la nuit et le remplissage translucide des pistes le
+// jour, L2-97), un liseré
 // au blanc des reflets la nuit et à color.borderDefault le jour, le glyphe en color.textSecondary. Tout passage d'un
 // état à l'autre s'anime : les couleurs par ColorSpring, chacun visant un jeton, et l'extinction de la teinte et du
 // halo par un Ressort de fondu ; à la création, tout se pose sans animation ; au changement de thème, les couleurs glissent

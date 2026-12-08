@@ -675,6 +675,22 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
             with self.subTest(moment=moment or "nuit"):
                 self.assertEqual(self.lire_jusqua("contours", attendu), attendu.lower())
 
+    def test_pistes(self):
+        # La nuit, la barre de la jauge reste au fond du creux, les pistes du curseur et de la progression à E0 ; le
+        # jour, toutes prennent la piste éteinte translucide, color.controlOff (L2-97).
+        self.demarrer()
+        for famille, moment in ((None, None), ("dominante", "jour")):
+            if famille:
+                self.choisir(famille, moment)
+            vue = self.vue(55, famille, moment)
+            if moment == "jour":
+                attendu = " ".join([vue["color"]["controlOff"]] * 3)
+            else:
+                e0 = vue["elevation"]["e0"]["fill"]
+                attendu = f'{vue["elevation"]["field"]["fill"]} {e0} {e0}'
+            with self.subTest(moment=moment or "nuit"):
+                self.assertEqual(self.lire_jusqua("pistes", attendu), attendu.lower())
+
     def test_fondus(self):
         # Recette 1 de L2-65 (D157) : les pastilles, le bouton de l'interrupteur et le médaillon rejoignent leur nouvel
         # état par un ressort. Dans le tour même du changement, leur rendu n'a pas bougé et le disque vise une autre

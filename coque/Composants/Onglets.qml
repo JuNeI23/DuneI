@@ -4,7 +4,8 @@ import "../Theme"
 
 // Onglets — barre d'onglets de la coque, en contrôle segmenté à la manière de macOS.
 // Rôle : habille le gabarit sans style T.TabBar, qui ne fournit aucun élément de contenu (conception, § 7.1 et 7.10).
-// La barre est une piste au fond enfoncé, elevation.field.fill comme le champ, au rayon radius.control et haute d'un
+// La barre est une piste au fond enfoncé, elevation.field.fill comme le champ la nuit, et le jour (controls.offTrack)
+// la piste éteinte translucide color.controlOff (L2-97), au rayon radius.control et haute d'un
 // contrôle (density.controlHeight), si bien qu'elle s'aligne sur un bouton voisin. Ses Onglet en sont les
 // segments, côte à côte et de largeurs égales, celle du plus large ; ils se tiennent en retrait sur les quatre
 // côtés de density.segmentInset (2 px aux deux densités), et le segment coché est un rectangle arrondi au rayon

@@ -165,4 +165,5 @@ def compose(dessus: Oklch, alpha: float, dessous: Oklch) -> Oklch:
     Dépendances : to_srgb255, from_srgb255.
     """
     a8 = round(alpha * 255)
-    return from_srgb255(*(round((a8 * h + (255 - a8) * b) / 255) for h, b in zip(to_srgb255(dessus), to_srgb255(dessous))))
+    canaux = zip(to_srgb255(dessus), to_srgb255(dessous))
+    return from_srgb255(*(round((a8 * h + (255 - a8) * b) / 255) for h, b in canaux))

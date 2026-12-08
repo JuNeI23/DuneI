@@ -3,7 +3,8 @@ import "../Theme"
 import "etats.js" as Etats
 
 // Progression — barre de progression déterminée de la coque.
-// Rôle : une piste en pilule au fond du bureau (elevation.e0, comme celle du Curseur) et sa partie remplie, en
+// Rôle : une piste en pilule au fond du bureau la nuit (elevation.e0, comme celle du Curseur), à la piste éteinte
+// translucide color.controlOff le jour (controls.offTrack, L2-97), et sa partie remplie, en
 // pilule elle aussi (conception, § 7.10), de l'origine jusqu'à la fraction valeur de la largeur, à l'accent, ou
 // à l'accent sans chroma sous le modificateur inactive. Elle n'a pas de mode indéterminé et ne prend jamais le
 // focus.
@@ -24,7 +25,7 @@ Rectangle {
     implicitWidth: Theme.density?.sliderWidth ?? 0
     implicitHeight: Theme.density?.sliderTrack ?? 0
     radius: height / 2
-    color: Theme.elevation?.e0.fill ?? "transparent"
+    color: (Theme.controls?.offTrack ? Theme.color?.controlOff : Theme.elevation?.e0.fill) ?? "transparent"
 
     Rectangle {
         width: progression.fraction * parent.width
