@@ -574,6 +574,11 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.ipc("jaugeCoupe", "false")
         visible, largeur, remplie = self.lire_bande("1.4").split()[:3]
         self.assertEqual((visible, largeur), ("true", remplie))
+        # À la valeur 0, la partie remplie n'est que le disque de l'icône et rien ne sort : la bande est cachée.
+        self.ipc("jaugeValeur", "0")
+        self.assertEqual(self.lire_bande("0.5").split()[0], "false")
+        self.ipc("jaugeValeur", "0.5")
+        self.assertEqual(self.lire_bande("0.5").split()[0], "true")
 
     def lire_bande(self, niveau: str) -> str:
         """Règle le niveau de la jauge d'essai et rend la ligne « jaugeBande » qui en résulte.

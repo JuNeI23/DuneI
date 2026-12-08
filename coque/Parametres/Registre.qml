@@ -25,9 +25,10 @@ import Quickshell
 // module Luminosite, groupe « Système », teinte 4, la seule qu'aucune autre page ne porte ; son index déclare la
 // luminosité et le rétroéclairage du clavier, proposés seulement quand le matériel est repéré (exige « ecran » et
 // « clavier », L2-88). Page Son (L2-66) : PageSon du module Audio, groupe « Système », entre Notifications et Écran,
-// teinte 5, la sixième de la palette catégorielle ; son index déclare le volume, la sortie audio et le micro (proposés
-// seulement quand une sortie ou une entrée existe : exige « sortie » et « micro », déclarés par EtatAudio) et les
-// applications (« mixeur »). Les conditions sont déclarées par les services, voir EtatParametres.declarer.
+// teinte 5, la sixième de la palette catégorielle ; son index déclare le volume et la sortie audio (proposés seulement
+// quand une sortie existe : exige « sortie », le volume menant dans la section Sortie, qui disparaît sans elle), le
+// micro (seulement quand une entrée existe : exige « micro » ; les deux conditions sont déclarées par EtatAudio) et
+// les applications (« mixeur »). Les conditions sont déclarées par les services, voir EtatParametres.declarer.
 Singleton {
     property var pages: [
         { id: "notifications", groupe: "Système", libelle: "Notifications", glyphe: "preferences-system-notifications", teinte: 0,
@@ -38,7 +39,7 @@ Singleton {
           ] },
         { id: "son", groupe: "Système", libelle: "Son", glyphe: "audio-volume-high", teinte: 5,
           composant: Qt.resolvedUrl("../Audio/PageSon.qml"), index: [
-            { page: "son", chemin: ["son", "volume"], libelle: "Volume", motsCles: ["son", "haut-parleurs", "sourdine", "couper le son"], exige: "" },
+            { page: "son", chemin: ["son", "volume"], libelle: "Volume", motsCles: ["son", "haut-parleurs", "sourdine", "couper le son"], exige: "sortie" },
             { page: "son", chemin: ["son", "sortie"], libelle: "Sortie audio", motsCles: ["haut-parleurs", "casque", "sortie", "appareil"], exige: "sortie" },
             { page: "son", chemin: ["son", "micro"], libelle: "Micro", motsCles: ["entrée", "microphone", "volume du micro", "casque"], exige: "micro" },
             { page: "son", chemin: ["son", "applications"], libelle: "Applications", motsCles: ["mixeur", "volume par application", "flux"], exige: "" }

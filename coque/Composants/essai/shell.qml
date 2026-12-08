@@ -34,7 +34,8 @@ import "Composants/ancrage.js" as Ancrage
 // « essai basculeCocher <bool> », « essai valeurCopier », « essai pastillesForcer <état> », « essai pastillesReduire
 // <bool> », « essai knobsActifs <bool> », « essai interrupteurCocher <bool> », « essai compteurValeur <n> »,
 // « essai deroulantRang <n> », « essai decocher », « essai radioCocher <rang> », « essai jaugeActive <bool> »,
-// « essai jaugeCoupe <bool> », « essai jaugeNiveau <réel> », « essai rangeeImposer <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres »,
+// « essai jaugeCoupe <bool> », « essai jaugeNiveau <réel> », « essai jaugeValeur <réel> », « essai rangeeImposer
+// <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres »,
 // « essai boutonDanger <bool> », « essai inactif <bool> », « essai reparenter », « essai texteMoyen », « essai survol
 // <bool> », « essai champActif <bool> », « essai champTexte <texte> », « essai selectionLibre », « essai icone <nom>
 // <bool> », « essai ouvrirFactice <A…E> », « essai fermerFactice <A…E> » et « essai materiauHauteur <px> ».
@@ -648,6 +649,12 @@ ShellRoot {
         // Sortie : aucune. Erreurs : aucune. Dépendances : jaugeEssai.
         function jaugeNiveau(valeur: real): void {
             jaugeEssai.niveau = valeur
+        }
+
+        // jaugeValeur — règle la valeur de la jauge d'essai, de 0 à 1. Entrée : valeur. Sortie : aucune. Erreurs :
+        // aucune ; T.Slider borne une valeur hors de l'étendue. Dépendances : jaugeEssai.
+        function jaugeValeur(valeur: real): void {
+            jaugeEssai.value = valeur
         }
 
         // pastilles — journalise le diamètre du premier disque, l'écart des disques, la couleur visée de chacun,

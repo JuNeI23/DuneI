@@ -571,8 +571,8 @@ renouvellement = 60000        # ms : une mise à jour sonne si la version rempla
 niveau_plancher_db = -60      # dB : niveau crête ramené à zéro sous cette cote, plancher de la bande de niveau (L2-66)
 niveau_retombee = 1000        # ms que met la bande de niveau à retomber sur toute sa course (L2-66)
 niveau_opacite = 0.26         # opacité de la bande de niveau, teinte Theme.material.highlight (L2-66)
-presence = 500                # ms d'apparition ou de disparition d'une application dans la liste (L2-66)
-appli_coupee_opacite = 0.45   # opacité de la rangée d'une application coupée (L2-66)
+presence = 500                # ms de présence continue exigée avant qu'un flux paraisse dans la liste des applications (L2-66)
+appli_coupee_opacite = 0.45   # opacité de l'icône d'une application coupée, dans sa rangée (L2-66)
 
 [cloche]                      # pastille posée sur la cloche de la barre (L2-67) ; px logiques
 hauteur = 13                  # hauteur de la pilule du nombre, et sa largeur minimale

@@ -168,8 +168,9 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
 
     def test_registre_son(self):
         # La page Son (L2-66) vit dans le module Audio, dans le groupe « Système » entre Notifications et Écran, à la
-        # sixième teinte de la palette catégorielle ; son index déclare le volume, les sorties et le micro (proposés
-        # seulement quand une sortie ou une entrée existe) et les applications.
+        # sixième teinte de la palette catégorielle ; son index déclare le volume et les sorties (proposés seulement
+        # quand une sortie existe : le volume mène dans la section Sortie), le micro (seulement quand une entrée existe)
+        # et les applications.
         pages = json.loads(self.ipc("essai", "registre"))
         self.assertEqual([p["id"] for p in pages], ["notifications", "son", "ecran", "wifi", "filaire", "vpn"])
         son = pages[1]
@@ -178,7 +179,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertTrue(son["composant"].endswith("/Audio/PageSon.qml"), son["composant"])
         self.assertTrue((ROOT / "coque" / "Audio" / "PageSon.qml").is_file())
         self.assertEqual([(e["chemin"], e["exige"]) for e in son["index"]], [
-            (["son", "volume"], ""), (["son", "sortie"], "sortie"), (["son", "micro"], "micro"),
+            (["son", "volume"], "sortie"), (["son", "sortie"], "sortie"), (["son", "micro"], "micro"),
             (["son", "applications"], "")])
         self.assertTrue(all(e["page"] == "son" and e["libelle"] and e["motsCles"] for e in son["index"]))
 

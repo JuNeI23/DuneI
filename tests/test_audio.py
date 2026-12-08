@@ -147,9 +147,12 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.appeler("estMicroBluetooth", None), "false")
 
     def test_position_niveau(self):
-        p = lambda c: float(self.appeler("positionNiveau", c, -60))
+        p = lambda c, plancher=-60: json.loads(self.appeler("positionNiveau", c, plancher))
         self.assertEqual((p(0), p(1), p(1.2), p(0.1), p(-0.5)), (0, 1, 1, 0, 0))
         self.assertAlmostEqual(p(10 ** -0.5), 0.5, places=6)   # crête cubique 0,316 : −30 dB
+        # Un plancher nul ou positif ne gradue rien ; une crête qui n'est pas un nombre fini ne donne pas de bande (le
+        # JSON de l'appel ne porte ni NaN ni Infinity : un texte et un booléen en tiennent lieu).
+        self.assertEqual((p(0.5, 0), p(0.5, 6), p("crête"), p(True)), (0, 0, 0, 0))
 
     def test_retomber(self):
         r = lambda *a: float(self.appeler("retomber", *a))
@@ -425,8 +428,8 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
     """L'écoute de niveau d'un nœud, éprouvée sur le vrai PipeWire de la machine, sans toucher à aucun réglage.
 
     Le banc pose un Niveau sur la sortie ou l'entrée par défaut, ou sur un nœud factice Bluetooth ; le test compte
-    par pw-dump les flux « Quickshell Peak Detect » et les compare toujours au compte pris avant, la coque en
-    service pouvant avoir ses propres écoutes.
+    par pw-dump les flux « Quickshell Peak Detect » du seul processus du banc (le client PipeWire de son pid), la
+    coque en service pouvant avoir ses propres écoutes, ouvertes ou fermées pendant le test (sa page Son montrée).
     """
 
     essai = ESSAI / "niveau"
@@ -437,7 +440,6 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
         self.installer(55)
         self.lancer(self.dir)
         self.attendre("niveau : prêt")
-        self.base = self.ecoutes()
 
     def ipc(self, fonction: str, *args: str) -> str:
         """Appelle une fonction IPC du banc de Niveau (cible « niveau »). Sortie : la sortie standard. Erreurs :
@@ -467,23 +469,30 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
             self.skipTest("l'entrée par défaut est un micro Bluetooth, dont le niveau ne s'écoute jamais")
 
     def ecoutes(self) -> int:
-        """Nombre de flux « Quickshell Peak Detect » que PipeWire montre en ce moment.
+        """Nombre de flux « Quickshell Peak Detect » que le processus du banc a ouverts, selon PipeWire.
 
-        Entrées : aucune. Sortie : entier. Erreurs : CalledProcessError si pw-dump échoue. Dépendances : pw-dump.
+        Rôle : ne compte que les nœuds du client PipeWire dont application.process.id est le pid du banc (le nœud
+        porte client.id, le client porte le pid) ; les écoutes de la coque en service (sa page Son) ne faussent pas le
+        compte. Entrées : aucune. Sortie : entier. Erreurs : CalledProcessError si pw-dump échoue. Dépendances :
+        pw-dump, self.proc.
         """
-        noeuds = json.loads(subprocess.run(["pw-dump"], check=True, capture_output=True, text=True, timeout=DELAI).stdout)
-        return sum(1 for o in noeuds if (o.get("info", {}).get("props", {}) or {}).get("application.name") == "Quickshell Peak Detect")
+        objets = json.loads(subprocess.run(["pw-dump"], check=True, capture_output=True, text=True, timeout=DELAI).stdout)
+        props = lambda o: (o.get("info") or {}).get("props") or {}
+        clients = {o["id"] for o in objets if o.get("type") == "PipeWire:Interface:Client"
+                   and str(props(o).get("application.process.id")) == str(self.proc.pid)}
+        return sum(1 for o in objets if props(o).get("application.name") == "Quickshell Peak Detect"
+                   and props(o).get("client.id") in clients)
 
     def attendre_ecoutes(self, attendu: int) -> int:
-        """Attend que le compte d'écoutes, relatif à celui d'avant le test, atteigne une valeur.
+        """Attend que le compte des écoutes du banc atteigne une valeur, 2,5 s au plus.
 
-        Entrée : attendu, écart voulu par rapport à la base. Sortie : l'écart lu en dernier. Erreurs : aucune ;
-        l'appelant vérifie. Dépendances : ecoutes.
+        Entrée : attendu, nombre d'écoutes voulu. Sortie : le nombre lu en dernier. Erreurs : aucune ; l'appelant
+        vérifie. Dépendances : ecoutes.
         """
         fin = time.monotonic() + 2.5
-        while (ecart := self.ecoutes() - self.base) != attendu and time.monotonic() < fin:
+        while (nombre := self.ecoutes()) != attendu and time.monotonic() < fin:
             time.sleep(0.1)
-        return ecart
+        return nombre
 
     def test_niveau_ecoute_et_libere(self):
         self.exiger("sortie")
@@ -508,7 +517,7 @@ class NiveauTest(EssaiCoque, unittest.TestCase):
         self.ipc("poser", "bluetooth")
         self.ipc("activer", "true")
         time.sleep(0.8)
-        self.assertEqual(self.ecoutes() - self.base, 0)
+        self.assertEqual(self.ecoutes(), 0)
         etat = self.etat()
         self.assertEqual((etat["valeur"], etat["ecoute"], etat["nom"]), (0, False, "bluez_input.X"))
 
@@ -688,23 +697,30 @@ class EtatAudioTest(EssaiCoque, unittest.TestCase):
                               check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
 
     def etat(self) -> dict:
-        """État du banc, décodé : {annonces, presents}. Dépendances : ipc."""
+        """État du banc, décodé : {annonces, presents, sorties, entrees}. Dépendances : ipc."""
         return json.loads(self.ipc("etat"))
 
     def test_garde_des_gestes(self):
         self.ipc("emettre")
         self.assertEqual(self.etat()["annonces"], 1, self.journal())
-        self.ipc("geste")
-        self.ipc("emettre")
+        # La garde et la demande dans un même appel : sous la suite complète, deux appels IPC peuvent tomber à plus
+        # d'une seconde l'un de l'autre.
+        self.ipc("emettreApresGeste")
         self.assertEqual(self.etat()["annonces"], 1, "annonce émise pendant la garde des gestes")
         time.sleep(1.2)
         self.ipc("emettre")
         self.assertEqual(self.etat()["annonces"], 2, "garde des gestes toujours posée après 1,2 s")
 
     def test_conditions_declarees(self):
-        presents = self.etat()["presents"]
-        self.assertIn("sortie", presents, self.journal())
-        self.assertIn("micro", presents, self.journal())
+        # Les appareils de PipeWire arrivent un instant après le démarrage : le test les attend 3 s, puis saute sur une
+        # machine sans sortie ou sans entrée, où la condition correspondante est fausse à bon droit.
+        fin = time.monotonic() + 3
+        while not ((e := self.etat())["sorties"] and e["entrees"]) and time.monotonic() < fin:
+            time.sleep(0.1)
+        if not (e["sorties"] and e["entrees"]):
+            self.skipTest("cette machine n'a pas de sortie ou pas d'entrée audio")
+        self.assertIn("sortie", e["presents"], self.journal())
+        self.assertIn("micro", e["presents"], self.journal())
 
 
 # Erreurs de liaison et de type qu'aucun banc de la page Son ne doit écrire tant que ses écoutes sont éteintes.
@@ -894,6 +910,39 @@ class PageSonTest(EssaiCoque, unittest.TestCase):
         e = self.attendre_etat(lambda e: "126" not in [a["cle"] for a in e["applications"]], "rangée cachée retirée")
         self.assertEqual(len(self.montrees(e)), 6)
         self.assertEqual(e["plus"], "")
+        self.assertNotRegex(self.journal(), ERREURS)
+
+    def test_texte_long_sur_une_ligne(self):
+        # Un titre de média de 200 caractères (un chemin, un titre d'onglet) et un nom d'application trop long ne
+        # passent pas à la ligne : la rangée garde la hauteur d'une rangée à aide courte, titre et aide sont élidés.
+        # Les deux rangées comparées suivent la première : elles portent toutes deux un filet.
+        self.ajouter(120, "Firefox")
+        court = self.ajouter(121, "Steam", "Dune")
+        long = self.ajouter(122, "Lecteur " + "très " * 30 + "long", ("Dune partie deux bande originale " * 7)[:200])
+        e = self.attendre_etat(lambda e: len(self.montrees(e)) == 3, "trois rangées")
+        rangees = {a["cle"]: a for a in e["applications"]}
+        self.assertEqual(rangees[long]["hauteurPleine"], rangees[court]["hauteurPleine"], e)
+        self.assertEqual((rangees[long]["titreElide"], rangees[long]["aideElidee"]), (True, True), e)
+        self.assertEqual((rangees[court]["titreElide"], rangees[court]["aideElidee"]), (False, False), e)
+        self.assertNotRegex(self.journal(), ERREURS)
+
+    def test_ouverture_sans_animation(self):
+        # Un flux qui devient lisible juste après l'ouverture (le liage des nœuds est asynchrone) jouait déjà : sa
+        # rangée (« initiale ») paraît sans animation, et la rangée vide, posée à l'ouverture, se replie d'un coup et
+        # finit repliée. Le banc relève chacune de leurs hauteurs : aucune n'est intermédiaire.
+        cle = self.ajouter(120, "Firefox")
+        e = self.attendre_etat(lambda e: len(self.montrees(e)) == 1, "rangée du flux")
+        if not e["applications"][0]["initiale"]:
+            self.skipTest("le flux est arrivé après la fenêtre d'ouverture (machine trop chargée)")
+        e = self.attendre_etat(lambda e: e["vide"] == "" and e["hauteurVide"] == 0, "rangée vide repliée")
+        intermediaires = lambda releves, pleine: [h for h in releves if 0.5 < h < pleine - 0.5]
+        self.assertGreater(e["videPleine"], 0)
+        self.assertEqual(intermediaires(e["relevesVide"], e["videPleine"]), [],
+                         f"rangée vide repliée au ressort : {e['relevesVide']}")
+        rangee = e["applications"][0]
+        self.assertEqual((rangee["cle"], rangee["hauteur"]), (cle, rangee["hauteurPleine"]))
+        self.assertEqual(intermediaires(e["relevesFlux"][cle], rangee["hauteurPleine"]), [],
+                         f"rangée initiale dépliée au ressort : {e['relevesFlux'][cle]}")
         self.assertNotRegex(self.journal(), ERREURS)
 
     def test_appareil_parait_et_part(self):

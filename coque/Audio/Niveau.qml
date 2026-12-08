@@ -11,11 +11,13 @@ import "audio.js" as Audio
 // valeur retombe à 0 d'un coup.
 // Entrées : noeud, nœud PipeWire (ou objet portant un « name » : l'essai y passe un faux nœud), nul permis ; actif,
 // vrai tant que la page est montrée et la jauge audible (le propriétaire coupe aussi pour une jauge muette).
-// Sorties : valeur, de 0 à 1 ; ecoute, vrai quand une écoute est réellement ouverte. La FrameAnimation de retombée ne
-// tourne que tant que la valeur est au-dessus de sa cible : aucun travail par image au repos.
-// Erreurs : aucune ; un nœud absent, micro Bluetooth ou un « actif » faux donnent une valeur de 0. Dépendances :
-// Quickshell.Services.Pipewire (PwNodePeakMonitor, PwObjectTracker), Theme.son (niveauPlancherDb, niveauRetombee),
-// audio.js (positionNiveau, retomber, estMicroBluetooth).
+// Sorties : valeur, de 0 à 1 ; ecoute, vrai quand une écoute est demandée (actif) et permise (un nœud, qui n'est pas
+// un micro Bluetooth) : c'est elle qui ouvre le PwNodePeakMonitor, ce n'est pas la preuve qu'il est déjà ouvert. La
+// FrameAnimation de retombée ne tourne que tant que la valeur est au-dessus de sa cible : aucun travail par image au
+// repos.
+// Erreurs : aucune ; un nœud absent, micro Bluetooth, un « actif » faux ou des jetons non lus donnent une valeur de 0.
+// Dépendances : Quickshell.Services.Pipewire (PwNodePeakMonitor, PwObjectTracker), Theme.son (niveauPlancherDb,
+// niveauRetombee), audio.js (positionNiveau, retomber, estMicroBluetooth).
 Item {
     id: niveau
 
@@ -25,8 +27,8 @@ Item {
     readonly property real valeur: _valeur
 
     property real _valeur: 0
-    // Position visée : celle de la crête, ou 0 hors écoute.
-    readonly property real _cible: ecoute ? Audio.positionNiveau(moniteur.peak, Theme.son?.niveauPlancherDb ?? -60) : 0
+    // Position visée : celle de la crête, ou 0 hors écoute et tant que les jetons ne sont pas lus.
+    readonly property real _cible: ecoute && Theme.son ? Audio.positionNiveau(moniteur.peak, Theme.son.niveauPlancherDb) : 0
 
     on_CibleChanged: if (_cible >= _valeur) _valeur = _cible
     onEcouteChanged: if (!ecoute) _valeur = 0
@@ -38,6 +40,7 @@ Item {
     // Retombée : une image après l'autre, seulement tant que la valeur dépasse sa cible.
     FrameAnimation {
         running: niveau._valeur > niveau._cible
-        onTriggered: niveau._valeur = Audio.retomber(niveau._valeur, niveau._cible, frameTime * 1000, Theme.son?.niveauRetombee ?? 1000)
+        // Sans jetons, la durée nulle fait retomber la valeur d'un coup (audio.js, retomber).
+        onTriggered: niveau._valeur = Audio.retomber(niveau._valeur, niveau._cible, frameTime * 1000, Theme.son?.niveauRetombee ?? 0)
     }
 }

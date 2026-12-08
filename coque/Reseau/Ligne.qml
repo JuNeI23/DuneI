@@ -27,7 +27,8 @@ import "../Composants/etats.js" as Etats
 // du contenu aux deux bords, space.scale[2] par défaut (0 pour une rangée posée dans un dépliant, alignée sur sa
 // grille) ; bordABord, vrai pour une plaque du curseur
 // qui va d'un bord à l'autre de la carte, au rayon radius.panel (rangées des cartes de l'application Paramètres), faux
-// par défaut ; et le contrôle déclaré comme enfant.
+// par défaut ; uneLigne, faux par défaut : vrai, le libellé et l'aide tiennent chacun sur une ligne, élidés à droite
+// (les applications de la page Son, L2-66) ; et le contrôle déclaré comme enfant.
 // Sortie : signal clique(), émis au clic, à Entrée ou à Espace d'une rangée cliquable ; hovered, down, visualFocus
 // (lus par Etat) ; sousCurseur, vrai quand la rangée porte le curseur ; encreAide et encreTertiaire, le texte
 // secondaire (ou couleurAide) et tertiaire, en fondu, pour le contenu posé dans la rangée ; encreIcone, l'encre de
@@ -59,6 +60,10 @@ ColumnLayout {
     // Vrai pour une rangée posée dans une carte de l'application Paramètres : sa plaque du curseur va d'un bord à
     // l'autre de la carte, au rayon de celle-ci, au lieu de rester en retrait de reglages.sidebarInset.
     property bool bordABord: false
+    // Vrai pour une rangée dont le libellé et l'aide viennent d'ailleurs et peuvent être très longs (le nom d'une
+    // application et le titre du média qu'elle joue, page Son) : chacun tient sur une ligne, élidé à droite, et la
+    // rangée garde sa hauteur. Faux par défaut : l'aide passe à la ligne et le libellé n'est pas élidé.
+    property bool uneLigne: false
     Layout.fillWidth: true
     spacing: 0
 
@@ -141,6 +146,7 @@ ColumnLayout {
                     text: ligne.libelle
                     echelon: ligne.titre ? 3 : 2
                     moyen: ligne.moyen
+                    elide: ligne.uneLigne ? Text.ElideRight : Text.ElideNone
                     color: teinteLibelle.value
                 }
                 Texte {
@@ -148,7 +154,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: ligne.aide
                     echelon: 0
-                    wrapMode: Text.Wrap
+                    wrapMode: ligne.uneLigne ? Text.NoWrap : Text.Wrap
+                    elide: ligne.uneLigne ? Text.ElideRight : Text.ElideNone
                     color: teinteAide.value
                 }
             }

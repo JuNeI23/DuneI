@@ -10,7 +10,9 @@ import "../Barre/icones.js" as Icones
 // RangeeFlux — rangée d'une application qui joue du son, dans la carte « Applications » de la page Son (L2-66).
 // Rôle : une Ligne (Reseau) dont la tête est un médaillon à image, l'icône en couleur de l'application à la part
 // reglages.medallionImage du médaillon, avec le reflet du relief « Doux » comme dans le lanceur ; le libellé est le nom
-// de l'application, l'aide le titre du média ; à droite, la JaugeVolume du flux, dans sa ZoneCurseur, et sa valeur
+// de l'application, l'aide le titre du média, chacun sur une ligne, élidé à droite (Ligne, uneLigne), si bien qu'un
+// chemin de fichier ou un long titre d'onglet ne change pas la hauteur de la rangée ; à droite, la JaugeVolume du
+// flux, dans sa ZoneCurseur, et sa valeur
 // à la largeur de « 100 % », en chiffres tabulaires, comme la rangée « Volume ». La jauge règle et coupe le nœud
 // lui-même (noeud.audio), chaque geste précédé de la garde des gestes de l'état (poserGardeGeste) ; son icône suit
 // les seuils de l'indicateur de la barre et passe à « audio-volume-muted » quand le flux est coupé. Coupé, le flux a
@@ -45,6 +47,8 @@ Ligne {
     readonly property alias jauge: jauge
 
     bordABord: true
+    // Nom d'application et titre de média viennent des flux et peuvent être très longs : une ligne chacun, élidés.
+    uneLigne: true
     couleurLibelle: (coupee ? Theme.color?.textSecondary : Theme.color?.textPrimary) ?? "transparent"
     onVolumeChanged: _volume = volume
     onCoupeeChanged: _coupee = coupee

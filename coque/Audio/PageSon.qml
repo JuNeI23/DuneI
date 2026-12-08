@@ -51,7 +51,7 @@ import "../Barre/icones.js" as Icones
 // au-delà de la limite sont dépliés ; restantes, les clés des lignes de flux non parties, dans l'ordre ; autres, le
 // nombre de flux cachés derrière « Afficher… » ; enTete, carteSortie, carteMicro, carteApplications, sectionSortie,
 // sectionMicro, jaugeSortie, jaugeMicro, niveauSortie, niveauMicro, flux (le Repeater des rangées), plus, vide et
-// etatFlux, lus par les essais. Fonctions : atteindre, bande, geste.
+// etatFlux, lus par les essais. Fonctions : atteindre, bande, geste, poserOuverture.
 // Erreurs : aucune ; sans sortie, l'en-tête dit « Aucune sortie » et la section Sortie est cachée.
 // Dépendances : EnTetePage, TitreSection, Apparition, Registre (Parametres) ; Groupe, Ligne (Reseau) ; GroupeClavier,
 // Separateur, ZoneCurseur, Icone, Texte (Composants) ; Ressort, ColorSpring, Theme (reglages, space, color, icons,
@@ -102,9 +102,10 @@ Item {
 
     implicitHeight: colonne.implicitHeight
     onAutresChanged: if (autres === 0) tous = false
-    // Les rangées de fin sont posées sur leur état une fois la liste des flux lue à l'ouverture : une page ouverte sur
-    // des flux qui jouent déjà ne montre pas la rangée vide s'effacer.
-    Component.onCompleted: Qt.callLater(() => { vide.poser(); plus.poser() })
+    // Les rangées de fin sont posées sur leur état une fois la liste des flux lue à l'ouverture, puis de nouveau, avec
+    // les rangées « initiale », à chaque ligne « initiale » insérée (voir la Connections sur etatFlux.modele) : une page
+    // ouverte sur des flux qui jouent déjà ne montre ni ses rangées se déplier ni la rangée vide s'effacer.
+    Component.onCompleted: Qt.callLater(page.poserOuverture)
 
     Binding on nomSortie {
         when: !!page.etat.sortie
@@ -121,12 +122,27 @@ Item {
     }
 
     // bande — position de la bande de niveau d'une jauge, tirée de l'écoute de ce qu'elle règle : la valeur de
-    // l'écoute quand elle est ouverte, -1 (aucune bande) sinon (écoutes éteintes, page cachée, jauge coupée, micro
-    // Bluetooth). C'est le seul endroit où la mesure devient la bande, le même pour les appareils et pour les flux : la
-    // fiche (« Le niveau dans la jauge », Source) demande de vérifier sur le matériel si la crête d'un flux tient déjà
-    // compte de son volume, et ce calcul se corrige ici selon cette épreuve.
+    // l'écoute quand elle est demandée et permise, -1 (aucune bande) sinon (écoutes éteintes, page cachée, jauge
+    // coupée, micro Bluetooth). C'est le seul endroit où la mesure devient la bande, le même pour les appareils et pour
+    // les flux. Épreuve sur le matériel du 7 décembre 2026 (fiche, « Le niveau dans la jauge », Source) : la crête d'un
+    // puits est prise avant son volume et après celui des flux ; celle d'un flux, après le volume propre que
+    // l'application s'applique et avant les volumes de canaux que règle la jauge. Le calcul uniforme (bande = partie
+    // remplie × position de la crête, Jauge) montre donc ce qui sort à ce volume.
     // Entrée : n, un Niveau. Sortie : réel de 0 à 1, ou -1. Erreurs : aucune. Dépendances : Niveau (ecoute, valeur).
     function bande(n) { return n.ecoute ? n.valeur : -1 }
+
+    // poserOuverture — pose sans animation, sur leur état, ce que montre l'ouverture de la page : les rangées des flux
+    // « initiale » et les rangées de fin de la carte des applications (la rangée vide et « Afficher… »). Appelée au
+    // tour suivant de la boucle (Qt.callLater), une fois la liste des lignes relue (restantes) : à la construction, et
+    // à chaque ligne « initiale » insérée. Le liage des nœuds est asynchrone : les flux qui jouaient déjà à l'ouverture
+    // arrivent quelques millisecondes après le premier tri, quand la rangée vide est déjà posée ; et la rangée d'un flux
+    // naît sur un rang lu avant que restantes ne la compte, donc repliée, et se déplierait au ressort.
+    // Entrées, sortie, erreurs : aucune. Dépendances : flux (Pli.poser de chaque délégué « initiale »), vide, plus.
+    function poserOuverture() {
+        for (let i = 0; i < flux.count; i++) if (flux.itemAt(i)?.initiale) flux.itemAt(i).poser()
+        vide.poser()
+        plus.poser()
+    }
 
     // geste — joue un geste de l'utilisateur sur un défaut : la garde des gestes de l'état d'abord, pour que la
     // presqu'île ne l'annonce pas (fiche, « Annonces de la presqu'île »), puis l'action. Entrée : action, fonction sans
@@ -389,10 +405,13 @@ Item {
         // Seulement page montrée : une fenêtre cachée sous le pointeur ne retient aucun flux parti.
         fige: page.montre && survolApplis.hovered
     }
+    // Relecture des lignes à chaque changement sur place ou déplacement ; une ligne « initiale » insérée fait poser
+    // sa rangée et les rangées de fin au tour suivant, une fois restantes relue (poserOuverture).
     Connections {
         target: etatFlux.modele
         function onDataChanged() { page._tour++ }
         function onRowsMoved() { page._tour++ }
+        function onRowsInserted(parent, premier) { if (etatFlux.modele.get(premier).initiale) Qt.callLater(page.poserOuverture) }
     }
 
     Column {

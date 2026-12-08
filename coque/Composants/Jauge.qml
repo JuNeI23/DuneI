@@ -25,8 +25,8 @@ import "../Theme"
 // sans sourdine, comme la luminosité de la page Écran, D144) ; coupe, faux par défaut, l'état coupé ;
 // niveau, réel de 0 à 1 que la page Son écrit à chaque image, négatif par défaut (aucune bande, jauge inchangée) : la
 // bande de niveau vivant, dans la partie remplie, sous l'icône, du bord gauche à remplie.width × niveau borné à [0, 1],
-// en material.highlight sous l'opacité son.niveauOpacite ; masquée quand la jauge est coupée, sans animation de largeur
-// (la dynamique du niveau est celle de sa source).
+// en material.highlight sous l'opacité son.niveauOpacite ; masquée quand la jauge est coupée ou à la valeur nulle (rien
+// ne sort), sans animation de largeur (la dynamique du niveau est celle de sa source).
 // marquePropre, vrai par défaut : la jauge marque elle-même le curseur du clavier (sa partie remplie passe à l'accent
 // pressé) ; faux, quand une ZoneCurseur qui marque l'enveloppe (sa plaque K2 est alors la seule marque, L2-32), la
 // jauge reste hors de l'arbitre de la vue et garde ses couleurs.
@@ -127,12 +127,14 @@ T.Slider {
             color: fondRemplie.value
 
             // Bande de niveau vivant, du bord gauche de la partie remplie, qu'elle ne dépasse jamais ; sous l'icône.
+            // À la valeur nulle, la partie remplie n'est que le disque de l'icône et rien ne sort (la crête d'un puits
+            // est prise avant son volume) : la bande se cache.
             Rectangle {
                 id: bande
                 width: remplie.width * Math.min(1, Math.max(0, jauge.niveau))
                 height: remplie.height
                 radius: height / 2
-                visible: jauge.niveau > 0 && !jauge.coupe
+                visible: jauge.niveau > 0 && !jauge.coupe && jauge.position > 0
                 color: Theme.material?.highlight ?? "transparent"
                 opacity: Theme.son?.niveauOpacite ?? 0
             }

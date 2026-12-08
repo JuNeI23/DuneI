@@ -146,9 +146,11 @@ function estMicroBluetooth(n) {
 
 // positionNiveau — position de 0 à 1 d'une crête sur une jauge graduée en décibels.
 // Entrées : crete, crête de Quickshell (racine cubique de l'amplitude, d'où le facteur 60) ; plancherDb, décibels
-// négatifs au pied de la jauge. Sortie : réel borné à 0–1, 0 pour une crête nulle ou négative. Erreurs : aucune.
+// négatifs au pied de la jauge. Sortie : réel borné à 0–1 ; 0 pour une crête nulle, négative ou qui n'est pas un
+// nombre fini, et pour un plancher nul, positif ou absent, qui ne gradue rien. Erreurs : aucune.
 function positionNiveau(crete, plancherDb) {
-    return crete <= 0 ? 0 : Math.max(0, Math.min(1, (60 * Math.log10(crete) - plancherDb) / -plancherDb))
+    return !Number.isFinite(crete) || crete <= 0 || !(plancherDb < 0) ? 0
+        : Math.max(0, Math.min(1, (60 * Math.log10(crete) - plancherDb) / -plancherDb))
 }
 
 // retomber — fait redescendre linéairement une valeur vers sa cible, et la fait monter d'un bond.
