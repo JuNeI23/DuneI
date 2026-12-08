@@ -51,14 +51,15 @@ import "etats.js" as Etats
 // controlRaised, hors du curseur ; vue, l'arbitre du curseur hérité (null sans suitCurseur ou sans vue) ; sousCurseur,
 // vrai quand le contrôle porte le curseur (toujours faux sans suitCurseur), pour un composant qui peint la marque du
 // curseur ailleurs que sur ce fond ; couleurs, le couple {fill, text} visé ; fond, texte, couleurs affichées ;
-// texteCible, la cible du texte sans ressort, que vise tout ressort qui suit le texte de l'état ; iconeCible, la cible
-// de l'icône sans ressort : color.accentStandalone sous le curseur, texteCible hors de lui, pour un composant qui
-// mêle l'icône de l'état à une teinte imposée dans son propre ressort ; icone, cette couleur en fondu (transparente
-// sans peintIcone) ; texteNeutre, le texte du même rôle et de la même interaction sans sélection, sans ressort, pour
-// un libellé posé à côté d'une marque sélectionnable ou d'un en-tête sans fond (section dépliable) ; libelle,
-// texteNeutre en fondu (transparente sans peintLibelle) ; encres, les couleurs de la sélection active au repos (fill :
-// l'accent, text : le sur-accent, ou celles de l'accent sans chroma sous inactive, désactivées pour un contrôle
-// désactivé), pour un contrôle qui peint son accent hors de son fond (la partie remplie du Curseur).
+// fondCible, la cible du fond sans ressort, que vise tout ressort qui suit le fond de l'état (la partie remplie de la
+// Jauge) ; texteCible, la cible du texte sans ressort, que vise tout ressort qui suit le texte de l'état ; iconeCible,
+// la cible de l'icône sans ressort : color.accentStandalone sous le curseur, texteCible hors de lui, pour un composant
+// qui mêle l'icône de l'état à une teinte imposée dans son propre ressort ; icone, cette couleur en fondu (transparente
+// sans peintIcone) ; texteNeutre, le texte du même rôle et de la même interaction sans sélection, sans ressort, pour un
+// libellé posé à côté d'une marque sélectionnable ou d'un en-tête sans fond (section dépliable) ; libelle, texteNeutre
+// en fondu (transparente sans peintLibelle) ; encres, les couleurs de la sélection active au repos (fill : l'accent,
+// text : le sur-accent, ou celles de l'accent sans chroma sous inactive, désactivées pour un contrôle désactivé), pour
+// un contrôle qui peint son accent hors de son fond (la partie remplie du Curseur).
 // Erreurs : aucune ; avant le chargement des tokens ou pour une combinaison absente, les couleurs restent
 // transparentes.
 // Dépendances : Theme (stateColors, color.accentStandalone, motion), ColorSpring (module Theme), VueCurseur,
@@ -100,13 +101,19 @@ Item {
 
     visible: false
 
+    // fondCible — la couleur que vise le fond, sans ressort : le remplissage de l'état, rendu transparent au repos ou
+    // au survol quand fondReposTransparent ou fondSurvolTransparent le demandent. Même règle que texteCible : un
+    // ressort qui suit le fond de l'état vise cette cible, jamais etat.fond (L2-97, partie remplie de la Jauge).
+    readonly property color fondCible: {
+        const plein = etat.peintFond ? (etat.couleurs?.fill ?? "transparent") : "transparent"
+        return etat.selection === "none" && (etat.fondReposTransparent
+            && (etat.interaction === "rest" || etat.interaction === "disabled")
+            || etat.fondSurvolTransparent && etat.interaction === "hover") ? Qt.alpha(plein, 0) : plein
+    }
+
     ColorSpring {
         id: ressortFond
-        readonly property color plein: etat.peintFond ? (etat.couleurs?.fill ?? "transparent") : "transparent"
-        target: etat.selection === "none" && (etat.fondReposTransparent
-            && (etat.interaction === "rest" || etat.interaction === "disabled")
-            || etat.fondSurvolTransparent && etat.interaction === "hover")
-            ? Qt.alpha(plein, 0) : plein
+        target: etat.fondCible
     }
 
     // texteCible — la couleur que vise le texte, sans ressort : un ressort qui suit le texte d'un état doit viser

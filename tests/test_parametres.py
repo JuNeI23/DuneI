@@ -244,10 +244,11 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual((p["jauge"], p["libelles"], p["clavier"]), (True, [], False))
 
-    def test_jauge_luminosite_une_seule_marque(self):
-        # L2-32 : la plaque K2 de la zone est la seule marque de la jauge de luminosité. Au survol comme au clavier,
-        # la zone porte le curseur et l'icône de la jauge reste neutre (marquePropre faux la tient hors de l'arbitre),
-        # quel que soit l'ordre des gestes.
+    def test_jauge_luminosite_sans_plaque(self):
+        # Recette de L2-97 : la plaque de la zone débordait de la jauge ; elle disparaît, comme dans les popovers
+        # (D199). Au survol, la zone ne prend pas le curseur et rien ne déborde ; au clavier, la jauge se marque
+        # elle-même, sa partie remplie passant à l'accent pressé, et l'icône garde le texte de l'état, quel que soit
+        # l'ordre des gestes.
         self.sysfs()
         self.ouvrir("ecran")
         self.jusqua(lambda e: "ecran" in e["chargees"], "page Écran construite")
@@ -257,16 +258,16 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         for modes in (("survol", "clavier"), ("clavier", "survol")):
             for mode in modes:
                 self.ipc("essai", "marqueJauge", "rien")
+                signe = "survol" if mode == "survol" else "marquee"
                 fin = time.monotonic() + DELAI
                 while True:
                     m = json.loads(self.ipc("essai", "marqueJauge", mode))
-                    if (m["zone"] and m["icone"] == m["neutre"]) or time.monotonic() > fin:
+                    if (m[signe] and m["icone"] == m["neutre"]) or time.monotonic() > fin:
                         break
                     time.sleep(0.05)
-                self.assertFalse(m["marquePropre"])
-                self.assertTrue(m["zone"], mode)
+                self.assertTrue(m["marquePropre"])
+                self.assertEqual((m["zone"], m["plaque"], m["marquee"]), (False, 0, mode == "clavier"), mode)
                 self.assertEqual(m["icone"], m["neutre"], mode)
-                self.assertNotEqual(m["icone"], m["accent"], mode)
             self.ipc("essai", "marqueJauge", "rien")
 
     def test_recherche_retroeclairage(self):

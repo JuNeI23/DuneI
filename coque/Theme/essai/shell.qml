@@ -152,6 +152,13 @@ ShellRoot {
             Qt.callLater(() => console.info("essai : état " + interaction + ", ressort " + essai.posture()))
         }
 
+        // melange — journalise la couleur que le ColorSpring affiche à la progression p entre deux couleurs.
+        // Entrées : a couleur d'origine, b couleur cible (#rrggbb ou #AArrggbb), p progression (0 → a, 1 → b).
+        // Sortie : aucune ; « essai : melange <a> <b> <p> = <couleur> ». Erreurs : aucune. Dépendances : spring.mix.
+        function melange(a: string, b: string, p: real): void {
+            console.info("essai : melange " + a + " " + b + " " + p + " = " + spring.mix(Qt.color(a), Qt.color(b), p))
+        }
+
         // lent — remplace le ressort d'état par un ressort très lent, pour éprouver un ressort en vol.
         // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : spring.
         function lent(): void {

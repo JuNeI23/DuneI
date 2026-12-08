@@ -139,6 +139,12 @@ ShellRoot {
                 valeur: 0.5
             }
 
+            VignetteVerre {
+                id: vignetteNeutreEssai
+                glyphe: "system-lock-screen"
+                neutre: true
+            }
+
             Separateur {
                 id: separateurEssai
                 width: 100
@@ -630,6 +636,16 @@ ShellRoot {
                 jaugeEssai.etat.fond].join(" "))
         }
 
+        // jaugeForcer — impose une interaction à l'Etat de la jauge d'essai, comme la planche, puis journalise
+        // aussitôt, dans le même appel, les cibles de la partie remplie et de la barre : un ressort en vol n'a pas
+        // encore avancé. Entrée : interaction, « hover », « pressed »… ou vide pour rendre l'interaction lue.
+        // Sortie : aucune ; « essai : jaugeForcer <#remplissage> <#barre> ». Erreurs : aucune.
+        // Dépendances : jaugeEssai.
+        function jaugeForcer(interaction: string): void {
+            jaugeEssai.etat.forcer = interaction
+            essai.journal("jaugeForcer", [jaugeEssai.fondRemplie.target, jaugeEssai.fondBarre.target].join(" "))
+        }
+
         // jaugeCoupe — coupe ou rétablit la jauge d'essai. Entrée : valeur, nouvel état coupe. Sortie : aucune.
         // Erreurs : aucune. Dépendances : jaugeEssai.
         function jaugeCoupe(valeur: bool): void {
@@ -787,6 +803,21 @@ ShellRoot {
         function knobs(): void {
             essai.journal("knobs", [interrupteurEssai.indicator.children[0].color,
                 curseurEssai.handle.color].join(" "))
+        }
+
+        // pistes — journalise la couleur de la barre de la jauge et des pistes du curseur et de la barre de progression.
+        // Entrées : aucune. Sortie : aucune ; « essai : pistes <#jauge> <#curseur> <#progression> ».
+        // Erreurs : aucune. Dépendances : jaugeEssai, curseurEssai (leur fond est la piste), progressionEssai.
+        function pistes(): void {
+            essai.journal("pistes", [jaugeEssai.background.color, curseurEssai.background.color,
+                progressionEssai.color].join(" "))
+        }
+
+        // vignetteNeutre — journalise le fond d'une vignette neutre, son premier Rectangle (les ressorts n'ont pas de color).
+        // Entrées : aucune. Sortie : aucune ; « essai : vignetteNeutre <#fond> ». Erreurs : aucune.
+        // Dépendances : vignetteNeutreEssai.
+        function vignetteNeutre(): void {
+            essai.journal("vignetteNeutre", Array.from(vignetteNeutreEssai.children).find(c => c.color !== undefined).color)
         }
 
         // contours — journalise le traitement des contrôles blancs : épaisseur du contour du bouton, du disque de

@@ -5,9 +5,10 @@ import "../Theme"
 
 // Curseur — curseur horizontal de la coque : une piste, sa partie remplie et une poignée.
 // Rôle : habille le gabarit sans style T.Slider (conception, § 7.1), qui fournit les flèches du clavier et le
-// glissement, à la forme de macOS (§ 7.10). La piste, en pilule, est au fond du bureau (elevation.e0, bible :
-// « piste à E0 ») ; la partie remplie, de l'origine au centre de la poignée, est à l'accent, ou à l'accent sans
-// chroma sous le modificateur inactive (§ 7.5) ; la poignée, ronde et claire, prend le rôle color.knob du thème
+// glissement, à la forme de macOS (§ 7.10). La piste, en pilule, est au fond du bureau la nuit (elevation.e0, bible :
+// « piste à E0 »), et le jour (controls.offTrack) à la piste éteinte translucide color.controlOff (L2-97) ; la partie
+// remplie, de l'origine au centre de la poignée, est à l'accent, ou à l'accent sans chroma sous le modificateur
+// inactive (§ 7.5) ; la poignée, ronde et claire, prend le rôle color.knob du thème
 // actif, et knob.disabled, précalculé par l'émetteur, quand le curseur est désactivé. Le focus clavier n'a pas
 // d'anneau (L2-73), la rangée qui porte le curseur le montre ; un clic ne vole pas le focus d'un champ (focusPolicy
 // Qt.TabFocus, § 7.3). Sous la plaque neutre du curseur d'une rangée (marque P2, L2-32), il garde ses couleurs :
@@ -57,7 +58,7 @@ T.Slider {
         width: curseur.availableWidth
         height: Theme.density?.sliderTrack ?? 0
         radius: height / 2
-        color: Theme.elevation?.e0.fill ?? "transparent"
+        color: (Theme.controls?.offTrack ? Theme.color?.controlOff : Theme.elevation?.e0.fill) ?? "transparent"
 
         // La partie remplie, premier enfant de la piste (la coque d'essai le lit ainsi). Désactivé, l'accent
         // prend la couleur désactivée de la sélection.

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.16. Historique en fin de document.
+Version 2.17. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **206 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -350,7 +350,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-94 | C | Écrit | Balance gauche-droite — suite de L2-66 (D360) : un curseur de balance par sortie, sous la rangée « Volume » de la page Son |
 | L2-95 | C | Écrit | Sortie sur plusieurs appareils à la fois — suite de L2-66 (D360) : jouer le même son sur les haut-parleurs et sur un casque, par un puits combiné ; repérage à faire, avec le test des haut-parleurs |
 | L2-96 | C | Écrit | Page Son, suites techniques de la relecture finale de L2-66 (D365, D366) — (a) clé `object.serial` contre le réemploi d'un id PipeWire pendant le gel d'une rangée : une rangée inerte pourrait revivre avec une autre application (`EtatFlux.qml`) ; (b) « Afficher les 1 autres réseaux » de la page Wi-Fi : même défaut que la page Son avant D365, le repli ne doit commencer qu'à partir de deux rangées cachées ; (c) mettre en commun le pli local et le bloc jauge-valeur, dupliqués entre `PageSon.qml` et `RangeeFlux.qml` (qui recopie aussi le chargeur d'image de `Medaillon`) ; (d) noms d'appareils lisibles (« Haut-parleurs », « Micro numérique » au lieu des noms bruts de PipeWire), popover compris, à trancher par Nicolas ; (e) gain du micro interne : le bruit de fond mesuré à −11,8 dBFS RMS et −5,1 dBFS de crête laisse la bande vers 0,85 au repos, à regarder à l'écran avant de décider d'un réglage |
-| L2-97 | B | Écrit | Creux du jour — relevé à la recette de L2-66 (D367) : le jour, le fond des contrôles qui se creusent (primitive `field` : `Jauge`, `Onglets`, `Champ`, `Compteur`, `Materiau`) prend le même palier de surface que la carte d'une page de réglages, si bien qu'une jauge ou des onglets posés sur une carte se lisent blanc sur blanc (pages Son et Écran). Piste, à la manière des couleurs « fill » de macOS et de la règle déjà suivie par les filets posés sur le verre (D103) : le fond du creux devient la couleur de `text-primary` à faible opacité, qui fonce ce qu'il y a dessous le jour et l'éclaircit la nuit, quel que soit le support (carte, verre, fenêtre) ; le jour d'abord, la nuit à juger sur une planche avant/après ; tout le système aligné d'un coup |
+| L2-97 | B | Écrit | Creux du jour — **fait (D368, D369), recette du jour validée à l'écran le 8 décembre 2026** : le jour, le rôle `control-off` devient `text-primary` translucide (0,16, 0,21, 0,24), piste de l'interrupteur, de la bascule, des onglets, de la jauge, du curseur et de la progression ; champs de saisie, vignette neutre et nuit inchangés ; ressort de couleur prémultiplié ; à la recette, jauges des Paramètres sans plaque (D199 étendu), survol de la jauge sans retard, barre qui fonce au survol. Ligne d'origine : relevé à la recette de L2-66 (D367) : le jour, le fond des contrôles qui se creusent (primitive `field` : `Jauge`, `Onglets`, `Champ`, `Compteur`, `Materiau`) prend le même palier de surface que la carte d'une page de réglages, si bien qu'une jauge ou des onglets posés sur une carte se lisent blanc sur blanc (pages Son et Écran). Piste, à la manière des couleurs « fill » de macOS et de la règle déjà suivie par les filets posés sur le verre (D103) : le fond du creux devient la couleur de `text-primary` à faible opacité, qui fonce ce qu'il y a dessous le jour et l'éclaircit la nuit, quel que soit le support (carte, verre, fenêtre) ; le jour d'abord, la nuit à juger sur une planche avant/après ; tout le système aligné d'un coup |
 
 ### Lot 3 — la bascule
 
@@ -568,6 +568,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 1.98 | 2026-12-03 | L2-89 : `auClavier` rendu à `PopoverZone` et `MenuZone` ; cotes en dur 14 et 4 de `RangeeZone` ajoutées à la cote 24 |
 | 1.99 | 2026-12-03 | Recette de L2-15 validée par Nicolas |
 | 2.00 | 2026-12-03 | L2-21 retiré (D315), avec le point (c) de L2-89 |
+| 2.17 | 2026-12-08 | L2-97 fait (D368, D369), recette du jour validée à l'écran |
 | 2.16 | 2026-12-08 | L2-66 : recette à l'écran validée par Nicolas, sauf le creux du jour, qui devient L2-97 (D367) ; PR #101 fusionnée ; 206 éléments |
 | 2.15 | 2026-12-08 | L2-66 écrit (D360 à D366) : page Son de Paramètres, recette à l'écran en attente ; ajout de L2-92 à L2-96, suites de L2-66 ; 205 éléments |
 | 2.14 | 2026-12-06 | L2-63 : recette à l'écran validée par Nicolas, PR #100 fusionnée ; 200 éléments |

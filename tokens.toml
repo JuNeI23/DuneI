@@ -137,8 +137,11 @@ text-secondary   = 9
 text-primary     = 10
 text-emphasis    = 11
 control-raised   = 4     # fond des contrôles posés sur E3 ; pas un niveau d'élévation
-control-off      = 3     # piste éteinte (interrupteur, bascule) et rail d'onglets quand [controls] off_track est vrai ;
-                         # à la nuit, la couleur de la piste éteinte posée sur un panneau, mais la nuit ne s'en sert pas
+control-off      = 3     # piste éteinte (interrupteur, bascule, rail d'onglets, jauge, curseur, progression) quand
+                         # [controls] off_track est vrai ; à la nuit, la couleur de la piste éteinte posée sur un
+                         # panneau, mais la nuit ne s'en sert pas. Quand [controls] off_fill_opacity dépasse 0 (le
+                         # jour), le modèle remplace cet échelon par text-primary translucide composé sur
+                         # surface-raised, et la coque reçoit la couleur translucide elle-même (L2-97)
 
 # Texte des états d'un rôle de fond, quand ce n'est pas text-primary (sélections none et inactive).
 [role_text]
@@ -504,8 +507,9 @@ agrandi = 1.15                # facteur du bouton sous le curseur, autour de son
 lettre_grisee = 0.7           # opacité de la lettre d'accès d'un bouton gris (1 sous le curseur)
 # Couleurs, toutes tirées du thème : le bouton choisi suit la recette de material.thumb teintée de color.accent
 # (color.error une fois armé) ; les autres sont gris, en verre neutre sans teinte ni halo, glyphe color.textSecondary.
-# Fond des vignettes grises : thumb.ground la nuit, color.controlOff le jour, plus sombre que thumb.ground pour que le
-# bouton choisi se détache autant qu'à la nuit. Liseré gris : material.highlight la nuit, color.borderDefault le jour.
+# Fond des vignettes grises : material.thumb.neutralGround, le rôle opaque control-off, qui vaut thumb.ground la nuit et
+# le jour un gris plus sombre que thumb.ground, pour que le bouton choisi se détache autant qu'à la nuit ; il reste
+# opaque quand la piste des contrôles devient translucide (L2-97), sans quoi il se perdrait sur le voile. Liseré gris : material.highlight la nuit, color.borderDefault le jour.
 # Libellés sur le voile, sombre aux deux moments : bureau.texteClair (choisi), bureau.texteClairSurvol (gris).
 
 [autorisation]                # agent d'authentification polkit (L2-24)
@@ -769,6 +773,12 @@ never_animate_blur_radius = true   # fondu croisé net/flouté : c'est une règl
 outline = ""            # rôle du contour d'un pixel physique, celui de la case ; vide : aucun contour
 off_track = false       # vrai : piste éteinte et rail d'onglets au rôle control-off ; faux : fond de l'Etat
 shadow_opacity = 0.0    # ombre de la poignée du curseur et de l'onglet coché, en noir ; 0 : aucune ombre
+# Remplissage translucide des pistes : 0, la piste prend le rôle opaque control-off ; au-dessus de 0, elle prend la
+# couleur de text-primary à ces opacités, qui fonce ou éclaircit ce qu'il y a dessous quel que soit le support (carte,
+# verre, fenêtre), comme le filet posé sur le verre (D103, L2-97). Le désactivé garde l'opacité du repos.
+off_fill_opacity = 0.0          # repos
+off_fill_hover_opacity = 0.0    # survol
+off_fill_pressed_opacity = 0.0  # pression
 shadow_blur = 4         # px logiques, portée du flou de cette ombre
 shadow_offset_y = 1     # px logiques, décalage de cette ombre vers le bas
 
@@ -814,12 +824,17 @@ neutral_profile = [1.25, 1.25, 1.25, 0.0, 0.6, 0.6, 1.0, 1.0, 1.0, 1.0, 1.4, 1.4
 
 [moments.jour.roles]
 control-raised = 3       # blanc, comme E3 : l'ombre et le liseré le détachent
-control-off = 4          # gris clair plein (L 0,89, tranché à l'écran par Nicolas), comme la piste éteinte de macOS : le disque blanc s'y détache
 
 [moments.jour.controls]
 outline = "border-default"
 off_track = true
 shadow_opacity = 0.20
+# Pistes translucides du jour (L2-97) : posées sur le blanc d'une carte, ces opacités reproduisent le gris plein que
+# Nicolas avait tranché à l'écran (L 0,89 au repos, #dbdbdb), et ses états ; sur le verre, la piste fonce ce qui est
+# dessous au lieu de s'en détacher en plus clair.
+off_fill_opacity = 0.16
+off_fill_hover_opacity = 0.21
+off_fill_pressed_opacity = 0.24
 
 # Le knob blanc sur la piste éteinte grise : un plancher propre au jour (la nuit mesure Lc 98, sur un fond sombre).
 # Le sur-accent blanc sur l'accent muet (0,78) y tient Lc 41, un état inactif volontairement atténué (D83).

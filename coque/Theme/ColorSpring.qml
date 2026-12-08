@@ -4,7 +4,7 @@ import "physics.js" as Physics
 // ColorSpring — couleur affichée qui rejoint une couleur générée par le ressort d'état.
 // Rôle : à chaque nouvelle cible, y compris celle d'un changement de thème, part de la couleur affichée (une interruption en vol ne
 // saute pas) et avance une progression 0 → 1 selon le ressort employé ; la couleur affichée est
-// l'interpolation sRGB, composante par composante, entre l'origine et la cible. Aucune couleur n'est calculée
+// l'interpolation sRGB en couleurs prémultipliées (voir mix) entre l'origine et la cible. Aucune couleur n'est calculée
 // ici : origine et cible viennent toujours de Theme.
 // Entrées : target couleur visée ; params ressort {mass, stiffness, dampening}, par défaut celui des
 //           changements d'état (transitions.state.in de motion.json), employé aussi pour le retour au repos
@@ -41,11 +41,20 @@ Item {
         anim.restart()
     }
 
-    // mix — interpolation linéaire composante par composante entre deux couleurs.
-    // Entrées : a couleur d'origine, b couleur cible, p progression (0 → a, 1 → b).
-    // Sortie : couleur interpolée. Erreurs : aucune. Dépendances : aucune.
+    // mix — interpolation linéaire entre deux couleurs, en couleurs prémultipliées : chaque canal est d'abord
+    // multiplié par son opacité, comme la composition le fait, puis interpolé, et le résultat est redivisé par
+    // l'opacité interpolée. Ainsi, un fondu ne passe jamais par une couleur plus sombre que ses deux bouts : depuis
+    // transparent, la couleur ne glisse plus du noir, et une piste translucide qui rejoint l'accent passe droit de
+    // l'une à l'autre (L2-97). Entre deux couleurs opaques, le résultat est celui d'une interpolation directe.
+    // Entrées : a couleur d'origine, b couleur cible, p progression (0 → a, 1 → b ; un ressort peut en sortir).
+    // Sortie : couleur interpolée, opacité bornée à [0, 1] ; transparente si cette opacité est nulle.
+    // Erreurs : aucune. Dépendances : aucune.
     function mix(a, b, p) {
-        return Qt.rgba(a.r + (b.r - a.r) * p, a.g + (b.g - a.g) * p, a.b + (b.b - a.b) * p, a.a + (b.a - a.a) * p)
+        const al = Math.max(0, Math.min(1, a.a + (b.a - a.a) * p))
+        if (al <= 0)
+            return Qt.rgba(0, 0, 0, 0)
+        const canal = (x, y) => (x * a.a + (y * b.a - x * a.a) * p) / al
+        return Qt.rgba(canal(a.r, b.r), canal(a.g, b.g), canal(a.b, b.b), al)
     }
 
     FrameAnimation {

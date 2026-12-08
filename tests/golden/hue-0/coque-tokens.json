@@ -700,7 +700,8 @@
             "sheenReach": 0.55,
             "haloCenter": 0.3,
             "haloReach": 0.75,
-            "ground": "#2c2024"
+            "ground": "#2c2024",
+            "neutralGround": "#2c2024"
           },
           "headerGlow": 0.13,
           "headerGlowReach": 0.42,
@@ -1216,7 +1217,8 @@
             "sheenReach": 0.55,
             "haloCenter": 0.3,
             "haloReach": 0.75,
-            "ground": "#1d1d1d"
+            "ground": "#1d1d1d",
+            "neutralGround": "#1d1d1d"
           },
           "headerGlow": 0.13,
           "headerGlowReach": 0.42,
@@ -1265,7 +1267,7 @@
           "textPrimary": "#222222",
           "textEmphasis": "#121212",
           "controlRaised": "#ffffff",
-          "controlOff": "#dbdbdb",
+          "controlOff": "#29222222",
           "accent": "#ad3e68",
           "accentStandalone": "#992b57",
           "accentDiscret": "#c68196",
@@ -1584,19 +1586,19 @@
           "controlOff": {
             "none": {
               "rest": {
-                "fill": "#dbdbdb",
+                "fill": "#29222222",
                 "text": "#222222"
               },
               "hover": {
-                "fill": "#d1d1d1",
+                "fill": "#36222222",
                 "text": "#222222"
               },
               "pressed": {
-                "fill": "#cacaca",
+                "fill": "#3d222222",
                 "text": "#222222"
               },
               "disabled": {
-                "fill": "#dbdbdb",
+                "fill": "#29222222",
                 "text": "#818181"
               }
             },
@@ -1614,7 +1616,7 @@
                 "text": "#fefbfc"
               },
               "disabled": {
-                "fill": "#b4a2a6",
+                "fill": "#b4a2a7",
                 "text": "#cdcccc"
               }
             },
@@ -1730,7 +1732,8 @@
             "sheenReach": 0.55,
             "haloCenter": 0.3,
             "haloReach": 0.75,
-            "ground": "#f4f4f4"
+            "ground": "#f4f4f4",
+            "neutralGround": "#dbdbdb"
           },
           "headerGlow": 0.13,
           "headerGlowReach": 0.42,

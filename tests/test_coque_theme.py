@@ -434,6 +434,39 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         champs = [l for l in self.journal().splitlines() if "essai : course" in l][-1].split("essai : course ", 1)[1].split()
         return {"valeur": float(champs[1]), "pic": float(champs[3]), "mobile": champs[5] == "true"}
 
+    def test_melange_premultiplie(self):
+        # Le ressort mélange en couleurs prémultipliées (L2-97) : un fondu depuis transparent ne passe plus par le noir,
+        # un fondu entre opaques ne change pas, une opacité nulle ne divise pas, et la piste translucide du jour qui
+        # rejoint l'accent, composée sur blanc, passe par la moyenne des deux bouts composés, jamais plus sombre.
+        def canaux(couleur: str) -> tuple[int, int, int, int]:
+            """Canaux (opacité, rouge, vert, bleu) d'une couleur #rrggbb ou #AArrggbb."""
+            h = couleur.strip().lstrip("#")
+            h = h if len(h) == 8 else "ff" + h
+            return tuple(int(h[i:i + 2], 16) for i in range(0, 8, 2))
+
+        def proche(lu, attendu):
+            """Vrai si chaque canal est à 1 près."""
+            return all(abs(x - y) <= 1 for x, y in zip(lu, attendu))
+
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : prêt true")
+        cas = [("#00000000", "#808080", (0x80, 0x80, 0x80, 0x80)),
+               ("#000000", "#ffffff", (0xff, 0x80, 0x80, 0x80)),
+               ("#00000000", "#00000000", (0, 0, 0, 0)),
+               ("#29222222", "#a35300", None)]
+        for a, b, attendu in cas:
+            with self.subTest(origine=a, cible=b):
+                self.ipc("melange", a, b, "0.5")
+                prefixe = f"essai : melange {a} {b} 0.5 = "
+                self.attendre(prefixe)
+                lu = canaux([l for l in self.journal().splitlines() if prefixe in l][-1].split(prefixe, 1)[1])
+                if attendu is not None:
+                    self.assertTrue(proche(lu, attendu), f"{lu} au lieu de {attendu}")
+                else:
+                    sur_blanc = tuple(round((lu[0] * c + (255 - lu[0]) * 255) / 255) for c in lu[1:])
+                    self.assertTrue(proche(sur_blanc, (191, 151, 110)), f"{sur_blanc} sur blanc")
+
     def test_ressort_atteint_sa_cible(self):
         self.installer(55)
         self.lancer(self.dir)

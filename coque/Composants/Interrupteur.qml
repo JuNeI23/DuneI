@@ -20,8 +20,9 @@ import "etats.js" as Etats
 // Entrées : text, checked et le reste de l'API de T.Switch.
 // Sorties : etat, l'Etat de l'interrupteur (rôle, interaction, sélection, couleurs).
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
-// Quand le thème traite les contrôles blancs (au jour), la piste prend le rôle controlOff, gris plein sur lequel le
-// bouton blanc se détache éteint (controls.offTrack), et le bouton est cerné du contour controls.outline.
+// Quand le thème traite les contrôles blancs (au jour), la piste prend le rôle controlOff, remplissage translucide
+// sur lequel le bouton blanc se détache éteint (controls.offTrack, L2-97), et le bouton est cerné du contour
+// controls.outline.
 // Dépendances : QtQuick.Templates, Quickshell (QsWindow : rapport de pixels, pour le filet), Theme (density, space,
 // color.knob, knob.disabled, controls, hairline, ColorSpring), etats.js (cran, herite), Etat, Texte, Ressort (module
 // Theme).

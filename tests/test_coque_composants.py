@@ -552,8 +552,34 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.valeur("jaugeCibles").lower().split()[:2], [t["textDisabled"].lower(), t["error"].lower()])
         self.ipc("jaugeCoupe", "false")
         remplie, icone, fond = self.valeur("jaugeCibles").lower().split()
-        self.assertEqual(remplie, fond)
+        self.assertEqual(remplie, self.tokens55()[0]["states"]["controlRaised"]["active"]["rest"]["fill"].lower())
         self.assertNotEqual(icone, t["error"].lower())
+
+    def test_jauge_survol_sans_retard(self):
+        # Recette de L2-97 : au survol, la partie remplie vise d'emblée la couleur de survol de son état, et non le
+        # ressort de l'Etat, qui la retardait de quelques centaines de millisecondes (un ressort de couleur ne vise
+        # jamais un autre ressort). La cible se lit dans le même appel que le survol, avant toute image.
+        self.demarrer()
+        etats = self.tokens55()[0]["states"]["controlRaised"]["active"]
+        self.assertEqual(self.valeur("jaugeForcer", "hover").lower().split()[0], etats["hover"]["fill"].lower())
+        self.assertEqual(self.valeur("jaugeForcer", "").lower().split()[0], etats["rest"]["fill"].lower())
+
+    def test_jauge_piste_survol(self):
+        # Recette de L2-97 : le jour, la partie vide de la jauge fonce au survol et à la pression, au pas de la piste
+        # d'un interrupteur éteint (états de la sélection none de controlOff) ; la nuit, elle reste au fond du creux.
+        self.demarrer()
+        for famille, moment in ((None, None), ("dominante", "jour")):
+            if famille:
+                self.choisir(famille, moment)
+            vue = self.vue(55, famille, moment)
+            repos = vue["color"]["controlOff"] if moment == "jour" else vue["elevation"]["field"]["fill"]
+            lu = self.lire_jusqua_valeur("pistes", lambda lu: lu[:1] == [repos.lower()])
+            self.assertEqual(lu[:1], [repos.lower()])
+            for interaction in ("hover", "pressed", "disabled", ""):
+                attendu = (vue["states"]["controlOff"]["none"][interaction or "rest"]["fill"] if moment == "jour"
+                           else vue["elevation"]["field"]["fill"])
+                with self.subTest(moment=moment or "nuit", interaction=interaction or "rest"):
+                    self.assertEqual(self.valeur("jaugeForcer", interaction).lower().split()[1], attendu.lower())
 
     def test_jauge_niveau(self):
         # La bande de niveau est facultative : à niveau négatif (défaut), elle est invisible. À 0,5, elle part du bord
@@ -674,6 +700,33 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
             attendu = f'{n} {n} {n} {n} {n} {str(jour).lower()} {piste} {piste}'
             with self.subTest(moment=moment or "nuit"):
                 self.assertEqual(self.lire_jusqua("contours", attendu), attendu.lower())
+
+    def test_pistes(self):
+        # La nuit, la barre de la jauge reste au fond du creux, les pistes du curseur et de la progression à E0 ; le
+        # jour, toutes prennent la piste éteinte translucide, color.controlOff (L2-97).
+        self.demarrer()
+        for famille, moment in ((None, None), ("dominante", "jour")):
+            if famille:
+                self.choisir(famille, moment)
+            vue = self.vue(55, famille, moment)
+            if moment == "jour":
+                attendu = " ".join([vue["color"]["controlOff"]] * 3)
+            else:
+                e0 = vue["elevation"]["e0"]["fill"]
+                attendu = f'{vue["elevation"]["field"]["fill"]} {e0} {e0}'
+            with self.subTest(moment=moment or "nuit"):
+                self.assertEqual(self.lire_jusqua("pistes", attendu), attendu.lower())
+
+    def test_vignette_neutre_opaque(self):
+        # Le fond d'une vignette neutre (boutons gris de la déconnexion, posés sur le voile) reste opaque aux deux
+        # moments, material.thumb.neutralGround : la piste translucide du jour s'y perdrait sur le sombre (L2-97).
+        self.demarrer()
+        for famille, moment in ((None, None), ("dominante", "jour")):
+            if famille:
+                self.choisir(famille, moment)
+            attendu = self.vue(55, famille, moment)["material"]["thumb"]["neutralGround"]
+            with self.subTest(moment=moment or "nuit"):
+                self.assertEqual(self.lire_jusqua("vignetteNeutre", attendu), attendu.lower())
 
     def test_fondus(self):
         # Recette 1 de L2-65 (D157) : les pastilles, le bouton de l'interrupteur et le médaillon rejoignent leur nouvel

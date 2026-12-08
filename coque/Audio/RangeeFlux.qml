@@ -11,14 +11,14 @@ import "../Barre/icones.js" as Icones
 // Rôle : une Ligne (Reseau) dont la tête est un médaillon à image, l'icône en couleur de l'application à la part
 // reglages.medallionImage du médaillon, avec le reflet du relief « Doux » comme dans le lanceur ; le libellé est le nom
 // de l'application, l'aide le titre du média, chacun sur une ligne, élidé à droite (Ligne, uneLigne), si bien qu'un
-// chemin de fichier ou un long titre d'onglet ne change pas la hauteur de la rangée ; à droite, la JaugeVolume du
-// flux, dans sa ZoneCurseur, et sa valeur
-// à la largeur de « 100 % », en chiffres tabulaires, comme la rangée « Volume ». La jauge règle et coupe le nœud
-// lui-même (noeud.audio), chaque geste précédé de la garde des gestes de l'état (poserGardeGeste) ; son icône suit
-// les seuils de l'indicateur de la barre et passe à « audio-volume-muted » quand le flux est coupé. Coupé, le flux a
-// son icône désaturée (MultiEffect) et estompée à son.appliCoupeeOpacite, et son titre au texte secondaire, en fondu
-// au ressort des états. Volume et sourdine sont retenus tant que le nœud existe : une rangée inerte (flux parti sous
-// le pointeur) garde ce qu'elle montrait, sa jauge désactivée, ce qui arrête un glisser en cours.
+// chemin de fichier ou un long titre d'onglet ne change pas la hauteur de la rangée ; à droite, la JaugeVolume du flux,
+// dans sa ZoneCurseur neutre (sans plaque, L2-97), et sa valeur à la largeur de « 100 % », en chiffres tabulaires,
+// comme la rangée « Volume ». La jauge règle et coupe le nœud lui-même (noeud.audio), chaque geste précédé de la garde
+// des gestes de l'état (poserGardeGeste) ; son icône suit les seuils de l'indicateur de la barre et passe à
+// « audio-volume-muted » quand le flux est coupé. Coupé, le flux a son icône désaturée (MultiEffect) et estompée à
+// son.appliCoupeeOpacite, et son titre au texte secondaire, en fondu au ressort des états. Volume et sourdine sont
+// retenus tant que le nœud existe : une rangée inerte (flux parti sous le pointeur) garde ce qu'elle montrait, sa jauge
+// désactivée, ce qui arrête un glisser en cours.
 // Clavier : la jauge est membre du GroupeClavier de la carte (dnMembre) ; ↑ et ↓ changent de rangée, ← et → règlent,
 // Entrée et Espace coupent ou rétablissent.
 // Entrées : noeud, le PwNode du flux (null pour une ligne inerte ou partie) ; image, url de l'icône de l'application ;
@@ -104,8 +104,11 @@ Ligne {
 
     Row {
         spacing: Theme.space?.scale[2] ?? 0
-        // Contrôle isolé : sa zone porte la plaque du curseur, au survol comme au focus clavier (L2-73).
+        // Contrôle isolé, sans plaque : sa zone reste neutre (marque faux), et la jauge se marque
+        // elle-même au focus du clavier ; une plaque débordait de la barre (recette de L2-97, comme
+        // les popovers, D199).
         ZoneCurseur {
+            marque: false
             anchors.verticalCenter: parent.verticalCenter
             JaugeVolume {
                 id: jauge

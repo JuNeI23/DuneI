@@ -56,7 +56,8 @@ class QuickshellEmitterTest(unittest.TestCase):
     def test_reglages_parametres(self):
         """Vérifie les jetons de l'application Paramètres : les quatre cotes de la barre latérale et de la liste des
         réseaux sous reglages, puis, dans chaque thème, sous material, le verre des vignettes propre à son moment (son
-        fond est la couleur du rôle nommé par thumb.ground), la lueur d'en-tête, le blanc des reflets, l'ombre courte
+        fond est la couleur du rôle nommé par thumb.ground, et son fond neutre, thumb.neutralGround, le rôle opaque
+        control-off, #dbdbdb le jour même quand la piste est translucide, L2-97), la lueur d'en-tête, le blanc des reflets, l'ombre courte
         des cartes et le reflet du médaillon ; enfin le niveau d'élévation card, à la couleur de surface-raised."""
         for cle, valeur in (("entryHeight", 32), ("thumb", 22), ("thumbGlyph", 14), ("networksShown", 5)):
             self.assertEqual(self.out["reglages"][cle], valeur, cle)
@@ -64,13 +65,15 @@ class QuickshellEmitterTest(unittest.TestCase):
         attendu = {"nuit": {"tint": 0.24, "sheen": 0.24, "edge": 0.10, "halo": 0.0, "edgeTinted": False, **forme},
                    "jour": {"tint": 0.0, "sheen": 0.14, "edge": 0.38, "halo": 0.42, "edgeTinted": True, **forme}}
         fond = {"nuit": "surfaceRaised", "jour": "surfaceWindow"}
+        neutre = {"nuit": lambda c: c["controlOff"], "jour": lambda c: "#dbdbdb"}
         ombre = {"nuit": ("#73000000", 3), "jour": ("#21000000", 4)}
         self.assertEqual({m for _, m in themes(self.data)}, set(attendu))
         for f, m in themes(self.data):
             with self.subTest(famille=f, moment=m):
                 matiere = self.out["themes"][f][m]["material"]
                 couleurs = self.out["themes"][f][m]["color"]
-                self.assertEqual(matiere["thumb"], {**attendu[m], "ground": couleurs[fond[m]]})
+                self.assertEqual(matiere["thumb"], {**attendu[m], "ground": couleurs[fond[m]],
+                                                    "neutralGround": neutre[m](couleurs)})
                 self.assertEqual((matiere["headerGlow"], matiere["headerGlowReach"]), (0.13, 0.42))
                 self.assertEqual((matiere["highlight"], matiere["medallionSheen"], matiere["medallionSheenReach"]),
                                  ("#ffffff", 0.14, 0.6))
@@ -280,6 +283,31 @@ class QuickshellEmitterTest(unittest.TestCase):
                     self.assertTrue(t["controls"]["offTrack"])
                     self.assertRegex(t["controls"]["shadow"], r"^#[0-9a-f]{8}$")
                 self.assertEqual(t["states"]["controlOff"]["none"]["rest"]["fill"], t["color"]["controlOff"])
+
+    def test_piste_jour_translucide(self):
+        """Vérifie que, le jour, la piste éteinte est text-primary translucide (#222222) : 0,16 au repos et désactivée,
+        0,21 au survol, 0,24 à la pression, dans color.controlOff comme dans states.controlOff.none ; les sélections
+        à l'accent restent opaques (L2-97)."""
+        t = self.out["themes"]["dominante"]["jour"]
+        self.assertEqual(t["color"]["controlOff"], "#29222222")
+        none = t["states"]["controlOff"]["none"]
+        self.assertEqual([none[k]["fill"] for k in ("rest", "hover", "pressed", "disabled")],
+                         ["#29222222", "#36222222", "#3d222222", "#29222222"])
+        self.assertEqual(none["rest"]["text"], t["color"]["textPrimary"])
+        for sel in ("active", "inactive", "activeMuted"):
+            with self.subTest(selection=sel):
+                self.assertRegex(t["states"]["controlOff"][sel]["rest"]["fill"], r"^#[0-9a-f]{6}$")
+
+    def test_piste_nuit_inchangee(self):
+        """Vérifie que la nuit, dans chaque famille, la piste éteinte et tous ses états restent opaques (L2-97)."""
+        for f, m in themes(self.data):
+            if m != "nuit":
+                continue
+            t = self.out["themes"][f][m]
+            with self.subTest(famille=f):
+                self.assertRegex(t["color"]["controlOff"], r"^#[0-9a-f]{6}$")
+                for etat in t["states"]["controlOff"]["none"].values():
+                    self.assertRegex(etat["fill"], r"^#[0-9a-f]{6}$")
 
     def test_roles_en_srgb(self):
         c, m = self.nuit["color"], self.model

@@ -153,3 +153,17 @@ def from_srgb255(r: int, g: int, b: int) -> Oklch:
     a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
     bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
     return Oklch(L, math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360)
+
+
+def compose(dessus: Oklch, alpha: float, dessous: Oklch) -> Oklch:
+    """Composition — une couleur translucide posée sur une autre, telle que Qt la rend à l'écran.
+
+    L'opacité est ramenée sur 8 bits, comme dans une couleur `#AArrggbb`, puis chaque canal sRGB se mélange et
+    s'arrondit : le résultat est le pixel que la coque affiche quand elle pose `dessus` à cette opacité sur `dessous`.
+    Entrées : dessus — couleur posée ; alpha — son opacité, 0–1 ; dessous — couleur opaque du support.
+    Sortie : Oklch de la couleur composée. Erreurs : aucune.
+    Dépendances : to_srgb255, from_srgb255.
+    """
+    a8 = round(alpha * 255)
+    canaux = zip(to_srgb255(dessus), to_srgb255(dessous))
+    return from_srgb255(*(round((a8 * h + (255 - a8) * b) / 255) for h, b in canaux))

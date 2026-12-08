@@ -2,7 +2,7 @@
 
 import unittest
 
-from dunei_theme.color import Oklch, apca_lc, fit_gamut, in_gamut, to_hex, to_srgb255
+from dunei_theme.color import Oklch, apca_lc, compose, fit_gamut, from_srgb255, in_gamut, to_hex, to_srgb255
 
 
 def gray(v: int) -> Oklch:
@@ -46,6 +46,21 @@ class FitGamutTest(unittest.TestCase):
         self.assertEqual(to_hex(Oklch(0, 0, 0)), "#000000")
         self.assertEqual(to_hex(Oklch(1, 0, 0)), "#ffffff")
         self.assertEqual(to_srgb255(gray(136)), (136, 136, 136))
+
+
+class ComposeTest(unittest.TestCase):
+    """compose : une couleur translucide posée sur une autre, comme Qt la compose (opacité sur 8 bits, canaux sRGB)."""
+
+    def test_compose_comme_qt(self):
+        # 0,16 devient 41/255 ; chaque canal se mélange sur ses valeurs sRGB et s'arrondit : #222222 sur blanc.
+        gris = compose(from_srgb255(0x22, 0x22, 0x22), 0.16, from_srgb255(255, 255, 255))
+        self.assertEqual(to_hex(gris), "#dbdbdb")
+
+    def test_compose_bornes(self):
+        # Opacité nulle : le dessous seul ; opacité pleine : le dessus seul.
+        dessus, dessous = from_srgb255(10, 20, 30), from_srgb255(200, 100, 50)
+        self.assertEqual(to_hex(compose(dessus, 0.0, dessous)), to_hex(dessous))
+        self.assertEqual(to_hex(compose(dessus, 1.0, dessous)), to_hex(dessus))
 
 
 class ApcaTest(unittest.TestCase):

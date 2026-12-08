@@ -9,8 +9,9 @@ import "../Theme"
 // sans halo), le jour un verre à halo (halo et liseré marqués, sans teinte mêlée). Une couche d'intensité nulle n'est
 // pas peinte. Aucune couleur n'est calculée : chaque couche est un aplat ou un dégradé d'une couleur du thème, dont
 // seule l'opacité est réglée. En mode neutre, le verre est gris : ni teinte mêlée ni halo, le reflet seul, le fond
-// d'une commande éteinte (color.controlOff, qui vaut thumb.ground la nuit et un gris plus sombre le jour), un liseré
-// au blanc des reflets la nuit et à color.borderDefault le jour, le glyphe en color.textSecondary. Tout passage d'un
+// d'une commande éteinte, opaque (thumb.neutralGround, le rôle control-off : thumb.ground la nuit, un gris plus
+// sombre le jour ; il ne suit pas la piste translucide du jour, qui se perdrait sur le voile de la déconnexion, L2-97),
+// un liseré au blanc des reflets la nuit et à color.borderDefault le jour, le glyphe en color.textSecondary. Tout passage d'un
 // état à l'autre s'anime : les couleurs par ColorSpring, chacun visant un jeton, et l'extinction de la teinte et du
 // halo par un Ressort de fondu ; à la création, tout se pose sans animation ; au changement de thème, les couleurs glissent
 // avec le ressort des états (D83 révisée), et une vignette dont l'état ne change pas est peinte comme avant.
@@ -23,7 +24,7 @@ import "../Theme"
 // inconnu), non animée ; icone, l'Icone du glyphe.
 // Erreurs : aucune ; avant le chargement des tokens, la vignette est vide et de taille nulle.
 // Dépendances : Lueur (dégradés radiaux), Icone, ColorSpring, Ressort, Theme (material.thumb, material.highlight,
-// color.categorical, color.controlOff, color.borderDefault, color.textSecondary, reglages, radius).
+// color.categorical, material.thumb.neutralGround, color.borderDefault, color.textSecondary, reglages, radius).
 // Jetons : le fond est thumb.ground (surfaceRaised la nuit, surfaceWindow le jour) ; le reflet est au blanc des
 // reflets (material.highlight) ; le liseré prend ce blanc la nuit et la teinte le jour (thumb.edgeTinted) ; centres
 // et portées des deux dégradés viennent de thumb (sheenCenter, sheenReach, haloCenter, haloReach), en parts du côté.
@@ -47,7 +48,7 @@ Item {
     ColorSpring { id: teinteAnimee; target: vignette.couleur }
     ColorSpring {
         id: fond
-        target: (vignette.neutre ? Theme.color?.controlOff : vignette.verre?.ground) ?? "transparent"
+        target: (vignette.neutre ? vignette.verre?.neutralGround : vignette.verre?.ground) ?? "transparent"
     }
     ColorSpring {
         id: lisere

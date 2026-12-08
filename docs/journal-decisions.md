@@ -7483,3 +7483,64 @@ garde de liaison.
   en héritera comme les autres.
 
 *Touché : backlog (version 2.16), notes de direction (version 2.07).*
+
+### D368 · Creux du jour : la piste éteinte devient le jour la couleur du texte à faible opacité
+
+8 décembre 2026 · L2-97, fiche validée par Nicolas, recette du jour validée à l'écran.
+
+- **Le défaut.** Le jour, la barre de la `Jauge` prenait le fond `field`, à l'échelon 3, le blanc pur, comme la carte
+  d'une page de réglages : posée sur une carte, elle se lisait blanc sur blanc (D367). Le défaut tenait au système, et
+  non à la page Son.
+- **Le remplissage (approche 1, choisie par Nicolas).** Le jour, le rôle `control-off` et les états de sa sélection
+  `none` deviennent la couleur de `text-primary` à faible opacité, à la manière des couleurs « fill » de macOS et du
+  filet posé sur le verre (D103) : 0,16 au repos et au désactivé, 0,21 au survol, 0,24 à la pression
+  (`off_fill_opacity`, `off_fill_hover_opacity`, `off_fill_pressed_opacity` du moment jour). Sur une carte blanche, ces
+  opacités reproduisent le gris plein d'avant (`#dbdbdb` au repos, `#d0d0d0` au survol au lieu de `#d1d1d1`) ; sur le
+  verre, la piste fonce ce qu'il y a dessous au lieu de s'en détacher en plus clair. Le modèle garde un rôle opaque,
+  composé sur le blanc, pour les contrôles de contraste (le plancher `knob-off` s'y mesure, cas le moins favorable),
+  et l'émetteur donne à la coque la couleur translucide elle-même. Les sélections allumées restent opaques.
+- **Périmètre (option A, choisie par Nicolas).** Seules les pistes changent : interrupteur et bascule éteints, rail des
+  onglets, barre de la jauge, et, par décision de Claude acceptée à la recette, piste du curseur et de la barre de
+  progression, qui auraient sinon gardé un gris plus clair que celui de l'interrupteur voisin. Les champs de saisie
+  gardent leur fond clair creusé (D87), la case et la radio leur blanc cerné.
+- **Le ressort de couleur mélange en couleurs prémultipliées.** Mélangées chacune de son côté, les composantes d'une
+  piste translucide et de l'accent passaient par une couleur plus sombre que les deux bouts : l'interrupteur qu'on
+  allume aurait foncé d'environ trente niveaux à mi-course. Le mélange prémultiplié, celui de la composition, rend le
+  passage d'avant sur une carte blanche ; il corrige au passage les fondus depuis `transparent`, qui fonçaient vers le
+  noir à mi-course.
+- **La vignette neutre ne suit pas** (décision de Claude, à la relecture finale). La seule vignette neutre en service,
+  le bouton gris du menu de déconnexion, est posée sur le voile sombre, où la piste translucide se perdait : elle garde
+  le rôle opaque (`material.thumb.neutralGround`).
+- **La nuit est inchangée.** La planche avant/après a montré la variante translucide sous le plancher `knob-off`
+  (Lc 93,8 et 95,6 contre 98). Claude a lu la validation de Nicolas comme le maintien du creux sombre d'aujourd'hui, et
+  Nicolas ne l'a pas contesté.
+
+*Touché : `tokens.toml`, `dunei_theme/color.py`, `dunei_theme/model.py`, `dunei_theme/emitters/quickshell.py`,
+`generated/coque-tokens.json`, `tests/golden/`, `coque/Theme/ColorSpring.qml`, `coque/Composants/Interrupteur.qml`,
+`coque/Composants/Bascule.qml`, `coque/Composants/Onglets.qml`, `coque/Composants/Jauge.qml`,
+`coque/Composants/Curseur.qml`, `coque/Composants/Progression.qml`, `coque/Composants/VignetteVerre.qml`,
+`tests/test_color.py`, `tests/test_model.py`, `tests/test_quickshell_emitter.py`, `tests/test_coque_theme.py`,
+`tests/test_coque_composants.py`, fiche (version 1.2), plan (version 1.0), bible de design (version 0.71), backlog
+(version 2.17), notes de direction (version 2.08).*
+
+### D369 · Recette des jauges : sans plaque dans les Paramètres, survol sans retard, barre qui fonce au survol
+
+8 décembre 2026 · L2-97, recette à l'écran de Nicolas.
+
+- **Pas de plaque autour des jauges.** La plaque K2 de la `ZoneCurseur` d'une jauge isolée débordait de la barre ;
+  Nicolas l'a jugée laide. L'exception des popovers (D199) s'étend aux jauges des Paramètres : la page Écran, la rangée
+  « Volume » et les rangées d'application de la page Son posent une zone neutre (`marque` faux), et la jauge se marque
+  elle-même au focus du clavier par sa partie remplie (`marquePropre`, D320).
+- **Le survol sans retard.** Nicolas trouvait que la couleur de survol mettait quelques centaines de millisecondes à
+  venir. La partie remplie de la jauge visait le ressort de couleur de son `Etat` : deux ressorts en chaîne, le second
+  partant de la valeur en vol du premier. Elle vise désormais la cible de l'`Etat` (`Etat.fondCible`, nouvelle
+  sortie), comme le texte d'une rangée vise `Etat.texteCible` ; un ressort de couleur ne vise jamais un autre ressort.
+- **Toute la jauge réagit au survol (option 1, choisie par Nicolas).** Le survol restait peu visible : seule la partie
+  remplie changeait, d'un écart d'accent trop faible. Le jour, la barre prend désormais les états `controlOff` de la
+  sélection `none` à l'interaction de la jauge, au pas de la piste d'un interrupteur éteint, en fondu ; la nuit, elle
+  garde le creux sombre (`elevation.field.fill`), fixe.
+
+*Touché : `coque/Composants/Etat.qml`, `coque/Composants/Jauge.qml`, `coque/Composants/ZoneCurseur.qml`,
+`coque/Luminosite/PageEcran.qml`, `coque/Audio/PageSon.qml`, `coque/Audio/RangeeFlux.qml`,
+`coque/Audio/JaugeVolume.qml`, essais de la coque, `tests/test_coque_composants.py`, `tests/test_audio.py`,
+`tests/test_parametres.py`, fiche (version 1.2), bible de design (version 0.71).*

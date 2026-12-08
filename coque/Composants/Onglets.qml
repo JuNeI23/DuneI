@@ -4,15 +4,16 @@ import "../Theme"
 
 // Onglets — barre d'onglets de la coque, en contrôle segmenté à la manière de macOS.
 // Rôle : habille le gabarit sans style T.TabBar, qui ne fournit aucun élément de contenu (conception, § 7.1 et 7.10).
-// La barre est une piste au fond enfoncé, elevation.field.fill comme le champ, au rayon radius.control et haute d'un
+// La barre est une piste au fond enfoncé, elevation.field.fill comme le champ la nuit, et le jour (controls.offTrack)
+// la piste éteinte translucide color.controlOff (L2-97), au rayon radius.control et haute d'un
 // contrôle (density.controlHeight), si bien qu'elle s'aligne sur un bouton voisin. Ses Onglet en sont les
 // segments, côte à côte et de largeurs égales, celle du plus large ; ils se tiennent en retrait sur les quatre
 // côtés de density.segmentInset (2 px aux deux densités), et le segment coché est un rectangle arrondi au rayon
 // radius.control moins ce retrait, concentrique à la piste (règle d'imbrication, § 7.10). L'accent est sur
 // le segment sous le curseur, jamais sur la piste (Onglet, § 7.5, L2-73). La barre est l'unique arrêt de tabulation
 // (Onglet) ; elle n'a pas d'anneau de focus : au clavier, le curseur se pose sur le segment coché.
-// Quand le thème traite les contrôles blancs (controls.offTrack, au jour), la piste prend le gris plein
-// color.controlOff, sur lequel le segment coché, blanc, cerné et ombré, se détache (Onglet).
+// Quand le thème traite les contrôles blancs (controls.offTrack, au jour), la piste prend le remplissage translucide
+// color.controlOff (L2-97), sur lequel le segment coché, blanc, cerné et ombré, se détache (Onglet).
 // Entrées : les Onglet déclarés comme enfants ; currentIndex et le reste de l'API de T.TabBar.
 // Sorties : currentIndex, l'onglet coché ; retrait, retrait des segments dans la piste ; largeurSegment,
 // largeur commune des segments.

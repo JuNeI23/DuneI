@@ -1058,6 +1058,28 @@ class PageSonTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual(lu, attendu)
 
+    def test_jauges_sans_plaque(self):
+        # Recette de L2-97 : aucune plaque ne déborde autour d'une jauge de la page, comme dans les popovers (D199). Au
+        # survol, la zone qui porte chaque jauge ne prend pas le curseur et sa plaque reste transparente ; au focus du
+        # clavier, la jauge se marque elle-même (partie remplie à l'accent pressé), toujours sans plaque.
+        self.ajouter(120, "Firefox")
+        self.attendre_etat(lambda e: len(self.montrees(e)) == 1)
+
+        def lire(nom: str, mode: str, signe: str) -> dict:
+            fin = time.monotonic() + DELAI
+            while not (m := json.loads(self.ipc("marqueJauge", nom, mode)))[signe] and time.monotonic() < fin:
+                time.sleep(0.05)
+            return m
+
+        for nom in ("jaugeSortie", "jaugeMicro", "jaugeFlux:Firefox"):
+            m = lire(nom, "survol", "survol")
+            self.assertEqual((m["survol"], m["zone"], m["plaque"], m["marquee"]), (True, False, 0, False), nom)
+        self.ipc("marqueJauge", "jaugeSortie", "rien")
+        self.touche("tab")
+        self.attendre_focus("jaugeSortie")
+        m = lire("jaugeSortie", "lire", "marquee")
+        self.assertEqual((m["marquee"], m["zone"], m["plaque"]), (True, False, 0))
+
     def test_clavier(self):
         self.ajouter(120, "Firefox")
         steam = self.ajouter(121, "Steam")
