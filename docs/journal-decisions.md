@@ -7304,3 +7304,161 @@ thème et la capture d'écran, devient aussi une dépendance d'usage de la galer
 *Touché : `config/bin/dunei-vignettes`, `coque/Galerie/` (`galerie.js`, `Galerie.qml`, `Vignette.qml`, `Ouvreuse.qml`,
 coque d'essai), `tests/test_dunei_vignettes.py`, `tests/test_galerie.py`, fiche et plan du 2026-12-06, backlog (version
 2.13), notes de direction (version 2.04), carnet (version 1.88).*
+
+### D360 · La page Son porte trois sections, Sortie, Micro et Applications, et une rangée par flux de lecture
+
+8 décembre 2026 · L2-66, décision de Nicolas sur le contenu. **La page « Son » de l'application Paramètres montre, sous
+sa carte d'en-tête, trois sections : « Sortie », « Micro » et « Applications ».** Tout le reste est hors de la première
+version et inscrit au backlog comme suites de L2-66 (L2-92 à L2-95) : l'égaliseur et les effets, le profil d'une carte,
+la balance gauche-droite et la sortie sur plusieurs appareils. La section « Applications » compte **une rangée par flux
+de lecture, et non par application** : deux onglets de Firefox qui jouent font deux rangées, que leur aide distingue.
+Un flux en pause garde sa rangée tant que son nœud existe, parce que Quickshell 0.3.2 n'expose aucun état de lecture et
+que Firefox referme de lui-même un flux resté muet. Les flux d'enregistrement et les sons de notification de DuneI
+n'y paraissent pas : la section ne règle que ce qu'on entend, et les sons de DuneI gardent leur carte dans la page
+Notifications (L2-68).
+
+- **Raison.** Le périmètre de la 1.0 promet le mixage par application, et baisser une vidéo sans baisser un jeu passait
+  par `wpctl` dans un terminal. Un flux par rangée est aussi le comportement de pavucontrol : le volume réglé est celui
+  du flux, que WirePlumber retient par application et rétablit au flux suivant.
+- **Épreuve.** Le 7 décembre 2026, sur `caladan`, un son de notification de DuneI (flux « DuneI », présent une seconde)
+  n'a fait paraître aucune rangée.
+- **Approches écartées.** Piloter `wpctl` ou `pactl` par des processus (il faudrait sonder sans cesse, et rien ne suit
+  en direct), calculer le niveau à partir de `pw-record` lu par un `Process` (plus cher pour le même résultat) et
+  intégrer pavucontrol (une fenêtre étrangère au style de DuneI). Le service PipeWire natif de Quickshell 0.3.2 donne les
+  flux (`PwNodeType.AudioOutStream`), leur volume (`PwNodeAudio`) et leur niveau (`PwNodePeakMonitor`) sans dépendance
+  nouvelle.
+
+*Touché : `coque/Audio/` (`PageSon.qml`, `EtatFlux.qml`, `RangeeFlux.qml`, `audio.js`, coque d'essai),
+`coque/Parametres/Registre.qml`, `tests/test_audio.py`, `tests/test_parametres.py`, fiche et plan du 2026-12-07.*
+
+### D361 · Chaque jauge de volume de la page Son montre le niveau en direct de ce qu'elle règle
+
+8 décembre 2026 · L2-66, décision de Nicolas : le niveau vivant se dessine dans la jauge elle-même, à la façon de KDE
+Plasma, pour toutes les jauges de la page, micro et applications compris, plutôt qu'en une rangée de segments à part
+comme le « Niveau d'entrée » de macOS. **Un `PwNodePeakMonitor` par jauge fournit la crête ; elle passe en décibels sur
+une échelle cubique, de −60 dB (bande vide) à 0 dB (bande pleine), monte instantanément et retombe en 1000 ms, et la
+bande, posée dans la partie remplie, a pour largeur la partie remplie multipliée par la position de la crête, à
+l'opacité 0,26 de `material.highlight`.** Le plancher, la retombée et l'opacité sont des jetons de `[son]` de
+`tokens.toml` (`niveau_plancher_db`, `niveau_retombee`, `niveau_opacite`). `Jauge` gagne une propriété facultative,
+`niveau`, négative par défaut : sans elle, les autres jauges de la coque ne changent pas. **La bande se cache quand la
+jauge est coupée ou que sa valeur est nulle** : à zéro, la partie remplie n'est plus que le disque de l'icône et rien ne
+sort. Elle suit toujours le son en mouvement réduit, parce qu'elle porte une information et non une transition.
+
+- **Épreuve du 7 décembre 2026, sur un puits nul d'essai.** La crête d'un puits est prise avant son volume et après le
+  volume des flux ; celle d'un flux, après le volume propre que l'application s'applique et avant les volumes de canaux
+  que règle la jauge. Relevés : 0,794 à volume 0,5 donne 0,397 ; un flux joué à `--volume 0.1` donne 0,368. D'où le
+  calcul uniforme, sans correction selon le type de nœud : bande = partie remplie × position de la crête, ce qui montre
+  ce qui sort réellement à ce volume.
+- **Coût.** Chaque écoute ouvre une capture réelle et garde le graphe éveillé : une écoute n'est ouverte que pour ce qui
+  est montré, et seulement page visible. Page ouverte, une écoute (le micro ; la sortie coupée n'en ouvre pas) ; dix
+  flux, six écoutes (le micro et cinq rangées montrées) ; page fermée, zéro, et aucun flux de capture ne subsiste.
+- **Choix de Claude.** La crête passe en décibels parce qu'une crête linéaire brute resterait presque vide à la voix ;
+  aucun contrôle de contraste automatique ne juge la bande, un voile n'ayant pas de contraste APCA qui ait un sens : elle
+  se juge à l'écran, en jour et en nuit, à la recette.
+
+*Touché : `coque/Composants/Jauge.qml`, `coque/Audio/Niveau.qml`, `coque/Audio/audio.js`, `tokens.toml`,
+`tests/test_audio.py`, `tests/test_coque_composants.py`, fiche et plan du 2026-12-07.*
+
+### D362 · Sixième teinte de la palette catégorielle, et une teinte propre à chaque page de Paramètres
+
+8 décembre 2026 · L2-66, décision de Nicolas : la page Son prend une teinte nouvelle, à mi-chemin entre celles de
+Notifications et d'Écran. **`categorical.hue_offsets` gagne `-30`, soit une sixième teinte décalée de −30° de l'accent,
+entre Notifications (0°) et Écran (−60°) ; la règle générale devient que chaque page de Paramètres porte une teinte
+catégorielle qui lui est propre, à au moins 30° de toutes les autres.** La page Son est la sixième teinte
+(`Theme.color.categorical[5]`), et l'ordre du groupe « Système » devient Notifications, Son, Écran ; Notifications reste
+la page d'ouverture (D328). L'écart minimal de 30° (`min_angular_separation`) est tenu exactement, et les contrôles du
+générateur ne signalent rien sur les trois thèmes. La palette est lue par indice partout : les cinq teintes existantes ne
+changent pas.
+
+- **Raison.** Les cinq teintes étaient toutes prises (Notifications 0, VPN 1, Filaire 2, Wi-Fi 3, Écran 4). Une page
+  sans teinte propre ne se reconnaît plus à sa vignette, et la bible n'avait aucune règle pour la suivante.
+- **Conséquence.** Une page nouvelle de Paramètres devra recevoir une septième teinte, à au moins 30° de toutes les
+  autres : la règle se heurtera bientôt à l'écart minimal, qui laisse place à douze teintes au plus sur le cercle.
+
+*Touché : `tokens.toml`, `generated/` (régénéré par `make tokens`, jamais à la main), `coque/Parametres/Registre.qml`,
+bible de design (version 0.70), fiche et plan du 2026-12-07.*
+
+### D363 · Un micro Bluetooth n'a ni bande de niveau ni « Écouter », et les sorties Bluetooth sont écoutées
+
+8 décembre 2026 · L2-66, relevé du 7 décembre 2026 avec le Bose NC 700 connecté. **La jauge d'un micro Bluetooth règle
+le volume sans bande de niveau, et aucun texte n'y est ajouté ; le bouton « Écouter » de la maquette est retiré.** La
+fonction de `audio.js` qui le reconnaît s'appelle `estMicroBluetooth` et teste un nom de nœud en `bluez_input`. **Les
+sorties Bluetooth, elles, sont écoutées et portent leur bande.**
+
+- **Relevé.** Dès sa connexion, WirePlumber fait de son micro virtuel, `bluez_input.<adresse>`, l'entrée par défaut.
+  L'écouter par `PwNodePeakMonitor` laisse le casque en A2DP mais rend une crête nulle. Un vrai enregistrement de trois
+  secondes le fait passer en `headset-head-unit` (mSBC) en moins d'une seconde, pour une dizaine de secondes après la
+  fin, et le nœud interne qui porte le son pendant l'appel (`bluez_input.<adresse>.0`) n'est pas exposé par
+  `Pipewire.nodes` : une écoute du micro virtuel rend toujours zéro, avant comme après la bascule. Le niveau d'un micro
+  Bluetooth n'est donc pas mesurable, et écouter un micro Bluetooth, s'il l'était, basculerait le casque en qualité
+  d'appel.
+- **Arbitrage de Claude.** Le plan nommait `estBluetooth` et un nœud en `bluez_`, ce qui excluait aussi la sortie du
+  Bose de toute bande. La fiche faisant foi, qui n'exclut que le micro, la fonction est renommée. L'épreuve du Bose resté
+  en A2DP page ouverte se fait pendant la recette.
+
+*Touché : `coque/Audio/audio.js`, `coque/Audio/Niveau.qml`, `coque/Audio/PageSon.qml`, `tests/test_audio.py`, fiche
+(version 1.3) et plan (version 1.1) du 2026-12-07.*
+
+### D364 · Un geste fait dans la page Son n'est pas annoncé par la presqu'île, les touches de volume le sont toujours
+
+8 décembre 2026 · L2-66, décision de Claude, à vérifier par Nicolas. **Quand on glisse une jauge ou qu'on clique une
+sourdine dans la page, la presqu'île n'annonce pas le changement ; les touches de volume et de sourdine annoncent
+toujours, page ouverte ou non.** La page signale chacun de ses gestes à `EtatAudio` (`poserGardeGeste`), qui se souvient
+de sa fin (`memoire.finGeste`) et tait pendant une garde courte les annonces que ce geste provoque, à la manière de la
+garde de liaison.
+
+- **Raison.** La page montre déjà la valeur qu'elle règle, comme le popover du son et la page Écran. `EtatAudio` ne
+  distingue pas l'auteur d'un changement, PipeWire ne le disant pas : seul un signalement de la page permet de le
+  faire.
+- **Approche écartée.** Rendre la page muette tant qu'elle est ouverte, comme le popover : cela tairait aussi les
+  touches quand Paramètres reste ouvert sur un autre bureau.
+
+*Touché : `coque/Audio/EtatAudio.qml`, `coque/Audio/PageSon.qml`, `tests/test_audio.py`, fiche et plan du 2026-12-07.*
+
+### D365 · Vie des rangées d'application : présence de 500 ms, gel sous le pointeur, repli à partir de sept flux
+
+8 décembre 2026 · L2-66, décisions de Claude, à vérifier par Nicolas, dont la dernière s'écarte de la fiche.
+
+- **Présence.** Un flux ne paraît qu'après une présence continue de 500 ms (jeton `son.presence`) : un son bref ne fait
+  jamais clignoter la carte. Les flux déjà lisibles pendant le premier délai qui suit l'ouverture sont antidatés et
+  paraissent aussitôt, pour ne pas retarder une ouverture express ; leurs lignes portent `initiale` et sont **montrées
+  sans animation d'arrivée**, comme la rangée vide qui se retire. Un son bref joué dans la première demi-seconde
+  paraît donc.
+- **Gel.** Un flux qui disparaît sous le pointeur garde sa rangée en place, inerte et inchangée, jusqu'au départ du
+  pointeur, et **seulement page montrée** : une fenêtre qui se cache sous le pointeur ne fige rien. Un glisser en cours
+  sur sa jauge s'arrête. La rangée se replie ensuite au ressort.
+- **Départ définitif.** Une ligne dont le drapeau `part` est posé le garde même si le gel revient : seule sa
+  réapparition parmi les flux visibles l'efface. La page n'a pas à rattraper un repli inversé. Une rangée partie déjà
+  cachée sous « Afficher… » est retirée comme les autres.
+- **Repli à partir de sept flux.** La carte montre au plus six rangées ; la rangée « Afficher les N autres… » n'existe
+  qu'à partir de sept flux. **Avec exactement six flux, ils sont tous montrés** : « Afficher les 1 autres… » aurait pris
+  la place de la rangée cachée. Cela s'écarte de « au-delà de cinq flux » de la fiche, et Nicolas le validera à la
+  recette. La page Wi-Fi a le même défaut (« Afficher les 1 autres réseaux ») : il est inscrit au backlog (L2-96).
+- **Rangée vide.** « Aucune application ne joue de son. » ne se replie pas visiblement à l'ouverture quand une lecture
+  est déjà en cours : elle est posée sans animation.
+
+*Touché : `coque/Audio/EtatFlux.qml`, `coque/Audio/PageSon.qml`, `coque/Audio/RangeeFlux.qml`, `coque/Audio/audio.js`,
+`tokens.toml`, `tests/test_audio.py`, fiche et plan du 2026-12-07.*
+
+### D366 · Les rangées de la page Son sont des `Ligne`, avec un texte sur une seule ligne et un clavier sans entrée perdue
+
+8 décembre 2026 · L2-66, décisions de Claude, à vérifier par Nicolas.
+
+- **`Ligne` plutôt que `ReglageLigne`.** Les rangées d'appareils et d'applications emploient `Ligne` (module `Reseau`),
+  comme la page Wi-Fi : `ReglageLigne` n'a ni clic, ni appartenance à un groupe clavier, ni filet. Les médaillons, le
+  filet de séparation et la plaque du curseur sont ceux de la page Wi-Fi ; le rendu se juge à l'écran contre la maquette.
+- **`Ligne.uneLigne`.** Une propriété booléenne, fausse par défaut : vraie, le titre et l'aide sont élidés sur une
+  ligne. Sans elle, une aide longue (un `media.name` qui est un chemin de fichier) passait sur deux lignes et changeait la
+  hauteur de la rangée. Wi-Fi, Filaire et VPN ne changent pas.
+- **`GroupeClavier`.** Il entre au clavier sur le premier membre dans l'ordre de l'écran, relu à cet instant, tant
+  qu'aucun membre n'a eu le focus, et non sur le premier membre construit : les délégués d'une liste incubée de façon
+  asynchrone arrivent dans un ordre quelconque.
+- **Appareils animés.** Une rangée d'appareil qui paraît ou part (la connexion du Bose) le fait par un pli, comme les
+  rangées d'application ; sans cela, la hauteur de la carte sautait. Cela applique la règle « animer chaque état ».
+- **Recherche.** L'entrée « Volume » n'est proposée que si une sortie existe (`exige: "sortie"`), comme les réglages de
+  micro sans entrée (D298).
+
+*Touché : `coque/Reseau/Ligne.qml`, `coque/Composants/GroupeClavier.qml`, `coque/Audio/PageSon.qml`,
+`coque/Audio/RangeeFlux.qml`, `coque/Parametres/Registre.qml`, `tests/test_audio.py`, `tests/test_parametres.py`,
+`tests/test_coque_composants.py`, fiche (version 1.3), plan (version 1.1), bible de design (version 0.70), backlog
+(version 2.15).*

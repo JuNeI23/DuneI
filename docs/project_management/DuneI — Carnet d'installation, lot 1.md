@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.88. Historique en fin de document.
+Version 1.89. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2249,6 +2249,37 @@ Rien de plus à installer : l'application vit dans la coque (`dunei-coque.servic
 - **Non éprouvé à ce jour.** Aucune vraie connexion ni déconnexion Wi-Fi n'a été faite pendant le développement : la
   jonction sans saut, le partage de connexion et le VPN se valident à l'écran, avec Nicolas.
 
+## La page Son de Paramètres — L2-66
+
+Rien de plus à installer : la page vit dans la coque, et `make install` ne change que les jetons (six teintes
+catégorielles, cinq clés de `[son]`). Après une mise à jour qui touche `audio.js`, une bibliothèque `.pragma library`
+que la coque ne relit pas à chaud, redémarrer `dunei-coque` avant de juger la page (D360 à D366).
+
+- **L'ouvrir.** « Réglages du son… » du popover du son, ou `qs ipc -c dunei call parametres ouvrir son`. La page est la
+  deuxième du groupe « Système », entre Notifications et Écran.
+- **Ce qu'elle montre.** « Sortie » et « Micro » : une jauge de volume dont l'icône coupe ou rétablit le son, et les
+  appareils, dont celui en service est marqué par son médaillon et son titre. « Applications » : une rangée par flux de
+  lecture, avec son icône, son nom, le titre du média s'il apporte quelque chose, sa jauge et sa sourdine ; une carte à
+  une rangée « Aucune application ne joue de son. » sinon. Au-delà de six applications, « Afficher les N autres… ».
+- **Le niveau.** Chaque jauge dessine en direct, dans sa partie remplie, ce qui sort à ce volume. Un micro Bluetooth
+  n'a pas de bande, son niveau n'étant pas mesurable (D363). Aucune écoute ne reste ouverte page fermée : après la
+  fermeture de Paramètres, `pw-dump | grep -c "Quickshell Peak Detect"` doit rendre 0.
+- **Un son de DuneI** (notification) ne fait paraître aucune rangée ; un flux d'enregistrement non plus.
+- **Dépannage.** Une bande qui reste vide alors que le son joue : vérifier que `make install` a été rejoué (jetons
+  `son.niveau_*`) puis redémarrer la coque. Une application qui n'apparaît pas : elle doit jouer depuis au moins 500 ms ;
+  un flux d'événement (`media.role` « event ») ou une boucle virtuelle est masqué par choix.
+- **Les tests.** `python3 -m unittest tests.test_audio` (fonctions pures de `audio.js`, niveau, liste des flux, garde
+  des gestes, page sur des flux factices), `tests.test_parametres` (registre, recherche) et `tests.test_coque_composants`
+  (bande de la jauge). Les coques d'essai de `coque/Audio/essai/` tournent en `QT_QPA_PLATFORM=offscreen`. Le banc
+  d'`EtatAudio` et celui de `Niveau` lisent le vrai PipeWire : sans sortie ou sans entrée, les essais concernés
+  sautent avec leur raison.
+- **Épreuves sur `caladan`, le 7 décembre 2026.** Puits nul d'essai : une crête de 0,794 à volume 0,5 donne 0,397 ;
+  un flux joué à `--volume 0.1` donne 0,368. Page ouverte, une écoute ; dix flux, six écoutes ; page fermée, aucune. Un
+  son de notification n'a fait paraître aucune rangée. Bruit de fond du micro interne : −11,8 dBFS RMS et −5,1 dBFS de
+  crête, soit une bande vers 0,85 au repos.
+- **Non éprouvé à ce jour.** Le Bose resté en A2DP page ouverte, le mode jour de la bande, l'ouverture pendant une
+  lecture à l'écran et le parcours au clavier : ils se valident à la recette, avec Nicolas.
+
 ## La cloche et le panneau des notifications — L2-67
 
 Rien de plus à installer : la cloche, le panneau et « ne pas déranger » vivent dans la coque, et `make install` ajoute
@@ -3155,6 +3186,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.85 | 2026-12-03 | Zone d'état (L2-15) : le bus privé des essais est un `dbus-daemon` par classe ; recette complétée (cadre du son immobile pendant l'arrivée et le départ de Bitwarden, clavier après une ouverture à la souris) |
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
+| 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
 | 1.88 | 2026-12-06 | Cache de miniatures de la galerie (L2-63, D359) : `dunei-vignettes`, emplacement du cache, vidage et remplissage à la main, cache gardé quand le dossier est vide, Pillow en dépendance d'usage, dépannage |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
