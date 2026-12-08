@@ -1,6 +1,6 @@
 # Page « Son » de l'application Paramètres (L2-66) — fiche
 
-Version 1.2 — 2026-12-07
+Version 1.3 — 2026-12-08
 
 ## Intention
 
@@ -177,10 +177,12 @@ les flux candidats, on filtre ensuite.
 
 **Liste vivante.** Elle suit les règles « Liste longue » de la bible : ordre stable (ordre d'arrivée, retenu tant que le
 pointeur survole la carte), une rangée qui paraît ou part le fait en fondu et en hauteur au ressort `reveal`, les
-voisines glissent au ressort `reflow`. Au-delà de cinq flux, la carte n'en montre que cinq et se termine par la rangée
-« Afficher les N autres… », dépliée sur place, comme les réseaux de la page Wi-Fi. Sans aucun flux, la carte porte une
-rangée simple « Aucune application ne joue de son. », au texte secondaire ; elle cède la place à la première rangée en
-fondu croisé.
+voisines glissent au ressort `reflow`. À partir de sept flux, la carte n'en montre que six et se termine par la rangée «
+Afficher les N autres… », dépliée sur place et refermée par « Réduire la liste », comme les réseaux de la page Wi-Fi ;
+avec six flux ou moins, tous sont montrés, car « Afficher les 1 autres… » prendrait la place de la rangée cachée (voir «
+Décisions de Claude » : cette règle s'écarte de la première rédaction, « au-delà de cinq flux »). Sans aucun flux, la
+carte porte une rangée simple « Aucune application ne joue de son. », au texte secondaire ; elle cède la place à la
+première rangée en fondu croisé.
 
 ### Le niveau dans la jauge
 
@@ -284,6 +286,34 @@ application dont la jauge a le focus disparaît, le focus va à sa voisine d'éc
 - Un flux en pause garde sa rangée ; un flux ne paraît qu'après 500 ms de présence (jeton) ; un flux qui disparaît sous
   le pointeur reste en place, inerte, jusqu'au départ du pointeur.
 - La bande de niveau se juge à l'écran, sans contrôle automatique.
+- La bande de niveau se cache quand la valeur de la jauge est nulle : la partie remplie n'est plus alors que le disque de
+  l'icône, et la crête d'un puits est prise avant son volume.
+- La fonction qui reconnaît un micro Bluetooth s'appelle `estMicroBluetooth` et teste un nom de nœud en `bluez_input` : les
+  sorties Bluetooth, le Bose compris, sont écoutées et portent leur bande. Le plan disait `estBluetooth` et un nom en
+  `bluez_`, ce qui les excluait aussi ; la fiche fait foi. L'épreuve du Bose resté en A2DP page ouverte se fait pendant
+  la recette.
+- Les rangées d'appareils et d'applications sont des `Ligne` du module Reseau, comme la page Wi-Fi, et non des
+  `ReglageLigne`, qui n'a ni clic, ni appartenance à un groupe clavier, ni filet. La conception de la section « Sortie »
+  parle de `ReglageLigne` : c'est le dessin des rangées, non le composant. Le rendu se juge à l'écran contre la maquette.
+- Le texte d'une rangée d'application tient sur une seule ligne : `Ligne.uneLigne` élide le titre et l'aide à droite, si
+  bien qu'un `media.name` très long (un chemin de fichier) ne change pas la hauteur de la rangée. Les autres pages
+  gardent leur comportement.
+- Les rangées d'appareils qui paraissent ou partent (la connexion du Bose) le font par un pli, comme celles des
+  applications ; sans cela, la hauteur de la carte sautait.
+- Les flux déjà présents à l'ouverture de la page paraissent aussitôt, et leurs rangées sont montrées sans animation
+  d'arrivée, comme la rangée vide qui se retire : l'ouverture ne doit rien déplier ni replier. Seul un flux qui arrive
+  ensuite attend ses 500 ms de présence.
+- Une rangée dont le flux est parti est retirée définitivement, même si le gel revient ; seule la réapparition du flux
+  l'efface. Une rangée partie déjà cachée sous « Afficher… » est retirée comme les autres.
+- Le gel sous le pointeur ne vaut que page montrée : une fenêtre qui se cache sous le pointeur ne fige rien.
+- Le repli « Afficher les N autres… » ne commence qu'à sept flux, six étant montrés au plus : avec exactement six flux, la
+  rangée « Afficher les 1 autres… » aurait pris la place de la sixième. Cela s'écarte de la première rédaction de la
+  fiche (« au-delà de cinq flux »), et **Nicolas le valide à la recette**. La page Wi-Fi a le même défaut avec ses
+  réseaux ; il est inscrit au backlog.
+- `GroupeClavier` entre sur le premier membre dans l'ordre de l'écran, relu à cet instant, tant qu'aucun membre n'a eu le
+  focus : des délégués incubés de façon asynchrone arrivent dans un ordre quelconque.
+- L'entrée de recherche « Volume » n'existe que si une sortie existe (`exige: "sortie"`), comme les réglages du micro sans
+  entrée.
 
 ## Épreuve du 7 décembre 2026
 
@@ -314,6 +344,27 @@ Avec le Bose NC 700 connecté (profil `a2dp-sink`, codec AAC), trois essais :
 
 D'où la conception de la section « Micro » pour un micro Bluetooth.
 
+### Complément du 7 décembre 2026 : la bande, les flux et les écoutes
+
+Ces relevés, faits sur `caladan` pendant la construction, règlent la question laissée ouverte plus haut, la règle de la
+bande à volumes différents.
+
+- **Puits nul d'essai.** La crête d'un puits est prise avant son volume et après le volume des flux : à volume 0,5, une
+  crête de 0,794 devient 0,397. La bande de la sortie est donc la partie remplie multipliée par la position de la crête.
+- **Flux.** La crête d'un flux est prise après le volume propre que l'application s'applique (le volume SPA, réglé par
+  l'application elle-même) et avant les volumes de canaux que règle la jauge : un flux joué à `--volume 0.1` rend 0,368.
+  Le calcul est donc le même pour un puits et pour un flux, sans correction selon le type de nœud : il montre ce qui sort à
+  ce volume.
+- **Notification.** Le flux « DuneI » d'un son de notification (présent une seconde, `application.name` « DuneI ») n'a fait
+  paraître aucune rangée.
+- **Nombre d'écoutes.** Page ouverte, une écoute (le micro ; la sortie coupée n'en ouvre pas) ; dix flux lus ensemble,
+  six écoutes (le micro et cinq rangées montrées) ; page fermée, zéro, et aucun flux de capture ne subsiste.
+- **Bruit du micro interne.** Le micro numérique intégré, au repos, rend un bruit de fond de −11,8 dBFS en moyenne
+  quadratique et de −5,1 dBFS de crête : la bande reste vers 0,85 au repos. C'est le gain du micro, non un défaut de la
+  page ; il est inscrit au backlog.
+- **Texte.** Un `media.name` qui est un chemin de fichier passait sur deux lignes et changeait la hauteur de la rangée :
+  corrigé par `Ligne.uneLigne`.
+
 ## Épreuves sur le matériel
 
 Sur `caladan`, avant la recette : la page ouverte puis fermée ne laisse aucun flux de capture (`pw-dump` ou `wpctl
@@ -333,5 +384,6 @@ application ; plus de cinq applications ; la vignette de la nouvelle teinte dans
 | Version | Date | Changements |
 | --- | --- | --- |
 | 1.0 | 2026-12-07 | Première rédaction, après la validation de la maquette v3 par Nicolas. |
+| 1.3 | 2026-12-08 | Après la construction : arbitrages de Claude (micro Bluetooth seul, garde des gestes, vie des rangées, `Ligne`, repli à sept flux, bande cachée à volume nul, entrée « Volume »), règle de sept flux, épreuves du 7 décembre sur la bande, les flux, les écoutes et le bruit du micro. |
 | 1.2 | 2026-12-07 | Épreuve avec le Bose : aucune mesure possible d'un micro Bluetooth, aucune bascule en appel ; « Écouter » retiré. |
 | 1.1 | 2026-12-07 | Relecture du constructeur : annonces de la presqu'île, présence d'une rangée, jugement de la bande ; épreuve de `PwNodePeakMonitor` sur `caladan`. |
