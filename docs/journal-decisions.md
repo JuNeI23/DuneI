@@ -7462,3 +7462,24 @@ garde de liaison.
 `coque/Audio/RangeeFlux.qml`, `coque/Parametres/Registre.qml`, `tests/test_audio.py`, `tests/test_parametres.py`,
 `tests/test_coque_composants.py`, fiche (version 1.3), plan (version 1.1), bible de design (version 0.70), backlog
 (version 2.15).*
+
+### D367 · Recette de la page Son : validée, et le creux du jour devient une feature à part
+
+8 décembre 2026 · L2-66, recette à l'écran de Nicolas.
+
+- **Validé.** Nicolas a validé la page Son en nuit : sections, jauges et bandes de niveau, arrivée et départ des
+  applications, ouverture pendant une lecture, clavier. Les arbitrages de Claude sont acceptés : le repli « Afficher les
+  N autres… » à partir de sept applications (D365), l'ordre des micros tel que PipeWire le donne, la teinte de la page,
+  qui tourne avec l'accent comme toute la palette catégorielle (D362).
+- **Noms d'appareils.** Les sorties et les micros gardent pour l'instant les noms que donne PipeWire, au lieu des noms
+  lisibles de la maquette (« Haut-parleurs », « Micro numérique ») ; la question reste au backlog (L2-96, point d).
+- **Creux du jour.** Le jour, le fond de la jauge se lit blanc sur blanc. La cause n'est pas propre à la page : la
+  primitive `field`, fond de tout contrôle qui se creuse (`Jauge`, `Onglets`, `Champ`, `Compteur`, `Materiau`), prend le
+  jour le même palier de surface que la carte d'une page de réglages, et la page Écran avait déjà le défaut. Nicolas
+  demande d'aligner tout le système. macOS ne donne jamais au fond d'un contrôle une couleur de surface opaque : il prend
+  la couleur du texte à faible opacité (ses couleurs « fill »), qui fonce ce qu'il y a dessous le jour et l'éclaircit la
+  nuit, quel que soit le support ; DuneI suit déjà ce principe pour les filets posés sur le verre (D103). La correction
+  devient une feature à part, L2-97, menée juste après la fusion de L2-66 et avant L2-33 ; la page Son n'attend pas, elle
+  en héritera comme les autres.
+
+*Touché : backlog (version 2.16), notes de direction (version 2.07).*
