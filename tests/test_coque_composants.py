@@ -561,8 +561,25 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         # jamais un autre ressort). La cible se lit dans le même appel que le survol, avant toute image.
         self.demarrer()
         etats = self.tokens55()[0]["states"]["controlRaised"]["active"]
-        self.assertEqual(self.valeur("jaugeForcer", "hover").lower(), etats["hover"]["fill"].lower())
-        self.assertEqual(self.valeur("jaugeForcer", "").lower(), etats["rest"]["fill"].lower())
+        self.assertEqual(self.valeur("jaugeForcer", "hover").lower().split()[0], etats["hover"]["fill"].lower())
+        self.assertEqual(self.valeur("jaugeForcer", "").lower().split()[0], etats["rest"]["fill"].lower())
+
+    def test_jauge_piste_survol(self):
+        # Recette de L2-97 : le jour, la partie vide de la jauge fonce au survol et à la pression, au pas de la piste
+        # d'un interrupteur éteint (états de la sélection none de controlOff) ; la nuit, elle reste au fond du creux.
+        self.demarrer()
+        for famille, moment in ((None, None), ("dominante", "jour")):
+            if famille:
+                self.choisir(famille, moment)
+            vue = self.vue(55, famille, moment)
+            repos = vue["color"]["controlOff"] if moment == "jour" else vue["elevation"]["field"]["fill"]
+            lu = self.lire_jusqua_valeur("pistes", lambda lu: lu[:1] == [repos.lower()])
+            self.assertEqual(lu[:1], [repos.lower()])
+            for interaction in ("hover", "pressed", "disabled", ""):
+                attendu = (vue["states"]["controlOff"]["none"][interaction or "rest"]["fill"] if moment == "jour"
+                           else vue["elevation"]["field"]["fill"])
+                with self.subTest(moment=moment or "nuit", interaction=interaction or "rest"):
+                    self.assertEqual(self.valeur("jaugeForcer", interaction).lower().split()[1], attendu.lower())
 
     def test_jauge_niveau(self):
         # La bande de niveau est facultative : à niveau négatif (défaut), elle est invisible. À 0,5, elle part du bord

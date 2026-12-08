@@ -637,12 +637,13 @@ ShellRoot {
         }
 
         // jaugeForcer — impose une interaction à l'Etat de la jauge d'essai, comme la planche, puis journalise
-        // aussitôt, dans le même appel, la cible du remplissage : un ressort en vol n'a pas encore avancé. Entrée :
-        // interaction, « hover », « pressed »… ou vide pour rendre l'interaction lue. Sortie : aucune ; « essai :
-        // jaugeForcer <#remplissage> ». Erreurs : aucune. Dépendances : jaugeEssai.
+        // aussitôt, dans le même appel, les cibles de la partie remplie et de la barre : un ressort en vol n'a pas
+        // encore avancé. Entrée : interaction, « hover », « pressed »… ou vide pour rendre l'interaction lue.
+        // Sortie : aucune ; « essai : jaugeForcer <#remplissage> <#barre> ». Erreurs : aucune.
+        // Dépendances : jaugeEssai.
         function jaugeForcer(interaction: string): void {
             jaugeEssai.etat.forcer = interaction
-            essai.journal("jaugeForcer", String(jaugeEssai.fondRemplie.target))
+            essai.journal("jaugeForcer", [jaugeEssai.fondRemplie.target, jaugeEssai.fondBarre.target].join(" "))
         }
 
         // jaugeCoupe — coupe ou rétablit la jauge d'essai. Entrée : valeur, nouvel état coupe. Sortie : aucune.
