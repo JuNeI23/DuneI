@@ -88,12 +88,15 @@ T.Slider {
     }
     readonly property bool marquee: curseur.sousCurseur && jauge.visualFocus
 
-    // Couleurs de la partie remplie et de l'icône : celles de l'Etat (l'accent pressé sous le curseur du clavier), ou,
-    // coupée, text-disabled et error. Une seule cible par ressort.
+    // Couleurs de la partie remplie et de l'icône : celles que vise l'Etat (l'accent pressé sous le curseur du
+    // clavier), ou, coupée, text-disabled et error. Une seule cible par ressort, jamais un autre ressort : la partie
+    // remplie vise etat.fondCible, et non etat.fond, qui l'aurait retardée de quelques centaines de millisecondes
+    // (L2-97).
     ColorSpring {
         id: fondRemplie
         target: jauge.coupe ? Theme.color?.textDisabled ?? "transparent"
-            : jauge.marquee ? Theme.stateColors(etat.role, etat.selection, "pressed")?.fill ?? "transparent" : etat.fond
+            : jauge.marquee ? Theme.stateColors(etat.role, etat.selection, "pressed")?.fill ?? "transparent"
+            : etat.fondCible
     }
 
     ColorSpring {

@@ -552,8 +552,17 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.valeur("jaugeCibles").lower().split()[:2], [t["textDisabled"].lower(), t["error"].lower()])
         self.ipc("jaugeCoupe", "false")
         remplie, icone, fond = self.valeur("jaugeCibles").lower().split()
-        self.assertEqual(remplie, fond)
+        self.assertEqual(remplie, self.tokens55()[0]["states"]["controlRaised"]["active"]["rest"]["fill"].lower())
         self.assertNotEqual(icone, t["error"].lower())
+
+    def test_jauge_survol_sans_retard(self):
+        # Recette de L2-97 : au survol, la partie remplie vise d'emblée la couleur de survol de son état, et non le
+        # ressort de l'Etat, qui la retardait de quelques centaines de millisecondes (un ressort de couleur ne vise
+        # jamais un autre ressort). La cible se lit dans le même appel que le survol, avant toute image.
+        self.demarrer()
+        etats = self.tokens55()[0]["states"]["controlRaised"]["active"]
+        self.assertEqual(self.valeur("jaugeForcer", "hover").lower(), etats["hover"]["fill"].lower())
+        self.assertEqual(self.valeur("jaugeForcer", "").lower(), etats["rest"]["fill"].lower())
 
     def test_jauge_niveau(self):
         # La bande de niveau est facultative : à niveau négatif (défaut), elle est invisible. À 0,5, elle part du bord
