@@ -333,6 +333,23 @@ ShellRoot {
                     e.mouseMove(o, o.width / 2, o.height / 2, -1, Qt.NoButton, Qt.NoModifier)
                     e.destroy()
                 }
+                // marqueJauge — pose le pointeur sur la jauge nommée, ou l'en retire avec le focus, puis lit ses
+                // marques. Entrées : nom, son objectName ; mode, « survol » (pointeur au centre de la jauge), « rien »
+                // (pointeur sur l'en-tête, focus retiré) ou toute autre valeur (lecture seule). Sortie : JSON { zone,
+                // vrai si la ZoneCurseur qui porte la jauge prend le curseur ; plaque, l'opacité de sa plaque ;
+                // marquee, vrai si la jauge se marque elle-même ; survol, le survol de la jauge }. Erreurs : jauge
+                // introuvable, TypeError au journal et réponse vide. Dépendances : essai.trouver, QtTest (TestEvent),
+                // ZoneCurseur, Jauge (marquee).
+                function marqueJauge(nom: string, mode: string): string {
+                    const j = essai.trouver(page, o => o.objectName === nom)
+                    const e = Qt.createQmlObject("import QtTest; TestEvent {}", page)
+                    if (mode === "survol") e.mouseMove(j, j.width / 2, j.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+                    else if (mode === "rien") e.mouseMove(page.enTete, 1, 1, -1, Qt.NoButton, Qt.NoModifier)
+                    e.destroy()
+                    if (mode === "rien") j.focus = false
+                    return JSON.stringify({ zone: j.parent.etat.sousCurseur, plaque: j.parent.plaque.color.a,
+                        marquee: j.marquee, survol: j.hovered })
+                }
                 // afficher — clic sur la rangée « Afficher les N autres… » (ou « Réduire la liste »), qui déplie ou
                 // replie les flux au-delà de la limite. Entrées, sortie : aucune. Erreurs : aucune ; la rangée existe
                 // même repliée. Dépendances : essai.trouver, Ligne (clique).

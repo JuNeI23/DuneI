@@ -106,10 +106,12 @@ Item {
                     libelle: qsTr("Luminosité")
                     Row {
                         spacing: Theme.space?.scale[2] ?? 0
-                        // Contrôle isolé : sa zone porte la plaque du curseur, au survol comme au focus clavier (L2-73).
-                        // La plaque de la zone est la seule marque : la jauge reste hors de l'arbitre (marquePropre faux).
+                        // Contrôle isolé, sans plaque : sa zone reste neutre (marque faux), et la jauge se marque
+                        // elle-même au focus du clavier ; une plaque débordait de la barre (recette de L2-97, comme
+                        // les popovers, D199).
                         ZoneCurseur {
                             id: zoneJauge
+                            marque: false
                             anchors.verticalCenter: parent.verticalCenter
                             Jauge {
                                 id: jauge
@@ -117,7 +119,6 @@ Item {
                                 from: 0; to: 100; stepSize: 1
                                 icone: "display-brightness-high"
                                 iconeCliquable: false
-                                marquePropre: false
                                 onMoved: page.deplacer(value)
                                 onPressedChanged: page.relacher()
                                 Binding on value {

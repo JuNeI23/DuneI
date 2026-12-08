@@ -10,8 +10,8 @@ import "../Composants"
 // rejointe : PipeWire, qui renvoie le volume en retard, ne la tire jamais en arrière (motif « tenue » de la page
 // Écran). Entrée et Espace font ce que fait un clic sur l'icône (couper ou rétablir), seul chemin de l'icône au
 // clavier ; une touche tenue (répétition automatique) n'agit qu'une fois ; les flèches règlent au centième, par le
-// gabarit. La jauge reste hors de l'arbitre du curseur (marquePropre faux) : la ZoneCurseur qui la porte en est la
-// seule marque (L2-73).
+// gabarit. La jauge marque elle-même le curseur du clavier (marquePropre de Jauge) : la ZoneCurseur qui la porte
+// reste neutre, sans plaque autour de la barre (recette de L2-97).
 // Entrées : volume, le volume de l'état, de 0 à 100 ; celles de Jauge (icone, coupe, niveau, enabled…).
 // Sorties : signal regle(pourcent), émis à chaque pas de l'utilisateur, au doigt comme au clavier, avec la valeur
 // entière ; iconeCliquee (Jauge), au clic sur l'icône, à Entrée et à Espace ; tenue, vrai tant que la jauge garde la
@@ -29,7 +29,6 @@ Jauge {
     to: 100
     stepSize: 1
     snapMode: T.Slider.SnapAlways
-    marquePropre: false
 
     // relacher — rend la jauge à l'état une fois lâchée et rejointe par lui. Entrées, sortie, erreurs : aucune.
     // Dépendances : pressed, value, volume.

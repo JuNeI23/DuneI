@@ -14,13 +14,13 @@ import "../Barre/icones.js" as Icones
 // « Micro » ; la section « Applications ».
 // Sortie et Micro (SectionAppareils) : le titre de section, qui devient « Sortie · son coupé » ou « Micro · coupé » en
 // color.error, en fondu, quand le défaut est coupé ; une carte qui porte la rangée « Volume », sans médaillon, avec
-// la JaugeVolume du défaut dans sa ZoneCurseur et sa valeur à la largeur de « 100 % » (icône aux seuils de la barre,
-// cliquable : elle coupe ou rétablit), puis un filet parti du bord du texte et une rangée par appareil (Appareils) :
-// médaillon indicateur au glyphe d'audio.js, nom de l'appareil, sa nature en aide. L'appareil en service garde le fond
-// neutre de son médaillon et prend le glyphe plein à l'accent autonome, et son titre la graisse moyenne au texte
-// accentué, en fondu ; un clic, Entrée ou Espace en fait le défaut. Un appareil qui paraît ou part (le Bose qui se
-// connecte) déplie ou replie sa rangée au ressort reveal, comme une application. Chaque section est portée par une
-// Apparition : sans appareil, elle disparaît au ressort.
+// la JaugeVolume du défaut dans sa ZoneCurseur neutre et sa valeur à la largeur de « 100 % » (icône aux seuils de la
+// barre, cliquable : elle coupe ou rétablit), puis un filet parti du bord du texte et une rangée par appareil
+// (Appareils) : médaillon indicateur au glyphe d'audio.js, nom de l'appareil, sa nature en aide. L'appareil en service
+// garde le fond neutre de son médaillon et prend le glyphe plein à l'accent autonome, et son titre la graisse moyenne
+// au texte accentué, en fondu ; un clic, Entrée ou Espace en fait le défaut. Un appareil qui paraît ou part (le Bose
+// qui se connecte) déplie ou replie sa rangée au ressort reveal, comme une application. Chaque section est portée par
+// une Apparition : sans appareil, elle disparaît au ressort.
 // Applications : une rangée (RangeeFlux) par flux de lecture d'EtatFlux, la liste vivante instanciée par la page,
 // dans l'ordre d'arrivée, retenu tant que le pointeur survole la carte (EtatFlux.fige) ; une rangée qui paraît ou
 // part le fait en hauteur et en fondu au ressort reveal (Pli) : une rangée présente à l'ouverture (« initiale ») paraît
@@ -349,8 +349,11 @@ Item {
                 libelle: qsTr("Volume")
                 Row {
                     spacing: Theme.space?.scale[2] ?? 0
-                    // Contrôle isolé : sa zone porte la plaque du curseur, au survol comme au focus clavier (L2-73).
+                    // Contrôle isolé, sans plaque : sa zone reste neutre (marque faux), et la jauge se marque
+                    // elle-même au focus du clavier ; une plaque débordait de la barre (recette de L2-97, comme
+                    // les popovers, D199).
                     ZoneCurseur {
+                        marque: false
                         anchors.verticalCenter: parent.verticalCenter
                         JaugeVolume {
                             id: jauge
