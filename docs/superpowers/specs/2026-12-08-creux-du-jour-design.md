@@ -1,6 +1,6 @@
 # Creux du jour : les pistes des contrôles en remplissage translucide (L2-97) — fiche
 
-Version 1.1 — 2026-12-08
+Version 1.2 — 2026-12-08
 
 ## Intention
 
@@ -20,10 +20,12 @@ filet posé sur le verre (`material.glassLine`, D103). L2-97 l'étend aux pistes
 - Le jour, toute piste se lit sur tout support : carte blanche d'une page de réglages, verre d'un popover devant un fond
   d'écran clair ou sombre, fenêtre.
 - Toutes les pistes du jour partagent un seul remplissage : `Interrupteur` éteint, `Bascule` éteinte, rail des
-  `Onglets`, barre de la `Jauge`, piste du `Curseur` et de la `Progression`, fond neutre de la `VignetteVerre`.
+  `Onglets`, barre de la `Jauge`, piste du `Curseur` et de la `Progression`. Le fond neutre de la `VignetteVerre`, prévu
+  dans la version 1.0, garde son gris opaque (voir les décisions de Claude).
 - Sur une carte blanche, le rendu de départ reste celui d'aujourd'hui pour l'interrupteur, la bascule et les onglets :
   seul ce qui était invisible ou différent change.
-- Les états gardent leur logique : le survol et la pression foncent la piste, comme aujourd'hui.
+- Les états gardent leur logique : le survol et la pression foncent la piste, comme aujourd'hui. La barre de la
+  `Jauge` les prend aussi le jour, si bien que toute la jauge réagit sous le pointeur (recette).
 
 ## Hors du périmètre
 
@@ -71,16 +73,18 @@ filet posé sur le verre (`material.glassLine`, D103). L2-97 l'étend aux pistes
 
 Le jour, le rôle `control-off` vaut `text-primary` (`#222222` dans le jour de la dominante) à l'opacité `repos`, et les
 états de sa sélection `none` valent la même couleur aux opacités `survol`, `pression` et `desactive`. Les opacités de
-départ reproduisent sur le blanc pur le gris d'aujourd'hui, la composition de Qt se faisant sur les valeurs sRGB :
+départ reproduisent sur le blanc pur le gris d'aujourd'hui, à un niveau près au survol, la composition de Qt se
+faisant sur les valeurs sRGB :
 
 | État | Aujourd'hui (opaque) | Opacité de départ | Rendu sur blanc |
 |------|----------------------|-------------------|-----------------|
 | repos | `#dbdbdb` | 0,16 | `#dbdbdb` |
-| survol | `#d1d1d1` | 0,21 | `#d1d1d1` |
+| survol | `#d1d1d1` | 0,21 | `#d0d0d0` |
 | pression | `#cacaca` | 0,24 | `#cacaca` |
 | désactivé | `#dbdbdb` | 0,16 | `#dbdbdb` |
 
-Ces opacités sont des jetons du moment jour, dans `tokens.toml`, à côté de `[moments.jour.controls]`. Elles se règlent
+Ces opacités sont des jetons du moment jour, dans `tokens.toml`, sous `[moments.jour.controls]` : `off_fill_opacity`,
+`off_fill_hover_opacity` et `off_fill_pressed_opacity` ; le désactivé garde l'opacité du repos. Elles se règlent
 sur la planche, et Nicolas les valide à l'écran. Les autres sélections de `control-off` (`active`, `inactive`,
 `activeMuted`), qui portent l'accent ou ses variantes, restent opaques et inchangées.
 
@@ -93,12 +97,16 @@ la plus proche du disque. Sur le verre ou sur une fenêtre, la piste est plus so
 ### Les composants
 
 Référence : bible, annexe E (lignes Interrupteur, Onglets, Curseur, Jauge, Bascule à glyphe, Barre de progression) et
-chapitre 2 (« Les rôles `knob`, `control-off` et le contour des contrôles blancs »).
+chapitre 7 (« Les rôles `knob`, `control-off` et le contour des contrôles blancs »).
 
-- **`Interrupteur`, `Bascule`, `Onglets`, `VignetteVerre`** : aucun changement de lecture ; ils lisent déjà
-  `color.controlOff` ou `states.controlOff` quand `controls.offTrack` est vrai, c'est-à-dire le jour.
-- **`Jauge`** : la barre lit `color.controlOff` quand `controls.offTrack` est vrai, `elevation.field.fill` sinon,
-  comme le rail des `Onglets`. La nuit est inchangée.
+- **`Interrupteur`, `Bascule`, `Onglets`** : aucun changement de lecture ; ils lisent déjà `color.controlOff` ou
+  `states.controlOff` quand `controls.offTrack` est vrai, c'est-à-dire le jour.
+- **`VignetteVerre`** : son fond neutre lit le rôle opaque `material.thumb.neutralGround`, et non la piste translucide
+  (voir les décisions de Claude).
+- **`Jauge`** : le jour, la barre prend les états `controlOff` de la sélection `none` à l'interaction de la jauge
+  (repos, survol, pression, désactivé), en fondu, comme la piste d'un interrupteur éteint ; la nuit, elle garde
+  `elevation.field.fill`, fixe. La partie remplie vise la couleur d'état de son `Etat` (`fondCible`), et non le ressort
+  de l'`Etat` : un ressort de couleur qui en vise un autre arrive en retard.
 - **`Curseur`** et **`Progression`** : la piste lit `color.controlOff` quand `controls.offTrack` est vrai,
   `elevation.e0.fill` sinon. Ils sont des pistes au même titre que la jauge : sans ce changement, la piste du curseur
   resterait le jour un gris opaque (`#e6e6e6`) plus clair que celui de l'interrupteur voisin, et plus clair que le
@@ -108,7 +116,7 @@ chapitre 2 (« Les rôles `knob`, `control-off` et le contour des contrôles bla
 
 ### La bible
 
-- Chapitre 2 : `control-off` n'est plus « le gris plein » mais, le jour, la couleur de `text-primary` à faible opacité,
+- Chapitre 7 : `control-off` n'est plus « le gris plein » mais, le jour, la couleur de `text-primary` à faible opacité,
   piste de l'interrupteur, de la bascule, du rail d'onglets, de la jauge, du curseur et de la barre de progression,
   quel que soit le support ; la nuit, défini mais non employé.
 - Chapitre 5 : la règle de `field` précise que la barre d'une jauge n'est plus un `field` le jour ; les champs de
@@ -136,8 +144,9 @@ Nicolas tranche.
 
 - **Le Curseur et la Progression suivent.** Ce sont des pistes ; les laisser sur `e0` laisserait deux gris de piste
   différents côte à côte (le curseur est sur la page Notifications).
-- **La vignette neutre suit.** Elle lit le même rôle ; son fond neutre devient translucide sur la carte, au même gris
-  qu'aujourd'hui sur blanc.
+- **La vignette neutre ne suit pas** (correction de la version 1.0, à la relecture finale). Aucune vignette neutre
+  n'est posée sur une carte : la seule en service, le bouton gris du menu de déconnexion, est sur le voile sombre, où
+  la piste translucide se perdait (glyphe à Lc 14 sur un fond clair). Elle garde le gris opaque d'aujourd'hui.
 - **Les opacités de départ copient le gris d'aujourd'hui sur blanc**, pour que rien ne change sur une carte hors de la
   jauge et du curseur, et que l'écart se juge sur le verre.
 - **Le ressort de couleur interpole en couleurs prémultipliées.** `ColorSpring` mélange aujourd'hui rouge, vert, bleu
@@ -155,9 +164,27 @@ un fond d'écran clair puis sombre ; interrupteur, bascule et onglets au repos, 
 d'un interrupteur et d'une vignette de l'éteint à l'allumé, en fondu, sans passage plus sombre ; plaques de survol
 d'une liste qui paraissent et s'effacent sans griser. La nuit : planche avant/après, à trancher.
 
+## Recette
+
+Nicolas a validé le jour à l'écran le 8 décembre 2026 (D368). La recette a apporté trois corrections :
+
+- **Pas de plaque autour des jauges des Paramètres.** La plaque K2 de la `ZoneCurseur` d'une jauge isolée (page Écran,
+  rangées « Volume » et rangées d'application de la page Son) débordait de la barre. Ces zones sont désormais neutres
+  (`marque` faux), comme dans les popovers (D199), et la jauge se marque elle-même au focus du clavier (`marquePropre`).
+- **Le survol sans retard.** La partie remplie de la jauge visait le ressort de couleur de son `Etat`, et non sa
+  cible : deux ressorts en chaîne retardaient la couleur de quelques centaines de millisecondes. Elle vise désormais
+  `Etat.fondCible`.
+- **Toute la jauge réagit au survol.** Le jour, la barre fonce au survol et à la pression au pas de la piste d'un
+  interrupteur éteint ; seule la partie remplie changeait, d'un écart trop faible pour se voir.
+
+La nuit est inchangée, comme la fiche le prévoyait : Claude a lu la validation de Nicolas comme le maintien du creux
+sombre d'aujourd'hui, et Nicolas ne l'a pas contesté. La variante translucide de la planche, sous le plancher
+`knob-off` (Lc 93,8 et 95,6 contre 98), n'est pas retenue.
+
 ## Historique des versions
 
 | Version | Date | Changement |
 |---------|------|------------|
 | 1.0 | 2026-12-08 | Première version : périmètre A et approche 1 choisis par Nicolas. |
 | 1.1 | 2026-12-08 | Le ressort de couleur interpole en couleurs prémultipliées (décision de Claude, relevée au plan). |
+| 1.2 | 2026-12-08 | Recette : jour validé, jauges des Paramètres sans plaque, survol sans retard, barre de la jauge qui fonce au survol, nuit inchangée ; vignette neutre opaque ; survol rendu `#d0d0d0`. |
