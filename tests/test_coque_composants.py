@@ -1251,6 +1251,119 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
             with self.subTest(erreur=erreur):
                 self.assertNotIn(erreur, self.journal())
 
+    def barre(self, nom: str) -> dict:
+        """Lit l'état d'une barre de défilement d'essai : géométrie, ressorts, couleurs et gestes notés.
+
+        Entrée : nom — « complete », « temoin » ou « courte », la vue d'essai dont on lit la barre.
+        Sortie : dictionnaire de la commande IPC « barre » : pouceY, pouceH, pouceDroite (bord droit de la pilule dans
+        la barre), largeur, souris (zone du pointeur active), epaisseur (cible), visee, apparition (cible), teinte
+        (cible de la pilule), piste (couleur), active, utile, pose et va (derniers arguments de poser et d'aller, notés
+        par la vue complète, nuls ailleurs).
+        Erreurs : échec du test si la ligne n'arrive pas ; JSONDecodeError si elle est illisible. Dépendances : valeur.
+        """
+        return json.loads(self.valeur("barre", nom))
+
+    def test_barre_defilement_geometrie(self):
+        # Vue de 200 px sur 800 px de contenu : la pilule couvre 200/800 de la course de sa piste (192 px, après un
+        # retrait de 2 px depuis le bord puis de 2 px dans la piste), soit 48 px, et descend de 4 à 148 px du haut au
+        # bas du contenu. L'élément mesure la largeur de la zone de saisie (20 px), pilule à 4 px de son bord droit.
+        self.demarrer()
+        for y, attendu in ((0, 4), (300, 76), (600, 148)):
+            with self.subTest(contentY=y):
+                self.ipc("barreDefiler", "complete", str(y))
+                b = self.barre("complete")
+                self.assertAlmostEqual(b["pouceY"], attendu)
+                self.assertAlmostEqual(b["pouceH"], 48)
+                self.assertAlmostEqual(b["largeur"], 20)
+                self.assertAlmostEqual(b["pouceDroite"], b["largeur"] - 4)
+
+    def test_barre_defilement_temoin(self):
+        # Le témoin des listes des popovers et du lanceur : sur un contenu immense, la pilule garde sa longueur
+        # minimale de 24 px ; l'élément mesure 16 px (8 + 4 × 2) et ne prend jamais le pointeur ; forcé comme s'il
+        # était visé, il ne s'élargit pas.
+        self.demarrer()
+        b = self.barre("temoin")
+        self.assertAlmostEqual(b["pouceH"], 24)
+        self.assertAlmostEqual(b["largeur"], 16)
+        self.assertFalse(b["souris"])
+        self.ipc("barreForcer", "temoin", "true")
+        b = self.barre("temoin")
+        self.assertEqual((b["epaisseur"], b["visee"]), (8, False))
+
+    def test_barre_defilement_survol(self):
+        # Visée, la barre complète s'élargit à 12 px, paraît et prend textSecondary ; au repos, elle revient à 8 px en
+        # textTertiary. Sa piste est la piste éteinte des contrôles si le thème en a une (jour), sinon le fond enfoncé
+        # des champs (nuit, thème d'essai par défaut).
+        self.demarrer()
+        t = self.tokens55()[0]
+        self.ipc("barreForcer", "complete", "true")
+        b = self.barre("complete")
+        self.assertEqual((b["epaisseur"], b["apparition"], b["teinte"]), (12, 1, t["color"]["textSecondary"].lower()))
+        piste = (t["states"]["controlOff"]["none"]["rest"]["fill"] if t.get("controls", {}).get("offTrack")
+                 else t["elevation"]["field"]["fill"])
+        self.assertEqual(b["piste"], piste.lower())
+        self.ipc("barreForcer", "complete", "false")
+        b = self.barre("complete")
+        self.assertEqual((b["epaisseur"], b["teinte"]), (8, t["color"]["textTertiary"].lower()))
+
+    def test_barre_defilement_apparition(self):
+        # Au repos la barre est éteinte ; un défilement l'allume et la fait paraître, puis elle s'éteint et s'efface
+        # 800 ms après le dernier mouvement.
+        self.demarrer()
+        fin = time.monotonic() + DELAI
+        while self.barre("complete")["active"] and time.monotonic() < fin:
+            time.sleep(0.1)
+        self.assertFalse(self.barre("complete")["active"])
+        self.ipc("barreDefiler", "complete", "300")
+        b = self.barre("complete")
+        self.assertEqual((b["active"], b["apparition"]), (True, 1))
+        time.sleep(1.2)
+        b = self.barre("complete")
+        self.assertEqual((b["active"], b["apparition"]), (False, 0))
+
+    def test_barre_defilement_inutile(self):
+        # Contenu de 150 px dans une vue de 200 px : rien ne défile, donc ni zone de saisie ni barre, et un signal
+        # n'allume rien.
+        self.demarrer()
+        self.ipc("barreSignaler", "courte")
+        b = self.barre("courte")
+        self.assertEqual((b["utile"], b["souris"], b["active"]), (False, False, False))
+
+    def test_barre_defilement_tirer(self):
+        # Pilule saisie à 10 px de son haut (y = 14) puis tirée de 72 px, la moitié de son jeu de 144 px : la vue est
+        # posée à la moitié de sa course de 600 px. Lâchée, la pilule ne suit plus le pointeur.
+        self.demarrer()
+        self.ipc("barrePresser", "14")
+        self.ipc("barreTirer", "86")
+        self.assertAlmostEqual(self.barre("complete")["pose"], 300)
+        self.ipc("barreLacher")
+        self.ipc("barreTirer", "150")
+        self.assertAlmostEqual(self.barre("complete")["pose"], 300)
+
+    def test_barre_defilement_piste(self):
+        # Un clic dans la piste, sous ou au-dessus de la pilule, avance ou recule d'une hauteur de vue (200 px), et
+        # le saut se borne au bout de la course au lieu de la dépasser.
+        self.demarrer()
+        for y, clic, attendu in ((0, 180, 200), (600, 10, 400), (500, 190, 600)):
+            with self.subTest(contentY=y, clic=clic):
+                self.ipc("barreDefiler", "complete", str(y))
+                self.ipc("barrePresser", str(clic))
+                self.ipc("barreLacher")
+                self.assertAlmostEqual(self.barre("complete")["va"], attendu)
+
+    def test_barre_defilement_contenu_qui_retrecit(self):
+        # Le contenu raccourcit sous la barre allumée (une notification retirée) jusqu'à tenir dans la vue : la barre
+        # s'efface et rend le pointeur, sans erreur dans le journal.
+        self.demarrer()
+        self.ipc("barreDefiler", "complete", "300")
+        self.assertTrue(self.barre("complete")["active"])
+        self.ipc("barreContenu", "complete", "150")
+        b = self.barre("complete")
+        self.assertEqual((b["utile"], b["apparition"], b["souris"]), (False, 0, False))
+        for erreur in ERREURS:
+            with self.subTest(erreur=erreur):
+                self.assertNotIn(erreur, self.journal())
+
 
 @unittest.skipUnless(QS, "Quickshell requis")
 class CoqueClavierTest(EssaiCoque, unittest.TestCase):

@@ -23,7 +23,8 @@ import "Composants"
 // large bloc (une grille d'états) laisse ce bloc déborder.
 // Dépendances : Theme (space, radius, density, typo, color), module Composants (Surface, Texte, Icone, Bouton, Bascule,
 // Case, Radio, Interrupteur, Onglet, Onglets, Curseur, Jauge, Champ, Pastilles, Compteur, Deroulant, Recherche, ChampSecret,
-// Activite, Depliable, Infobulle, Liste, Rangee, Separateur, Progression, ZoneCurseur, VueCurseur, Etat, Overlay). Le menu
+// Activite, Depliable, Infobulle, Liste, Rangee, Separateur, Progression, ZoneCurseur, VueCurseur, Etat, Overlay,
+// BarreDefilement). Le menu
 // du déroulant vivant ne s'ouvre, lui aussi, qu'à la main, comme l'infobulle, au survol. Les overlays ne s'ouvrent qu'à
 // la demande de Nicolas, par leurs boutons : l'attention prend le clavier en exclusif.
 Surface {
@@ -57,6 +58,46 @@ Surface {
     component Titre: Texte {
         echelon: 4
         moyen: true
+    }
+
+    // VueDefilante — vue de démonstration de la barre de défilement (L2-33) : trente lignes dans un cadre plus court
+    // qu'elles, et sa barre posée au bord droit du cadre, puis une légende.
+    // Entrées : libelle, texte de la légende ; saisie et forcee, passés à la barre. Sortie : colonne du cadre et de sa
+    // légende. Erreurs : aucune. Dépendances : Theme (space), Texte, Legende, BarreDefilement.
+    component VueDefilante: Column {
+        property alias libelle: legende.text
+        property alias saisie: barreVue.saisie
+        property alias forcee: barreVue.forcee
+
+        spacing: Theme.space.scale[1]
+
+        Item {
+            width: 4 * Theme.space.scale[6]
+            height: 3 * Theme.space.scale[6]
+            clip: true
+
+            Flickable {
+                id: vueDemo
+                anchors.fill: parent
+                contentHeight: lignes.height
+
+                Column {
+                    id: lignes
+                    Repeater {
+                        model: 30
+                        Texte { required property int index; text: "Ligne " + (index + 1) }
+                    }
+                }
+            }
+
+            BarreDefilement {
+                id: barreVue
+                vue: vueDemo
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            }
+        }
+
+        Legende { id: legende }
     }
 
     // Grille — section d'un contrôle : ses exemplaires figés dans chaque état, puis un exemplaire vivant.
@@ -739,6 +780,23 @@ Surface {
                     text: modelData.texte
                     icone: modelData.icone
                 }
+            }
+        }
+
+        // Barre de défilement superposée (L2-33) : une barre complète vivante, qui paraît au défilement et s'élargit
+        // sous le pointeur ; la même figée comme visée, piste comprise ; un témoin vivant, qui ne prend pas le pointeur.
+        Column {
+            width: colonne.width
+            spacing: Theme.space.sectionGap
+
+            Titre { text: "Barre de défilement" }
+
+            Flow {
+                width: colonne.width
+                spacing: Theme.space.blockGap
+                VueDefilante { saisie: true; libelle: "complète, vivante" }
+                VueDefilante { saisie: true; forcee: true; libelle: "complète, visée" }
+                VueDefilante { libelle: "témoin, vivant" }
             }
         }
 
