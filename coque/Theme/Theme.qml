@@ -88,6 +88,9 @@ Singleton {
     // Verrouillage (L2-22) : horloge (taille, haut, hauteur de ligne horlogeLigne, interlettrage horlogeInterlettrage,
     // recul de l'apparition), date (taille, haut), pastille et nom, champ (largeur, hauteur, bas), en pixels logiques.
     readonly property var verrou: tokens?.verrou
+    // Barre de défilement superposée (L2-33) : épaisseur de la pilule au repos (fine) et au survol (large), retrait
+    // du bord et de la pilule dans sa piste, longueur minimale de la pilule, largeur de la zone de saisie, en px logiques.
+    readonly property var defilement: tokens?.defilement
     // Agent d'authentification (L2-24) : mise en marche, cotes de l'île, poussée d'échec.
     readonly property var autorisation: tokens?.autorisation
     // Trousseau des secrets (L2-25) : mise en marche du pont des demandes de gnome-keyring.

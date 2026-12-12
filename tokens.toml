@@ -623,6 +623,13 @@ corps_courant = 15            # corps du texte de la rangée courante, un échel
 [bureaux_virtuels]
 nombre = 4                   # bureaux 1 à n, liés à SUPER + 1…n ; le bureau spécial (accueil) n'est pas compté
 
+[defilement]                  # barre de défilement superposée (L2-33) ; px logiques, lus sous Theme.defilement.*
+fine = 8                      # épaisseur de la pilule au repos (bible)
+large = 12                    # épaisseur de la pilule au survol de la zone de saisie (bible)
+retrait = 2                   # retrait de la piste depuis le bord de la vue, et de la pilule dans sa piste
+minimum = 24                  # longueur minimale de la pilule, quelle que soit la longueur du contenu
+zone = 20                     # largeur de la zone de saisie d'une barre complète : large + 2 × retrait + 4
+
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple
 row_help = 52                 # hauteur d'une ligne avec texte d'aide
