@@ -21,6 +21,8 @@ import "recherche.js" as Moteur
 // Quand les pages dépassent la hauteur de la barre, un témoin de défilement (L2-33) montre la position de leur liste
 // à son bord droit ; il ne prend jamais le pointeur et s'allume au premier dépassement comme à chaque défilement. La
 // barre latérale naît à chaque ouverture de la fenêtre : ce premier dépassement tient lieu d'annonce à l'ouverture.
+// Les pages comme les résultats défilent à la molette, lissée comme celle des pages (Molette, D373), et suivent le
+// clavier ; aucune des deux listes ne se tire au pointeur.
 // Entrées : enTete, hauteur réservée en haut pour les pastilles de la fenêtre, 0 par défaut ; pages et index, ceux du
 // Registre par défaut.
 // Sorties : champ, la Recherche ; liste, la Liste des pages ; resultats, la Liste des résultats ; trouves, les
@@ -29,7 +31,7 @@ import "recherche.js" as Moteur
 // choisir, parcourir, rentrer, viser ; temoin, le BarreDefilement de la liste des pages.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles.
 // Dépendances : EtatParametres (page, presents, ouvrir), Registre, recherche.js (chercher), Recherche, Liste, Rangee,
-// Texte, VignetteVerre, BarreDefilement, VueCurseur (par Liste), Theme (reglages, space, color).
+// Texte, VignetteVerre, BarreDefilement, Molette, VueCurseur (par Liste), Theme (reglages, space, color).
 // Cotes : retrait reglages.sidebarInset ; entrées de reglages.entryHeight, résultats plus hauts de space.scale[1] ;
 // titre de groupe en échelon 0, à space.scale[2] au-dessus et space.scale[0] au-dessous ; la plaque est celle de
 // Liste.
@@ -140,6 +142,7 @@ Item {
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             vue: liste
         }
+        Molette { vue: liste }
 
         section.property: "groupe"
         section.delegate: Item {
@@ -192,6 +195,8 @@ Item {
         navigation: true
         onCurrentItemChanged: barre.viser(false)
         onCurseurDedansChanged: if (!curseurDedans) Qt.callLater(barre.viser, true)
+
+        Molette { vue: resultats }
 
         delegate: Rangee {
             id: resultat
