@@ -182,7 +182,7 @@ ShellRoot {
                 rangees: (c?.mere?.rangees ?? []).map(r => [r.groupe, r.nom, r.etat, r.icone]),
                 detail: f?.detail ?? {},
                 page: EtatParametres.page, niveau: c?.niveau ?? 0, retour: c?.niveau ? "‹ " + c.retour : "",
-                glisse: c?.glisse ?? false, anime: c?.anime ?? false,
+                glisse: c?.glisse ?? false, anime: c?.molette.anime ?? false,
                 phrase: c?.mere?.enTete?.etat ?? "",
                 defilement: c ? [c.defilement.contentY, c.defilement.contentHeight, c.defilement.height] : [],
                 toutCopier: f && essai.nomme("toutCopier") ? essai.nomme("toutCopier").width : 0,
@@ -316,7 +316,7 @@ ShellRoot {
         }
 
         // defiler — pose le défilement des pages à y pixels. Entrée : y. Sortie : aucune.
-        function defiler(y: int): void { fenetre.conteneur.poser(y) }
+        function defiler(y: int): void { fenetre.conteneur.molette.poser(y) }
 
         // rangeeProfil — déplie, depuis la page d'onglet courante, le dépliant du profil d'un uuid (clic sur sa tête),
         // puis ses réglages avancés. Entrée : uuid. Sortie : aucune. Erreurs : profil absent, TypeError au journal.

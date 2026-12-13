@@ -21,15 +21,19 @@ import "recherche.js" as Moteur
 // Quand les pages dépassent la hauteur de la barre, un témoin de défilement (L2-33) montre la position de leur liste
 // à son bord droit ; il ne prend jamais le pointeur et s'allume au premier dépassement comme à chaque défilement. La
 // barre latérale naît à chaque ouverture de la fenêtre : ce premier dépassement tient lieu d'annonce à l'ouverture.
+// Les pages comme les résultats défilent à la molette, lissée comme celle des pages (Molette, D373), et aucune des
+// deux listes ne se tire au pointeur ni ne défile d'elle-même au survol : seuls un changement de page et les flèches
+// y ramènent l'entrée courante, par l'animation de la molette ; une nouvelle recherche montre ses résultats depuis le
+// haut.
 // Entrées : enTete, hauteur réservée en haut pour les pastilles de la fenêtre, 0 par défaut ; pages et index, ceux du
 // Registre par défaut.
 // Sorties : champ, la Recherche ; liste, la Liste des pages ; resultats, la Liste des résultats ; trouves, les
 // résultats ([{ page, chemin, libelle }]) ; cherche, vrai quand le champ porte un terme ; rang, rang de la page
 // courante ; plaque, la Plaque de la liste des pages (y, height) ; ciblePlaque, l'ordonnée qu'elle vise. Fonctions :
-// choisir, parcourir, rentrer, viser ; temoin, le BarreDefilement de la liste des pages.
+// choisir, parcourir, rentrer, viser, garderVisible ; temoin, le BarreDefilement de la liste des pages.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles.
 // Dépendances : EtatParametres (page, presents, ouvrir), Registre, recherche.js (chercher), Recherche, Liste, Rangee,
-// Texte, VignetteVerre, BarreDefilement, VueCurseur (par Liste), Theme (reglages, space, color).
+// Texte, VignetteVerre, BarreDefilement, Molette, VueCurseur (par Liste), Theme (reglages, space, color).
 // Cotes : retrait reglages.sidebarInset ; entrées de reglages.entryHeight, résultats plus hauts de space.scale[1] ;
 // titre de groupe en échelon 0, à space.scale[2] au-dessus et space.scale[0] au-dessous ; la plaque est celle de
 // Liste.
@@ -95,8 +99,19 @@ Item {
             resultats.dnVue.prendre(resultats.currentItem)
     }
 
-    onRangChanged: liste.currentIndex = rang
-    Component.onCompleted: { liste.currentIndex = rang; liste.forceActiveFocus() }
+    // garderVisible — garde l'entrée courante d'une liste entière dans sa vue, par l'animation de sa molette.
+    // Entrées : l, la Liste ; m, sa Molette. Sortie : aucune. Erreurs : aucune ; sans entrée courante, rien.
+    // Dépendances : Molette.contenir.
+    function garderVisible(l, m) {
+        if (l.currentItem) m.contenir(l.currentItem.y, l.currentItem.y + l.currentItem.height)
+    }
+
+    onRangChanged: { liste.currentIndex = rang; garderVisible(liste, defilementPages) }
+    Component.onCompleted: {
+        liste.currentIndex = rang
+        liste.positionViewAtIndex(rang, ListView.Contain)
+        liste.forceActiveFocus()
+    }
     Item { id: capteurTouches; Keys.onPressed: event => { barre.clavierUtilise = true; event.accepted = false } }
     Connections {
         target: liste
@@ -110,8 +125,8 @@ Item {
         width: parent.width - 2 * x
         rayon: Theme.radius?.control ?? 0
         Keys.forwardTo: [capteurTouches]
-        Keys.onDownPressed: resultats.incrementCurrentIndex()
-        Keys.onUpPressed: resultats.decrementCurrentIndex()
+        Keys.onDownPressed: { resultats.incrementCurrentIndex(); barre.garderVisible(resultats, defilementResultats) }
+        Keys.onUpPressed: { resultats.decrementCurrentIndex(); barre.garderVisible(resultats, defilementResultats) }
         onAccepted: resultats.currentItem?.active()
     }
 
@@ -124,6 +139,7 @@ Item {
         visible: !barre.cherche
         clip: true
         interactive: false
+        highlightFollowsCurrentItem: false
         model: barre.pages
         selectionSuitCourant: false
         navigation: true
@@ -140,6 +156,7 @@ Item {
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             vue: liste
         }
+        Molette { id: defilementPages; vue: liste }
 
         section.property: "groupe"
         section.delegate: Item {
@@ -188,10 +205,14 @@ Item {
         visible: barre.cherche
         clip: true
         interactive: false
+        highlightFollowsCurrentItem: false
         model: barre.trouves
+        onModelChanged: defilementResultats.poser(originY)
         navigation: true
         onCurrentItemChanged: barre.viser(false)
         onCurseurDedansChanged: if (!curseurDedans) Qt.callLater(barre.viser, true)
+
+        Molette { id: defilementResultats; vue: resultats }
 
         delegate: Rangee {
             id: resultat

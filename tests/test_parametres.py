@@ -511,6 +511,50 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         t = self.jusqua(lambda e: e["temoin"]["utile"], "témoin utile")["temoin"]
         self.assertEqual((t["saisie"], t["souris"], t["active"]), (False, False, True))
 
+    def test_molette_barre_laterale(self):
+        """La liste des pages, quand elle dépasse la barre latérale, défile à la molette (D373) : un cran la fait
+        glisser d'un pas et allume le témoin, la position reste bornée en bas comme en haut."""
+        self.ouvrir("wifi")
+        self.ipc("essai", "allonger", "20")
+        self.jusqua(lambda e: e["pages"]["course"] > 2 * self.pas, "pages qui dépassent")
+        self.assertEqual(self.etat()["pages"]["y"], 0)
+        self.ipc("essai", "moletteBarre", "-120")
+        e = self.jusqua(lambda e: abs(e["pages"]["y"] - self.pas) < 1, "un cran plus bas")
+        self.assertTrue(e["temoin"]["active"])
+        for _ in range(30):
+            self.ipc("essai", "moletteBarre", "-120")
+        self.jusqua(lambda e: abs(e["pages"]["y"] - e["pages"]["course"]) < 1, "bas de la liste")
+        for _ in range(30):
+            self.ipc("essai", "moletteBarre", "120")
+        self.jusqua(lambda e: abs(e["pages"]["y"]) < 1, "haut de la liste")
+
+    def test_molette_barre_laterale_sans_saut(self):
+        """Après la molette, ni le survol d'une entrée coupée par le bord de la vue ni le départ du pointeur ne font
+        sauter la liste des pages (D373) ; une flèche ramène l'entrée de la page suivante dans la vue, par l'animation
+        de la molette."""
+        self.ouvrir("wifi")
+        self.ipc("essai", "allonger", "20")
+        self.jusqua(lambda e: e["pages"]["course"] > 2 * self.pas, "pages qui dépassent")
+        self.ipc("essai", "moletteBarre", "-120")
+        e = self.jusqua(lambda e: abs(e["pages"]["y"] - self.pas) < 0.01, "un cran plus bas")
+        y, bas, h = e["pages"]["y"], e["pages"]["y"] + e["pages"]["hauteur"], e["pages"]["hauteurCourant"]
+        coupee = next(i for i, haut in enumerate(e["ys"]) if 0 <= haut < bas < haut + h)
+        self.ipc("essai", "survoler", str(coupee))
+        # Pauses bornées : l'essai vérifie une absence (la liste ne saute pas), il n'y a rien à attendre.
+        time.sleep(0.5)
+        self.assertAlmostEqual(self.etat()["pages"]["y"], y, delta=0.01, msg="le survol n'a pas fait défiler la liste")
+        self.ipc("essai", "survolerPage")
+        time.sleep(0.5)
+        self.assertAlmostEqual(self.etat()["pages"]["y"], y, delta=0.01, msg="le départ du pointeur non plus")
+        for _ in range(30):
+            self.ipc("essai", "moletteBarre", "-120")
+        y = self.jusqua(lambda e: abs(e["pages"]["y"] - e["pages"]["course"]) < 0.01, "bas de la liste")["pages"]["y"]
+        self.ipc("essai", "touche", "bas")
+        p = self.jusqua(lambda e: e["page"] != "wifi" and e["pages"]["courant"] >= e["pages"]["y"] - 0.5 and
+                        e["pages"]["courant"] + e["pages"]["hauteurCourant"] <= e["pages"]["y"] + e["pages"]["hauteur"] + 0.5,
+                        "entrée de la page suivante dans la vue")["pages"]
+        self.assertLess(p["y"], y)
+
     def test_barre_conteneur(self):
         """La barre complète de Paramètres : saisissable, large d'une marge de page, collée au bord droit de la vue,
         montrée à chaque changement de page et immobile quand la page défile sous elle."""

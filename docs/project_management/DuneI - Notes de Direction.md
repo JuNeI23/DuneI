@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.09. Historique en fin de document.
+Version 2.10. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -838,6 +838,8 @@ Le creux du jour est fait (L2-97, D368, D369). Le jour, la piste éteinte des co
 
 La barre de défilement superposée est écrite (L2-33, D370 à D372). Aucune vue de la coque ne disait jusqu'ici qu'elle avait une suite ; Nicolas a validé le 12 décembre 2026, dans un essai jetable de la page Son, une barre à la façon de macOS, devenue le composant `BarreDefilement`. Invisible au repos, elle paraît dès que la vue défile, à la molette, au clavier ou par programme, et quand une surface qui dépasse s'ouvre ou que Paramètres change de page, puis s'efface en fondu après 800 ms sans mouvement. Dans Paramètres et le panneau des notifications, c'est une barre complète : le pointeur qui approche du bord l'élargit de 8 à 12 px et fait paraître une piste, on la tire, et un clic dans la piste avance ou recule d'une page ; sa zone ne déborde jamais de la marge libre, si bien qu'elle ne recouvre aucun contrôle. Dans le lanceur, les popovers Réseau et Bluetooth et la barre latérale de Paramètres, c'est un témoin, la pilule seule, qui ne prend jamais le pointeur. Nicolas a préféré ce composant à la barre de Qt, qui resterait invisible à la molette de Paramètres et du panneau, dont la vue défile par une animation (D371). Ses cotes et son délai sont des jetons. Un constat reste à arbitrer, hors de la feature : la liste des pages de la barre latérale ne défile pas à la molette, et quand elle dépassera, seul le clavier y descendra (D372). Nicolas a validé la recette à l'écran le 13 décembre 2026, et la PR #103 est fusionnée. Prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas.
 
+Le constat laissé par D372 est soldé avant l'élément suivant, sur une branche à part, à la demande de Nicolas (D373) : les listes de la barre latérale de Paramètres, pages et résultats de recherche, défilent désormais à la molette, lissée comme la page, et au pixel au pavé tactile, sans se tirer au pointeur. La molette lissée, jusqu'ici écrite deux fois, dans la page de Paramètres et dans le panneau des notifications, devient un composant, `Molette`, dont ces quatre vues se servent ; la page et le panneau ne changent pas à l'œil. La relecture finale a fait corriger deux défauts : après la molette, une flèche ouvrait la page suivante sans ramener son entrée dans la vue, et une animation encore en cours pouvait emporter une liste qui raccourcit au-delà de sa fin ; `Molette` reborne désormais sa course, pour toutes les vues qui s'en servent. En chemin, la ligne de L2-56 du backlog, qui disait encore la recette en attente, est corrigée : Nicolas l'avait validée le 4 novembre 2026. Prochaine étape : la recette de ce reliquat à l'écran, puis L2-35, choisi par Nicolas le 13 décembre 2026 : montrer, sous tuilage, quelle fenêtre reçoit le clavier, par une ombre dans la gouttière autour de la fenêtre active, le flou des tuiles translucides restant à trancher au repérage.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -852,6 +854,7 @@ La barre de défilement superposée est écrite (L2-33, D370 à D372). Aucune vu
 | 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
 | 1.95 | 2026-12-04 | Recette de L2-32 : navigation validée, retours soldés (D327 à D330) ; prochaine étape : vérification de l'ouverture express, fusion, puis L2-20 |
 | 1.96 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) ; prochaine étape : choix de l'élément suivant du lot 2 |
+| 2.10 | 2026-12-13 | Reliquat de L2-33 : molette de la barre latérale de Paramètres, composant `Molette` (D373) ; prochaine étape : sa recette, puis L2-35, choisi par Nicolas |
 | 2.09 | 2026-12-13 | L2-33 fait (D370 à D372), recette validée à l'écran, PR #103 fusionnée ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.08 | 2026-12-08 | L2-97 fait (D368, D369), recette du jour validée ; prochaine étape : L2-33 |
 | 2.07 | 2026-12-08 | L2-66 : recette à l'écran validée par Nicolas, PR #101 fusionnée ; le creux du jour devient L2-97 (D367) ; prochaine étape : L2-97 |

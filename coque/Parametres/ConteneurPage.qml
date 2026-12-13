@@ -13,26 +13,23 @@ import "../Composants"
 // Barre de défilement (L2-33) : une BarreDefilement complète, posée sur la vue et non dans son contenu, montre la
 // position de la page à chaque défilement comme à chaque changement de page, puis s'éteint ; elle se saisit dans la
 // marge droite de la page, et la tirer pose la page d'un coup, animation de la molette arrêtée.
-// Molette (Theme.motion.wheel) : à la souris, chaque cran déplace une cible cumulée de wheel.step pixels, rejointe
-// par une animation de wheel.duration millisecondes relancée à chaque cran ; au pavé tactile (événement portant un
-// déplacement en pixels), la page suit le doigt au pixel, sans animation. En mouvement réduit (Theme.mouvementReduit),
-// la page se pose sur sa cible sans animation, les sous-pages changent sans glisser et la page entrante ne garde
-// qu'un fondu court.
+// Molette : la page défile par le composant Molette, lissée à la souris et au pixel au pavé tactile ; montrer et le
+// suivi du focus passent par la même animation. En mouvement réduit (Theme.mouvementReduit), la page se pose sur sa
+// cible sans animation, les sous-pages changent sans glisser et la page entrante ne garde qu'un fondu court.
 // Contrat d'une page : un Item qui déclare « property var conteneur » (posé à sa création, pour appeler pousser,
 // revenir et montrer), « function atteindre(chemin) » (conduit à un réglage : chemin est l'ancre de recherche.js,
 // page comprise) et une implicitHeight ; sa largeur est posée par le conteneur. Une sous-page suit le même contrat et
 // peut déclarer « titre », qui nomme le retour des sous-pages ouvertes depuis elle.
 // Entrées : pages, les entrées du registre (Registre.pages par défaut) ; page, identifiant de la page montrée
 // (EtatParametres.page par défaut).
-// Sorties : defilement, le Flickable ; cible, position visée par la molette ; anime, vrai tant que la molette ou
-// montrer animent ; maximum, plus grande position de défilement ; niveau, profondeur de la pile de la page montrée
+// Sorties : defilement, le Flickable ; molette, sa Molette (cible, anime, course, poser, aller, cran) ; niveau, profondeur de la pile de la page montrée
 // (0 : page mère) ; courante, la page ou sous-page au sommet ; mere, la page mère montrée ; glisse, vrai tant qu'une
 // sous-page glisse ; retour, le libellé de la rangée de retour, vide au niveau 0 ; chargees, identifiants des pages
 // construites ; enEvidence, l'élément mis en évidence, null sinon ; barre, la BarreDefilement de la vue.
-// Fonctions : pousser, revenir, montrer, cran.
+// Fonctions : pousser, revenir, montrer.
 // Erreurs : aucune ; une page dont le fichier ne charge pas laisse son emplacement vide, l'erreur de Qt au journal.
-// Dépendances : Registre, EtatParametres (page, chemin), Ressort, Bouton, BarreDefilement, Theme (motion.wheel, motion.delays, space,
-// color.accentDiscret, reglages.evidence, radius, mouvementReduit), QtQuick (Flickable, WheelHandler, NumberAnimation).
+// Dépendances : Registre, EtatParametres (page, chemin), Ressort, Bouton, BarreDefilement, Molette, Theme (motion.delays,
+// space, color.accentDiscret, reglages.evidence, radius, mouvementReduit), QtQuick (Flickable).
 // Cotes : pages en retrait de reglages.pageMargin ; rangée de retour séparée de sa sous-page de space.scale[1] ; la
 // page entrante monte de reglages.pageRise.
 // Relief : dnRelief, vrai, que les cartes et les médaillons des pages héritent pour prendre le relief « Doux ».
@@ -41,7 +38,6 @@ Item {
 
     property var pages: Registre.pages
     property string page: EtatParametres.page
-    property real cible: 0
     // Élément mis en évidence par montrer, null au repos, et son cadre dans le repère du contenu.
     property Item enEvidence: null
     property rect cadre: Qt.rect(0, 0, 0, 0)
@@ -49,10 +45,9 @@ Item {
     property Item _montre: null
     readonly property alias defilement: defilement
     readonly property alias barre: barre
-    readonly property bool anime: elan.running
+    readonly property alias molette: molette
     readonly property real marge: Theme.reglages?.pageMargin ?? 0
     readonly property bool dnRelief: true
-    readonly property real maximum: Math.max(0, defilement.contentHeight - defilement.height)
     // Compte des emplacements posés par le Repeater : sa propriété count change avant que l'élément soit lisible par
     // itemAt quand la fenêtre est construite de façon asynchrone, si bien que les liaisons suivent ce compte-ci.
     property int _poses: 0
@@ -63,40 +58,8 @@ Item {
     readonly property bool glisse: emplacement?.glissement.moving ?? false
     readonly property string retour: niveau ? emplacement.pile[niveau - 1].retour : ""
     readonly property var chargees: { _poses; return pages.filter((p, i) => emplacements.itemAt(i)?.mere.item).map(p => p.id) }
-    // Courbes que la molette sait suivre, sous le nom que leur donne motion.toml (wheel.easing).
-    readonly property var courbes: ({ OutCubic: Easing.OutCubic })
 
-    // borner — ramène une position dans la course du défilement. Entrée : y. Sortie : y entre 0 et maximum.
-    // Erreurs : aucune. Dépendances : maximum.
-    function borner(y) { return Math.max(0, Math.min(maximum, y)) }
-
-    // poser — place le défilement d'un coup, toute animation arrêtée. Entrée : y, position. Sortie : aucune.
-    // Erreurs : aucune. Dépendances : elan, defilement.
-    function poser(y) {
-        elan.stop()
-        cible = y
-        defilement.contentY = y
-    }
-
-    // aller — conduit le défilement à une position, par l'animation de la molette, ou d'un coup en mouvement réduit.
-    // Entrée : y, position bornée. Sortie : aucune. Erreurs : aucune. Dépendances : elan, poser, Theme.mouvementReduit.
-    function aller(y) {
-        if (Theme.mouvementReduit) return poser(y)
-        cible = y
-        elan.to = y
-        elan.restart()
-    }
-
-    // cran — applique un événement de molette. Entrées : angle, rotation verticale en huitièmes de degré (120 pour un
-    // cran de souris, positif vers le haut) ; pixels, déplacement vertical d'un pavé tactile, 0 pour une souris.
-    // Sortie : aucune ; déplace cible et le défilement. Erreurs : aucune. Dépendances : poser, aller, borner,
-    // Theme.motion.wheel.
-    function cran(angle, pixels) {
-        if (pixels !== 0) return poser(borner(defilement.contentY - pixels))
-        aller(borner((elan.running ? cible : defilement.contentY) - angle / 120 * (Theme.motion?.wheel?.step ?? 0)))
-    }
-
-    // retenir — note la position de défilement du niveau montré d'un emplacement. Entrée : e, l'emplacement.
+    // retenir —note la position de défilement du niveau montré d'un emplacement. Entrée : e, l'emplacement.
     // Sortie : aucune ; remplace e.positions. Erreurs : aucune. Dépendances : defilement.
     function retenir(e) {
         const p = e.positions.slice()
@@ -107,14 +70,13 @@ Item {
     // basculer — passe à l'emplacement de la page demandée : retient la position de l'ancien, construit la page à sa
     // première visite, retrouve sa position et joue le fondu-glissé d'entrée, puis suit l'ancre demandée. Entrées :
     // aucune. Sortie : aucune. Erreurs : aucune ; sans changement d'emplacement, ne fait que suivre l'ancre.
-    // Dépendances : emplacement, retenir, poser, entree, suivre, barre.
+    // Dépendances : emplacement, retenir, molette (poser), entree, suivre, barre.
     function basculer() {
         if (emplacement !== _montre) {
-            elan.stop()
             if (_montre) { retenir(_montre); entree.reprendre(0, 0); montee.reprendre(0, 0) }
             _montre = emplacement
             emplacement?.charger()
-            poser(emplacement?.positions[emplacement.pile.length] ?? 0)
+            molette.poser(emplacement?.positions[emplacement.pile.length] ?? 0)
             barre.signaler()
         }
         suivre()
@@ -135,7 +97,7 @@ Item {
     // pousser — ouvre une sous-page au-dessus de la page ou sous-page montrée. Entrées : composant, un Component ou
     // l'URL d'un fichier QML qui suit le contrat d'une page ; proprietes, ses propriétés initiales (objet, facultatif).
     // Sortie : la sous-page créée, null sans emplacement ou si sa création échoue. Erreurs : celles de la création, au
-    // journal de Qt. Dépendances : gabarit, retenir, poser.
+    // journal de Qt. Dépendances : gabarit, retenir, molette (poser).
     function pousser(composant, proprietes) {
         const e = emplacement
         if (!e) return null
@@ -147,13 +109,13 @@ Item {
         etage.contenu = c.createObject(etage, Object.assign({ conteneur: conteneur }, proprietes))
         if (etage.contenu) etage.contenu.width = Qt.binding(() => etage.width)
         e.pile = e.pile.concat(etage)
-        poser(0)
+        molette.poser(0)
         return etage.contenu
     }
 
     // revenir — quitte la sous-page montrée pour celle du dessous, dont la position de défilement est retrouvée ; la
     // sous-page quittée glisse hors de la vue, puis est détruite. Entrées : aucune. Sortie : aucune. Erreurs : aucune ;
-    // au niveau 0, ne fait rien. Dépendances : retenir, poser, nettoyer de l'emplacement.
+    // au niveau 0, ne fait rien. Dépendances : retenir, molette (poser), nettoyer de l'emplacement.
     function revenir() {
         const e = emplacement
         const n = e?.pile.length ?? 0
@@ -161,7 +123,7 @@ Item {
         retenir(e)
         e.sortants = e.sortants.concat(e.pile[n - 1])
         e.pile = e.pile.slice(0, n - 1)
-        poser(e.positions[n - 1] ?? 0)
+        molette.poser(e.positions[n - 1] ?? 0)
         if (!e.glissement.moving) e.nettoyer()
     }
 
@@ -178,27 +140,24 @@ Item {
     // viser — vise l'élément en évidence : relève son cadre et y conduit le défilement. Rappelée quand la hauteur du
     // contenu change, pour un élément dont la page vient d'être construite et n'est pas encore mise en page.
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans élément en évidence, ne fait rien.
-    // Dépendances : enEvidence, aller, borner.
+    // Dépendances : enEvidence, molette (aller, borner).
     function viser() {
         if (!enEvidence) return
         cadre = enEvidence.mapToItem(contenu, 0, 0, enEvidence.width, enEvidence.height)
-        aller(borner(cadre.y))
+        molette.aller(molette.borner(cadre.y))
     }
 
     // montrerFocus — fait défiler la page, par l'animation de la molette, juste assez pour que l'élément qui prend le
     // focus du clavier soit entier dans la vue (son haut seul s'il est plus haut qu'elle), à une marge de page de
     // son bord. Un élément hors de la page (barre latérale, retour d'une sous-page) ne la fait pas défiler.
     // Entrée : item, l'élément qui a le focus actif. Sortie : aucune. Erreurs : aucune ; un élément nul, caché ou
-    // déjà visible ne déplace rien. Dépendances : defilement, contenu, aller, borner, marge.
+    // déjà visible ne déplace rien. Dépendances : defilement, contenu, molette (contenir), marge.
     function montrerFocus(item) {
         let o = item
         while (o && o !== contenu) o = o.parent
         if (!o || !item.visible) return
         const haut = item.mapToItem(defilement.contentItem, 0, 0).y
-        const bas = haut + item.height
-        const vue = elan.running ? cible : defilement.contentY
-        if (haut < vue) aller(borner(haut - marge))
-        else if (bas > vue + defilement.height) aller(borner(item.height > defilement.height ? haut - marge : bas - defilement.height + marge))
+        molette.contenir(haut, haut + item.height, marge)
     }
 
     onEmplacementChanged: basculer()
@@ -217,14 +176,6 @@ Item {
         function onContentHeightChanged() { conteneur.viser() }
     }
     Timer { id: extinction; interval: Theme.motion?.delays.copied ?? 0; onTriggered: conteneur.enEvidence = null }
-
-    NumberAnimation {
-        id: elan
-        target: defilement
-        property: "contentY"
-        duration: Theme.motion?.wheel?.duration ?? 0
-        easing.type: conteneur.courbes[Theme.motion?.wheel?.easing] ?? Easing.OutCubic
-    }
 
     // Fondu-glissé de la page entrante : 1 au repos, repris de 0 à chaque changement de page.
     Ressort { id: entree; transition: "reveal"; nature: "fondu"; cible: 1 }
@@ -261,10 +212,7 @@ Item {
         contentHeight: (conteneur._montre?.hauteur ?? 0) + 2 * conteneur.marge
 
         // La molette est prise après les enfants : un contrôle qui la consomme (une liste, un compteur) la garde.
-        WheelHandler {
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            onWheel: event => conteneur.cran(event.angleDelta.y, event.pixelDelta.y)
-        }
+        Molette { id: molette; vue: defilement }
 
         Item {
             id: contenu
@@ -352,7 +300,7 @@ Item {
         vue: defilement
         saisie: true
         zone: conteneur.marge
-        poser: y => conteneur.poser(y)
-        aller: y => conteneur.aller(y)
+        poser: y => molette.poser(y)
+        aller: y => molette.aller(y)
     }
 }

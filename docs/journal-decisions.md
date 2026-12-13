@@ -7633,3 +7633,44 @@ deux coques Quickshell publiques, caelestia et end-4.
 `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Parametres/BarreLaterale.qml`, `coque/Parametres/ConteneurPage.qml`,
 `coque/Notifications/Panneau.qml`, essais de la coque, `tests/test_lanceur.py`, `tests/test_reseau.py`,
 `tests/test_bluetooth.py`, `tests/test_parametres.py`, `tests/test_coque_composants.py`.*
+
+## 2026-12-13 — Molette de la barre latérale de Paramètres (reliquat de L2-33)
+
+### D373 · Barre latérale de Paramètres : défilement à la molette, par un composant `Molette` commun
+
+13 décembre 2026 · reliquat de L2-33 (constat de D372), choix de Nicolas ; mise en œuvre de Claude.
+
+- **La décision.** Nicolas a choisi de solder tout de suite le constat laissé par D372, plutôt que d'attendre que la
+  liste des pages dépasse la barre latérale. La liste des pages et celle des résultats de recherche défilent désormais
+  à la molette, lissée comme la page, et au pixel au pavé tactile. Elles ne se tirent toujours pas au pointeur
+  (`interactive: false`), pour qu'un clic un peu glissé reste un clic. Le témoin (D372) ne montre donc plus une suite
+  qu'on ne pourrait atteindre qu'au clavier.
+- **Un composant commun.** La molette lissée était écrite deux fois, dans `ConteneurPage` et dans `Panneau`, et la
+  seconde copie ignorait la courbe `wheel.easing` de `motion.toml`. Elle devient le composant `Molette`
+  (`coque/Composants/Molette.qml`) : un `WheelHandler` déclaré dans la vue qu'il fait défiler, qui tient la cible
+  cumulée des crans, l'animation et les bornes, origine d'une `ListView` comprise. La page, le panneau et les deux
+  listes de la barre latérale s'en servent. `ConteneurPage` perd `cible`, `anime`, `maximum`, `borner`, `poser`,
+  `aller` et `cran`, et `Panneau` perd `poserDefilement` et `defilerVers` : tous se lisent désormais sur leur
+  `molette`. La page et le panneau ne changent pas à l'œil, la courbe de `motion.toml` étant celle que le panneau
+  écrivait en dur (`OutCubic`).
+- **Raison.** Une troisième copie aurait multiplié les écarts ; le défilement à la molette se règle désormais à un
+  seul endroit, et toute vue future qui défile sans glisser le reçoit en une ligne.
+- **Épreuve.** `test_molette_barre_laterale` allonge le registre de vingt pages factices, fait défiler la liste d'un
+  cran, puis jusqu'à ses deux bornes ; sans la `Molette` de la liste, il échoue. Les essais de molette de la page et
+  du panneau passent inchangés.
+- **Relecture finale.** Elle a fait corriger deux défauts, chacun d'abord reproduit par un essai qui échouait.
+  Après un défilement à la molette, une flèche ouvrait la page suivante sans ramener son entrée dans la vue : les deux
+  listes ne suivent plus d'elles-mêmes leur entrée courante (`highlightFollowsCurrentItem: false`, comme le lanceur),
+  et un changement de page ou une flèche la ramènent par l'animation de la molette, grâce à une fonction `contenir` de
+  `Molette`, que reprend le suivi du focus de `ConteneurPage`. La barre latérale s'ouvre sur l'entrée de la page
+  courante, et une nouvelle recherche montre ses résultats depuis le haut. Second défaut : quand le contenu raccourcissait
+  pendant l'animation, une liste de résultats qui rétrécit à la frappe par exemple, la vue finissait au-delà de sa fin.
+  `Molette` ramène désormais une animation en cours à la nouvelle fin et y pose une vue au repos, ce que le panneau des
+  notifications faisait seul (son garde-fou passe dans le composant, et la page de Paramètres en profite). La relecture
+  signalait aussi un saut de la liste au survol d'une entrée coupée par le bord, puis au départ du pointeur : l'essai
+  `test_molette_barre_laterale_sans_saut` montre que ni l'un ni l'autre ne se produit, et le garde.
+
+*Touché : `coque/Composants/Molette.qml` (nouveau), `coque/Composants/qmldir`, `coque/Parametres/ConteneurPage.qml`,
+`coque/Parametres/BarreLaterale.qml`, `coque/Notifications/Panneau.qml`, `motion.toml` (commentaire), essais de la
+coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test_parametres.py`,
+`tests/test_coque_composants.py`, bible, backlog, notes de direction.*

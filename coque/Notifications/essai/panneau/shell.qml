@@ -157,10 +157,10 @@ ShellRoot {
         // glisserBarre — lance l'animation de la liste vers le bas de sa course, puis, dans le même appel, tire la pilule
         // de la barre d'un geste réel de souris : pression en son milieu, déplacement de dy pixels, relâchement.
         // Entrée : dy. Sortie : JSON {avant, apres}, le contentY de la liste avant et après le geste. Erreurs :
-        // TypeError au journal sans panneau monté. Dépendances : panneau (barre, defilerVers), souris (TestEvent).
+        // TypeError au journal sans panneau monté. Dépendances : panneau (barre, molette), souris (TestEvent).
         function glisserBarre(dy: real): string {
             const b = panneau.barre, v = b.vue
-            panneau.defilerVers(v.contentHeight - v.height)
+            panneau.molette.aller(panneau.molette.course)
             const avant = v.contentY, x = b.width / 2, y = b.pouce.y + b.pouce.height / 2
             souris.mousePress(b, x, y, Qt.LeftButton, Qt.NoModifier, -1)
             souris.mouseMove(b, x, y + dy, -1, Qt.LeftButton, Qt.NoModifier)

@@ -404,6 +404,17 @@ ShellRoot {
         }
     }
 
+    // Vue de 100 × 200 px sur 800 px de contenu, défilée par une Molette (D373) : moletteRetrecir y raccourcit le
+    // contenu pendant que l'animation court.
+    Flickable {
+        id: vueMolette
+        width: 100
+        height: 200
+        contentHeight: 800
+        interactive: false
+        Molette { id: moletteEssai; vue: vueMolette }
+    }
+
     // Minuterie de départ du pointeur, pilotée par l'IPC (minuterie, echeances) ; compte ses échéances.
     MinuterieDepart {
         id: minuterie
@@ -1501,6 +1512,21 @@ ShellRoot {
             vueOrigine.positionViewAtEnd()
             for (let i = 0; i < 5; i++) lignesOrigine.insert(0, { n: -1 })
             vueOrigine.forceLayout()
+        }
+
+        // moletteRetrecir — lance la Molette d'essai vers y, puis, dans le même appel, ramène le contenu de sa vue à
+        // hauteur, comme une liste qui raccourcit pendant que la molette l'anime. Entrées : y, hauteur. Sortie : aucune.
+        // Erreurs : aucune. Dépendances : moletteEssai, vueMolette.
+        function moletteRetrecir(y: real, hauteur: real): void {
+            moletteEssai.aller(moletteEssai.borner(y))
+            vueMolette.contentHeight = hauteur
+        }
+
+        // molette — journalise l'état de la Molette d'essai : y (contentY), cible, anime, course. Entrées : aucune.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : moletteEssai, vueMolette, journal.
+        function molette(): void {
+            essai.journal("molette", JSON.stringify({ y: vueMolette.contentY, cible: moletteEssai.cible,
+                anime: moletteEssai.anime, course: moletteEssai.course }))
         }
 
         // barrePresser, barreTirer, barreLacher — gestes du pointeur sur la barre complète, y dans son repère.
