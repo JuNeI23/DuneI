@@ -15,6 +15,7 @@ return {
             render_power = 2,
             offset       = { 0, 4 },
             color        = "rgba(0000005c)",
+            color_inactive = "rgba(00000014)",
         },
         blur = {
             enabled           = true,

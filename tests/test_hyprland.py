@@ -25,7 +25,7 @@ def expected(model: dict) -> dict:
     Dépendances : color.to_srgb255.
     """
     raw = model["raw"]
-    d, s, mat = raw["density"]["comfortable"], raw["window"]["floating_shadow"], raw["surface_material"]
+    d, s, mat = raw["density"]["comfortable"], raw["window"]["shadow"], raw["surface_material"]
     r, g, b = to_srgb255(Oklch(**mat["shadow_color"]))
     return {
         "gaps_in": str(d["tiling_gutter"] // 2),
@@ -38,6 +38,8 @@ def expected(model: dict) -> dict:
         "size": str(raw["glass"]["blur_size"]),
         "passes": str(raw["glass"]["blur_passes"]),
         "color": f'"rgba({r:02x}{g:02x}{b:02x}{round(mat["shade_opacity"] * 255):02x})"',
+        # Ombre des fenêtres inactives : le même noir, plus léger (D374).
+        "color_inactive": f'"rgba({r:02x}{g:02x}{b:02x}{round(s["inactive_opacity"] * 255):02x})"',
         "background_color": '"rgba({:02x}{:02x}{:02x}ff)"'.format(*to_srgb255(model["roles"]["surface-base"])),
     }
 
@@ -57,7 +59,7 @@ class HyprlandTest(unittest.TestCase):
         alt["density"]["comfortable"].update(tiling_gutter=12, tiling_margin=16)
         alt["radii"]["window"] = 7
         alt["window"]["border_width"] = 3
-        alt["window"]["floating_shadow"].update(range=24, offset_y=8, render_power=3)
+        alt["window"]["shadow"].update(range=24, offset_y=8, render_power=3, inactive_opacity=0.2)
         alt["surface_material"]["shade_opacity"] = 0.5
         self.models = [resolve(self.data), resolve(self.data, 200), resolve(alt)]
 
@@ -87,9 +89,9 @@ class HyprlandTest(unittest.TestCase):
             self.assertRegex(lua, r"blur\s*=\s*\{\s*enabled\s*=\s*true")
 
     def bad(self, **shadow) -> dict:
-        """Modèle dont l'ombre flottante est altérée. Entrée : clés de floating_shadow. Sortie : modèle résolu."""
+        """Modèle dont l'ombre des fenêtres est altérée. Entrée : clés de window.shadow. Sortie : modèle résolu."""
         alt = copy.deepcopy(self.data)
-        alt["window"]["floating_shadow"].update(shadow)
+        alt["window"]["shadow"].update(shadow)
         return resolve(alt)
 
     def test_shadow_rejects_range_off_grid(self):
@@ -105,6 +107,12 @@ class HyprlandTest(unittest.TestCase):
             with self.subTest(render_power=power), self.assertRaisesRegex(ValueError, "render_power"):
                 emit(self.bad(render_power=power))
 
+    def test_shadow_rejects_inactive_above_active(self):
+        """Une ombre inactive plus forte que l'active, ou négative, inverserait ou casserait le repère (D374)."""
+        for value in (0.5, -0.1):
+            with self.subTest(inactive_opacity=value), self.assertRaisesRegex(ValueError, "inactive_opacity"):
+                emit(self.bad(inactive_opacity=value))
+
     def test_rejects_negative_border(self):
         alt = copy.deepcopy(self.data)
         alt["window"]["border_width"] = -1
@@ -117,7 +125,7 @@ class HyprlandTest(unittest.TestCase):
                 emit(self.bad(range=value))
 
     def test_rejects_non_integers(self):
-        for key, value in (("render_power", 2.5), ("range", 16.0), ("offset_y", True)):
+        for key, value in (("render_power", 2.5), ("range", 16.0), ("offset_y", True), ("inactive_opacity", True)):
             with self.subTest(**{key: value}), self.assertRaisesRegex(ValueError, key):
                 emit(self.bad(**{key: value}))
         alt = copy.deepcopy(self.data)
@@ -160,8 +168,9 @@ class RulesTest(unittest.TestCase):
         return emit_rules(resolve(alt))
 
     def test_rules_values(self):
+        """Les tuiles gardent leur ombre (E1 ombrée, D374) : seule la règle du plein écran demeure."""
         lua = self.rules()
-        self.assertIn('{ name = "couche-1-sans-ombre", match = { float = false }, no_shadow = true },', lua)
+        self.assertNotIn("couche-1-sans-ombre", lua)
         self.assertIn('{ name = "plein-ecran-nu", match = { fullscreen_state_internal = 2 }, no_shadow = true, rounding = 0 },', lua)
 
     def test_rules_follow_fullscreen_radius(self):
@@ -173,13 +182,13 @@ class RulesTest(unittest.TestCase):
         self.assertIn("plein-ecran-nu", lua)
 
     def test_rules_order(self):
-        lua = self.rules()
+        lua = self.rules(e1_shadow=False)
         self.assertLess(lua.index("couche-1-sans-ombre"), lua.index("plein-ecran-nu"))
 
     @unittest.skipUnless(LUA, "aucun interpréteur Lua")
     def test_rules_load_as_list(self):
         with tempfile.NamedTemporaryFile("w", suffix=".lua", encoding="utf-8") as fh:
-            fh.write(self.rules())
+            fh.write(self.rules(e1_shadow=False))
             fh.flush()
             probe = f't = dofile("{fh.name}"); for _, r in ipairs(t) do print(r.name) end'
             out = subprocess.run([LUA, "-e", probe], capture_output=True, text=True, check=True).stdout.split()

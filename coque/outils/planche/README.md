@@ -49,7 +49,7 @@ page est chargée à la demande par un `Loader` : seule la page visible existe, 
   conteneur inactif : une démonstration des jetons `focus.*`, que la coque ne montre plus depuis L2-73) ; la barre d'espace bascule la sélection. Fond et texte sont portés par deux `ColorSpring`,
   donc par le ressort `transitions.state` ; la légende indique l'état courant et « en vol » pendant le ressort.
 - **Élévations** e0 à e3 : fond, reflet `sheenTop` sur `material.sheenMaxHeight`, arêtes claire et sombre,
-  ombrage. L'ombre portée de la planche emprunte `window.floatingShadow` (portée, décalage) et
+  ombrage. L'ombre portée de la planche emprunte `window.shadow` (portée, décalage) et
   `material.shade` ; le tramage IGN du reflet n'est pas rendu.
 - **Espacement**, **rayons**, et **typographie** : chaque taille de `typo.scale` aux graisses régulière et
   moyenne, puis la police à chasse fixe.

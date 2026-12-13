@@ -28,27 +28,32 @@ def _validate(raw: dict) -> None:
     Entrée : raw — TOML brut du modèle.
     Sortie : aucune.
     Erreurs : ValueError si un jeton n'est pas un entier (un booléen est refusé), si la portée de
-              l'ombre flottante sort de 1 à 100 (bornes de Hyprland, 0 éteindrait l'ombre), si la portée
+              l'ombre des fenêtres sort de 1 à 100 (bornes de Hyprland, 0 éteindrait l'ombre), si la portée
               ou le décalage n'est pas un multiple de la base (bible, ch. 3), si render_power sort de 1
-              à 4 (bornes de Hyprland), si border_width ou radii.fullscreen est négatif, ou si
+              à 4 (bornes de Hyprland), si window.shadow.inactive_opacity n'est pas un nombre ou sort
+              de 0 à surface_material.shade_opacity (une ombre inactive plus forte que l'active
+              inverserait le repère de la fenêtre active, D374), si border_width ou radii.fullscreen est négatif, ou si
               window.resize_step n'appartient pas à spacing.scale (le pas de redimensionnement reste
               sur l'échelle des espacements).
     Dépendances : aucune.
     """
-    s, base = raw["window"]["floating_shadow"], raw["scaling"]["height_multiple"]
-    tokens = {f"window.floating_shadow.{k}": s[k] for k in ("range", "offset_y", "render_power")}
+    s, base = raw["window"]["shadow"], raw["scaling"]["height_multiple"]
+    tokens = {f"window.shadow.{k}": s[k] for k in ("range", "offset_y", "render_power")}
     tokens |= {"window.border_width": raw["window"]["border_width"], "radii.fullscreen": raw["radii"]["fullscreen"]}
     tokens["window.resize_step"] = raw["window"]["resize_step"]
     for name, val in tokens.items():
         if type(val) is not int:
             raise ValueError(f"{name} = {val!r} : entier attendu")
     if not 1 <= s["range"] <= 100:
-        raise ValueError(f"window.floating_shadow.range = {s['range']} hors des bornes de Hyprland (1 à 100)")
+        raise ValueError(f"window.shadow.range = {s['range']} hors des bornes de Hyprland (1 à 100)")
     for key in ("range", "offset_y"):
         if s[key] % base:
-            raise ValueError(f"window.floating_shadow.{key} = {s[key]} n'est pas un multiple de {base}")
+            raise ValueError(f"window.shadow.{key} = {s[key]} n'est pas un multiple de {base}")
+    inactive, active = s["inactive_opacity"], raw["surface_material"]["shade_opacity"]
+    if type(inactive) not in (int, float) or not 0 <= inactive <= active:
+        raise ValueError(f"window.shadow.inactive_opacity = {inactive!r} : nombre de 0 à {active} (shade_opacity) attendu")
     if not 1 <= s["render_power"] <= 4:
-        raise ValueError(f"window.floating_shadow.render_power = {s['render_power']} hors des bornes de Hyprland (1 à 4)")
+        raise ValueError(f"window.shadow.render_power = {s['render_power']} hors des bornes de Hyprland (1 à 4)")
     for name in ("window.border_width", "radii.fullscreen"):
         if tokens[name] < 0:
             raise ValueError(f"{name} = {tokens[name]} : entier positif ou nul attendu")
@@ -92,7 +97,7 @@ def emit(model: dict) -> str:
     raw = model["raw"]
     _validate(raw)
     g = raw["glass"]
-    d, s, mat = raw["density"]["comfortable"], raw["window"]["floating_shadow"], raw["surface_material"]
+    d, s, mat = raw["density"]["comfortable"], raw["window"]["shadow"], raw["surface_material"]
     return "\n".join([
         "-- GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN",
         "-- Usage : hl.config(require(\"generated.hyprland-tokens\"))",
@@ -106,13 +111,15 @@ def emit(model: dict) -> str:
         "    },",
         "    decoration = {",
         f"        rounding = {raw['radii']['window']},",
-        # Ombre globale de la couche 2 ; hyprland-rules.lua la retire aux fenêtres tuilées.
+        # Ombre de toutes les fenêtres : marquée sur la fenêtre active, légère sur les autres (D374) ; le passage de
+        # l'une à l'autre suit l'animation fadeShadow. hyprland-rules.lua ne la retire qu'au plein écran.
         "        shadow = {",
         "            enabled      = true,",
         f"            range        = {s['range']},",
         f"            render_power = {s['render_power']},",
         f"            offset       = {{ 0, {s['offset_y']} }},",
         f"            color        = \"{_rgba(Oklch(**mat['shadow_color']), mat['shade_opacity'])}\",",
+        f"            color_inactive = \"{_rgba(Oklch(**mat['shadow_color']), s['inactive_opacity'])}\",",
         "        },",
         # Flou du verre de la coque ; les popups des applications ne sont jamais floutés.
         "        blur = {",

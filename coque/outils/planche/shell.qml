@@ -455,9 +455,9 @@ ShellRoot {
                                         layer.effect: MultiEffect {
                                             shadowEnabled: true
                                             shadowColor: Theme.material.shade
-                                            blurMax: Theme.window.floatingShadow.range
+                                            blurMax: Theme.window.shadow.range
                                             shadowBlur: 1
-                                            shadowVerticalOffset: Theme.window.floatingShadow.offsetY
+                                            shadowVerticalOffset: Theme.window.shadow.offsetY
                                         }
                                         // Arêtes d'un liseré : sans anticrénelage, le rectangle d'un pixel physique
                                         // couvre exactement une rangée de pixels, quelle que soit sa position.
