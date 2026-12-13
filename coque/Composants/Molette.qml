@@ -8,12 +8,13 @@ import "../Theme"
 // suivant la courbe motion.wheel.easing, relancée à chaque cran : des crans rapides s'additionnent. Au pavé tactile
 // (événement portant un déplacement en pixels), la vue suit le doigt au pixel, sans animation. En mouvement réduit
 // (Theme.mouvementReduit), la vue se pose sur sa cible sans animation. La cible reste bornée à la course de la vue,
-// origine comprise (une ListView peut avoir un originY non nul). Déclaré après les enfants de la vue, il ne prend que
+// origine comprise (une ListView peut avoir un originY non nul) ; quand le contenu raccourcit, une animation en cours
+// est ramenée à la nouvelle fin, et une vue au repos y est posée. Déclaré après les enfants de la vue, il ne prend que
 // la molette qu'aucun d'eux n'a consommée (une liste, un compteur).
 // Entrées : vue, le Flickable ou la ListView à faire défiler (requis).
 // Sorties : cible, la position visée par la dernière demande ; anime, vrai tant que l'animation court ; arrivee, la
 // position où la vue s'arrêtera (cible pendant l'animation, la position présente sinon) ; course, la plus grande
-// distance de défilement, jamais négative. Fonctions : borner, poser, aller, cran.
+// distance de défilement, jamais négative. Fonctions : borner, poser, aller, cran, contenir.
 // Erreurs : aucune ; avant le chargement du mouvement (Theme.motion absent), un cran ne déplace rien.
 // Dépendances : QtQuick (WheelHandler, NumberAnimation, Flickable), Theme (motion.wheel, mouvementReduit).
 WheelHandler {
@@ -36,6 +37,10 @@ WheelHandler {
 
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     onWheel: event => cran(event.angleDelta.y, event.pixelDelta.y)
+    onCourseChanged: {
+        if (anime) { if (borner(cible) !== cible) aller(borner(cible)) }
+        else if (vue && borner(vue.contentY) !== vue.contentY) poser(borner(vue.contentY))
+    }
 
     // borner — ramène une position dans la course de la vue. Entrée : y, valeur de contentY. Sortie : y borné entre
     // originY et originY + course. Erreurs : aucune. Dépendances : vue, course.
@@ -69,5 +74,14 @@ WheelHandler {
     function cran(angle, pixels) {
         if (pixels !== 0) return poser(borner(vue.contentY - pixels))
         aller(borner(arrivee - angle / 120 * (Theme.motion?.wheel?.step ?? 0)))
+    }
+
+    // contenir — fait défiler la vue, par l'animation de la molette, juste assez pour qu'une bande du contenu y soit
+    // entière, à une marge du bord (son haut seul si elle est plus haute que la vue). Entrées : haut et bas de la bande,
+    // dans le repère de contentY ; marge, 0 par défaut. Sortie : aucune. Erreurs : aucune ; une bande déjà entière ne
+    // déplace rien. Dépendances : arrivee, aller, borner, vue.
+    function contenir(haut, bas, marge = 0) {
+        if (haut < arrivee) aller(borner(haut - marge))
+        else if (bas > arrivee + vue.height) aller(borner(bas - haut > vue.height ? haut - marge : bas - vue.height + marge))
     }
 }

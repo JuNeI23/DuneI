@@ -336,12 +336,8 @@ FocusScope {
             boundsBehavior: Flickable.StopAtBounds
             contentHeight: colonne.height
 
-            readonly property real maximum: Math.max(0, contentHeight - height)
-
-            // Un contenu qui raccourcit ne laisse pas la vue au-delà de sa fin.
-            onMaximumChanged: if (contentY > maximum) molette.poser(maximum)
-
-            // La molette est prise après les enfants : un contrôle qui la consomme la garde.
+            // La molette est prise après les enfants : un contrôle qui la consomme la garde. Un contenu qui raccourcit
+            // ne laisse pas la vue au-delà de sa fin (Molette).
             Molette { id: molette; vue: defilement }
 
             Column {

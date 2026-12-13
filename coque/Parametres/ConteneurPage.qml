@@ -151,17 +151,13 @@ Item {
     // focus du clavier soit entier dans la vue (son haut seul s'il est plus haut qu'elle), à une marge de page de
     // son bord. Un élément hors de la page (barre latérale, retour d'une sous-page) ne la fait pas défiler.
     // Entrée : item, l'élément qui a le focus actif. Sortie : aucune. Erreurs : aucune ; un élément nul, caché ou
-    // déjà visible ne déplace rien. Dépendances : defilement, contenu, molette (arrivee, aller, borner), marge.
+    // déjà visible ne déplace rien. Dépendances : defilement, contenu, molette (contenir), marge.
     function montrerFocus(item) {
         let o = item
         while (o && o !== contenu) o = o.parent
         if (!o || !item.visible) return
         const haut = item.mapToItem(defilement.contentItem, 0, 0).y
-        const bas = haut + item.height
-        const vue = molette.arrivee
-        if (haut < vue) molette.aller(molette.borner(haut - marge))
-        else if (bas > vue + defilement.height)
-            molette.aller(molette.borner(item.height > defilement.height ? haut - marge : bas - defilement.height + marge))
+        molette.contenir(haut, haut + item.height, marge)
     }
 
     onEmplacementChanged: basculer()
