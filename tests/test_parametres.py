@@ -501,6 +501,50 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         e = self.etat()
         self.assertEqual((e["defilement"]["y"], e["defilement"]["anime"]), (maxi - 37, False))
 
+    def test_barre_conteneur(self):
+        """La barre complète de Paramètres : saisissable, large d'une marge de page, collée au bord droit de la vue,
+        montrée à chaque changement de page et immobile quand la page défile sous elle."""
+        self.ouvrir("vpn")
+        self.ouvrir("wifi")
+        b = self.jusqua(lambda e: e["barre"]["utile"] and not e["barre"]["active"], "barre éteinte")["barre"]
+        self.assertEqual((b["saisie"], b["zone"]), (True, self.vue(55)["reglages"]["pageMargin"]))
+        self.assertEqual(b["droite"], b["vueDroite"])
+        # Revenir sur une page déjà construite la montre, bien que ni la position retrouvée ni l'utilité de la
+        # barre ne changent (à la première visite, la page en construction la rallume d'elle-même).
+        b = self.ouvrir("vpn")["barre"]
+        self.assertEqual((b["utile"], b["active"]), (True, True))
+        # La page défile sous la barre, qui reste posée sur la vue.
+        self.ipc("essai", "molette", "0", "-200")
+        e = self.etat()
+        self.assertEqual((e["defilement"]["y"], e["barre"]["haut"]), (200, e["barre"]["vueHaut"]))
+
+    def test_barre_tirer_arrete_elan(self):
+        """Tirer la pilule pendant que la molette lissée anime encore la page arrête l'animation, sans retour en
+        arrière : la page reste là où la pilule l'a posée."""
+        self.ouvrir("wifi")
+        maxi = self.jusqua(lambda e: e["defilement"]["max"] > 3 * self.pas and
+                           e["defilement"]["max"] == self.etat()["defilement"]["max"], "page mise en page")["defilement"]["max"]
+        g = json.loads(self.ipc("essai", "glisserBarre", "40", "true"))
+        self.assertTrue(g["animait"])
+        b = g["barre"]
+        attendu = g["avant"] + 40 * maxi / (b["hauteur"] - 4 * b["retrait"] - b["pouce"]["h"])
+        self.assertAlmostEqual(g["apres"], attendu, places=3)
+        self.assertFalse(g["anime"])
+        # Au-delà de la durée de l'animation de la molette, la page n'a pas bougé.
+        duree = json.loads((self.dir / "motion.json").read_text(encoding="utf-8"))["wheel"]["duration"]
+        time.sleep(2 * duree / 1000)
+        e = self.etat()["defilement"]
+        self.assertEqual((e["y"], e["cible"], e["anime"]), (g["apres"], g["apres"], False))
+
+    def test_barre_page_courte(self):
+        """Une page qui tient dans la fenêtre, après une page qui dépassait : ni barre ni zone de saisie."""
+        self.ouvrir("wifi")
+        self.jusqua(lambda e: e["barre"]["utile"], "page qui dépasse")
+        self.ipc("essai", "pousserCourte")
+        e = self.jusqua(lambda e: e["niveau"] == 1, "sous-page courte posée")
+        b = e["barre"]
+        self.assertEqual((e["defilement"]["max"], b["utile"], b["souris"], b["apparition"]), (0, False, False, 0))
+
     def test_sous_page_et_retour(self):
         self.ouvrir("wifi")
         self.ipc("essai", "molette", "-120", "0")

@@ -82,6 +82,22 @@ ShellRoot {
             + Array.from(o.children ?? []).reduce((n, e) => n + essai.ombres(e), 0)
     }
 
+    // Sous-page courte, qui tient dans la vue : éprouve une page sans barre de défilement après une page qui dépassait.
+    property Component courte: Component { Item { property var conteneur: null; implicitHeight: 40; function atteindre(chemin) {} } }
+
+    // barre — état de la barre de défilement d'un ConteneurPage. Entrée : c, le conteneur. Sortie : { saisie, zone ;
+    // droite et haut, bord droit et haut de la barre, vueDroite et vueHaut, ceux de la vue, dans le repère du
+    // conteneur ; hauteur de la barre ; retrait (Theme.defilement.retrait) ; pouce { y, h } ; active, utile ; souris,
+    // vrai quand la zone de saisie est active ; apparition, cible du fondu }. Erreurs : aucune.
+    // Dépendances : ConteneurPage (barre, defilement), BarreDefilement (pouce, souris, apparition), Theme.
+    function barre(c) {
+        const b = c.barre, v = c.defilement
+        return { saisie: b.saisie, zone: b.zone, droite: b.mapToItem(c, b.width, 0).x, haut: b.mapToItem(c, 0, 0).y,
+            vueDroite: v.mapToItem(c, v.width, 0).x, vueHaut: v.mapToItem(c, 0, 0).y, hauteur: b.height,
+            retrait: Theme.defilement?.retrait ?? 0, pouce: { y: b.pouce.y, h: b.pouce.height }, active: b.active,
+            utile: b.utile, souris: b.souris.enabled, apparition: b.apparition.cible }
+    }
+
     IpcHandler {
         target: "essai"
 
@@ -89,7 +105,8 @@ ShellRoot {
         // fenetre (construite) ; titre ; entrees (libellés des pages), groupes (titres de groupe), ys (ordonnées
         // des entrées), gras (libellé de l'entrée en graisse moyenne), entreesVisibles ; plaque { y, cible, hauteur } ;
         // champ (texte de la recherche) ; resultats [{ libelle, origine }] ; chargees (pages construites) ;
-        // defilement { y, cible, max, anime } ; niveau, retour, glisse (pile de sous-pages) ; evidence (objectName
+        // defilement { y, cible, max, anime } ; niveau, retour, glisse (pile de sous-pages) ; barre (barre de
+        // défilement du conteneur, voir essai.barre) ; evidence (objectName
         // de l'élément mis en évidence, vide sinon) ; curseur { pages, resultats : { courant (currentIndex),
         // dedans (curseurDedans), teinte (teinte visée par la plaque) } ; neutre, le fond controlRaised ; ombres,
         // nombre d'OmbreControle dans la barre } }. Erreurs : aucune ; fenêtre fermée, seuls les quatre premiers
@@ -111,7 +128,7 @@ ShellRoot {
                 resultats: b.cherche ? b.trouves.map(r => ({ libelle: r.libelle, origine: Registre.page(r.page).libelle })) : [],
                 chargees: c.chargees,
                 defilement: { y: c.defilement.contentY, cible: c.cible, max: c.maximum, anime: c.anime },
-                niveau: c.niveau, retour: c.niveau ? "‹ " + c.retour : "", glisse: c.glisse,
+                niveau: c.niveau, retour: c.niveau ? "‹ " + c.retour : "", glisse: c.glisse, barre: essai.barre(c),
                 evidence: c.enEvidence?.objectName ?? "",
                 curseur: { pages: essai.plaque(b.liste), resultats: essai.plaque(b.resultats),
                     neutre: String(Theme.stateColors("controlRaised", "none", "rest").fill), ombres: essai.ombres(b) }
@@ -158,6 +175,30 @@ ShellRoot {
             e.mouseWheel(c, c.width / 2, c.height / 2, Qt.NoButton, Qt.NoModifier, 0, angle, -1)
             e.destroy()
         }
+
+        // glisserBarre — tire la pilule de la barre de défilement d'un geste réel de souris : pression en son milieu,
+        // déplacement de dy pixels, relâchement. Entrées : dy ; elan, vrai pour lancer d'abord l'animation de la
+        // molette vers le bas de la page (ConteneurPage.aller(maximum)), comme un cran encore en cours. Sortie : JSON
+        // { animait, vrai si l'animation tournait à la pression ; avant, contentY à la pression ; apres, contentY
+        // après le relâchement ; anime ; barre, l'état de la barre à la pression (voir essai.barre) }.
+        // Erreurs : fenêtre fermée, TypeError au journal. Dépendances : QtTest (TestEvent), fenetre.conteneur, barre.
+        function glisserBarre(dy: real, elan: bool): string {
+            const c = fenetre.conteneur, b = c.barre
+            if (elan) c.aller(c.maximum)
+            const r = { animait: c.anime, avant: c.defilement.contentY, barre: essai.barre(c) }
+            const x = b.width / 2, y = b.pouce.y + b.pouce.height / 2
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", b)
+            e.mousePress(b, x, y, Qt.LeftButton, Qt.NoModifier, -1)
+            e.mouseMove(b, x, y + dy, -1, Qt.LeftButton, Qt.NoModifier)
+            e.mouseRelease(b, x, y + dy, Qt.LeftButton, Qt.NoModifier, -1)
+            e.destroy()
+            return JSON.stringify(Object.assign(r, { apres: c.defilement.contentY, anime: c.anime }))
+        }
+
+        // pousserCourte — ouvre la sous-page courte, qui tient dans la vue, au-dessus de la page montrée.
+        // Entrées : aucune. Sortie : aucune. Erreurs : fenêtre fermée, TypeError au journal.
+        // Dépendances : courte, ConteneurPage.pousser.
+        function pousserCourte(): void { fenetre.conteneur.pousser(essai.courte) }
 
         // atteindre — ouvre une page sur un de ses réglages, comme un résultat de recherche. Entrées : page ;
         // cheminJson, un objet JSON {"chemin": [...]} (un tableau nu serait déformé par la ligne de commande).

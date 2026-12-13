@@ -10,6 +10,9 @@ import "../Composants"
 // défilement est retenue par page et par niveau pendant la vie de la fenêtre : on la retrouve en changeant de page
 // comme en revenant d'une sous-page, et une page quittée dans une sous-page y est retrouvée. Un changement de page
 // se fait par un fondu-glissé court (ressort « reveal »).
+// Barre de défilement (L2-33) : une BarreDefilement complète, posée sur la vue et non dans son contenu, montre la
+// position de la page à chaque défilement comme à chaque changement de page, puis s'éteint ; elle se saisit dans la
+// marge droite de la page, et la tirer pose la page d'un coup, animation de la molette arrêtée.
 // Molette (Theme.motion.wheel) : à la souris, chaque cran déplace une cible cumulée de wheel.step pixels, rejointe
 // par une animation de wheel.duration millisecondes relancée à chaque cran ; au pavé tactile (événement portant un
 // déplacement en pixels), la page suit le doigt au pixel, sans animation. En mouvement réduit (Theme.mouvementReduit),
@@ -25,9 +28,10 @@ import "../Composants"
 // montrer animent ; maximum, plus grande position de défilement ; niveau, profondeur de la pile de la page montrée
 // (0 : page mère) ; courante, la page ou sous-page au sommet ; mere, la page mère montrée ; glisse, vrai tant qu'une
 // sous-page glisse ; retour, le libellé de la rangée de retour, vide au niveau 0 ; chargees, identifiants des pages
-// construites ; enEvidence, l'élément mis en évidence, null sinon. Fonctions : pousser, revenir, montrer, cran.
+// construites ; enEvidence, l'élément mis en évidence, null sinon ; barre, la BarreDefilement de la vue.
+// Fonctions : pousser, revenir, montrer, cran.
 // Erreurs : aucune ; une page dont le fichier ne charge pas laisse son emplacement vide, l'erreur de Qt au journal.
-// Dépendances : Registre, EtatParametres (page, chemin), Ressort, Bouton, Theme (motion.wheel, motion.delays, space,
+// Dépendances : Registre, EtatParametres (page, chemin), Ressort, Bouton, BarreDefilement, Theme (motion.wheel, motion.delays, space,
 // color.accentDiscret, reglages.evidence, radius, mouvementReduit), QtQuick (Flickable, WheelHandler, NumberAnimation).
 // Cotes : pages en retrait de reglages.pageMargin ; rangée de retour séparée de sa sous-page de space.scale[1] ; la
 // page entrante monte de reglages.pageRise.
@@ -44,6 +48,7 @@ Item {
     // Emplacement dont le défilement est à l'écran ; il ne suit emplacement qu'une fois la position de l'ancien retenue.
     property Item _montre: null
     readonly property alias defilement: defilement
+    readonly property alias barre: barre
     readonly property bool anime: elan.running
     readonly property real marge: Theme.reglages?.pageMargin ?? 0
     readonly property bool dnRelief: true
@@ -102,7 +107,7 @@ Item {
     // basculer — passe à l'emplacement de la page demandée : retient la position de l'ancien, construit la page à sa
     // première visite, retrouve sa position et joue le fondu-glissé d'entrée, puis suit l'ancre demandée. Entrées :
     // aucune. Sortie : aucune. Erreurs : aucune ; sans changement d'emplacement, ne fait que suivre l'ancre.
-    // Dépendances : emplacement, retenir, poser, entree, suivre.
+    // Dépendances : emplacement, retenir, poser, entree, suivre, barre.
     function basculer() {
         if (emplacement !== _montre) {
             elan.stop()
@@ -110,6 +115,7 @@ Item {
             _montre = emplacement
             emplacement?.charger()
             poser(emplacement?.positions[emplacement.pile.length] ?? 0)
+            barre.signaler()
         }
         suivre()
     }
@@ -336,5 +342,17 @@ Item {
                 color: Theme.color?.accentDiscret ?? "transparent"
             }
         }
+    }
+
+    // Barre de défilement : sœur de la vue et ancrée à elle, car un enfant déclaré dans un Flickable irait dans son
+    // contenu et défilerait avec la page. Sa zone de saisie couvre la marge droite de la page.
+    BarreDefilement {
+        id: barre
+        anchors { right: defilement.right; top: defilement.top; bottom: defilement.bottom }
+        vue: defilement
+        saisie: true
+        zone: conteneur.marge
+        poser: y => conteneur.poser(y)
+        aller: y => conteneur.aller(y)
     }
 }
