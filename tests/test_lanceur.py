@@ -1401,6 +1401,53 @@ class ClavierTest(FenetreTest):
         self.assertTrue(r["texteNeutre"], r)
         self.assertTrue(r["toucheAccent"], r)
 
+    def temoin(self) -> dict | None:
+        """État du témoin de défilement de la liste des résultats (voir l'IPC essai.temoin).
+
+        Entrées : aucune. Sortie : dictionnaire, ou None lanceur fermé. Erreurs : échec sur une réponse illisible.
+        Dépendances : essai_ipc.
+        """
+        return json.loads(self.essai_ipc("temoin") or "null")
+
+    def test_temoin_lanceur(self):
+        """Vérifie le témoin de défilement de la liste des résultats (L2-33) : il ne prend jamais le pointeur, reste
+        caché tant que les résultats tiennent, et s'allume dès que trente résultats font dépasser la liste.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : injecter, lanceur, taper, temoin,
+        jusqua, entree, ENTREES.
+        """
+        self.injecter(entrees=ENTREES + [entree(f"essai{i:02}", f"Essai {i:02}") for i in range(30)])
+        self.lanceur("ouvrir")
+        self.jusqua(lambda: self.etat()["ouvert"], "lanceur ouvert")
+        self.taper("fire")
+        t = self.jusqua(lambda: (t := self.temoin()) and self.etat()["cles"] and t, "liste affichée")
+        self.assertEqual((t["saisie"], t["souris"], t["utile"]), (False, False, False))
+        self.lanceur("fermer")
+        self.lanceur("ouvrir")
+        self.jusqua(lambda: self.etat()["ouvert"], "lanceur rouvert")
+        self.taper("essai")
+        t = self.jusqua(lambda: (t := self.temoin()) and t["utile"] and t, "témoin utile")
+        self.assertEqual((t["saisie"], t["souris"], t["active"]), (False, False, True))
+
+    def test_temoin_lanceur_en_bas(self):
+        """Vérifie que la pilule du témoin touche le bas de sa piste quand la ligne retenue est le dernier résultat,
+        quelle que soit l'origine de la ListView (point de vigilance 3 de L2-33) : son bord bas est à deux retraits du
+        bas de la vue.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : injecter, lanceur, taper, cle,
+        temoin, etat, jusqua, entree, ENTREES.
+        """
+        self.injecter(entrees=ENTREES + [entree(f"essai{i:02}", f"Essai {i:02}") for i in range(30)])
+        self.lanceur("ouvrir")
+        self.jusqua(lambda: self.etat()["ouvert"], "lanceur ouvert")
+        self.taper("essai")
+        self.jusqua(lambda: (t := self.temoin()) and t["utile"], "témoin utile")
+        self.cle(*["down"] * 29)
+        self.jusqua(lambda: self.etat()["sel"]["rang"] == 29, "dernier résultat retenu")
+        t = self.jusqua(lambda: (t := self.temoin()) and abs(t["pouceBas"] - (t["hauteur"] - 2 * t["retrait"])) < 0.5
+                        and t, "pilule au bas de la piste")
+        self.assertAlmostEqual(t["pouceBas"], t["hauteur"] - 2 * t["retrait"], delta=0.5)
+
     def test_puce_curseur_sans_aplat(self):
         """Vérifie que la puce de l'accueil sous le curseur grandit, prend color.accentStandalone pour son contenu sans
         aucun aplat d'accent, et que la puce voisine reste au texte secondaire.

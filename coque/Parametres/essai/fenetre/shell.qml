@@ -106,7 +106,8 @@ ShellRoot {
         // des entrées), gras (libellé de l'entrée en graisse moyenne), entreesVisibles ; plaque { y, cible, hauteur } ;
         // champ (texte de la recherche) ; resultats [{ libelle, origine }] ; chargees (pages construites) ;
         // defilement { y, cible, max, anime } ; niveau, retour, glisse (pile de sous-pages) ; barre (barre de
-        // défilement du conteneur, voir essai.barre) ; evidence (objectName
+        // défilement du conteneur, voir essai.barre) ; temoin (témoin de défilement de la liste des pages : { saisie,
+        // souris (zone du pointeur active), utile, active }, null sans témoin) ; evidence (objectName
         // de l'élément mis en évidence, vide sinon) ; curseur { pages, resultats : { courant (currentIndex),
         // dedans (curseurDedans), teinte (teinte visée par la plaque) } ; neutre, le fond controlRaised ; ombres,
         // nombre d'OmbreControle dans la barre } }. Erreurs : aucune ; fenêtre fermée, seuls les quatre premiers
@@ -129,6 +130,8 @@ ShellRoot {
                 chargees: c.chargees,
                 defilement: { y: c.defilement.contentY, cible: c.cible, max: c.maximum, anime: c.anime },
                 niveau: c.niveau, retour: c.niveau ? "‹ " + c.retour : "", glisse: c.glisse, barre: essai.barre(c),
+                temoin: b.temoin ? { saisie: b.temoin.saisie, souris: b.temoin.souris.enabled, utile: b.temoin.utile,
+                    active: b.temoin.active } : null,
                 evidence: c.enEvidence?.objectName ?? "",
                 curseur: { pages: essai.plaque(b.liste), resultats: essai.plaque(b.resultats),
                     neutre: String(Theme.stateColors("controlRaised", "none", "rest").fill), ombres: essai.ombres(b) }
@@ -199,6 +202,14 @@ ShellRoot {
         // Entrées : aucune. Sortie : aucune. Erreurs : fenêtre fermée, TypeError au journal.
         // Dépendances : courte, ConteneurPage.pousser.
         function pousserCourte(): void { fenetre.conteneur.pousser(essai.courte) }
+
+        // allonger — ajoute au registre des pages factices du groupe « Essai », pour que la liste des pages dépasse la
+        // barre latérale. Entrée : n, nombre de pages. Sortie : aucune. Erreurs : aucune. Dépendances : Registre.
+        function allonger(n: int): void {
+            const page = i => ({ id: "essai" + i, groupe: "Essai", libelle: "Essai " + i, glyphe: "video-display",
+                teinte: 0, composant: Qt.resolvedUrl("pages/ProvisoireWifi.qml"), index: [] })
+            Registre.pages = Registre.pages.concat(Array.from({ length: n }, (_, i) => page(i)))
+        }
 
         // atteindre — ouvre une page sur un de ses réglages, comme un résultat de recherche. Entrées : page ;
         // cheminJson, un objet JSON {"chemin": [...]} (un tableau nu serait déformé par la ligne de commande).

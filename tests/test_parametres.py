@@ -501,6 +501,16 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         e = self.etat()
         self.assertEqual((e["defilement"]["y"], e["defilement"]["anime"]), (maxi - 37, False))
 
+    def test_temoin_barre_laterale(self):
+        """Le témoin de défilement de la liste des pages (L2-33) : il ne prend jamais le pointeur, reste caché tant que
+        les pages tiennent dans la barre latérale, et s'allume quand douze pages de plus la font dépasser."""
+        t = self.ouvrir("wifi")["temoin"]
+        self.assertIsNotNone(t)
+        self.assertEqual((t["saisie"], t["souris"], t["utile"]), (False, False, False))
+        self.ipc("essai", "allonger", "12")
+        t = self.jusqua(lambda e: e["temoin"]["utile"], "témoin utile")["temoin"]
+        self.assertEqual((t["saisie"], t["souris"], t["active"]), (False, False, True))
+
     def test_barre_conteneur(self):
         """La barre complète de Paramètres : saisissable, large d'une marge de page, collée au bord droit de la vue,
         montrée à chaque changement de page et immobile quand la page défile sous elle."""

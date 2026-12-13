@@ -1107,6 +1107,36 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.ipc("focus"), "recherche", "le focus reste sur le bouton")
         self.ipc("survoler", "")
 
+    def test_temoin_popover_reseau(self):
+        """Vérifie le témoin de défilement de la liste des réseaux (L2-33) : il ne prend jamais le pointeur, reste
+        caché tant que la liste tient, et devient utile quand douze réseaux enregistrés de plus la font dépasser.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : ouvrir, ipc, jusqua.
+        """
+        t = self.ouvrir()["temoin"]
+        self.assertIsNotNone(t)
+        self.assertEqual((t["saisie"], t["souris"], t["utile"]), (False, False, False))
+        self.ipc("remplir")
+        self.ipc("enregistrerVoisins")
+        t = self.jusqua(lambda p: p["temoin"]["utile"], "témoin utile")["temoin"]
+        self.assertEqual((t["saisie"], t["souris"]), (False, False))
+
+    def test_temoin_reseau_allume_a_l_ouverture(self):
+        """Vérifie que le témoin s'allume à chaque ouverture du popover hébergé, dont le contenu survit aux
+        fermetures, quand la liste dépasse : éteint après le délai, il se rallume à la réouverture (L2-33).
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : ipc, ouvrir, jusqua, panneau.
+        """
+        self.ipc("heberger")
+        self.ouvrir()
+        self.ipc("remplir")
+        self.ipc("enregistrerVoisins")
+        self.jusqua(lambda p: p["temoin"] and p["temoin"]["utile"] and p["temoin"]["active"], "témoin allumé")
+        self.jusqua(lambda p: not p["temoin"]["active"], "témoin éteint")
+        self.ipc("ouvrir", "false")
+        self.ipc("ouvrir", "true")
+        self.assertTrue(self.panneau()["temoin"]["active"])
+
     def test_popover_reseau_defile_au_clavier(self):
         # Les flèches vers le bas dans une liste plus haute que sa fenêtre la font défiler, en glissant : la rangée du
         # curseur finit entièrement visible.

@@ -12,7 +12,7 @@ import "Lanceur"
 // calque) et y presse de vraies touches de Qt par un TestCase de QtTest (keyClick) : l'évènement suit le chemin réel,
 // du champ (Keys.onPressed) à la Recherche, jusqu'à Lanceur.touche. Aucun clavier de la session n'est jamais pris.
 // tests/test_lanceur.py (ClavierTest) la pilote.
-// Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; IPC « essai » : injecter, cle, focus, reperes, puce,
+// Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; IPC « essai » : injecter, cle, focus, reperes, temoin, puce,
 // capturer, tenir (le cadre reste posé après la fermeture, comme pendant le fondu de sortie).
 // Sorties : « essai : prêt » au démarrage ; « essai : exécuté <genre> <cible> » à chaque action.
 // Erreurs : celles de Theme, dans le journal.
@@ -71,6 +71,18 @@ ShellRoot {
         function reperes(): string {
             const c = charge.item, r = c?.reperes() ?? null
             return JSON.stringify(r ? Object.assign({ largeur: c.width }, r) : null)
+        }
+
+        // temoin — état du témoin de défilement de la liste des résultats (L2-33). Entrées : aucune.
+        // Sortie : objet JSON {saisie, souris (zone du pointeur active), utile, active, hauteur (de la vue), pouceBas
+        // (bord bas de la pilule dans le repère de la vue), origine (originY de la vue), retrait
+        // (Theme.defilement.retrait)} ; « null » lanceur fermé. Erreurs : aucune.
+        // Dépendances : charge (CadreLanceur.liste, Liste.temoin, BarreDefilement), Theme.
+        function temoin(): string {
+            const l = charge.item?.liste, b = l?.temoin
+            return JSON.stringify(b ? { saisie: b.saisie, souris: b.souris.enabled, utile: b.utile, active: b.active,
+                hauteur: l.height, pouceBas: b.pouce.mapToItem(l, 0, b.pouce.height).y, origine: l.originY,
+                retrait: Theme.defilement?.retrait ?? 0 } : null)
         }
 
         // puce — libellé de la puce de l'accueil sous le curseur (voir Accueil.puceChoisie).

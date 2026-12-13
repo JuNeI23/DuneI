@@ -386,6 +386,45 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.ipc("recherche"), "true")
         self.assertEqual(self.ipc("focus"), "recherche", "focus gardé pendant la recherche")
 
+    def test_temoins_popover_bluetooth(self):
+        """Vérifie les deux témoins de défilement du popover (L2-33), « Mes appareils » et « Autres appareils » : ils ne
+        prennent jamais le pointeur, restent cachés tant que leur liste tient, et deviennent utiles quand six appareils
+        de plus la font dépasser.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : ouvrir, ipc, jusqua.
+        """
+        p = self.ouvrir()
+        for nom in ("temoinMes", "temoinProches"):
+            with self.subTest(temoin=nom):
+                self.assertIsNotNone(p[nom])
+                self.assertEqual((p[nom]["saisie"], p[nom]["souris"], p[nom]["utile"]), (False, False, False))
+        self.ipc("remplir")
+        p = self.jusqua(lambda p: p["temoinMes"]["utile"], "témoin de « Mes appareils » utile")
+        self.assertFalse(p["temoinProches"]["utile"])
+        self.ipc("remplirProches")
+        p = self.jusqua(lambda p: p["temoinProches"]["utile"], "témoin de « Autres appareils » utile")
+        for nom in ("temoinMes", "temoinProches"):
+            with self.subTest(temoin=nom):
+                self.assertEqual((p[nom]["saisie"], p[nom]["souris"]), (False, False))
+
+    def test_temoins_bluetooth_allumes_a_l_ouverture(self):
+        """Vérifie que les deux témoins s'allument à chaque ouverture du popover hébergé, dont le contenu survit aux
+        fermetures, quand leurs listes dépassent : éteints après le délai, ils se rallument à la réouverture (L2-33).
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : ipc, ouvrir, jusqua, panneau.
+        """
+        self.ipc("heberger")
+        self.ouvrir()
+        self.ipc("remplir")
+        self.ipc("remplirProches")
+        self.jusqua(lambda p: p["temoinMes"] and p["temoinMes"]["utile"] and p["temoinProches"]["utile"],
+                    "témoins utiles")
+        self.jusqua(lambda p: not p["temoinMes"]["active"] and not p["temoinProches"]["active"], "témoins éteints")
+        self.ipc("ouvrir", "false")
+        self.ipc("ouvrir", "true")
+        p = self.panneau()
+        self.assertEqual((p["temoinMes"]["active"], p["temoinProches"]["active"]), (True, True))
+
     def test_popover_bluetooth_defile_au_clavier(self):
         # Les flèches vers le bas dans « Mes appareils », plus haut que sa fenêtre, la font défiler en glissant : la
         # rangée du curseur finit entièrement visible.

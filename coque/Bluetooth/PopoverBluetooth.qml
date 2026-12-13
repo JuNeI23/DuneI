@@ -45,12 +45,15 @@ import "bluetooth.js" as Bt
 // chevron déplie « Oublier cet appareil », qui devient un membre du groupe, sous sa ligne. Entrée et Espace font ce que
 // fait le clic, et chaque liste défile pour garder la rangée du curseur à l'écran. Le curseur ne se montre que venu du
 // clavier (visualFocus).
+// Défilement (L2-33) : chaque liste porte un témoin de défilement à son bord droit, qui montre sa position quand elle
+// dépasse sa hauteur ; il ne prend jamais le pointeur, et s'allume à chaque ouverture comme à chaque défilement.
 // Entrées : ancre, l'indicateur de la barre ; ouvert, à affecter (voir Overlay) ; associees, voir Overlay ; etat, la
 // source de l'état et des actions, EtatBluetooth par défaut (la coque d'essai y met un factice).
 // Sorties : ferme(), voir Overlay ; panneau, le contenu construit (null tant qu'il ne l'est pas, ou une fois détruit),
-// lu par les essais ; fonduContenu, fonduDisque, reinitialiser(), voir ci-dessus.
+// lu par les essais ; fonduContenu, fonduDisque, reinitialiser(), voir ci-dessus ; temoinMes et temoinProches, les
+// BarreDefilement des deux listes, lus par les essais.
 // Erreurs : un echec(adresse, message) de l'état s'affiche sur la ligne de l'appareil.
-// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, GroupeClavier, Activite, Infobulle, Rangee, Icone,
+// Dépendances : Overlay (famille contextuel), BarreDefilement, Bascule, ZoneCurseur, GroupeClavier, Activite, Infobulle, Rangee, Icone,
 // Texte, Ressort, Theme (density, space, icons, color, motion par Ressort), VueCurseur, EtatBluetooth, bluetooth.js
 // (trierAppareils, iconeAppareil), Quickshell.Bluetooth (BluetoothDeviceState).
 // Cotes : celles du popover réseau ; surface de 288 px, panneau de 280 px, contenu à space.scale[2] (12) du bord,
@@ -76,7 +79,12 @@ Overlay {
     property bool voulue: false
     readonly property bool demande: ouvert && etat.allume && voulue
     onDemandeChanged: etat.recherche = demande
-    onOuvertChanged: if (!ouvert) voulue = false
+    // Le contenu hébergé survit aux fermetures : les témoins des listes s'allument à chaque ouverture si elles
+    // dépassent. Un contenu construit à l'ouverture s'annonce de lui-même, quand ses listes se mettent à dépasser.
+    onOuvertChanged: {
+        if (!ouvert) voulue = false
+        else if (panneau) { panneau.temoinMes.signaler(); panneau.temoinProches.signaler() }
+    }
     Component.onDestruction: if (demande) etat.recherche = false
     // Le minuteur court tant que la recherche est demandée : une nouvelle demande le relance, la fermeture l'arrête.
     // Il est tenu par une propriété : la propriété par défaut d'Overlay est le contenu (un Component), pas une liste.
@@ -426,6 +434,8 @@ Overlay {
         readonly property real hauteurLigne: (Theme.density?.controlHeight ?? 0) + (Theme.space?.scale[0] ?? 0)
         readonly property var etat: popover.etat
         readonly property bool listeVisible: etat.disponible && etat.allume
+        readonly property alias temoinMes: temoinMes
+        readonly property alias temoinProches: temoinProches
         // Les deux listes, triées par bluetooth.js ; les lectures des propriétés des appareils relancent le tri.
         readonly property var tri: Bt.trierAppareils(Array.from(etat.appareils ?? []).filter(a => a).map(a => ({
             nom: a.name, adresse: a.address, appaire: a.paired, connecte: etat.pret(a) })))
@@ -621,6 +631,14 @@ Overlay {
                     contentHeight: listeMes.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
+                    // Témoin de défilement, rattaché à la vue et non à son contenu : il reste au bord droit pendant
+                    // que les lignes défilent.
+                    BarreDefilement {
+                        id: temoinMes
+                        parent: flickMes
+                        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                        vue: flickMes
+                    }
                     Liste {
                         id: listeMes
                         flick: flickMes
@@ -688,6 +706,12 @@ Overlay {
                 contentHeight: listeProches.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                BarreDefilement {
+                    id: temoinProches
+                    parent: flickProches
+                    anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                    vue: flickProches
+                }
                 Liste {
                     id: listeProches
                     flick: flickProches

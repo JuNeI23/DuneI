@@ -1254,11 +1254,11 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
     def barre(self, nom: str) -> dict:
         """Lit l'état d'une barre de défilement d'essai : géométrie, ressorts, couleurs et gestes notés.
 
-        Entrée : nom — « complete », « temoin » ou « courte », la vue d'essai dont on lit la barre.
+        Entrée : nom — « complete », « temoin », « courte » ou « origine », la vue d'essai dont on lit la barre.
         Sortie : dictionnaire de la commande IPC « barre » : pouceY, pouceH, pouceDroite (bord droit de la pilule dans
         la barre), largeur, souris (zone du pointeur active), epaisseur (cible), visee, apparition (cible), teinte
         (cible de la pilule), piste (couleur), active, utile, pose et va (derniers arguments de poser et d'aller, notés
-        par la vue complète, nuls ailleurs).
+        par la vue complète, nuls ailleurs), origine (originY de la vue).
         Erreurs : échec du test si la ligne n'arrive pas ; JSONDecodeError si elle est illisible. Dépendances : valeur.
         """
         return json.loads(self.valeur("barre", nom))
@@ -1363,6 +1363,17 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         for erreur in ERREURS:
             with self.subTest(erreur=erreur):
                 self.assertNotIn(erreur, self.journal())
+
+    def test_barre_defilement_origine(self):
+        # Point de vigilance 3 (L2-33) : une ListView dont l'origine n'est pas nulle. La vue de vingt lignes de 40 px
+        # descend en bas, puis cinq lignes s'insèrent en tête, au-dessus des lignes visibles, qui ne bougent pas :
+        # l'origine passe à −200. La vue est toujours au bas de son contenu, la pilule touche donc le bas de sa piste,
+        # son bord bas à deux retraits (4 px) du bas de la vue de 200 px.
+        self.demarrer()
+        self.ipc("barreDecaler")
+        b = self.barre("origine")
+        self.assertNotEqual(b["origine"], 0)
+        self.assertAlmostEqual(b["pouceY"] + b["pouceH"], 196, delta=0.5)
 
 
 @unittest.skipUnless(QS, "Quickshell requis")

@@ -187,7 +187,9 @@ ShellRoot {
                 // recherche visible), infobulle (texte de l'infobulle de la recherche), connexion (noms des lignes
                 // « Connexion… »), glisse (une ligne glisse), lignes (nom → {depliage, deplieEnCours, charge, y,
                 // hauteur, apparition, apparitionEnCours}),
-                // margeEcran (du popover), saisie (longueur du mot de passe de la ligne dépliée, -1 sans ligne)}.
+                // margeEcran (du popover), saisie (longueur du mot de passe de la ligne dépliée, -1 sans ligne),
+                // temoin (témoin de défilement de la liste : {saisie, souris (zone du pointeur active), utile, active},
+                // null sans témoin)}.
                 // Erreurs : aucune.
                 function panneau(): string {
                     const p = porteur.item?.panneau
@@ -222,6 +224,8 @@ ShellRoot {
                         enCours: p.enCours !== null, defile: objet("liste").contentY, hauteurListe: objet("liste").height,
                         hauteurLigne: p.hauteurLigne,
                         fonduContenu: p.fonduContenu, fonduDisque: p.fonduDisque, pretAMontrer: p.pretAMontrer,
+                        temoin: p.temoin ? { saisie: p.temoin.saisie, souris: p.temoin.souris.enabled,
+                                             utile: p.temoin.utile, active: p.temoin.active } : null,
                     })
                 }
 

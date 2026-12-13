@@ -352,10 +352,12 @@ ShellRoot {
     QtObject { id: factD; property string famille: "contextuel"; property bool exclusif: true; property bool ouvert: false }
     QtObject { id: factE; property string famille: "contextuel"; property bool exclusif: true; property bool ouvert: false }
 
-    // Trois vues de 100 × 200 px et leurs barres de défilement (L2-33) : une barre complète sur 800 px de contenu,
+    // Quatre vues de 100 × 200 px et leurs barres de défilement (L2-33) : une barre complète sur 800 px de contenu,
     // dont poser et aller notent leur argument au lieu de déplacer la vue ; un témoin sur un contenu immense ; une
-    // barre complète sur un contenu qui tient dans la vue. Chaque barre est posée au bord droit de sa vue.
-    readonly property var barres: ({ complete: barreComplete, temoin: barreTemoin, courte: barreCourte })
+    // barre complète sur un contenu qui tient dans la vue ; un témoin sur une ListView de vingt lignes de 40 px, dont
+    // barreDecaler rend l'origine non nulle. Chaque barre est posée au bord droit de sa vue.
+    readonly property var barres: ({ complete: barreComplete, temoin: barreTemoin, courte: barreCourte,
+                                     origine: barreOrigine })
     Item {
         Flickable { id: vueComplete; width: 100; height: 200; contentHeight: 800 }
         BarreDefilement {
@@ -384,6 +386,21 @@ ShellRoot {
             vue: vueCourte
             saisie: true
             anchors { right: vueCourte.right; top: vueCourte.top; bottom: vueCourte.bottom }
+        }
+    }
+    Item {
+        ListView {
+            id: vueOrigine
+            width: 100
+            height: 200
+            model: ListModel { id: lignesOrigine }
+            delegate: Item { width: 100; height: 40 }
+            Component.onCompleted: { for (let i = 0; i < 20; i++) lignesOrigine.append({ n: i }) }
+        }
+        BarreDefilement {
+            id: barreOrigine
+            vue: vueOrigine
+            anchors { right: vueOrigine.right; top: vueOrigine.top; bottom: vueOrigine.bottom }
         }
     }
 
@@ -1453,10 +1470,11 @@ ShellRoot {
         }
 
         // barre — journalise, en JSON, l'état d'une barre de défilement d'essai.
-        // Entrée : nom, « complete », « temoin » ou « courte ». Sortie : aucune ; « essai : barre <json> » avec pouceY,
-        // pouceH, pouceDroite (bord droit de la pilule), largeur, souris (zone active), epaisseur et apparition
-        // (cibles), visee, teinte (cible de la pilule), piste (couleur), active, utile, pose et va (gestes notés par
-        // la vue complète, nuls ailleurs). Erreurs : TypeError dans le journal si le nom est inconnu.
+        // Entrée : nom, « complete », « temoin », « courte » ou « origine ». Sortie : aucune ; « essai : barre <json> »
+        // avec pouceY, pouceH, pouceDroite (bord droit de la pilule), largeur, souris (zone active), epaisseur et
+        // apparition (cibles), visee, teinte (cible de la pilule), piste (couleur), active, utile, pose et va (gestes
+        // notés par la vue complète, nuls ailleurs), origine (originY de la vue). Erreurs : TypeError dans le journal
+        // si le nom est inconnu.
         // Dépendances : barres, journal.
         function barre(nom: string): void {
             const b = essai.barres[nom]
@@ -1464,7 +1482,7 @@ ShellRoot {
                 pouceY: b.pouce.y, pouceH: b.pouce.height, pouceDroite: b.pouce.x + b.pouce.width, largeur: b.width,
                 souris: b.souris.enabled, epaisseur: b.epaisseur.cible, visee: b.visee, apparition: b.apparition.cible,
                 teinte: "" + b.teinte.target, piste: "" + b.piste.color, active: b.active, utile: b.utile,
-                pose: b.pose ?? null, va: b.va ?? null }))
+                pose: b.pose ?? null, va: b.va ?? null, origine: b.vue.originY }))
         }
 
         // barreDefiler, barreContenu, barreForcer, barreSignaler — posent contentY ou contentHeight de la vue d'une
@@ -1474,6 +1492,16 @@ ShellRoot {
         function barreContenu(nom: string, hauteur: real): void { essai.barres[nom].vue.contentHeight = hauteur }
         function barreForcer(nom: string, valeur: bool): void { essai.barres[nom].forcee = valeur }
         function barreSignaler(nom: string): void { essai.barres[nom].signaler() }
+
+        // barreDecaler — rend non nulle l'origine de la ListView de la barre « origine » : la vue descend au bas de ses
+        // vingt lignes, puis cinq lignes s'insèrent en tête, au-dessus des lignes visibles, qui ne bougent pas ; la mise
+        // en page est forcée, la vue d'essai n'étant dans aucune fenêtre qui la ferait à l'image suivante.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : vueOrigine, lignesOrigine.
+        function barreDecaler(): void {
+            vueOrigine.positionViewAtEnd()
+            for (let i = 0; i < 5; i++) lignesOrigine.insert(0, { n: -1 })
+            vueOrigine.forceLayout()
+        }
 
         // barrePresser, barreTirer, barreLacher — gestes du pointeur sur la barre complète, y dans son repère.
         // Entrées : y, ordonnée du pointeur (aucune pour barreLacher). Sortie : aucune. Erreurs : aucune.

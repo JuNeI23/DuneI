@@ -18,15 +18,18 @@ import "recherche.js" as Moteur
 // et bas, depuis le champ, changent de résultat courant ; Échap vide le champ et rend la liste des pages.
 // La liste reçoit le focus à l'ouverture, pour les flèches, sans y poser le curseur, réservé au focus venu du
 // clavier : tant qu'aucune touche n'a été frappée dans la barre, chaque arrivée du focus sur la liste est effacée.
+// Quand les pages dépassent la hauteur de la barre, un témoin de défilement (L2-33) montre la position de leur liste
+// à son bord droit ; il ne prend jamais le pointeur et s'allume au premier dépassement comme à chaque défilement. La
+// barre latérale naît à chaque ouverture de la fenêtre : ce premier dépassement tient lieu d'annonce à l'ouverture.
 // Entrées : enTete, hauteur réservée en haut pour les pastilles de la fenêtre, 0 par défaut ; pages et index, ceux du
 // Registre par défaut.
 // Sorties : champ, la Recherche ; liste, la Liste des pages ; resultats, la Liste des résultats ; trouves, les
 // résultats ([{ page, chemin, libelle }]) ; cherche, vrai quand le champ porte un terme ; rang, rang de la page
 // courante ; plaque, la Plaque de la liste des pages (y, height) ; ciblePlaque, l'ordonnée qu'elle vise. Fonctions :
-// choisir, parcourir, rentrer, viser.
+// choisir, parcourir, rentrer, viser ; temoin, le BarreDefilement de la liste des pages.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles.
 // Dépendances : EtatParametres (page, presents, ouvrir), Registre, recherche.js (chercher), Recherche, Liste, Rangee,
-// Texte, VignetteVerre, VueCurseur (par Liste), Theme (reglages, space, color).
+// Texte, VignetteVerre, BarreDefilement, VueCurseur (par Liste), Theme (reglages, space, color).
 // Cotes : retrait reglages.sidebarInset ; entrées de reglages.entryHeight, résultats plus hauts de space.scale[1] ;
 // titre de groupe en échelon 0, à space.scale[2] au-dessus et space.scale[0] au-dessous ; la plaque est celle de
 // Liste.
@@ -45,6 +48,7 @@ Item {
     readonly property alias champ: champ
     readonly property alias liste: liste
     readonly property alias resultats: resultats
+    readonly property alias temoin: temoin
     // Vrai dès qu'une touche a été frappée dans la barre.
     property bool clavierUtilise: false
 
@@ -127,6 +131,15 @@ Item {
         Keys.onUpPressed: barre.parcourir(-1)
         Keys.onDownPressed: barre.parcourir(1)
         onCurseurDedansChanged: if (!curseurDedans) Qt.callLater(barre.rentrer)
+
+        // Témoin de défilement, rattaché à la vue et non à son contenu : il reste au bord droit pendant que les pages
+        // défilent.
+        BarreDefilement {
+            id: temoin
+            parent: liste
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            vue: liste
+        }
 
         section.property: "groupe"
         section.delegate: Item {
