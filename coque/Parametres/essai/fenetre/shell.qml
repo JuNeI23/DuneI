@@ -108,7 +108,8 @@ ShellRoot {
         // defilement { y, cible, max, anime } ; niveau, retour, glisse (pile de sous-pages) ; barre (barre de
         // défilement du conteneur, voir essai.barre) ; temoin (témoin de défilement de la liste des pages : { saisie,
         // souris (zone du pointeur active), utile, active }, null sans témoin) ; pages (liste des pages : { y, position
-        // depuis son origine ; course }) ; evidence (objectName
+        // depuis son origine ; course ; hauteur de la vue ; courant, ordonnée de l'entrée courante depuis l'origine, -1
+        // sans entrée courante ; hauteurCourant }) ; evidence (objectName
         // de l'élément mis en évidence, vide sinon) ; curseur { pages, resultats : { courant (currentIndex),
         // dedans (curseurDedans), teinte (teinte visée par la plaque) } ; neutre, le fond controlRaised ; ombres,
         // nombre d'OmbreControle dans la barre } }. Erreurs : aucune ; fenêtre fermée, seuls les quatre premiers
@@ -133,7 +134,9 @@ ShellRoot {
                 niveau: c.niveau, retour: c.niveau ? "‹ " + c.retour : "", glisse: c.glisse, barre: essai.barre(c),
                 temoin: b.temoin ? { saisie: b.temoin.saisie, souris: b.temoin.souris.enabled, utile: b.temoin.utile,
                     active: b.temoin.active } : null,
-                pages: { y: b.liste.contentY - b.liste.originY, course: Math.max(0, b.liste.contentHeight - b.liste.height) },
+                pages: { y: b.liste.contentY - b.liste.originY, course: Math.max(0, b.liste.contentHeight - b.liste.height),
+                    hauteur: b.liste.height, courant: b.liste.currentItem ? b.liste.currentItem.y - b.liste.originY : -1,
+                    hauteurCourant: b.liste.currentItem?.height ?? 0 },
                 evidence: c.enEvidence?.objectName ?? "",
                 curseur: { pages: essai.plaque(b.liste), resultats: essai.plaque(b.resultats),
                     neutre: String(Theme.stateColors("controlRaised", "none", "rest").fill), ombres: essai.ombres(b) }
@@ -148,6 +151,15 @@ ShellRoot {
             const e = Qt.createQmlObject("import QtTest; TestEvent {}", b)
             r ? e.mouseMove(r, r.width / 2, r.height / 2, -1, Qt.NoButton, Qt.NoModifier)
               : e.mouseMove(b, b.width / 2, b.height - 2, -1, Qt.NoButton, Qt.NoModifier)
+            e.destroy()
+        }
+
+        // survolerPage — pose le pointeur au centre de la page, hors de la barre latérale. Entrées : aucune.
+        // Sortie : aucune. Erreurs : fenêtre fermée, TypeError au journal. Dépendances : QtTest (TestEvent), fenetre.
+        function survolerPage(): void {
+            const c = fenetre.conteneur
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", c)
+            e.mouseMove(c, c.width / 2, c.height / 2, -1, Qt.NoButton, Qt.NoModifier)
             e.destroy()
         }
 

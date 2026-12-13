@@ -1376,6 +1376,16 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.assertAlmostEqual(b["pouceY"] + b["pouceH"], 196, delta=0.5)
 
 
+    def test_molette_contenu_qui_retrecit(self):
+        # D373 : le contenu raccourcit de 800 à 300 px pendant que la molette conduit la vue vers 600. La vue ne finit
+        # pas au-delà de sa nouvelle fin (100), et la cible y est ramenée.
+        self.demarrer()
+        self.ipc("moletteRetrecir", "600", "300")
+        fin = time.monotonic() + DELAI
+        while (m := json.loads(self.valeur("molette")))["anime"] and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual((m["anime"], m["course"], m["y"], m["cible"]), (False, 100, 100, 100))
+
 @unittest.skipUnless(QS, "Quickshell requis")
 class CoqueClavierTest(EssaiCoque, unittest.TestCase):
     """Lance la coque d'essai du clavier, fenêtre ouverte sur la plateforme offscreen, et y frappe des touches.
