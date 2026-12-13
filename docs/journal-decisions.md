@@ -7633,3 +7633,32 @@ deux coques Quickshell publiques, caelestia et end-4.
 `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Parametres/BarreLaterale.qml`, `coque/Parametres/ConteneurPage.qml`,
 `coque/Notifications/Panneau.qml`, essais de la coque, `tests/test_lanceur.py`, `tests/test_reseau.py`,
 `tests/test_bluetooth.py`, `tests/test_parametres.py`, `tests/test_coque_composants.py`.*
+
+## 2026-12-13 — Molette de la barre latérale de Paramètres (reliquat de L2-33)
+
+### D373 · Barre latérale de Paramètres : défilement à la molette, par un composant `Molette` commun
+
+13 décembre 2026 · reliquat de L2-33 (constat de D372), choix de Nicolas ; mise en œuvre de Claude.
+
+- **La décision.** Nicolas a choisi de solder tout de suite le constat laissé par D372, plutôt que d'attendre que la
+  liste des pages dépasse la barre latérale. La liste des pages et celle des résultats de recherche défilent désormais
+  à la molette, lissée comme la page, et au pixel au pavé tactile. Elles ne se tirent toujours pas au pointeur
+  (`interactive: false`), pour qu'un clic un peu glissé reste un clic. Le témoin (D372) ne montre donc plus une suite
+  qu'on ne pourrait atteindre qu'au clavier.
+- **Un composant commun.** La molette lissée était écrite deux fois, dans `ConteneurPage` et dans `Panneau`, et la
+  seconde copie ignorait la courbe `wheel.easing` de `motion.toml`. Elle devient le composant `Molette`
+  (`coque/Composants/Molette.qml`) : un `WheelHandler` déclaré dans la vue qu'il fait défiler, qui tient la cible
+  cumulée des crans, l'animation et les bornes, origine d'une `ListView` comprise. La page, le panneau et les deux
+  listes de la barre latérale s'en servent. `ConteneurPage` perd `cible`, `anime`, `maximum`, `borner`, `poser`,
+  `aller` et `cran`, et `Panneau` perd `poserDefilement` et `defilerVers` : tous se lisent désormais sur leur
+  `molette`. La page et le panneau ne changent pas à l'œil, la courbe de `motion.toml` étant celle que le panneau
+  écrivait en dur (`OutCubic`).
+- **Raison.** Une troisième copie aurait multiplié les écarts ; le défilement à la molette se règle désormais à un
+  seul endroit, et toute vue future qui défile sans glisser le reçoit en une ligne.
+- **Épreuve.** `test_molette_barre_laterale` allonge le registre de vingt pages factices, fait défiler la liste d'un
+  cran, puis jusqu'à ses deux bornes ; sans la `Molette` de la liste, il échoue. Les essais de molette de la page et
+  du panneau passent inchangés.
+
+*Touché : `coque/Composants/Molette.qml` (nouveau), `coque/Composants/qmldir`, `coque/Parametres/ConteneurPage.qml`,
+`coque/Parametres/BarreLaterale.qml`, `coque/Notifications/Panneau.qml`, `motion.toml` (commentaire), essais de la
+coque (Paramètres, Réseau, panneau des notifications), `tests/test_parametres.py`, bible, backlog, notes de direction.*
