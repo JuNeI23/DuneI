@@ -7725,7 +7725,10 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
   référence (`tests/golden/`) sont régénérés.
 - **Vérification sur la session** (13 décembre 2026, après `make install` et `hyprctl reload`). `getoption` donne
   `5c000000` pour `decoration:shadow:color` et `14000000` pour `color_inactive` ; une tuile rend `no_shadow` faux et
-  garde son rayon de 12 ; une fenêtre en plein écran rend `no_shadow` vrai et un rayon de 0.
+  garde son rayon de 12 ; une fenêtre en plein écran rend `no_shadow` vrai et un rayon de 0. Nicolas a validé la
+  recette à l'écran le même jour : deux tuiles, le passage animé de l'ombre, une flottante inactive qui garde une
+  ombre légère, le plein écran nu. Il a validé avec elle les trois décisions de Claude de la fiche : le renommage de
+  la section, la borne de `inactive_opacity` à `shade_opacity`, la clôture sans code du flou des tuiles translucides.
 
 *Touché : `tokens.toml`, `dunei_theme/emitters/hyprland.py`, `dunei_theme/emitters/quickshell.py`,
 `coque/outils/planche/shell.qml`, `coque/outils/planche/README.md`, `coque/Composants/OmbreElevation.qml` et
