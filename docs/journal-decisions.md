@@ -7658,7 +7658,19 @@ deux coques Quickshell publiques, caelestia et end-4.
 - **Épreuve.** `test_molette_barre_laterale` allonge le registre de vingt pages factices, fait défiler la liste d'un
   cran, puis jusqu'à ses deux bornes ; sans la `Molette` de la liste, il échoue. Les essais de molette de la page et
   du panneau passent inchangés.
+- **Relecture finale.** Elle a fait corriger deux défauts, chacun d'abord reproduit par un essai qui échouait.
+  Après un défilement à la molette, une flèche ouvrait la page suivante sans ramener son entrée dans la vue : les deux
+  listes ne suivent plus d'elles-mêmes leur entrée courante (`highlightFollowsCurrentItem: false`, comme le lanceur),
+  et un changement de page ou une flèche la ramènent par l'animation de la molette, grâce à une fonction `contenir` de
+  `Molette`, que reprend le suivi du focus de `ConteneurPage`. La barre latérale s'ouvre sur l'entrée de la page
+  courante, et une nouvelle recherche montre ses résultats depuis le haut. Second défaut : quand le contenu raccourcissait
+  pendant l'animation, une liste de résultats qui rétrécit à la frappe par exemple, la vue finissait au-delà de sa fin.
+  `Molette` ramène désormais une animation en cours à la nouvelle fin et y pose une vue au repos, ce que le panneau des
+  notifications faisait seul (son garde-fou passe dans le composant, et la page de Paramètres en profite). La relecture
+  signalait aussi un saut de la liste au survol d'une entrée coupée par le bord, puis au départ du pointeur : l'essai
+  `test_molette_barre_laterale_sans_saut` montre que ni l'un ni l'autre ne se produit, et le garde.
 
 *Touché : `coque/Composants/Molette.qml` (nouveau), `coque/Composants/qmldir`, `coque/Parametres/ConteneurPage.qml`,
 `coque/Parametres/BarreLaterale.qml`, `coque/Notifications/Panneau.qml`, `motion.toml` (commentaire), essais de la
-coque (Paramètres, Réseau, panneau des notifications), `tests/test_parametres.py`, bible, backlog, notes de direction.*
+coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test_parametres.py`,
+`tests/test_coque_composants.py`, bible, backlog, notes de direction.*
