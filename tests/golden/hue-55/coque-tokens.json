@@ -1950,5 +1950,12 @@
     "courseDate": 34,
     "courseMedia": 14,
     "secousse": 12
+  },
+  "defilement": {
+    "fine": 8,
+    "large": 12,
+    "retrait": 2,
+    "minimum": 24,
+    "zone": 20
   }
 }
