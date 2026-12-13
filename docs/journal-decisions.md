@@ -7698,7 +7698,8 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
   `elevation.e1.shadow` passe à vrai : l'émetteur n'écrit plus la règle `couche-1-sans-ombre`, qui retirait l'ombre à
   toutes les tuiles (D30) ; la règle `plein-ecran-nu` demeure, et le plein écran reste sans ombre ni coin. Côté coque,
   `e1.shadow` vrai n'ombre aucune surface : les surfaces E1 de la coque sont des aplats, l'ombre n'y est dessinée
-  qu'aux élévations E2 et E3.
+  qu'aux élévations E2 et E3. Seule la planche de contrôle (`coque/outils/planche`), outil de développement qui montre
+  les jetons tels qu'ils sont, ombre désormais sa carte E1.
 - **Le renommage.** La section `[window.floating_shadow]` devient `[window.shadow]`, puisque l'ombre vaut pour toutes
   les fenêtres ; la coque lit `Theme.window.shadow`, la planche de la coque (`coque/outils/planche`) comprise. Les
   entrées antérieures du journal gardent l'ancien nom.
@@ -7718,7 +7719,8 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
   active. Sur le fond uni bleu de Nicolas (`#4090e0`), elle passe de (59, 133, 206) autour d'une tuile inactive à
   (45, 101, 157) autour de la tuile active ; sur un fond d'écran sombre, le repère s'efface presque.
 - **Épreuve.** `test_hyprland` vérifie `color_inactive` dans la sortie générée, pour les valeurs du dépôt et pour un
-  jeu d'autres valeurs, et `test_shadow_rejects_inactive_above_active` refuse 0,5 et -0,1 ; les essais des règles
+  jeu d'autres valeurs ; `test_shadow_rejects_inactive_above_active` refuse 0,5 et -0,1, une valeur écrite `true` ou
+  en chaîne est refusée, et les deux bornes, 0 et `shade_opacity`, sont admises ; les essais des règles
   vérifient que `couche-1-sans-ombre` n'est plus écrite et que `plein-ecran-nu` l'est toujours. Les fichiers de
   référence (`tests/golden/`) sont régénérés.
 - **Vérification sur la session** (13 décembre 2026, après `make install` et `hyprctl reload`). `getoption` donne
@@ -7726,7 +7728,9 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
   garde son rayon de 12 ; une fenêtre en plein écran rend `no_shadow` vrai et un rayon de 0.
 
 *Touché : `tokens.toml`, `dunei_theme/emitters/hyprland.py`, `dunei_theme/emitters/quickshell.py`,
-`coque/outils/planche/shell.qml`, `coque/outils/planche/README.md`, `generated/hyprland-tokens.lua`,
+`coque/outils/planche/shell.qml`, `coque/outils/planche/README.md`, `coque/Composants/OmbreElevation.qml` et
+`coque/Presquile/Encoche.qml` (commentaires), `generated/hyprland-tokens.lua`,
 `generated/hyprland-rules.lua`, `generated/coque-tokens.json`, `tests/test_hyprland.py`,
-`tests/test_quickshell_emitter.py`, `tests/test_hyprland_modules.py`, `tests/test_hyprland_entry.py`, `tests/golden/`,
+`tests/test_quickshell_emitter.py`, `tests/test_hyprland_modules.py`, `tests/test_hyprland_entry.py`,
+`tests/test_coque_composants.py` (commentaire), `tests/golden/`,
 fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.*

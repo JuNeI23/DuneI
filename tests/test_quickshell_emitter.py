@@ -206,8 +206,8 @@ class QuickshellEmitterTest(unittest.TestCase):
             for t in f.values():
                 self.assertEqual(t["material"]["glassLine"], alpha + t["color"]["textPrimary"][1:])
 
-    def test_ombre_flottante_et_profondeur_du_creux(self):
-        """La matière expose la portée et le décalage de l'ombre flottante, et la profondeur du creux (jetons)."""
+    def test_ombre_des_fenetres_et_profondeur_du_creux(self):
+        """La matière expose la portée et le décalage de l'ombre des fenêtres, et la profondeur du creux (jetons)."""
         for f in self.out["themes"].values():
             for t in f.values():
                 self.assertEqual(t["material"]["shadowBlur"], self.data["window"]["shadow"]["range"])

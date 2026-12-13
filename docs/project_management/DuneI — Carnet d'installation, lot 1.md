@@ -1395,7 +1395,7 @@ return {
 }
 ```
 
-`config/hypr/modules/regles.lua` applique ces règles, puis deux règles de comportement reprises du générique : `sans-agrandissement` (une application ne peut pas s'agrandir d'elle-même) et `glisser-xwayland` (correctif du glisser-déposer XWayland). L'ordre compte : entre deux règles qui correspondent, la dernière l'emporte. Si `elevation.e1.shadow` repassait à faux, la règle `couche-1-sans-ombre` serait écrite avant `plein-ecran-nu`, pour que le plein écran prime sur toute règle plus générale.
+`config/hypr/modules/regles.lua` applique ces règles, puis trois règles de comportement : `sans-agrandissement` (une application ne peut pas s'agrandir d'elle-même) et `glisser-xwayland` (correctif du glisser-déposer XWayland), reprises du générique, et `fenetre-parametres`, qui fait flotter la fenêtre de Paramètres de la coque au centre. L'ordre compte : entre deux règles qui correspondent, la dernière l'emporte. Si `elevation.e1.shadow` repassait à faux, la règle `couche-1-sans-ombre` serait écrite avant `plein-ecran-nu`, pour que le plein écran prime sur toute règle plus générale.
 
 **Vérifier l'ombre sur la session** (après `make install` et `hyprctl reload`) : `hyprctl getoption decoration:shadow:color` donne `5c000000` et `decoration:shadow:color_inactive` donne `14000000` ; `hyprctl getprop address:<adresse> no_shadow` rend faux pour une tuile et vrai pour une fenêtre en plein écran, dont `rounding` vaut 0. Relevé le 13 décembre 2026.
 

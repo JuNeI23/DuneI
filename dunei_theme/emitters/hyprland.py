@@ -150,7 +150,8 @@ def emit_rules(model: dict) -> str:
              interne 2 seul : une fenêtre agrandie (état 1) garde ses gouttières et ses coins, comme
              une tuile (D31, suite du 2026-10-15). Le plein écran vient en
              dernier, pour qu'une règle de plein écran l'emporte sur toute règle plus générale qui
-             poserait une valeur contraire (aujourd'hui, les deux retirent l'ombre).
+             poserait une valeur contraire. Avec les jetons du dépôt, E1 a une ombre (D374) : le
+             plein écran est la seule règle émise.
     Erreurs : KeyError si le TOML brut manque ; ValueError transmise par _validate.
     Dépendances : _validate.
     """

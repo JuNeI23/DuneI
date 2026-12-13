@@ -228,7 +228,7 @@ En mode sombre, **la profondeur se lit par la luminosité, pas par l'ombre.** Su
 | Niveau | Emploi | Sheen | Liseré | Ombre |
 | --- | --- | --- | --- | --- |
 | E0 | Bureau | non | non | non |
-| E1 | Fenêtre tuilée, zone de contenu | non | non | **non** |
+| E1 | Fenêtre tuilée, zone de contenu | non | non | **focus seul** (D374) |
 | E2 | Barres, panneaux, en-têtes | oui | oui | non |
 | E3 | Menus, popovers, dialogues, overlays | oui | oui | oui |
 
@@ -386,7 +386,7 @@ S'applique en cascade et met à zéro le chroma des accents.
 
 **Il n'est plus le seul repère de la fenêtre active** (D374). Il ne touche que le chrome des applications de DuneI ; pour toutes les fenêtres, Firefox et kitty compris, la fenêtre active porte en plus une ombre marquée et les autres une ombre légère (chapitre 8).
 
-**C'est le seul repère de la fenêtre active.** Aucun contour n'est tracé autour des fenêtres : comme sur macOS, la fenêtre active se reconnaît à ce que ses accents gardent leur couleur.
+**Aucun contour n'est tracé autour des fenêtres** (D29) : comme sur macOS, la fenêtre active se reconnaît à ce que ses accents gardent leur couleur, et à son ombre.
 
 ### Clavier
 
@@ -1011,7 +1011,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus ; chapitre 7, le modificateur `inactive` n'est plus le seul repère ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |
+| 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus, table des niveaux comprise ; chapitre 7, le modificateur `inactive` n'est plus le seul repère, l'ancienne phrase contraire retirée ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |
 | 0.73 | 2026-12-13 | Motif de l'application Paramètres : la barre latérale défile à la molette, lissée comme la page (D373) |
 | 0.72 | 2026-12-13 | Barre de défilement superposée (L2-33) : annexe E, ligne de la couche 1 réécrite, deux modes, couleurs, jetons `defilement.*` et délai `delays.defilement` (D370 à D372) ; annexe C, le délai de la barre est validé à l'usage |
 | 0.71 | 2026-12-08 | Creux du jour (L2-97) : chapitre 5, une piste n'est pas un champ le jour ; chapitre 7, `control-off` devient le jour `text-primary` translucide, piste de tous les contrôles, la vignette neutre exceptée (D368), l'exception des popovers (D199) s'étend aux jauges des Paramètres, et la partie remplie d'une jauge vise sa cible (D369) ; annexe E, Curseur, Jauge et Barre de progression |

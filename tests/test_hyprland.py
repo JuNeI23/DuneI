@@ -113,6 +113,12 @@ class HyprlandTest(unittest.TestCase):
             with self.subTest(inactive_opacity=value), self.assertRaisesRegex(ValueError, "inactive_opacity"):
                 emit(self.bad(inactive_opacity=value))
 
+    def test_shadow_accepts_inactive_up_to_active(self):
+        """Les deux bornes de inactive_opacity sont admises : 0 et shade_opacity elle-même (D374)."""
+        for value in (0, self.data["surface_material"]["shade_opacity"]):
+            with self.subTest(inactive_opacity=value):
+                emit(self.bad(inactive_opacity=value))
+
     def test_rejects_negative_border(self):
         alt = copy.deepcopy(self.data)
         alt["window"]["border_width"] = -1
@@ -125,7 +131,8 @@ class HyprlandTest(unittest.TestCase):
                 emit(self.bad(range=value))
 
     def test_rejects_non_integers(self):
-        for key, value in (("render_power", 2.5), ("range", 16.0), ("offset_y", True), ("inactive_opacity", True)):
+        for key, value in (("render_power", 2.5), ("range", 16.0), ("offset_y", True), ("inactive_opacity", True),
+                           ("inactive_opacity", "0.08")):
             with self.subTest(**{key: value}), self.assertRaisesRegex(ValueError, key):
                 emit(self.bad(**{key: value}))
         alt = copy.deepcopy(self.data)

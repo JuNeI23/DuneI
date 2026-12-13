@@ -104,7 +104,7 @@ Item {
         }
     }
 
-    // Ombre portée, des jetons de l'ombre flottante (OmbreElevation). Le flou de MultiEffect ne porte qu'à environ la
+    // Ombre portée, des jetons de l'ombre des fenêtres (OmbreElevation). Le flou de MultiEffect ne porte qu'à environ la
     // moitié de blurMax : le doubler redonne, mesuré sur capture, le profil de RectangularShadow à la même portée.
     MultiEffect {
         anchors.fill: parent
