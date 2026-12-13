@@ -14,7 +14,9 @@ import "../Presquile"
 // pose d'un coup et seuls les fondus durent. Ouvert, le corps suit au même ressort la hauteur du contenu, qui change
 // quand une entrée part ou qu'un groupe se déplie.
 // Le contenu (Panneau) n'est monté que tant que la forme est sortie ; il garde la largeur du panneau pendant que la
-// forme s'étire, découpé au corps. Il prend le focus à l'ouverture ; Échap émet fermer().
+// forme s'étire, découpé au corps. Il prend le focus à l'ouverture ; Échap émet fermer(). Chaque ouverture montre
+// la barre de défilement du contenu quand sa liste dépasse (L2-33) : au montage, et aussi quand le panneau est
+// rouvert pendant son repli, où le contenu reste monté et sa liste ne change pas.
 // Entrées : attente, l'Attente montrée ; ouvert, l'état voulu.
 // Sorties : phase (« repos », « forme », « entree » ou « sortie ») ; charge, vrai tant que la forme est sortie, même
 // en partie (le contenu est monté et le masque de saisie couvre le corps) ; corps, le rectangle du corps, masque de
@@ -51,6 +53,8 @@ Item {
 
     signal fermer()
 
+    onOuvertChanged: if (ouvert && panneau) panneau.barre.signaler()
+
     Ressort { id: largeur; transition: "window"; cible: forme.deployee ? forme.largeurPanneau : 0 }
     Ressort {
         id: hauteur
@@ -85,7 +89,7 @@ Item {
             active: forme.charge
             focus: true
             Keys.onEscapePressed: forme.fermer()
-            onLoaded: item.forceActiveFocus()
+            onLoaded: { item.forceActiveFocus(); item.barre.signaler() }
             sourceComponent: Panneau {
                 attente: forme.attente
                 hauteurMax: forme.hauteurMax

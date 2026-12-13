@@ -83,16 +83,23 @@ ShellRoot {
         function marquer(): void { essai.phases = []; essai.hauteurs = [] }
 
         // etat — JSON {ouvert, ecran, phase, phases, largeur, hauteur, hauteurs, charge, masque: [x, y, l, h],
-        // opacite, contenuHauteur}. Sortie : texte. Dépendances : panneau, forme.
+        // opacite, contenuHauteur, barre: {utile, active} (barre de défilement du panneau chargé, null sans lui)}.
+        // Sortie : texte. Dépendances : panneau, forme.
         function etat(): string {
             const c = forme.corps
             const p = c.mapToItem(forme, 0, 0)
+            const b = forme.panneau?.barre
             return JSON.stringify({ouvert: panneau.ouvert, ecran: panneau.ecran?.name ?? "", phase: forme.phase,
                 phases: essai.phases, largeur: forme.largeurForme, hauteur: forme.hauteurForme,
                 hauteurs: essai.hauteurs, charge: forme.charge, opacite: forme.opaciteContenu,
                 masque: forme.charge ? [p.x, p.y, c.width, c.height] : [0, 0, 0, 0],
-                formeHauteur: forme.height, formeLargeur: forme.width})
+                formeHauteur: forme.height, formeLargeur: forme.width,
+                barre: b ? {utile: b.utile, active: b.active} : null})
         }
+
+        // rouvrir — ferme le panneau et le rouvre dans le même appel, comme un second clic sur la cloche pendant le
+        // repli : le contenu reste monté. Sortie : aucune. Dépendances : panneau.
+        function rouvrir(): void { panneau.ouvert = false; panneau.ouvert = true }
 
         // creer — ajoute une notification factice à l'attente. Entrée : app. Sortie : son identifiant.
         function creer(app: string): string {
