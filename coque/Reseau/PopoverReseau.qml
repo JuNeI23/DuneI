@@ -50,13 +50,16 @@ import "nmcli.js" as Nmcli
 // rangée du curseur à l'écran. Le curseur ne se montre que venu du clavier (visualFocus) : une ouverture à la souris
 // ne pose aucune marque. Une ligne de mot de passe dépliée garde ses propres arrêts, entre le groupe des réseaux et
 // celui des actions.
+// Défilement (L2-33) : un témoin de défilement montre la position de la liste à son bord droit quand elle dépasse ses
+// huit lignes ; il ne prend jamais le pointeur, et s'allume à chaque ouverture comme à chaque défilement.
 // Entrées : ancre, l'indicateur de la barre ; ouvert, à affecter (voir Overlay) ; associees, voir Overlay ; etat,
 // la source de l'état et des actions, EtatReseau par défaut (la coque d'essai y met un factice).
 // Sorties : ferme(), voir Overlay ; panneau, le contenu construit (null tant qu'il ne l'est pas, ou une fois détruit),
-// lu par les essais ; fonduContenu, fonduDisque, reinitialiser(), voir ci-dessus.
+// lu par les essais ; fonduContenu, fonduDisque, reinitialiser(), voir ci-dessus ; temoin, le BarreDefilement de la
+// liste, lu par les essais.
 // Erreurs : un connectionFailed déplie la ligne de mot de passe avec « Mot de passe refusé » (raison
 // d'authentification) ou « Connexion impossible ». Le texte d'un mot de passe ne passe jamais au journal.
-// Dépendances : Overlay (famille contextuel), Bascule, ZoneCurseur, GroupeClavier, VueCurseur, Activite, Infobulle, Rangee, Bouton, BlocSecret, Jonction, Separateur,
+// Dépendances : Overlay (famille contextuel), BarreDefilement, Bascule, ZoneCurseur, GroupeClavier, VueCurseur, Activite, Infobulle, Rangee, Bouton, BlocSecret, Jonction, Separateur,
 // Icone, Texte, Theme (density, space, material, reglages, motion par Ressort), Ressort, EtatReseau, EtatParametres,
 // nmcli.js (profilsFenetre, repartir, resume), icones.js (iconeForce), Quickshell.Networking (ConnectionFailReason, ConnectionState, WifiSecurityType).
 // Cotes : surface de 72 × space.scale[0] (288 px) de large comme l'essai D5, panneau de 280 px dans le retrait de
@@ -79,9 +82,12 @@ Overlay {
     retenu: panneau !== null && (panneau.deplie !== "" || panneau.enCours !== null)
     // À l'ouverture derrière un portail, un contrôle de connectivité ponctuel (aucun minuteur) : la page de connexion
     // a pu être validée depuis la dernière ouverture.
+    // Le contenu hébergé survit aux fermetures : le témoin de la liste s'allume à chaque ouverture si elle dépasse. Un
+    // contenu construit à l'ouverture s'annonce de lui-même, quand sa liste se met à dépasser.
     onOuvertChanged: {
         etat.recherche = ouvert
         if (ouvert && etat.connectivite === "portal") etat.verifier()
+        if (ouvert && panneau) panneau.temoin.signaler()
     }
     // Seul un popover ouvert rend le balayage : la destruction d'un popover fermé (écran débranché) ne coupe pas
     // celui d'un popover ouvert ailleurs.
@@ -173,6 +179,7 @@ Overlay {
         readonly property var etat: popover.etat
         readonly property var resume: Nmcli.resume(etat)
         readonly property bool listeVisible: etat.carte && etat.radio
+        readonly property alias temoin: temoin
         // Réseaux triés, figés jusqu'au prochain changement de la liste ou du réseau joint : un tri lié suivrait
         // chaque variation de force et déplacerait les rangées sous le pointeur et sous la saisie. ordre en garde
         // les noms, qui restent lisibles même quand un WifiNetwork de la liste figée a été détruit.
@@ -485,6 +492,15 @@ Overlay {
                 contentHeight: lignes.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                // Témoin de défilement, rattaché à la vue et non à son contenu : il reste au bord droit pendant que les
+                // lignes défilent.
+                BarreDefilement {
+                    id: temoin
+                    parent: liste
+                    anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                    vue: liste
+                }
 
                 // Chaque ligne se pose à son ordonnée (bases), plus son décalage de glissement. Les rangées des lignes forment
                 // un GroupeClavier, un seul arrêt de tabulation (L2-55) : les flèches les parcourent, Entrée et Espace

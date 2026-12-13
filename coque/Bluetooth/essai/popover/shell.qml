@@ -25,6 +25,10 @@ ShellRoot {
 
     // journal — écrit une ligne lisible par le test. Entrées : cle, valeur. Sortie : aucune. Erreurs : aucune.
     function journal(cle, valeur) { console.info("essai : " + cle + " " + valeur) }
+    // temoin — état d'un témoin de défilement du panneau (L2-33). Entrée : b, le BarreDefilement, ou undefined.
+    // Sortie : {saisie, souris (zone du pointeur active), utile, active}, ou null sans témoin. Erreurs : aucune.
+    // Dépendances : aucune.
+    function temoin(b) { return b ? { saisie: b.saisie, souris: b.souris.enabled, utile: b.utile, active: b.active } : null }
 
     // Appareil factice : les membres de BluetoothDevice que lit le popover.
     component FauxAppareil: QtObject {
@@ -170,7 +174,8 @@ ShellRoot {
                 // Sortie : {titre, etat, bascule {actif, allumee}, mes et proches (adresses des lignes montrées, dans
                 // l'ordre), deplie, lignes (adresse → {nom, icone, statut, apparition, y, hauteur}), exclusif,
                 // fermeAuDepart, retenu, glisse (une ligne glisse), defile et hauteurMes (défilement et hauteur de
-                // « Mes appareils »)}. Erreurs : aucune.
+                // « Mes appareils »), temoinMes et temoinProches (témoins de défilement des deux listes, voir
+                // essai.temoin)}. Erreurs : aucune.
                 function panneau(): string {
                     const p = porteur.item?.panneau
                     if (!p) return "{}"
@@ -195,6 +200,7 @@ ShellRoot {
                         defileProches: essai.trouver(p, o => o.objectName === "listeProches").contentY,
                         hauteurVueProches: essai.trouver(p, o => o.objectName === "listeProches").height,
                         fonduContenu: p.fonduContenu, fonduDisque: p.fonduDisque,
+                        temoinMes: essai.temoin(p.temoinMes), temoinProches: essai.temoin(p.temoinProches),
                     })
                 }
                 // puisLire — appelle une fonction de cette cible puis rend l'état du panneau dans la même passe.

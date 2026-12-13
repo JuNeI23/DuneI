@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.17. Historique en fin de document.
+Version 2.18. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **206 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -286,7 +286,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-30 | B | Fait | Capture d'écran — **fait (D300 à D305), recette validée à l'écran le 3 décembre 2026** : `Print` (zone), `SHIFT + Print` (fenêtre) et `CTRL + Print` (écran) lancent le script `dunei-capture`, qui ouvre le calque de la coque (`coque/Capture/`) ou, sans coque, se replie sur l'écran entier ; l'image figée est rognée en pixels réels par Pillow (D300), copiée dans le presse-papiers et annoncée par une notification à deux actions, dans `~/Documents/Images/Captures` (D301, D302) ; hyprshot quitte `[provisoire]` (D305) |
 | L2-31 | B | Fait | Presse-papiers et historique — **hors du lanceur** : il garde son propre raccourci et sa propre surface (fiche du lanceur) — **fait (D282 à D289), recette validée à l'écran le 2026-12-02** : `SUPER + SHIFT + V` ouvre une encoche de verre au bord gauche, centrée en hauteur, qui montre les dix dernières copies (D289), texte et images, la plus récente en tête ; `cliphist` tient l'historique en mémoire (`$XDG_RUNTIME_DIR`, rien sur le disque), porté par le seul script `dunei-presse-papiers` ; deux veilleurs `wl-paste`, le texte écartant les copies qui offrent aussi une image ; Entrée remet la copie choisie comme copie courante sans coller, Suppr l'oublie et, en tête, vide le presse-papiers (garde-fou accepté pour Bitwarden, qui ne marque pas ses copies) |
 | L2-32 | B | Fait | Navigation clavier complète, boutons compris — **fait ; recette du 4 décembre 2026 : navigation validée, retours soldés (D327 à D330), fusionné le 4 décembre 2026, PR #94 (D317 à D330)** : une seule marque du curseur (plaque neutre K2, accent en touche sur l'icône, P2), `GroupeClavier` (un arrêt de tabulation, flèches à l'intérieur, boucle de Tab par surface), premier focus d'un popover silencieux à la souris, jauges et bascules marquées par le glyphe à l'accent, `SUPER + Home` vers Paramètres, choix de fenêtre de la capture au clavier (sélection de zone au glisser : exception) ; la barre reste hors du clavier ; à la recette, `GroupeClavier` ne recense plus qu'une fois par tour de boucle (Paramètres ouvert sur Wi-Fi : 11,9 s de blocage ramenées à 0,3 s), Paramètres s'ouvre sur Notifications, la recherche Bluetooth ne part qu'au bouton, la jauge se marque par sa partie remplie à l'accent pressé et le chevron des dépliants passe à l'accent |
-| L2-33 | B | Écrit | Barre de défilement superposée — 8 px, 12 au survol |
+| L2-33 | B | Fait | Barre de défilement superposée — 8 px, 12 au survol — **fait (D370 à D372), recette validée à l'écran le 13 décembre 2026, PR #103** : composant `BarreDefilement` à la façon de macOS, invisible au repos, paraît au défilement et s'efface après 800 ms ; barre complète, qu'on saisit, dans Paramètres et le panneau des notifications, sa zone ramenée à la marge libre de l'hôte ; témoin, qui ne prend jamais le pointeur, dans le lanceur, les popovers Réseau et Bluetooth et la barre latérale de Paramètres ; jetons `defilement.*` et `delays.defilement` |
 | L2-34 | C | Écrit | Brancher les tokens sur la bibliothèque de composants — **fait (D81)** : `coque-tokens.json` généré (couleurs sRGB, états composés, anneau de focus, matière, tailles), déployé sous `~/.config/dunei/` et surveillé par le module QML `coque/Theme` ; bascule de teinte d'un bloc, ressort de couleur `ColorSpring`, planche de contrôle `coque/outils/planche` (validée à l'écran) |
 | L2-35 | B | Écrit | Flou des overlays et de la couche 1 ; ombre de gouttière de la fenêtre active, à étudier (D29, D31) |
 | L2-36 | B | Écrit | Localiser le pointeur — halo autour du pointeur, Ctrl gauche tenu une seconde ; touche réservée en L1-16 (D35) |
@@ -568,6 +568,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 1.98 | 2026-12-03 | L2-89 : `auClavier` rendu à `PopoverZone` et `MenuZone` ; cotes en dur 14 et 4 de `RangeeZone` ajoutées à la cote 24 |
 | 1.99 | 2026-12-03 | Recette de L2-15 validée par Nicolas |
 | 2.00 | 2026-12-03 | L2-21 retiré (D315), avec le point (c) de L2-89 |
+| 2.18 | 2026-12-13 | L2-33 fait (D370 à D372), recette validée à l'écran, PR #103 fusionnée |
 | 2.17 | 2026-12-08 | L2-97 fait (D368, D369), recette du jour validée à l'écran |
 | 2.16 | 2026-12-08 | L2-66 : recette à l'écran validée par Nicolas, sauf le creux du jour, qui devient L2-97 (D367) ; PR #101 fusionnée ; 206 éléments |
 | 2.15 | 2026-12-08 | L2-66 écrit (D360 à D366) : page Son de Paramètres, recette à l'écran en attente ; ajout de L2-92 à L2-96, suites de L2-66 ; 205 éléments |

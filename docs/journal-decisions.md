@@ -7544,3 +7544,92 @@ garde de liaison.
 `coque/Luminosite/PageEcran.qml`, `coque/Audio/PageSon.qml`, `coque/Audio/RangeeFlux.qml`,
 `coque/Audio/JaugeVolume.qml`, essais de la coque, `tests/test_coque_composants.py`, `tests/test_audio.py`,
 `tests/test_parametres.py`, fiche (version 1.2), bible de design (version 0.71).*
+
+### D370 · Barre de défilement : le comportement de l'essai, validé à l'écran
+
+12 décembre 2026 · L2-33, essai validé à l'écran par Nicolas.
+
+Aucune vue de la coque ne montrait qu'elle défilait : une page de Paramètres plus longue que la fenêtre, une liste de
+notifications ou de réseaux ne disaient pas qu'il y avait une suite. Nicolas ne savait pas dire ce qu'il voulait ; une
+proposition calquée sur macOS lui a été faite et montée en essai jetable dans la page Son (branche locale
+`essai/barre-defilement`, jamais poussée), qu'il a validée à l'écran le 12 décembre 2026.
+
+- **Invisible au repos.** La barre paraît dès que la vue défile, quelle qu'en soit la cause (molette, pavé tactile,
+  clavier, programme), et s'efface en fondu 800 ms après le dernier mouvement (`motion.delays.defilement`). Elle se
+  montre aussi un instant quand une surface qui dépasse s'ouvre, quand Paramètres change de page, et quand un contenu se
+  met à dépasser, une liste qui se remplit après l'ouverture par exemple. Sans contenu qui dépasse, elle n'existe pas et
+  ne prend aucun événement.
+- **Une pilule fine au bord droit.** 8 px au repos, à 2 px du bord, longue de la part visible du contenu, jamais moins
+  de 24 px, en `text-tertiary`. Elle se place par `contentY − originY`, si bien qu'elle reste juste dans une `ListView`
+  dont l'origine n'est pas nulle.
+- **Au survol, une barre qu'on saisit.** Le pointeur qui approche du bord l'élargit à 12 px, fait paraître une piste
+  derrière elle et la passe à `text-secondary` ; on peut la tirer, et un clic dans la piste, au-dessus ou au-dessous de
+  la pilule, recule ou avance d'une hauteur de vue par l'animation de l'hôte. Ce mode est réservé à certaines surfaces
+  (D372).
+- **Les cotes de l'essai deviennent les jetons** (`defilement.fine`, `large`, `retrait`, `minimum`, `zone`) et le
+  délai de 800 ms est tenu pour validé à l'usage : l'annexe C de la bible ne le compte plus parmi les points ouverts.
+- **Arbitrages de Claude, à vérifier par Nicolas.** Le saut dans la piste avance d'une hauteur de vue entière, sans
+  recouvrement, et ne se répète pas quand on garde le bouton enfoncé. Tirer la pilule arrête l'élan d'une molette en
+  cours. La couleur de la piste est celle de la barre d'une jauge, piste éteinte le jour (D368), creux `field` la nuit :
+  l'essai n'a été vu qu'à la nuit, le jour se juge à la recette.
+
+*Touché : `tokens.toml`, `motion.toml`, `dunei_theme/emitters/quickshell.py`, `dunei_motion/checks.py`,
+`coque/Theme/Theme.qml`, `coque/Composants/BarreDefilement.qml`, `coque/Composants/qmldir`, planche des composants,
+fiche et plan du 12 décembre 2026, bible de design (version 0.72).*
+
+### D371 · Barre de défilement : un composant propre plutôt que la `ScrollBar` de Qt
+
+12 décembre 2026 · L2-33, choix de Nicolas (approche A).
+
+Deux façons de construire ont été comparées, après lecture de la documentation de Qt 6 (`Flickable`, `ScrollBar`) et de
+deux coques Quickshell publiques, caelestia et end-4.
+
+- **Retenue : un composant à nous, `BarreDefilement`,** qui lit la position et la hauteur du contenu que tout
+  `Flickable` fournit, anime par les ressorts de la coque et appelle les fonctions de défilement de l'hôte (`poser`
+  d'un coup, `aller` par son animation). C'est ainsi que fonctionnait déjà l'essai validé ; le glisser et le clic dans
+  la piste sont écrits à la main, en une centaine de lignes.
+- **Écartée : la `ScrollBar` de Qt Quick Templates, habillée** comme la jauge l'est sur `T.Slider`. Elle fournit le
+  glisser et le clic, mais, d'après sa documentation, son état actif ne suit que la pression et le mouvement propre du
+  `Flickable` (`moving`). Or Paramètres et le panneau des notifications défilent par une animation de `contentY` : leur
+  vue ne « bouge » jamais au sens de Qt, et la barre resterait invisible à la molette. caelestia, qui l'a choisie,
+  réécrit par-dessus l'apparition, la position et la souris ; end-4 ne la montre qu'au survol. Il aurait fallu
+  contourner Qt pour retrouver le comportement validé.
+- **Conséquence pour les hôtes.** Le panneau des notifications, qui n'avait pas les fonctions de Paramètres, a reçu
+  les siennes sur son animation de molette : `defilerVers` anime vers une cible bornée par la barre et pose d'un coup
+  en mouvement réduit, comme avant.
+
+*Touché : `coque/Composants/BarreDefilement.qml`, `coque/Parametres/ConteneurPage.qml`,
+`coque/Notifications/Panneau.qml`, `coque/Notifications/FormePanneau.qml`, essais de la coque,
+`tests/test_coque_composants.py`, `tests/test_parametres.py`, `tests/test_notifications.py`.*
+
+### D372 · Barre de défilement : barre complète ou témoin selon la surface, zone ramenée à la marge libre
+
+12 décembre 2026 · L2-33, choix de Nicolas (option B) ; arbitrages de Claude signalés.
+
+- **Deux modes (option B).** La **barre complète**, qu'on saisit, dans Paramètres et le panneau des notifications ; le
+  **témoin**, la pilule seule à 8 px, qui paraît au défilement et s'efface mais ne s'élargit pas et ne prend jamais le
+  pointeur, dans le lanceur, les popovers Réseau et Bluetooth (ses deux listes) et la barre latérale de Paramètres.
+  Une petite surface garde ainsi tout son contenu cliquable jusqu'au bord.
+- **La zone du pointeur ne recouvre jamais un contrôle.** Sa largeur par défaut, 20 px, est ramenée par l'hôte à sa
+  marge libre : la marge de page de Paramètres vaut 20 px et la zone la couvre exactement ; dans le panneau des
+  notifications, la marge intérieure ne vaut que 12 px et la zone s'y réduit. Élargie, la pilule peut déborder de
+  quelques pixels sur le contenu, comme sous macOS, sans lui prendre de clic.
+- **Le témoin est le mode par défaut du composant** (arbitrage de Claude) : une surface future qui oublierait de
+  choisir ne vole aucun clic.
+- **L'annonce à l'ouverture suit la vie de chaque surface** (arbitrage de Claude). Les popovers gardent leur contenu
+  d'une ouverture à l'autre et allument leur témoin à chaque ouverture ; le panneau des notifications allume sa barre
+  quand il s'ouvre ou se rouvre pendant son repli. Le cadre du lanceur et la fenêtre de Paramètres naissent à chaque
+  ouverture, et le lanceur repart d'une saisie vide : le premier dépassement, que le composant annonce lui-même, tient
+  lieu d'annonce. Paramètres allume aussi la barre à chaque changement de page.
+- **Surfaces examinées sans barre.** Le menu d'une icône de la zone d'état et la liste déroulante n'ont pas de vue qui
+  défile : leur hauteur suit leurs rangées. La barre latérale de Paramètres reçoit le témoin bien qu'elle ne dépasse
+  pas encore avec six pages à la hauteur minimale de la fenêtre, parce que sa liste est bornée par la fenêtre et que le
+  registre des pages grandira.
+- **Observé, hors du périmètre.** La liste des pages de la barre latérale n'est pas interactive : le jour où elle
+  dépassera, la molette ne la fera pas défiler, seul le clavier y descendra, et le témoin montrera une suite qu'on ne
+  peut pas atteindre à la souris. Le comportement est antérieur à L2-33 et reste à arbitrer par Nicolas.
+
+*Touché : `coque/Lanceur/Liste.qml`, `coque/Lanceur/CadreLanceur.qml`, `coque/Reseau/PopoverReseau.qml`,
+`coque/Bluetooth/PopoverBluetooth.qml`, `coque/Parametres/BarreLaterale.qml`, `coque/Parametres/ConteneurPage.qml`,
+`coque/Notifications/Panneau.qml`, essais de la coque, `tests/test_lanceur.py`, `tests/test_reseau.py`,
+`tests/test_bluetooth.py`, `tests/test_parametres.py`, `tests/test_coque_composants.py`.*

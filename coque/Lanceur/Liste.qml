@@ -17,12 +17,16 @@ import "lanceur.js" as Logique
 // d'accent. Les lignes entrent en cascade à chaque nouvelle liste ; un clic choisit la ligne et l'exécute. Quand le
 // curseur du clavier est dans l'aperçu (actif faux), la plaque passe au fond neutre du survol (états surfaceRaised,
 // sans sélection, survol), qui dit seulement quelle ligne est prévisualisée, et la touche d'accent s'éteint, au
-// ressort des états ; elle revient quand le curseur revient dans la liste.
+// ressort des états ; elle revient quand le curseur revient dans la liste. Un témoin de défilement (L2-33) montre
+// la position de la vue au bord droit quand les résultats dépassent : il s'allume au premier dépassement et à chaque
+// défilement, et ne prend jamais le pointeur ; le lanceur s'ouvre toujours sur une saisie vide, si bien que ce premier
+// dépassement tient lieu d'annonce à l'ouverture.
 // Entrées : resultats (Lanceur.resultats) ; rang, la ligne retenue (Lanceur.sel.rang) ; saisie (Lanceur.saisie).
-// Sorties : aucune ; le pointeur appelle Lanceur.choisir. Erreurs : aucune ; une liste vide ne montre rien.
+// Sorties : temoin, le BarreDefilement de la liste ; le pointeur appelle Lanceur.choisir. Erreurs : aucune ; une
+// liste vide ne montre rien.
 // Dépendances : Lanceur (cotes, icone, choisir, sel), lanceur.js (surligner, expressionLisible), etats.js (herite),
-// C.Plaque, Cascade, C.Icone, C.Texte, ColorSpring, Quickshell.Widgets (IconImage), Theme (space, typo, color, radius,
-// icons, stateColors).
+// C.Plaque, C.BarreDefilement, Cascade, C.Icone, C.Texte, ColorSpring, Quickshell.Widgets (IconImage), Theme (space,
+// typo, color, radius, icons, stateColors).
 // Cotes : retrait des lignes space.scale[2] (12), fenêtre rangée à space.scale[5] (32, maquette 28) ; icône de
 // icons.sizes.comfortable (24, maquette 26), de icons.sizes.default (20) en retrait ; titre à l'échelon 2 (13) en
 // graisse moyenne ; type à l'échelon 1 (12) ; plaque aux coins radius.panel (10).
@@ -37,6 +41,7 @@ ListView {
     readonly property real ligne: Lanceur.cotes.ligne
     // k2 — couple {fill, text} de la marque du curseur, la plaque neutre du rôle hérité (surfaceWindow par défaut).
     readonly property var k2: Theme.stateColors(Etats.herite(liste, "dnRole", "surfaceWindow"), "inactive", "hover")
+    readonly property alias temoin: temoin
 
     // Modèle entier : les lignes suivent le contenu sans être recréées ; elles rejouent leur entrée en cascade à
     // chaque frappe (comme la maquette), pas quand une fenêtre change de titre ou que le calcul répond.
@@ -67,6 +72,16 @@ ListView {
         rayon: Theme.radius?.panel ?? 0
         teinte: (liste.actif ? liste.k2?.fill : Theme.stateColors("surfaceRaised", "none", "hover")?.fill)
             ?? "transparent"
+    }
+
+    // Témoin de défilement : rattaché à la vue elle-même et non à son contenu, il reste au bord droit pendant que les
+    // lignes défilent. La pilule se place par contentY − originY, ce qui reste exact quand l'origine de la ListView
+    // n'est pas nulle.
+    C.BarreDefilement {
+        id: temoin
+        parent: liste
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        vue: liste
     }
 
     // reperes — géométrie de la plaque et de la ligne retenue dans un repère commun, pour les essais.

@@ -1889,6 +1889,46 @@ class PanneauTest(EssaiCoque, unittest.TestCase):
                         and e, "ligne courante dans la vue")
         self.assertEqual(e["courante"], 1)
 
+    def defilante(self) -> dict:
+        """Remplit le panneau, borné à 400 px, de douze groupes, et attend que la course de la liste ne bouge plus.
+        Sortie : le relevé de la barre (voir barre dans la coque d'essai). Erreurs : échec du test au délai.
+        Dépendances : appel, creer, jusqua, etat."""
+        self.appel("hauteurMax", 400)
+        for i in range(12):
+            self.creer(f"App{i}")
+        def stable():
+            b = self.etat()["barre"]
+            time.sleep(0.3)
+            return b and b["utile"] and b["maximum"] == self.etat()["barre"]["maximum"] and b
+        return self.jusqua(stable, "barre utile, course stable")
+
+    def test_molette_panneau(self):
+        self.defilante()
+        pas = json.loads((self.dir / "motion.json").read_text(encoding="utf-8"))["wheel"]["step"]
+        self.appel("molette", -120)
+        vues, fin = [], time.monotonic() + DELAI
+        while not vues or vues[-1] != pas:
+            vues.append(self.etat()["barre"]["contentY"])
+            self.assertLess(time.monotonic(), fin, vues)
+        # La molette glisse : des valeurs intermédiaires séparent le départ de l'arrivée, un cran plus bas.
+        self.assertTrue(any(0 < y < pas for y in vues), vues)
+
+    def test_barre_panneau(self):
+        b = self.defilante()
+        self.assertEqual((b["saisie"], b["zone"]), (True, 12))
+        self.assertEqual((b["droite"], b["haut"], b["bas"]), (b["largeur"], b["listeHaut"], b["listeBas"]))
+
+    def test_barre_panneau_tirer(self):
+        b = self.defilante()
+        r = json.loads(self.appel("glisserBarre", 40))
+        # La pilule part du haut : tirée de 40 px, elle pose la vue à la part correspondante de sa course, et la
+        # molette lancée juste avant s'arrête au lieu de l'emporter jusqu'en bas.
+        attendu = r["avant"] + 40 * b["maximum"] / (b["hauteur"] - 4 * b["retrait"] - b["pouce"]["h"])
+        self.assertAlmostEqual(r["apres"], attendu, places=3)
+        duree = json.loads((self.dir / "motion.json").read_text(encoding="utf-8"))["wheel"]["duration"]
+        time.sleep(2 * duree / 1000)
+        self.assertEqual(self.etat()["barre"]["contentY"], r["apres"])
+
     def test_hauteur_max(self):
         self.appel("hauteurMax", 600)
         for i in range(30):
@@ -2025,6 +2065,16 @@ class FenetrePanneauTest(EssaiCoque, unittest.TestCase):
         e = self.jusqua(lambda: (e := self.etat())["phase"] == "repos" and e["hauteur"] == self.etat()["hauteur"]
                         and e["hauteur"] > 320 and e, "hauteur au repos")
         self.assertLessEqual(e["hauteur"] + 2 * 13, e["formeHauteur"])
+
+    def test_barre_allumee_a_l_ouverture(self):
+        for i in range(40):
+            self.appel("creer", f"App{i}")
+        self.appel("basculer", "A")
+        self.jusqua(lambda: (b := self.etat()["barre"]) and b["utile"] and b["active"], "barre allumée à l'ouverture")
+        self.jusqua(lambda: not self.etat()["barre"]["active"], "barre éteinte après le délai")
+        # Rouvert pendant son repli, le panneau reste monté et sa liste ne change pas : seule l'ouverture l'annonce.
+        self.appel("rouvrir")
+        self.assertTrue(self.etat()["barre"]["active"])
 
     def test_exclusif(self):
         self.appel("basculer", "A")

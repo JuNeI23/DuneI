@@ -15,7 +15,7 @@ import "Parametres"
 // tests/test_notifications.py (PanneauTest) la pilote.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; DUNEI_ETAT_DIR, où EtatNotifications lit et écrit son fichier.
 // Sortie : « essai : prêt » au démarrage ; voir l'IpcHandler. Erreurs : celles de Theme, dans le journal.
-// Dépendances : quickshell ≥ 0.3 (IpcHandler, FloatingWindow), QtTest (TestEvent, pour le survol), Panneau, Attente,
+// Dépendances : quickshell ≥ 0.3 (IpcHandler, FloatingWindow), QtTest (TestEvent : survol, molette, barre), Panneau, Attente,
 // EtatNotifications, FausseNotification, FauxVerrou, liens Theme, Composants et Notifications ; thème d'icônes DuneI.
 ShellRoot {
     id: essai
@@ -83,6 +83,21 @@ ShellRoot {
         return ""
     }
 
+    // barre — relevé de la barre de défilement du panneau, dans les coordonnées du panneau. Entrées : aucune.
+    // Sortie : {saisie, zone, utile, active, droite et haut (bord droit et haut de la barre), largeur (du panneau),
+    // listeHaut, bas et listeBas (bas de la barre et de la liste), contentY, maximum, retrait (jeton), hauteur (de la
+    // barre), pouce {y, h}}, ou null sans barre. Erreurs : aucune. Dépendances : panneau (barre, liste), Theme.
+    function barre() {
+        const b = panneau.barre, l = panneau.liste
+        if (!b) return null
+        const h = b.mapToItem(panneau, 0, 0).y, lh = l.mapToItem(panneau, 0, 0).y
+        return {saisie: b.saisie, zone: b.zone, utile: b.utile, active: b.active,
+                droite: b.mapToItem(panneau, b.width, 0).x, haut: h, largeur: panneau.width, listeHaut: lh,
+                bas: h + b.height, listeBas: lh + l.height, contentY: b.vue.contentY,
+                maximum: b.vue.contentHeight - b.vue.height, retrait: Theme.defilement?.retrait ?? 0,
+                hauteur: b.height, pouce: {y: b.pouce.y, h: b.pouce.height}}
+    }
+
     IpcHandler {
         target: "essai"
 
@@ -113,8 +128,8 @@ ShellRoot {
         // (nombre d'entrées de l'attente, sortantes comprises), vue (position de la ligne courante dans la vue),
         // bascule {allumee, glyphe}, lien (libellé du lien des réglages), extra (texte de l'élément de la ligne courante qui
         // a le focus, « autres » pour « N autres »), clavier (la liste a le focus actif), focus (arrêt qui a le focus actif
-        // de la fenêtre : « effacer », « bascule », « liste », « reglages », ou le texte d'une action, vide ailleurs), parametres {ouverte, page} (EtatParametres)
-        // et fermetures (demandes de fermeture du panneau).
+        // de la fenêtre : « effacer », « bascule », « liste », « reglages », ou le texte d'une action, vide ailleurs), parametres {ouverte, page} (EtatParametres),
+        // fermetures (demandes de fermeture du panneau) et barre (voir essai.barre, null sans barre).
         // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : panneau, attente, EtatNotifications.
         function etat(): string {
             return JSON.stringify({hauteur: panneau.implicitHeight, vide: panneau.vide,
@@ -128,7 +143,29 @@ ShellRoot {
                 extra: panneau.extra ? (panneau.extra.text ?? panneau.extra.objectName) : "", clavier: panneau.clavier ?? false,
                 focus: essai.nomFocus(),
                 parametres: {ouverte: EtatParametres.ouverte, page: EtatParametres.page},
-                fermetures: essai.fermetures})
+                fermetures: essai.fermetures, barre: essai.barre()})
+        }
+
+        // molette — joue un cran de molette, comme un vrai événement de souris au centre de la liste. Entrée : angle,
+        // rotation en huitièmes de degré (−120 pour un cran vers le bas). Sortie : aucune. Erreurs : TypeError au
+        // journal sans panneau monté. Dépendances : panneau (liste), souris (TestEvent).
+        function molette(angle: int): void {
+            const l = panneau.liste
+            souris.mouseWheel(l, l.width / 2, l.height / 2, Qt.NoButton, Qt.NoModifier, 0, angle, -1)
+        }
+
+        // glisserBarre — lance l'animation de la liste vers le bas de sa course, puis, dans le même appel, tire la pilule
+        // de la barre d'un geste réel de souris : pression en son milieu, déplacement de dy pixels, relâchement.
+        // Entrée : dy. Sortie : JSON {avant, apres}, le contentY de la liste avant et après le geste. Erreurs :
+        // TypeError au journal sans panneau monté. Dépendances : panneau (barre, defilerVers), souris (TestEvent).
+        function glisserBarre(dy: real): string {
+            const b = panneau.barre, v = b.vue
+            panneau.defilerVers(v.contentHeight - v.height)
+            const avant = v.contentY, x = b.width / 2, y = b.pouce.y + b.pouce.height / 2
+            souris.mousePress(b, x, y, Qt.LeftButton, Qt.NoModifier, -1)
+            souris.mouseMove(b, x, y + dy, -1, Qt.LeftButton, Qt.NoModifier)
+            souris.mouseRelease(b, x, y + dy, Qt.LeftButton, Qt.NoModifier, -1)
+            return JSON.stringify({avant: avant, apres: v.contentY})
         }
 
         // monter — monte ou démonte le panneau, comme l'ouverture et la fermeture de sa forme. Entrée : v.

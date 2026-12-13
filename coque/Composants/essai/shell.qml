@@ -14,7 +14,8 @@ import "Composants/ancrage.js" as Ancrage
 // Onglet, Curseur), trois Radio dans un même parent, une Jauge, une Progression, deux Separateur, un Champ, des
 // Pastilles, un Compteur, un Deroulant, une Recherche, un ChampSecret, une Activite, une Depliable, une Bascule, une
 // Liste vide, une Liste de trois Rangee et une cible nue, plus une Surface inactive et une Surface de verre à l'écart,
-// deux Overlay fermés, un de chaque famille, et trois objets factices pour le singleton Overlays) pour que
+// deux Overlay fermés, un de chaque famille, trois objets factices pour le singleton Overlays et trois vues qui
+// défilent avec leur BarreDefilement) pour que
 // tests/test_coque_composants.py éprouve dans un vrai Quickshell les règles d'etats.js, l'héritage par remontée,
 // l'import du Theme, les pièces de base, les contrôles et les listes, en lisant le journal.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; thème d'icônes DuneI, posé par la directive IconTheme en tête.
@@ -25,7 +26,7 @@ import "Composants/ancrage.js" as Ancrage
 // overlays, overlaysFermes, pastilles, compteur, compteurLargeur, deroulant, recherche, rechercheCouleurs, secret,
 // secretCopie, activite, activiteBascule, activiteGrain, depliable, depliableCotes, courbe, tuile, iconesControles,
 // bascule, reglages, valeur, fenetreAttention, fondus, fondusFin, knobs, contours, materiauSurfaces, verre, cleVerre,
-// champMateriau, ombres).
+// champMateriau, ombres, barre).
 // Commandes sans journal : « essai rechercheTexte <texte> », « essai secretTexte <texte> », « essai secretALire
 // <bool> », « essai secretOeil » (qui journalise « essai : revelationDemandee true » si le parent doit lire le secret),
 // « essai secretCopiable <bool> », « essai secretCopier » (qui journalise « essai : copieDemandee true » et confirme la
@@ -38,7 +39,9 @@ import "Composants/ancrage.js" as Ancrage
 // <bool> », « essai rangeeCurseur <bool> », « essai rangeeEncres »,
 // « essai boutonDanger <bool> », « essai inactif <bool> », « essai reparenter », « essai texteMoyen », « essai survol
 // <bool> », « essai champActif <bool> », « essai champTexte <texte> », « essai selectionLibre », « essai icone <nom>
-// <bool> », « essai ouvrirFactice <A…E> », « essai fermerFactice <A…E> » et « essai materiauHauteur <px> ».
+// <bool> », « essai ouvrirFactice <A…E> », « essai fermerFactice <A…E> », « essai materiauHauteur <px> »,
+// « essai barreDefiler <nom> <y> », « essai barreContenu <nom> <px> », « essai barreForcer <nom> <bool> », « essai
+// barreSignaler <nom> », « essai barrePresser <y> », « essai barreTirer <y> » et « essai barreLacher ».
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (Quickshell.Io :
 // IpcHandler), modules coque/Theme et coque/Composants.
 // Import : Quickshell ne résout pas un module situé au-dessus de la racine de la coque lancée ; les liens essai/Theme
@@ -348,6 +351,58 @@ ShellRoot {
     // D et E sont des contextuels exclusifs, comme les popovers de la barre : un seul des deux reste ouvert.
     QtObject { id: factD; property string famille: "contextuel"; property bool exclusif: true; property bool ouvert: false }
     QtObject { id: factE; property string famille: "contextuel"; property bool exclusif: true; property bool ouvert: false }
+
+    // Quatre vues de 100 × 200 px et leurs barres de défilement (L2-33) : une barre complète sur 800 px de contenu,
+    // dont poser et aller notent leur argument au lieu de déplacer la vue ; un témoin sur un contenu immense ; une
+    // barre complète sur un contenu qui tient dans la vue ; un témoin sur une ListView de vingt lignes de 40 px, dont
+    // barreDecaler rend l'origine non nulle. Chaque barre est posée au bord droit de sa vue.
+    readonly property var barres: ({ complete: barreComplete, temoin: barreTemoin, courte: barreCourte,
+                                     origine: barreOrigine })
+    Item {
+        Flickable { id: vueComplete; width: 100; height: 200; contentHeight: 800 }
+        BarreDefilement {
+            id: barreComplete
+            property real pose: -1
+            property real va: -1
+            vue: vueComplete
+            saisie: true
+            poser: y => { pose = y }
+            aller: y => { va = y }
+            anchors { right: vueComplete.right; top: vueComplete.top; bottom: vueComplete.bottom }
+        }
+    }
+    Item {
+        Flickable { id: vueTemoin; width: 100; height: 200; contentHeight: 100000 }
+        BarreDefilement {
+            id: barreTemoin
+            vue: vueTemoin
+            anchors { right: vueTemoin.right; top: vueTemoin.top; bottom: vueTemoin.bottom }
+        }
+    }
+    Item {
+        Flickable { id: vueCourte; width: 100; height: 200; contentHeight: 150 }
+        BarreDefilement {
+            id: barreCourte
+            vue: vueCourte
+            saisie: true
+            anchors { right: vueCourte.right; top: vueCourte.top; bottom: vueCourte.bottom }
+        }
+    }
+    Item {
+        ListView {
+            id: vueOrigine
+            width: 100
+            height: 200
+            model: ListModel { id: lignesOrigine }
+            delegate: Item { width: 100; height: 40 }
+            Component.onCompleted: { for (let i = 0; i < 20; i++) lignesOrigine.append({ n: i }) }
+        }
+        BarreDefilement {
+            id: barreOrigine
+            vue: vueOrigine
+            anchors { right: vueOrigine.right; top: vueOrigine.top; bottom: vueOrigine.bottom }
+        }
+    }
 
     // Minuterie de départ du pointeur, pilotée par l'IPC (minuterie, echeances) ; compte ses échéances.
     MinuterieDepart {
@@ -1413,6 +1468,47 @@ ShellRoot {
         function ombres(): void {
             essai.journal("ombres", [ombreE2.visible, ombreE3.visible, ombreE3.marge].join(" "))
         }
+
+        // barre — journalise, en JSON, l'état d'une barre de défilement d'essai.
+        // Entrée : nom, « complete », « temoin », « courte » ou « origine ». Sortie : aucune ; « essai : barre <json> »
+        // avec pouceY, pouceH, pouceDroite (bord droit de la pilule), largeur, souris (zone active), epaisseur et
+        // apparition (cibles), visee, teinte (cible de la pilule), piste (couleur), active, utile, pose et va (gestes
+        // notés par la vue complète, nuls ailleurs), origine (originY de la vue). Erreurs : TypeError dans le journal
+        // si le nom est inconnu.
+        // Dépendances : barres, journal.
+        function barre(nom: string): void {
+            const b = essai.barres[nom]
+            essai.journal("barre", JSON.stringify({
+                pouceY: b.pouce.y, pouceH: b.pouce.height, pouceDroite: b.pouce.x + b.pouce.width, largeur: b.width,
+                souris: b.souris.enabled, epaisseur: b.epaisseur.cible, visee: b.visee, apparition: b.apparition.cible,
+                teinte: "" + b.teinte.target, piste: "" + b.piste.color, active: b.active, utile: b.utile,
+                pose: b.pose ?? null, va: b.va ?? null, origine: b.vue.originY }))
+        }
+
+        // barreDefiler, barreContenu, barreForcer, barreSignaler — posent contentY ou contentHeight de la vue d'une
+        // barre d'essai, sa visée forcée, ou lui signalent un défilement. Entrées : nom de la barre, puis la valeur.
+        // Sortie : aucune. Erreurs : TypeError dans le journal si le nom est inconnu. Dépendances : barres.
+        function barreDefiler(nom: string, y: real): void { essai.barres[nom].vue.contentY = y }
+        function barreContenu(nom: string, hauteur: real): void { essai.barres[nom].vue.contentHeight = hauteur }
+        function barreForcer(nom: string, valeur: bool): void { essai.barres[nom].forcee = valeur }
+        function barreSignaler(nom: string): void { essai.barres[nom].signaler() }
+
+        // barreDecaler — rend non nulle l'origine de la ListView de la barre « origine » : la vue descend au bas de ses
+        // vingt lignes, puis cinq lignes s'insèrent en tête, au-dessus des lignes visibles, qui ne bougent pas ; la mise
+        // en page est forcée, la vue d'essai n'étant dans aucune fenêtre qui la ferait à l'image suivante.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : vueOrigine, lignesOrigine.
+        function barreDecaler(): void {
+            vueOrigine.positionViewAtEnd()
+            for (let i = 0; i < 5; i++) lignesOrigine.insert(0, { n: -1 })
+            vueOrigine.forceLayout()
+        }
+
+        // barrePresser, barreTirer, barreLacher — gestes du pointeur sur la barre complète, y dans son repère.
+        // Entrées : y, ordonnée du pointeur (aucune pour barreLacher). Sortie : aucune. Erreurs : aucune.
+        // Dépendances : barreComplete.
+        function barrePresser(y: real): void { barreComplete.presser(y) }
+        function barreTirer(y: real): void { barreComplete.tirer(y) }
+        function barreLacher(): void { barreComplete.lacher() }
 
         // inactif — pose le modificateur inactive sur la Surface fenêtre, en tête de l'arbre de la sonde.
         // Entrées : valeur, nouveau modificateur. Sortie : aucune. Erreurs : aucune. Dépendances : fenetre.

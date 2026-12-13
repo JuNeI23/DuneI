@@ -36,7 +36,8 @@
     "verrouRetrait": 200,
     "autorise": 800,
     "empreinteRelance": 1000,
-    "empreinteBlocage": 60000
+    "empreinteBlocage": 60000,
+    "defilement": 800
   },
   "periods": {
     "spinner": 1200

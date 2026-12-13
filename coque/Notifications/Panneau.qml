@@ -21,6 +21,10 @@ import "garde.js" as Garde
 // Hauteur : celle du contenu, jamais sous panneau.hauteurMin, jamais au-dessus de hauteurMax ; au-delà, la liste des
 // groupes défile entre l'en-tête et la bascule, en haut, et le pied, en bas, qui restent fixes ; la molette suit le
 // défilement lissé de l'application Paramètres (motion.wheel), posé d'un coup en mouvement réduit.
+// Barre de défilement (L2-33) : une BarreDefilement complète au bord droit du panneau, sur la hauteur de la liste ;
+// sa zone de saisie couvre exactement la marge intérieure droite (notifications.interieur), sans recouvrir aucun
+// contrôle. Tirer la pilule pose la liste d'un coup (poserDefilement) ; un clic dans la piste la fait glisser d'une
+// hauteur de vue (defilerVers), par l'animation de la molette. FormePanneau la montre à chaque ouverture.
 // « Tout effacer » écarte les groupes en cascade, du haut vers le bas, à panneau.cascade ms l'un de l'autre.
 // Curseur : le panneau déclare l'arbitre dnVue (VueCurseur) : une seule plaque à la fois, sur la ligne, l'action ou la
 // bascule que la souris ou le clavier désigne en dernier ; aucun anneau de focus.
@@ -36,12 +40,13 @@ import "garde.js" as Garde
 // dépliés ; visibles, les entrées montrées dans l'ordre de l'écran ; courante, l'entrée courante au clavier ;
 // lienReglages, la rangée « Réglages des notifications… » ; extra, l'élément de la ligne courante qui a le focus ;
 // signal fermer(), la demande de fermeture du panneau ; clavier, vrai tant que la liste a le focus ; defilable ;
-// pret, vrai une fois le panneau monté (les lignes et groupes qui naissent ensuite se déplient) ; bascule, effacer
-// (« Tout effacer ») et groupesVus (le Repeater des groupes), lus par les essais. Fonctions : deplier,
-// effacerGroupe, nePlusGarder, toutEffacer, reglages, touche, releve.
+// pret, vrai une fois le panneau monté (les lignes et groupes qui naissent ensuite se déplient) ; barre, la
+// BarreDefilement de la liste ; bascule, effacer (« Tout effacer ») et groupesVus (le Repeater des groupes), lus par
+// les essais. Fonctions : deplier, effacerGroupe, nePlusGarder, toutEffacer, reglages, touche, releve,
+// poserDefilement, defilerVers.
 // Erreurs : aucune ; sans jetons chargés, les cotes sont nulles.
 // Dépendances : Quickshell (ScriptModel), GroupeAttente, Bascule, ZoneCurseur, Bouton, VueCurseur, Rangee, Separateur,
-// Texte, Icone, Ressort, garde.js, EtatNotifications, EtatParametres, Attente, Theme (panneau, notifications, space,
+// Texte, Icone, Ressort, BarreDefilement, garde.js, EtatNotifications, EtatParametres, Attente, Theme (panneau, notifications, space,
 // color, density, material, motion.wheel).
 FocusScope {
     id: panneau
@@ -77,6 +82,7 @@ FocusScope {
     readonly property alias liste: liste
     readonly property alias effacer: effacer
     readonly property alias groupesVus: vues
+    readonly property alias barre: barre
     // Hauteur d'une rangée d'action en texte, celle du pied du popover de réglage rapide.
     readonly property real hauteurLigne: (Theme.density?.controlHeight ?? 0) + (Theme.space?.scale[0] ?? 0)
     property bool pret: false
@@ -218,16 +224,29 @@ FocusScope {
     // suivreCourante — fait défiler la liste juste assez pour que la ligne courante soit entière dans la vue, par la
     // même animation que la molette (posée d'un coup en mouvement réduit). Une ligne devenue courante par le survol ne
     // fait pas défiler : la liste ne glisse pas sous le pointeur. Entrées, sortie, erreurs : aucune.
-    // Dépendances : ligneDe, vueCourante, defilement, elan.
+    // Dépendances : ligneDe, vueCourante, defilement, barre (borner), defilerVers.
     function suivreCourante() {
         const v = vueCourante()
         if (!v || ligneDe(courante)?.hovered) return
         const delta = v.haut < 0 ? v.haut : v.bas > v.hauteur ? v.bas - v.hauteur : 0
-        if (delta === 0) return
-        const cible = Math.max(0, Math.min(defilement.maximum, defilement.contentY + delta))
-        if (Theme.mouvementReduit) { elan.stop(); defilement.contentY = cible; return }
-        defilement.cible = cible
-        elan.to = cible
+        if (delta !== 0) defilerVers(barre.borner(defilement.contentY + delta))
+    }
+
+    // poserDefilement — pose la liste d'un coup, en arrêtant l'animation de la molette si elle court.
+    // Entrée : y, la valeur de contentY visée, déjà bornée à la course. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : defilement, elan.
+    function poserDefilement(y) {
+        elan.stop()
+        defilement.contentY = y
+    }
+
+    // defilerVers — fait glisser la liste jusqu'à une position par l'animation de la molette (motion.wheel), ou l'y
+    // pose d'un coup en mouvement réduit. Entrée : y, la valeur de contentY visée, déjà bornée à la course.
+    // Sortie : aucune. Erreurs : aucune. Dépendances : defilement (cible), elan, poserDefilement, Theme.
+    function defilerVers(y) {
+        if (Theme.mouvementReduit) return poserDefilement(y)
+        defilement.cible = y
+        elan.to = y
         elan.restart()
     }
 
@@ -339,22 +358,17 @@ FocusScope {
             property real cible: 0
 
             // Un contenu qui raccourcit ne laisse pas la vue au-delà de sa fin.
-            onMaximumChanged: if (contentY > maximum) { elan.stop(); contentY = maximum }
+            onMaximumChanged: if (contentY > maximum) panneau.poserDefilement(maximum)
 
             WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                // Le pavé tactile pose la liste au pixel près ; un cran de molette la fait glisser d'un pas, depuis la
+                // cible de l'élan en cours pour que les crans rapides s'additionnent.
                 onWheel: event => {
-                    const borner = y => Math.max(0, Math.min(defilement.maximum, y))
-                    if (event.pixelDelta.y !== 0 || Theme.mouvementReduit) {
-                        elan.stop()
-                        defilement.contentY = borner(defilement.contentY - (event.pixelDelta.y
-                            || event.angleDelta.y / 120 * (Theme.motion?.wheel?.step ?? 0)))
-                        return
-                    }
-                    defilement.cible = borner((elan.running ? defilement.cible : defilement.contentY)
-                                              - event.angleDelta.y / 120 * (Theme.motion?.wheel?.step ?? 0))
-                    elan.to = defilement.cible
-                    elan.restart()
+                    if (event.pixelDelta.y !== 0)
+                        panneau.poserDefilement(barre.borner(defilement.contentY - event.pixelDelta.y))
+                    else panneau.defilerVers(barre.borner((elan.running ? defilement.cible : defilement.contentY)
+                                                          - event.angleDelta.y / 120 * (Theme.motion?.wheel?.step ?? 0)))
                 }
             }
 
@@ -405,6 +419,18 @@ FocusScope {
                 text: qsTr("Rien à traiter")
             }
         }
+    }
+
+    // Barre de défilement de la liste : enfant du panneau et non du Flickable, car sa zone de saisie couvre la marge
+    // intérieure droite, hors de la liste ; déclarée après elle, elle passe au-dessus de son bord.
+    BarreDefilement {
+        id: barre
+        anchors { right: parent.right; top: liste.top; bottom: liste.bottom }
+        vue: defilement
+        saisie: true
+        zone: panneau.marge
+        poser: y => panneau.poserDefilement(y)
+        aller: y => panneau.defilerVers(y)
     }
 
     // Pied : sous un filet translucide (material.glassLine : un filet opaque se lit comme un trait blanc sur le verre,
