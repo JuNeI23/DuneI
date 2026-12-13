@@ -126,10 +126,11 @@
     "borderWidth": 0,
     "resizeStep": 48,
     "echelleApparition": 0.92,
-    "floatingShadow": {
+    "shadow": {
       "range": 16,
       "offsetY": 4,
-      "renderPower": 2
+      "renderPower": 2,
+      "inactiveOpacity": 0.08
     }
   },
   "layout": {
@@ -650,7 +651,7 @@
             "sheen": false,
             "sheenTop": null,
             "edgeLight": false,
-            "shadow": false
+            "shadow": true
           },
           "e2": {
             "fill": "#22171a",
@@ -1167,7 +1168,7 @@
             "sheen": false,
             "sheenTop": null,
             "edgeLight": false,
-            "shadow": false
+            "shadow": true
           },
           "e2": {
             "fill": "#141414",
@@ -1682,7 +1683,7 @@
             "sheen": false,
             "sheenTop": null,
             "edgeLight": false,
-            "shadow": false
+            "shadow": true
           },
           "e2": {
             "fill": "#f8f8f8",

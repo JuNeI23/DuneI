@@ -70,7 +70,7 @@ class ModulesTest(unittest.TestCase):
                                                     "gestures\tfalse"])
 
     def test_regles_generated_layers_then_behaviour(self):
-        self.assertEqual(self.run_module("regles"), ["rule\tcouche-1-sans-ombre", "rule\tplein-ecran-nu",
+        self.assertEqual(self.run_module("regles"), ["rule\tplein-ecran-nu",
                                                      "layer\tdunei-verre-dunei-barre\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-attention\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-presquile\tnil\tnil\tnil",

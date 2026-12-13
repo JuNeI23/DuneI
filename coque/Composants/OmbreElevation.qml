@@ -4,8 +4,8 @@ import "../Theme"
 
 // OmbreElevation — ombre portée d'une surface flottante de la coque, qui la détache de ce qu'elle recouvre.
 // Rôle : dessine, sous sa cible, un rectangle flouté au rayon de la cible, de la couleur material.shade, de la
-// portée et du décalage vertical de l'ombre flottante des fenêtres (material.shadowBlur, material.shadowOffsetY),
-// pour que les overlays de la coque aient la même ombre que les fenêtres flottantes que dessine Hyprland. Sous une
+// portée et du décalage vertical de l'ombre des fenêtres (material.shadowBlur, material.shadowOffsetY), pour que
+// les overlays de la coque aient la même ombre que les fenêtres que dessine Hyprland. Sous une
 // surface de verre, l'ombre est évidée sous la cible (D103) : sans cela, elle transparaîtrait à travers le verre et
 // assombrirait la surface ; elle ne paraît alors qu'au-delà du bord. Le niveau qui ne donne pas d'ombre
 // (elevation.<niveau>.shadow faux : e2 la nuit) ne dessine rien ; marge vaut alors 0. OmbreControle reste l'ombre

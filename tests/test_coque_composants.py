@@ -795,7 +795,7 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
 
     def test_ombre_e3_seulement_la_nuit(self):
         # L'ombre d'élévation suit elevation.<niveau>.shadow : la nuit, e2 n'en a pas et e3 en a une ; le jour, les
-        # deux en ont une. La marge de l'ombre visible est la portée plus le décalage de l'ombre flottante.
+        # deux en ont une. La marge de l'ombre visible est la portée plus le décalage de l'ombre des fenêtres.
         self.demarrer()
         famille = "dominante"  # seule famille qui offre encore le jour (D102)
         for moment, attendu in (("nuit", "false true"), ("jour", "true true")):

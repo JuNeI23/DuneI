@@ -7674,3 +7674,66 @@ deux coques Quickshell publiques, caelestia et end-4.
 `coque/Parametres/BarreLaterale.qml`, `coque/Notifications/Panneau.qml`, `motion.toml` (commentaire), essais de la
 coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test_parametres.py`,
 `tests/test_coque_composants.py`, bible, backlog, notes de direction.*
+
+### D374 · Fenêtre active : une ombre marquée, une ombre légère pour toutes les autres
+
+13 décembre 2026 · L2-35, choix de Nicolas ; mise en œuvre de Claude.
+
+- **Le besoin.** Sous tuilage, rien ne montrait quelle tuile reçoit le clavier. La bordure a été retirée au lot 1
+  (D29), une lueur intérieure essayée puis rejetée par Nicolas, et le modificateur `inactive` (D82) ne joue que sur le
+  chrome des applications de DuneI : Firefox, kitty et les autres ne disaient rien.
+- **La décision.** Nicolas a retenu la variante B, à la manière de la fenêtre de premier plan sur macOS : la fenêtre
+  active, tuile ou flottante, porte l'ombre des fenêtres flottantes de D30, inchangée (portée 16, décalage vertical 4,
+  puissance 2, noir à 36 %, `shade_opacity`) ; toutes les autres portent la même ombre, noire à 8 %. Les valeurs ont
+  été appliquées à chaud sur la session, sur deux kitty du bureau 4, et validées à l'écran par Nicolas. Le passage de
+  l'ombre d'une fenêtre à l'autre suit la feuille d'animation `fadeShadow`, déjà déclarée au ressort `state` (et à
+  `dunei-reduced` en mouvement réduit) : rien n'est ajouté au mouvement.
+- **Approches écartées.** A : une seule ombre à l'écran, celle de la fenêtre active (`color_inactive` transparent) ;
+  une flottante inactive posée sur une tuile perdait son relief et paraissait à plat. C : une règle de fenêtre qui
+  retire l'ombre aux seules tuiles inactives (`float = false, focus = false`) ; une règle bascule sans transition, et
+  l'ombre de l'ancienne fenêtre active aurait disparu d'un coup.
+- **Le mécanisme.** Hyprland 0.57 n'a qu'une géométrie d'ombre pour toutes les fenêtres et deux couleurs :
+  `decoration.shadow.color` pour la fenêtre active, `color_inactive` pour les autres. L'émetteur Hyprland écrit
+  désormais `color_inactive`, le noir `shadow_color` à l'opacité du nouveau jeton `inactive_opacity = 0.08`.
+  `elevation.e1.shadow` passe à vrai : l'émetteur n'écrit plus la règle `couche-1-sans-ombre`, qui retirait l'ombre à
+  toutes les tuiles (D30) ; la règle `plein-ecran-nu` demeure, et le plein écran reste sans ombre ni coin. Côté coque,
+  `e1.shadow` vrai n'ombre aucune surface : les surfaces E1 de la coque sont des aplats, l'ombre n'y est dessinée
+  qu'aux élévations E2 et E3. Seule la planche de contrôle (`coque/outils/planche`), outil de développement qui montre
+  les jetons tels qu'ils sont, ombre désormais sa carte E1.
+- **Le renommage.** La section `[window.floating_shadow]` devient `[window.shadow]`, puisque l'ombre vaut pour toutes
+  les fenêtres ; la coque lit `Theme.window.shadow`, la planche de la coque (`coque/outils/planche`) comprise. Les
+  entrées antérieures du journal gardent l'ancien nom.
+- **La borne.** `inactive_opacity` doit être un nombre compris entre 0 et `shade_opacity` : une ombre inactive plus
+  forte que l'active inverserait le repère. Un écart refuse la génération, comme les autres contrôles de l'ombre.
+- **Le flou des tuiles translucides, clos sans code.** L'autre volet de L2-35 : aucune tuile n'est translucide
+  aujourd'hui (kitty est opaque) ; le flou global de Hyprland (`decoration.blur`, `ignore_opacity` faux)
+  s'appliquerait déjà d'office à une tuile qui le deviendrait, et le flou des surfaces de la coque est fait par les
+  règles de calque générées. Rendre des applications translucides serait une feature à part.
+- **Ce que le banc a établi** (Hyprland 0.57.2 imbriqué, sortie sans tête à l'échelle 1,25). La fenêtre active est
+  dessinée après ses voisines : son ombre remplit la gouttière de 8 px logiques et déborde d'environ 8 px sur la tuile
+  voisine. Au changement de fenêtre, la couleur passe de l'une à l'autre en 130 ms environ, images intermédiaires
+  relevées. Seul saut : le débord de l'ancienne fenêtre active sur la nouvelle disparaît d'un coup, parce que la
+  nouvelle passe devant ; sur un contenu blanc, l'écart est de 13 niveaux sur 255, sur 8 px. Il est accepté.
+- **Limite connue.** Une ombre noire ne se voit pas sur du noir (constat de D30). La nuit, sur des applications
+  sombres, le débord sur la voisine ne se voit plus : le repère tient à la gouttière, plus foncée autour de la tuile
+  active. Sur le fond uni bleu de Nicolas (`#4090e0`), elle passe de (59, 133, 206) autour d'une tuile inactive à
+  (45, 101, 157) autour de la tuile active ; sur un fond d'écran sombre, le repère s'efface presque.
+- **Épreuve.** `test_hyprland` vérifie `color_inactive` dans la sortie générée, pour les valeurs du dépôt et pour un
+  jeu d'autres valeurs ; `test_shadow_rejects_inactive_above_active` refuse 0,5 et -0,1, une valeur écrite `true` ou
+  en chaîne est refusée, et les deux bornes, 0 et `shade_opacity`, sont admises ; les essais des règles
+  vérifient que `couche-1-sans-ombre` n'est plus écrite et que `plein-ecran-nu` l'est toujours. Les fichiers de
+  référence (`tests/golden/`) sont régénérés.
+- **Vérification sur la session** (13 décembre 2026, après `make install` et `hyprctl reload`). `getoption` donne
+  `5c000000` pour `decoration:shadow:color` et `14000000` pour `color_inactive` ; une tuile rend `no_shadow` faux et
+  garde son rayon de 12 ; une fenêtre en plein écran rend `no_shadow` vrai et un rayon de 0. Nicolas a validé la
+  recette à l'écran le même jour : deux tuiles, le passage animé de l'ombre, une flottante inactive qui garde une
+  ombre légère, le plein écran nu. Il a validé avec elle les trois décisions de Claude de la fiche : le renommage de
+  la section, la borne de `inactive_opacity` à `shade_opacity`, la clôture sans code du flou des tuiles translucides.
+
+*Touché : `tokens.toml`, `dunei_theme/emitters/hyprland.py`, `dunei_theme/emitters/quickshell.py`,
+`coque/outils/planche/shell.qml`, `coque/outils/planche/README.md`, `coque/Composants/OmbreElevation.qml` et
+`coque/Presquile/Encoche.qml` (commentaires), `generated/hyprland-tokens.lua`,
+`generated/hyprland-rules.lua`, `generated/coque-tokens.json`, `tests/test_hyprland.py`,
+`tests/test_quickshell_emitter.py`, `tests/test_hyprland_modules.py`, `tests/test_hyprland_entry.py`,
+`tests/test_coque_composants.py` (commentaire), `tests/golden/`,
+fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.*

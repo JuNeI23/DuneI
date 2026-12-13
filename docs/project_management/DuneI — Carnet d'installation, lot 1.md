@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.89. Historique en fin de document.
+Version 1.90. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1386,25 +1386,26 @@ Dans l'API Lua, `rounding` vit sous `decoration`, pas sous `general`.
 
 **Disposition (D28).** `config/hypr/modules/fenetres.lua` fixe dwindle et `preserve_split` ; une nouvelle fenêtre s'ouvre du côté du pointeur. scrolling a été essayé et rejeté à l'usage.
 
-**L'ombre de la couche 2 (D30).** Hyprland ne dessine qu'une ombre par fenêtre, et une règle peut la retirer mais pas l'ajouter. L'ombre est donc activée globalement, avec les valeurs de `[window.floating_shadow]`, et le second fichier généré la retire aux tuiles :
+**L'ombre des fenêtres (D30, D374).** Hyprland ne dessine qu'une ombre par fenêtre, d'une seule géométrie pour toutes, et une règle peut la retirer mais pas l'ajouter. L'ombre est donc activée globalement, avec les valeurs de `[window.shadow]` (section nommée `[window.floating_shadow]` avant L2-35) : la fenêtre active, tuile ou flottante, la porte en noir à 36 % (`decoration.shadow.color`, opacité `shade_opacity`), toutes les autres en noir à 8 % (`decoration.shadow.color_inactive`, jeton `window.shadow.inactive_opacity`, borné entre 0 et `shade_opacity`). Le passage de l'une à l'autre suit l'animation `fadeShadow`. Depuis que `elevation.e1.shadow` vaut vrai, la règle `couche-1-sans-ombre` n'est plus écrite, et le second fichier généré ne retire l'ombre qu'au plein écran :
 
 ```lua
 -- generated/hyprland-rules.lua — PRODUIT par generate_tokens.py
 return {
-    { name = "couche-1-sans-ombre", match = { float = false }, no_shadow = true },          -- elevation.e1.shadow
     { name = "plein-ecran-nu", match = { fullscreen_state_internal = 2 }, no_shadow = true, rounding = 0 }, -- radii.fullscreen ; une fenêtre agrandie (état 1) garde ses coins
 }
 ```
 
-`config/hypr/modules/regles.lua` applique ces règles, puis deux règles de comportement reprises du générique : `sans-agrandissement` (une application ne peut pas s'agrandir d'elle-même) et `glisser-xwayland` (correctif du glisser-déposer XWayland). L'ordre compte : entre deux règles qui correspondent, la dernière l'emporte, et le plein écran passe après la couche 1 pour primer sur toute règle plus générale ; aujourd'hui, les deux retirent l'ombre.
+`config/hypr/modules/regles.lua` applique ces règles, puis trois règles de comportement : `sans-agrandissement` (une application ne peut pas s'agrandir d'elle-même) et `glisser-xwayland` (correctif du glisser-déposer XWayland), reprises du générique, et `fenetre-parametres`, qui fait flotter la fenêtre de Paramètres de la coque au centre. L'ordre compte : entre deux règles qui correspondent, la dernière l'emporte. Si `elevation.e1.shadow` repassait à faux, la règle `couche-1-sans-ombre` serait écrite avant `plein-ecran-nu`, pour que le plein écran prime sur toute règle plus générale.
 
-**Le flou** est laissé aux défauts de Hyprland : il ne s'applique que derrière une surface transparente, et toutes les fenêtres sont opaques. Il se règle au lot 2 avec le voile (D31).
+**Vérifier l'ombre sur la session** (après `make install` et `hyprctl reload`) : `hyprctl getoption decoration:shadow:color` donne `5c000000` et `decoration:shadow:color_inactive` donne `14000000` ; `hyprctl getprop address:<adresse> no_shadow` rend faux pour une tuile et vrai pour une fenêtre en plein écran, dont `rounding` vaut 0. Relevé le 13 décembre 2026.
+
+**Le flou** est laissé aux défauts de Hyprland : il ne s'applique que derrière une surface transparente, et toutes les fenêtres sont opaques. Le flou des tuiles translucides est clos sans code (D374) : le flou global (`ignore_opacity` faux) s'appliquerait d'office à une tuile qui deviendrait translucide ; celui des surfaces de la coque passe par les règles de calque générées.
 
 ### Fenêtre active et inactive
 
 **Aucune bordure n'est tracée autour des fenêtres** (D29) : `window.border_width = 0`. La bible faisait de la bordure accentuée l'indicateur de la fenêtre active ; Nicolas l'a retirée, sur le modèle de macOS, et la bible a été modifiée en conséquence. Une lueur intérieure essayée à sa place a été rejetée.
 
-Le repère de la fenêtre active revient au modificateur de conteneur de la bible : la fenêtre inactive perd le chroma de ses accents, sans que son contenu soit terni. Il appartient à la bibliothèque de composants, donc au lot 2 (L2-03). **Au lot 1, rien n'indique la fenêtre active**, et c'est assumé.
+Le repère de la fenêtre active revient au modificateur de conteneur de la bible : la fenêtre inactive perd le chroma de ses accents, sans que son contenu soit terni. Il appartient à la bibliothèque de composants, donc au lot 2 (L2-03). **Au lot 1, rien n'indique la fenêtre active**, et c'est assumé. Depuis L2-35 (D374), la fenêtre active porte l'ombre des fenêtres et toutes les autres une ombre légère : le repère vaut pour toutes les applications, au-delà du chrome de celles de DuneI.
 
 Constat fait avant le retrait : à l'échelle 1,25, la bordure de 2 px logiques était rendue sur 3 pixels physiques pleins, sans flou. Le point « bordure à 2,5 pixels » laissé par D27 était donc sans objet.
 
@@ -3187,6 +3188,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
+| 1.90 | 2026-12-13 | Ombre des fenêtres (L2-35, D374) : section `[window.shadow]`, ombre légère des fenêtres inactives (`color_inactive`), plus de règle `couche-1-sans-ombre`, vérification sur la session ; flou des tuiles translucides clos sans code |
 | 1.88 | 2026-12-06 | Cache de miniatures de la galerie (L2-63, D359) : `dunei-vignettes`, emplacement du cache, vidage et remplissage à la main, cache gardé quand le dossier est vide, Pillow en dépendance d'usage, dépannage |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
 | 1.73 | 2026-12-02 | L'historique du presse-papiers (L2-31, D282 à D288) : section et recette, paquets `cliphist` et `wl-clipboard`, unité et `session.toml`, `SUPER + SHIFT + V` dans la table des raccourcis |
