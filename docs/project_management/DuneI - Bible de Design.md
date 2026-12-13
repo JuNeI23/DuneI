@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.73. Historique en fin de document.
+Document normatif. Version 0.74. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -235,7 +235,7 @@ En mode sombre, **la profondeur se lit par la luminosité, pas par l'ombre.** Su
 - **`field` s'enfonce** sous son conteneur, à E0 dans un panneau à E2. Ce qui reçoit du contenu se creuse ; ce qui flotte s'élève. Un champ plus clair que son panneau donne une impression de bricolage sans qu'on sache dire pourquoi. **Cette règle vaut pour les fonds sombres.**
 - **En mode clair, le champ est clair et creusé par une ombre interne** : il prend l'échelon 3 et s'enfonce par une ombre intérieure (`inset_shadow_opacity`, profondeur `material.insetDepth`), à la manière de macOS. Sur un fond clair, un champ plus sombre que son conteneur paraît sale ; c'est l'ombre, non la luminosité, qui dit le creux. La nuit, le champ garde aussi son ombre interne, en plus de sa luminosité plus basse (D87).
 - **Une piste n'est pas un champ, le jour.** La barre d'une jauge, comme le rail d'une barre d'onglets, prend le jour le remplissage translucide des pistes (`control-off`) et non le fond `field` : posée sur une carte blanche, une barre à l'échelon 3 disparaissait. La nuit, elle garde le creux de `field`. Les champs de saisie restent clairs et creusés (D368).
-- **Aucune ombre en couche 1.** Voir une ombre doit signifier que l'élément flotte réellement.
+- **En couche 1, une ombre ne dit que le focus** (D374). La tuile active porte l'ombre des fenêtres, les autres tuiles la même ombre en léger. Ailleurs, voir une ombre doit signifier que l'élément flotte réellement.
 - **Au jour, l'ombre porte le relief** : la profondeur monte vers le blanc, sheen et liseré n'ont pas de sens sur du blanc et sont nuls, E2 et E3 portent une ombre (D83).
 - **Jamais de cinquième niveau.** Si un assemblage en réclame un, c'est la hiérarchie qui est trop profonde, pas l'échelle qui est trop courte.
 
@@ -384,6 +384,8 @@ S'applique en cascade et met à zéro le chroma des accents.
 
 > Justification : *la couleur signale où arrivent les frappes.*
 
+**Il n'est plus le seul repère de la fenêtre active** (D374). Il ne touche que le chrome des applications de DuneI ; pour toutes les fenêtres, Firefox et kitty compris, la fenêtre active porte en plus une ombre marquée et les autres une ombre légère (chapitre 8).
+
 **C'est le seul repère de la fenêtre active.** Aucun contour n'est tracé autour des fenêtres : comme sur macOS, la fenêtre active se reconnaît à ce que ses accents gardent leur couleur.
 
 ### Clavier
@@ -449,8 +451,8 @@ Les contrôles reprennent **les formes et les proportions de macOS**, à la dema
 
 ### Trois couches
 
-- **Couche 1 — tuilage.** Disposition dwindle. Aucune bordure, aucune ombre, aucune superposition. La hiérarchie se lit par les gouttières et par le chrome de la fenêtre active, qui garde ses accents.
-- **Couche 2 — flottant applicatif.** Dialogues, palettes, médias, jeux. Ombre douce, une seule couche. Flottent au-dessus sans suspendre le tuilage.
+- **Couche 1 — tuilage.** Disposition dwindle. Aucune bordure, aucune superposition. La tuile active porte l'ombre des fenêtres, qui fonce sa gouttière ; les autres tuiles portent la même ombre en léger, et le passage de l'une à l'autre s'anime (D374). La hiérarchie se lit par les gouttières, par cette ombre et par le chrome de la fenêtre active, qui garde ses accents.
+- **Couche 2 — flottant applicatif.** Dialogues, palettes, médias, jeux. Ombre douce, une seule couche, marquée quand la fenêtre est active et légère sinon (D374). Flottent au-dessus sans suspendre le tuilage.
 - **Couche 3 — superposition système.** Lanceur, sélecteurs, menus, notifications, verrouillage.
 
 ### Deux familles d'overlay
@@ -696,7 +698,7 @@ Cela ne change rien aux décisions du chapitre 10 : les deux chaînes de génér
 
 ### Décorations de fenêtre
 
-En tuilage, le titre d'une fenêtre est largement redondant : la disposition indique déjà où l'on est, et la fenêtre active se reconnaît à ses accents, que les fenêtres inactives perdent.
+En tuilage, le titre d'une fenêtre est largement redondant : la disposition indique déjà où l'on est, et la fenêtre active se reconnaît à ses accents, que les fenêtres inactives perdent, et à son ombre (D374).
 
 - **Les barres de titre côté serveur sont masquées.** Le compositeur ne dessine pas de titre. L'identité de la fenêtre vient de la tuile.
 - **Les en-têtes côté client ne peuvent pas être supprimés** : ils contiennent les commandes de l'application. Ils sont donc traités comme du **contenu applicatif**, pas comme du chrome système — cohérent avec « le cadre est à nous, le contenu est à eux ».
@@ -860,7 +862,7 @@ Chacun correspond à une erreur observée dans des systèmes existants.
 - **Une valeur en dur.** Couleur, durée, dimension : tout vient des tokens.
 - **Deux accents dans une même fenêtre.**
 - **Un bouton qui rétrécit au clic.** Tic d'interface web ; l'enfoncement se signale par la luminosité.
-- **Une ombre en couche 1.**
+- **Une ombre en couche 1 autre que celle des fenêtres** (`window.shadow`), marquée sur la fenêtre active et légère sur les autres (D374).
 - **Un cinquième niveau d'élévation.**
 - **Une animation linéaire.**
 - **Un composant qui disparaît en régime contraint.**
@@ -880,8 +882,6 @@ Chacun correspond à une erreur observée dans des systèmes existants.
 | Recoloration symbolique côté Qt | À vérifier au montage |
 | Dossiers étiquetés et palette catégorielle | Arbitrage |
 | Écrans système détaillés | Chapitre non écrit |
-| Flou des overlays et de la couche 1 | Lot 2, avec l'opacité du voile ; invisible tant que les fenêtres sont opaques (D31) |
-| Ombre courte dans la gouttière de la fenêtre active | Piste du lot 2, non étudiée (D29) |
 | Parité de la gouttière | Hyprland applique la demi-gouttière de chaque côté : une gouttière impaire serait arrondie sans contrôle |
 | `shade_opacity` (0,36) et `surface-edge-shadow` (0,12) | Deux opacités d'ombre distinctes, à rapprocher ou non |
 | Fonds pleins sémantiques côté GTK | libadwaita remplit boutons destructifs et bandeaux avec les sémantiques ; texte illisible (Lc 32 sur `error` en sombre). À traiter avec la cible GTK 4, L4-03 |
@@ -945,7 +945,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | Composant | Élév. | Primitives | Transition | Règles particulières |
 | --- | --- | --- | --- | --- |
 | Bureau | E0 | `surface` | `spectacle` | Registre de spectacle. Calque `dunei-fond` de la coque, sous la barre et la presqu'île, sans focus ni clic. Une nouvelle image part du bas et monte sur l'ancienne, qui ne bouge pas ; une demande en vol monte par-dessus celle qui vole, qui finit sa course dessous (D123) ; pose sans animation au démarrage ; fondu seul en mouvement réduit. Sans image, aplat `surface-base` (D121) |
-| Fenêtre tuilée | E1 | `surface` | `reflow` | **Aucune ombre, aucune bordure.** Gouttière 8px, rayon 12. Fenêtre active : les autres portent le modificateur `container_inactive` |
+| Fenêtre tuilée | E1 | `surface` | `reflow` | **Aucune bordure.** Gouttière 8px, rayon 12. Fenêtre active : l'ombre des fenêtres (`window.shadow` : portée 16, décalage 4, noir à 36 %), dans la gouttière ; les autres : la même ombre noire à 8 % (`window.shadow.inactive_opacity`), et le modificateur `container_inactive`. Le passage de l'ombre suit la feuille `fadeShadow`, au ressort `state` (D374) |
 | Barre système | aucune (transparente) | `text` + `interactive` | `state` | 28px, zone exclusive de 28px. Aucun fond, aucun verre, aucune capsule, de nuit comme de jour (D89). Texte et icônes posés sur le bureau, d'un clair ou d'un foncé choisi d'après le fond réel (`bureau.json`, D90) ; survol un peu plus sombre ou plus clair, sur les seuls éléments cliquables (D100), appui et menu ouvert à `accentStandalone` (D92) ; quand un popover s'ouvre, l'icône descend de 3 px (`popover.icon_travel_px`) et sa couleur et son passage à l'icône pleine suivent `overlay`, le survol seul gardant `state` ; elle ne descend pas en mouvement réduit (D111, D115). Icônes à 16px, logo à 20px, texte à l'échelon 3 (D95). Fonctions coupées : forme barrée (D91). **Cloche des notifications** (L2-67) : creuse sans rien à traiter, pleine dès une entrée ; barrée sous « ne pas déranger », en fondu croisé. Elle porte une **pastille** : une pilule de 13 px à la couleur du texte de la barre, chiffres gras et tabulaires en texte opposé, centrés sur leur dessin, deux chiffres puis « 99+ » ; une **boule** `error` de 8 px à la place du nombre dès qu'une notification critique attend ; rien sous « ne pas déranger ». Pilule et boule paraissent en fondu et en échelle au ressort `state`, le passage de l'une à l'autre et le changement de nombre sont des fondus croisés. Clic gauche : le panneau ; clic droit : « ne pas déranger » (D176 à D180) |
 | Presqu'île | E3 | `state` | `state` | Encoche continue au centre du haut de l'écran, 28px de haut comme la barre, couche haute : le plein écran la recouvre (D97), et elle glisse hors du bord haut à son entrée (D220) ; une fenêtre agrandie ne la masque pas (D221). Elle montre les quatre bureaux de DuneI (D96) : points identiques en `textDisabled`, pilule d'accent discret (`accentDiscret`, identique de jour et de nuit) sur le bureau courant ; pilule grisée tant que le bureau spécial est ouvert. Survol en `textTertiary` (D92). Surface, forme et modules de contenu sont indépendants (D98). Un module en remplace un autre par fondu de sortie, étirement de la forme et fondu d'entrée, qui se chevauchent (D124, D133, chapitre 6). **Galerie de fonds** (SUPER + W, D126) : bande de vignettes 160 × 90, angles `radius.control`, liseré `border-subtle`, la sélection au centre entre une vignette entière et une vignette coupée à 56 px de chaque côté ; relief de la sélection à l'échelle 1,06, les autres sous un voile `surface-base` à 30 %, sans couleur recalculée ; dossier vide signalé en `text-secondary`. **Alerte de batterie** (L2-13, D146) : symbole Phosphor `warning` en bold suivi du message, le tout en `warning` à 20 % (« Batterie faible ») et en `error` à 5 % (« Branchez le chargeur ») ; hauteur de la presqu'île inchangée, 4 s d'affichage (`delays.alerte`), au-dessus du volume et sous la galerie. **Proposition de teinte du fond** (L2-26, D262, D268) : seule dans la presqu'île, sans les bureaux ; pastille d'accent, libellé « Teinte du fond » en `text-secondary`, puis deux boutons points, la coche pour adopter et la croix pour garder ; priorité 1, sous le volume, l'alerte et la galerie, parce qu'elle persiste ; elle reste affichée sous « ne pas déranger », sans son, et se cache en plein écran |
 | Barre latérale | E2 | `surface` + `row` | `state` | 240px, redimensionnable 180–400 par pas de 4. Sous 480px de conteneur → icônes seules |
@@ -981,7 +981,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Composant | Élév. | Primitives | Transition | Règles particulières |
 | --- | --- | --- | --- | --- |
-| Fenêtre flottante | E1 | `surface` | `window` | Une ombre : portée 16, décalage 4, noir à 36 %. Seul dépassement autorisé du système |
+| Fenêtre flottante | E1 | `surface` | `window` | Une ombre, celle de toutes les fenêtres (`window.shadow`) : portée 16, décalage 4, noir à 36 % quand elle est active, à 8 % sinon (D374). Seul dépassement autorisé du système |
 | Fenêtre de réglages | E1 | `surface` + `row` + `interactive` | `window` | Barre latérale à onglets sur un plateau détaché, page à cartes, sous-page « ‹ onglet » fermée par Échap ; angle `radius.window`, plateau et cartes `radius.panel` (D104, D105) |
 | Dialogue modal | E3 | `overlay` + `surface` + `field` + `interactive` | `overlay` | Attention : voile **sur sa fenêtre parente seulement**, pas sur l'écran |
 | Palette flottante | E3 | `surface` + `interactive` | `window` | Contextuel : ombre seule, pas de voile |
@@ -1011,6 +1011,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus ; chapitre 7, le modificateur `inactive` n'est plus le seul repère ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |
 | 0.73 | 2026-12-13 | Motif de l'application Paramètres : la barre latérale défile à la molette, lissée comme la page (D373) |
 | 0.72 | 2026-12-13 | Barre de défilement superposée (L2-33) : annexe E, ligne de la couche 1 réécrite, deux modes, couleurs, jetons `defilement.*` et délai `delays.defilement` (D370 à D372) ; annexe C, le délai de la barre est validé à l'usage |
 | 0.71 | 2026-12-08 | Creux du jour (L2-97) : chapitre 5, une piste n'est pas un champ le jour ; chapitre 7, `control-off` devient le jour `text-primary` translucide, piste de tous les contrôles, la vignette neutre exceptée (D368), l'exception des popovers (D199) s'étend aux jauges des Paramètres, et la partie remplie d'une jauge vise sa cible (D369) ; annexe E, Curseur, Jauge et Barre de progression |
