@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.71. Historique en fin de document.
+Document normatif. Version 0.72. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -875,7 +875,7 @@ Chacun correspond à une erreur observée dans des systèmes existants.
 | Graisse d'accentuation : 550, jugée dans Firefox le 2026-10-14 (D23) | À confirmer sur le shell réel |
 | Hinting : `hintslight` ou `hintnone` | Calibration sur shell réel ; écart négligeable à l'échelle 1,25 de `caladan` (D27) |
 | Seuils de conteneur | Validation à l'usage |
-| Délais d'infobulle et de barre de défilement | Validation à l'usage |
+| Délai d'infobulle (celui de la barre de défilement, 800 ms, est validé à l'usage par l'essai de L2-33, D370) | Validation à l'usage |
 | Opacité du voile | À revérifier une fois le flou en place |
 | Recoloration symbolique côté Qt | À vérifier au montage |
 | Dossiers étiquetés et palette catégorielle | Arbitrage |
@@ -975,7 +975,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | Carte de réglages | E1 (fenêtre opaque) | `surface` + `row` | — | Aplat `surfaceRaised`, `radius.panel`, rangées séparées par un filet `border-subtle` qui part de `reglages.textColumn` (D105) |
 | Rangée de réglage | — | `row` + `interactive` + `text` | `state` | Hauteur `reglages.row`, `rowHelp` ou `rowLead` ; médaillon facultatif, contrôle à droite, chevron si elle ouvre une sous-page ; au clavier comme une rangée de liste (D105) |
 | Valeur copiable | — | `text` | `state` | Chasse fixe, calée à droite, tronquée au milieu ; clic ou Entrée la copie, « Copié » en fondu ; une valeur par ligne pour un champ multiple (D105) ; option `mono` (vraie par défaut), fausse dans les tuiles de la fenêtre Réseau où la valeur prend la police de l'interface (L2-65) |
-| Barre de défilement | — | `interactive` | `state` | Superposée, 8px au repos, 12px au survol. S'efface après 800 ms d'inactivité |
+| Barre de défilement | — | `interactive` | `state` | `BarreDefilement` (L2-33), superposée au bord droit de sa vue, à la façon de macOS (D370) : invisible au repos, elle paraît dès que la vue défile, à la molette, au clavier ou par programme, et quand une surface qui dépasse s'ouvre ou qu'une page de Paramètres change ; elle s'efface en fondu `reveal` après `delays.defilement` (800 ms) sans mouvement, et n'existe que si le contenu dépasse. Pilule de `defilement.fine` (8 px), à `defilement.retrait` (2 px) du bord, longue de la part visible et jamais moins que `defilement.minimum` (24 px) ; `text-tertiary` au repos. Deux modes selon la surface (D372). **Barre complète**, dans Paramètres et le panneau des notifications : le pointeur qui entre dans sa zone, `defilement.zone` (20 px) ramenée à la marge libre de l'hôte, l'élargit à `defilement.large` (12 px) au ressort `state`, fait paraître une piste, celle de la barre d'une jauge (piste éteinte le jour, creux `field` la nuit), et passe la pilule à `text-secondary` ; on la tire, et un clic dans la piste avance ou recule d'une hauteur de vue par l'animation de l'hôte ; la molette passe à la vue. **Témoin**, dans les popovers, le lanceur et la barre latérale de Paramètres : la pilule seule, à 8 px, qui ne prend jamais le pointeur ; c'est le mode par défaut du composant |
 
 ### Couche 2 — le flottant applicatif
 
@@ -1011,6 +1011,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 0.72 | 2026-12-13 | Barre de défilement superposée (L2-33) : annexe E, ligne de la couche 1 réécrite, deux modes, couleurs, jetons `defilement.*` et délai `delays.defilement` (D370 à D372) ; annexe C, le délai de la barre est validé à l'usage |
 | 0.71 | 2026-12-08 | Creux du jour (L2-97) : chapitre 5, une piste n'est pas un champ le jour ; chapitre 7, `control-off` devient le jour `text-primary` translucide, piste de tous les contrôles, la vignette neutre exceptée (D368), l'exception des popovers (D199) s'étend aux jauges des Paramètres, et la partie remplie d'une jauge vise sa cible (D369) ; annexe E, Curseur, Jauge et Barre de progression |
 | 0.70 | 2026-12-08 | Page Son (L2-66) : sixième teinte catégorielle et règle d'une teinte par page de Paramètres, groupe « Système » en Notifications, Son, Écran (D362) ; niveau vivant de la jauge (`Jauge.niveau`, D361) ; règle « Liste longue » accordée : repli à partir de deux rangées cachées, « Réduire la liste » (D365) ; `Ligne.uneLigne` (D366) |
 | 0.69 | 2026-12-06 | Suites du mouvement (L2-59) : chapitre 6, mouvement réduit, une sortie finit dans son mode (D354) et une ligne qui sort d'une liste fond avant de rendre sa place (D355) |
