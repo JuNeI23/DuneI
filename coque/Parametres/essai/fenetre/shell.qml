@@ -107,7 +107,8 @@ ShellRoot {
         // champ (texte de la recherche) ; resultats [{ libelle, origine }] ; chargees (pages construites) ;
         // defilement { y, cible, max, anime } ; niveau, retour, glisse (pile de sous-pages) ; barre (barre de
         // défilement du conteneur, voir essai.barre) ; temoin (témoin de défilement de la liste des pages : { saisie,
-        // souris (zone du pointeur active), utile, active }, null sans témoin) ; evidence (objectName
+        // souris (zone du pointeur active), utile, active }, null sans témoin) ; pages (liste des pages : { y, position
+        // depuis son origine ; course }) ; evidence (objectName
         // de l'élément mis en évidence, vide sinon) ; curseur { pages, resultats : { courant (currentIndex),
         // dedans (curseurDedans), teinte (teinte visée par la plaque) } ; neutre, le fond controlRaised ; ombres,
         // nombre d'OmbreControle dans la barre } }. Erreurs : aucune ; fenêtre fermée, seuls les quatre premiers
@@ -128,10 +129,11 @@ ShellRoot {
                 champ: b.champ.text,
                 resultats: b.cherche ? b.trouves.map(r => ({ libelle: r.libelle, origine: Registre.page(r.page).libelle })) : [],
                 chargees: c.chargees,
-                defilement: { y: c.defilement.contentY, cible: c.cible, max: c.maximum, anime: c.anime },
+                defilement: { y: c.defilement.contentY, cible: c.molette.cible, max: c.molette.course, anime: c.molette.anime },
                 niveau: c.niveau, retour: c.niveau ? "‹ " + c.retour : "", glisse: c.glisse, barre: essai.barre(c),
                 temoin: b.temoin ? { saisie: b.temoin.saisie, souris: b.temoin.souris.enabled, utile: b.temoin.utile,
                     active: b.temoin.active } : null,
+                pages: { y: b.liste.contentY - b.liste.originY, course: Math.max(0, b.liste.contentHeight - b.liste.height) },
                 evidence: c.enEvidence?.objectName ?? "",
                 curseur: { pages: essai.plaque(b.liste), resultats: essai.plaque(b.resultats),
                     neutre: String(Theme.stateColors("controlRaised", "none", "rest").fill), ombres: essai.ombres(b) }
@@ -169,33 +171,44 @@ ShellRoot {
 
         // molette — joue un événement de molette sur la page. Entrées : angle, rotation en huitièmes de degré (120
         // pour un cran), envoyée comme un vrai événement de souris au centre de la page ; pixels, déplacement d'un
-        // pavé tactile, passé à ConteneurPage.cran car QtTest ne sait pas le forger. Sortie : aucune.
+        // pavé tactile, passé à Molette.cran car QtTest ne sait pas le forger. Sortie : aucune.
         // Erreurs : fenêtre fermée, TypeError au journal. Dépendances : QtTest (TestEvent), fenetre.conteneur.
         function molette(angle: int, pixels: int): void {
             const c = fenetre.conteneur
-            if (pixels !== 0) return c.cran(0, pixels)
+            if (pixels !== 0) return c.molette.cran(0, pixels)
             const e = Qt.createQmlObject("import QtTest; TestEvent {}", c)
             e.mouseWheel(c, c.width / 2, c.height / 2, Qt.NoButton, Qt.NoModifier, 0, angle, -1)
             e.destroy()
         }
 
+        // moletteBarre — joue un cran de molette, comme un vrai événement de souris, au centre de la liste visible de
+        // la barre latérale (pages, ou résultats pendant une recherche). Entrée : angle, rotation en huitièmes de degré
+        // (120 pour un cran, positif vers le haut). Sortie : aucune. Erreurs : fenêtre fermée, TypeError au journal.
+        // Dépendances : QtTest (TestEvent), fenetre.barre.
+        function moletteBarre(angle: int): void {
+            const b = fenetre.barre, l = b.cherche ? b.resultats : b.liste
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", l)
+            e.mouseWheel(l, l.width / 2, l.height / 2, Qt.NoButton, Qt.NoModifier, 0, angle, -1)
+            e.destroy()
+        }
+
         // glisserBarre — tire la pilule de la barre de défilement d'un geste réel de souris : pression en son milieu,
         // déplacement de dy pixels, relâchement. Entrées : dy ; elan, vrai pour lancer d'abord l'animation de la
-        // molette vers le bas de la page (ConteneurPage.aller(maximum)), comme un cran encore en cours. Sortie : JSON
+        // molette vers le bas de la page (Molette.aller(course)), comme un cran encore en cours. Sortie : JSON
         // { animait, vrai si l'animation tournait à la pression ; avant, contentY à la pression ; apres, contentY
         // après le relâchement ; anime ; barre, l'état de la barre à la pression (voir essai.barre) }.
         // Erreurs : fenêtre fermée, TypeError au journal. Dépendances : QtTest (TestEvent), fenetre.conteneur, barre.
         function glisserBarre(dy: real, elan: bool): string {
             const c = fenetre.conteneur, b = c.barre
-            if (elan) c.aller(c.maximum)
-            const r = { animait: c.anime, avant: c.defilement.contentY, barre: essai.barre(c) }
+            if (elan) c.molette.aller(c.molette.course)
+            const r = { animait: c.molette.anime, avant: c.defilement.contentY, barre: essai.barre(c) }
             const x = b.width / 2, y = b.pouce.y + b.pouce.height / 2
             const e = Qt.createQmlObject("import QtTest; TestEvent {}", b)
             e.mousePress(b, x, y, Qt.LeftButton, Qt.NoModifier, -1)
             e.mouseMove(b, x, y + dy, -1, Qt.LeftButton, Qt.NoModifier)
             e.mouseRelease(b, x, y + dy, Qt.LeftButton, Qt.NoModifier, -1)
             e.destroy()
-            return JSON.stringify(Object.assign(r, { apres: c.defilement.contentY, anime: c.anime }))
+            return JSON.stringify(Object.assign(r, { apres: c.defilement.contentY, anime: c.molette.anime }))
         }
 
         // pousserCourte — ouvre la sous-page courte, qui tient dans la vue, au-dessus de la page montrée.
