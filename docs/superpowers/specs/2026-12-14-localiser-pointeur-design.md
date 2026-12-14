@@ -41,6 +41,8 @@ Le 14 décembre 2026, sur `caladan`, à chaud (`hyprctl eval`), puis effacé par
 
 **Relance.** Un nouvel appel pendant les ondes les fait repartir de la nouvelle position.
 
+**Capture d'écran** (version 1.1, relecture finale). `dunei-capture ecran` éteint le halo par l'IPC `pointeur eteindre` avant `grim`, pour qu'un Ctrl tenu avant Print ne l'imprime pas dans l'image ; la zone et la fenêtre ne changent pas (D375).
+
 **Mouvement réduit (D115).** Les ondes ne s'élargissent pas : un seul anneau, au rayon médian (40 px), paraît et s'efface au fondu `reduced`, tenu entre les deux le temps de l'entrée du ressort `spectacle`. Décision de Claude, à juger à la recette. Le mode est lu au départ de chaque salve et tenu jusqu'à sa fin (D354) ; si la préférence devient réduite pendant une salve normale, les ondes prennent leur rayon final et finissent leur fondu au ressort réduit (bible, ch. 6).
 
 ## Laissé à l'exécution
@@ -60,4 +62,4 @@ Journal : D375 (déclenchement à 0,5 s par `repeat_delay`, ondes à l'accent, h
 | Version | Date | Changement |
 | --- | --- | --- |
 | 1.0 | 2026-12-14 | Fiche écrite après le repérage, l'essai à chaud et le choix des ondes à l'accent |
-| 1.1 | 2026-12-14 | Exécution : durée visible corrigée à environ 0,9 s ; mode de mouvement tenu par salve et préférence changée en vol (D375) |
+| 1.1 | 2026-12-14 | Exécution et relecture finale : durée visible corrigée à environ 0,9 s ; mode de mouvement tenu par salve et préférence changée en vol ; halo éteint avant `CTRL + Print` (D375) |

@@ -7798,6 +7798,18 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   préférence en vol garde ses trois ondes, qui prennent leur rayon final et finissent leur fondu au ressort réduit. La
   séparation a été imposée par la règle statique du mouvement réduit (`MouvementReduitStatiqueTest`) : un ressort qui
   nourrit une opacité déclare `nature: "fondu"`, et un ressort de fondu ne mène ni taille ni position.
+- **La capture d'écran (relecture finale).** Le calque du halo est une couche ordinaire : `grim` comme l'image figée
+  de la capture le photographient. Un `CTRL + Print` tapé lentement, Ctrl tenu plus d'une demi-seconde avant Print,
+  aurait donc enregistré les ondes dans l'image, sans que rien ne le montre. La règle de calque `no_screen_share` de
+  Hyprland, essayée à chaud le 14 décembre 2026, noircit l'écran entier dans la capture, même au repos, puisque le
+  calque le couvre : elle est écartée. L'IPC gagne `pointeur eteindre`, qui efface aussitôt les ondes en vol, et
+  `dunei-capture ecran` l'appelle avant `grim`, puis laisse 50 ms à la coque pour présenter une image sans elles ;
+  sans coque, ou si elle ne répond pas en une demi-seconde, la capture part sans attendre. Le coût, environ 0,1 s, ne
+  se voit pas à côté des 0,5 s de `grim`. Sur la session, quatre salves éteintes 0,05 à 0,35 s après leur départ
+  n'ont laissé aucun anneau dans la capture, quand les témoins sans extinction les montraient tous. Nicolas a choisi
+  de limiter la correction à `CTRL + Print` : une zone ou une fenêtre capturée dans la demi-seconde qui suit un halo
+  voulu montre les anneaux figés à l'écran pendant la sélection, si bien qu'on peut annuler, et l'appel préalable
+  retarderait de 70 ms le gel de toutes les captures de zone et de fenêtre.
 - **La famille de l'overlay.** À l'annexe E de la bible, le halo est un overlay contextuel, et non d'attention comme le
   plan l'écrivait : il ne suspend rien, n'attend aucune décision, n'a ni voile ni flou et ne prend ni le clavier ni le
   pointeur. Sa transition est `spectacle`, le registre des moments sans contenu.
@@ -7806,7 +7818,9 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   publiés sous `pointeur` ; les fichiers de référence (`tests/golden/`) sont régénérés. `tests/test_pointeur.py` éprouve
   l'état sous coque d'essai offscreen (premier et second écran, point hors écran, `hyprctl` en échec, salves
   successives), la forme (départ et extinction des ondes, relance, autre écran éteint, mouvement réduit, mode figé par
-  salve) et, sans Quickshell, la présence du module dans la coque de session. `tests/test_outils.py` range
+  salve, extinction par l'IPC) et, sans Quickshell, la présence du module dans la coque de session ;
+  `tests/test_dunei_capture.py` vérifie que `ecran` éteint le halo avant `grim`, même sans coque, et que le repli
+  d'une zone ou d'une fenêtre ne l'appelle pas. `tests/test_outils.py` range
   `dunei-pointeur` parmi les calques volontairement hors du verre, avec sa raison, comme `dunei-capture`.
 - **Vérification sur la session** (14 décembre 2026). Le calque `dunei-pointeur` existe sur `eDP-1` (1536 × 960, couche
   Overlay) ; `pointeur etat` rend la position réelle du pointeur ; `getoption` rend 500 pour `input:repeat_delay` ; la
@@ -7819,9 +7833,11 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   liseré ne se voit plus : un liseré noir ne se voit pas sur du noir, comme l'ombre de D374. À revoir seulement si
   Nicolas le demande à l'usage.
 
-*Touché : `config/hypr/modules/entree.lua`, `config/hypr/donnees/raccourcis.lua`, `tokens.toml`,
+*Touché : `config/hypr/modules/entree.lua`, `config/hypr/donnees/raccourcis.lua`, `config/bin/dunei-capture`,
+`tokens.toml`,
 `dunei_theme/emitters/quickshell.py`, `generated/coque-tokens.json`, `coque/Theme/Theme.qml`, `coque/Pointeur/`
 (nouveau : `EtatPointeur.qml`, `FormePointeur.qml`, `CalquePointeur.qml`, `FenetrePointeur.qml`, `qmldir`, `essai/`),
 `coque/shell.qml`, `tests/test_pointeur.py` (nouveau), `tests/test_hyprland_clavier.py`,
-`tests/test_hyprland_modules.py`, `tests/test_quickshell_emitter.py`, `tests/test_outils.py`, `tests/golden/`,
+`tests/test_hyprland_modules.py`, `tests/test_quickshell_emitter.py`, `tests/test_outils.py`,
+`tests/test_dunei_capture.py`, `tests/golden/`,
 fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.*
