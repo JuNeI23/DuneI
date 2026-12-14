@@ -14,7 +14,8 @@ import "../Theme"
 // « reduced », reste visible le temps de l'entrée du ressort « spectacle » (settle_ms), puis s'efface au même fondu.
 // Le mode est lu au départ de chaque salve et tenu jusqu'à sa fin, comme une surface tient le sien (D354) ; un ressort
 // de déplacement se pose toutefois aussitôt sur sa cible quand la préférence devient réduite (bible, ch. 6) : les ondes
-// d'une salve normale s'éteignent alors d'un coup, sans changer de forme.
+// d'une salve normale prennent alors leur rayon final et finissent leur fondu au ressort réduit, sans changer de
+// nombre.
 // Le nombre d'anneaux est constant (le Repeater ne recrée rien en vol) ; au repos, aucune animation ne tourne et
 // aucun anneau n'est dessiné.
 // Entrées : cible, vrai si la salve courante vise l'écran de cette forme ; salve, compteur des salves (chaque
@@ -135,29 +136,33 @@ Item {
             id: vague
 
             required property int index
-            readonly property bool enVol: course.moving
+            readonly property bool enVol: course.moving || eclat.moving
             readonly property real rayon: forme.reduit ? forme.rayonReduit
                                                        : forme.rayonDepart + course.value * (forme.rayonFin - forme.rayonDepart)
 
-            // partir — relance l'onde depuis son rayon de départ. Entrées : aucune. Sortie : aucune.
-            // Erreurs : aucune. Dépendances : course (Ressort.reprendre).
-            function partir(): void { course.reprendre(0, 0) }
+            // partir — relance l'onde depuis son rayon de départ, à son opacité pleine. Entrées : aucune.
+            // Sortie : aucune. Erreurs : aucune. Dépendances : course, eclat (Ressort.reprendre).
+            function partir(): void { course.reprendre(0, 0); eclat.reprendre(0, 0) }
 
             // eteindre — pose l'onde à sa fin, éteinte. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
-            // Dépendances : course (Ressort.poser).
-            function eteindre(): void { course.poser() }
+            // Dépendances : course, eclat (Ressort.poser).
+            function eteindre(): void { course.poser(); eclat.poser() }
 
             width: 2 * (Math.max(forme.rayonFin, forme.rayonReduit) + forme.epaisseur / 2 + 2)
             height: width
             x: forme.px - width / 2
             y: forme.py - height / 2
             opacity: forme.reduit ? (index === 0 ? Math.max(0, fondu.value) : 0)
-                                  : Math.max(0, forme.opacite * (1 - course.value))
+                                  : Math.max(0, forme.opacite * (1 - eclat.value))
             visible: opacity > 0
             layer.enabled: visible
 
-            // Progression de l'onde, de 0 au départ à 1 à son extinction ; au repos, posée à 1, donc éteinte.
+            // Progression de l'onde, de 0 au départ à 1 à son extinction ; au repos, posée à 1, donc éteinte. La course
+            // porte le rayon, l'éclat l'opacité : partis ensemble au même ressort, ils restent égaux à chaque image. Si le
+            // mouvement réduit s'allume pendant l'onde, la course se pose à son rayon final et l'éclat finit son fondu
+            // au ressort réduit, comme tout fondu de la coque, au lieu de couper l'onde d'un coup.
             Ressort { id: course; transition: "spectacle"; cible: 1; seuil: 0.002 }
+            Ressort { id: eclat; transition: "spectacle"; nature: "fondu"; cible: 1; seuil: 0.002 }
 
             // Liseré : déborde l'anneau d'un pixel de chaque côté.
             Rectangle {
