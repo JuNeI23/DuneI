@@ -1,0 +1,5 @@
+module Pointeur
+singleton EtatPointeur 1.0 EtatPointeur.qml
+FormePointeur 1.0 FormePointeur.qml
+CalquePointeur 1.0 CalquePointeur.qml
+FenetrePointeur 1.0 FenetrePointeur.qml

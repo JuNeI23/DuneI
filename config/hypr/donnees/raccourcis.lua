@@ -153,9 +153,11 @@ applications()
 capture()
 session()
 materiel()
--- Réservée : la touche est prise, rien n'est lié avant l'élément du backlog.
-ajouter({ touches = "Control_L", reserve = "L2-36", drapeaux = { long_press = true }, groupe = false,
-          description = "Montrer le pointeur, Ctrl tenu une seconde" })
+-- Ctrl gauche tenu : la coque fait partir des ondes autour du pointeur. L'appui long part après input.repeat_delay
+-- (entree.lua) ; non_consuming laisse passer Ctrl aux fenêtres et aux autres raccourcis (L2-36).
+ajouter({ touches = "Control_L", action = "commande", commande = "qs ipc -c dunei call pointeur montrer",
+          drapeaux = { long_press = true, non_consuming = true }, groupe = false,
+          description = "Montrer le pointeur, Ctrl gauche tenu une demi-seconde" })
 
 M.gestes = {
     { fingers = 3, direction = "horizontal", action = "workspace", description = "Changer de bureau" },

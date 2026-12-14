@@ -632,6 +632,15 @@ retrait = 2                   # retrait de la piste depuis le bord de la vue, et
 minimum = 24                  # longueur minimale de la pilule, quelle que soit la longueur du contenu
 zone = 20                     # largeur de la zone de saisie d'une barre complète : large + 2 × retrait + 4
 
+[pointeur]                    # ondes qui localisent le pointeur, Ctrl gauche tenu (L2-36) ; lus sous Theme.pointeur.*
+rayon_depart = 8              # rayon d'une onde à son départ, en px logiques, autour de la pointe
+rayon_fin = 72                # rayon d'une onde à son extinction, en px logiques
+epaisseur = 3                 # épaisseur de l'anneau, liseré d'un px de chaque côté en plus
+ondes = 3                     # nombre d'ondes d'une salve
+decalage = 160                # écart entre le départ de deux ondes successives, en ms
+opacite = 0.9                 # opacité d'une onde à son départ ; elle s'éteint jusqu'à zéro à rayon_fin
+rayon_reduit = 40             # rayon de l'anneau unique, fixe, du mouvement réduit, en px logiques
+
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple
 row_help = 52                 # hauteur d'une ligne avec texte d'aide

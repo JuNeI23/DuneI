@@ -17,7 +17,8 @@ hl = {
     config = function(t)
         if t.input then
             print("input", t.input.kb_options, tostring(t.input.touchpad.natural_scroll),
-                  tostring(t.input.touchpad.clickfinger_behavior), tostring(t.input.kb_layout))
+                  tostring(t.input.touchpad.clickfinger_behavior), tostring(t.input.kb_layout),
+                  tostring(t.input.repeat_delay))
             if t.gestures then print("gestures", tostring(t.gestures.workspace_swipe_create_new)) end
         elseif t.misc then
             print("misc", tostring(t.misc.allow_session_lock_restore), tostring(t.misc.session_lock_xray))
@@ -66,7 +67,7 @@ class ModulesTest(unittest.TestCase):
 
     def test_entree(self):
         # La disposition et la touche Compose dépendent du clavier physique : elles vivent dans le fichier machine.
-        self.assertEqual(self.run_module("entree"), ["input\tnil\ttrue\ttrue\tnil",
+        self.assertEqual(self.run_module("entree"), ["input\tnil\ttrue\ttrue\tnil\t500",
                                                     "gestures\tfalse"])
 
     def test_regles_generated_layers_then_behaviour(self):

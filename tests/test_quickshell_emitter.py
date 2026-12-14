@@ -31,7 +31,7 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(list(self.out), [
             "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
             "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
-            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou", "defilement"])
+            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou", "defilement", "pointeur"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
 
@@ -121,6 +121,13 @@ class QuickshellEmitterTest(unittest.TestCase):
         """Les cotes de la barre de défilement superposée (L2-33) sont émises sous defilement, en px logiques : épaisseur au
         repos et au survol, retrait, longueur minimale de la pilule, largeur de la zone de saisie."""
         self.assertEqual(self.out["defilement"], {"fine": 8, "large": 12, "retrait": 2, "minimum": 24, "zone": 20})
+
+    def test_pointeur(self):
+        """Les cotes des ondes qui localisent le pointeur (L2-36) sont émises sous pointeur : rayons de départ, de fin et
+        de l'anneau unique du mouvement réduit en px logiques, épaisseur de l'anneau, nombre d'ondes, décalage entre deux
+        ondes en ms, opacité de départ."""
+        self.assertEqual(self.out["pointeur"], {"rayonDepart": 8, "rayonFin": 72, "epaisseur": 3, "ondes": 3,
+                                                "decalage": 160, "opacite": 0.9, "rayonReduit": 40})
 
     def test_verrou(self):
         """Les jetons du verrouillage (L2-22) sont émis en camelCase sous verrou, en px logiques ou en ms (apparition*)."""

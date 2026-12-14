@@ -563,6 +563,10 @@ déclencherait. Pas de raccourci pour la veille (inutilisée), ni pour éteindre
 déconnexion du lot 2 ; d'ici là, le terminal). La cheatsheet provisoire en wofi a été proposée et
 renvoyée au lot 2 par Nicolas.
 
+> **Amendement du 14 décembre 2026 (L2-36, D375).** Ctrl gauche est désormais lié : tenu seul 0,5 s, et non plus une
+> seconde, il fait partir des ondes à l'accent autour du pointeur. Le délai est celui de la répétition du clavier,
+> ramené de 600 à 500 ms.
+
 ### D36 · Compose sur AltGr ; disposition dans le fichier machine
 
 `kb_options = "compose:ralt"` : Nicolas garde son clavier QWERTY et écrit le français correct. AltGr
@@ -7736,4 +7740,109 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
 `generated/hyprland-rules.lua`, `generated/coque-tokens.json`, `tests/test_hyprland.py`,
 `tests/test_quickshell_emitter.py`, `tests/test_hyprland_modules.py`, `tests/test_hyprland_entry.py`,
 `tests/test_coque_composants.py` (commentaire), `tests/golden/`,
+fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.*
+
+## 2026-12-14 — Localiser le pointeur (L2-36)
+
+### D375 · Localiser le pointeur : Ctrl gauche tenu 0,5 s, ondes à l'accent, halo figé
+
+14 décembre 2026 · L2-36, choix de Nicolas ; mise en œuvre de Claude. Amende D35 (« une seconde »).
+
+- **Le besoin.** Retrouver d'un geste un pointeur perdu de vue. L'idée du halo est celle de Nicolas (D35), et la touche
+  était réservée depuis L1-16 sans rien de lié. Sans elle, rien ne casse : on secoue la souris.
+- **Le déclenchement (approche A, retenue par Nicolas).** Le repérage du code de Hyprland 0.57.2 a montré que le drapeau
+  `long_press` se déclenche au délai de répétition du clavier, sans délai propre à la liaison, que toute autre touche, un
+  bouton de souris ou la molette l'annulent, et qu'il ne prend pas l'appui de Ctrl, que l'application reçoit toujours.
+  La liaison de `Control_L` porte donc `long_press` et `non_consuming` (ce dernier par précaution : l'issue #16804 montre
+  que la prise de la touche a déjà changé une fois), et `input.repeat_delay` passe de 600 à 500 ms, la valeur par défaut
+  de GNOME, qui fixe le délai à 0,5 s. Le prix : toute touche tenue commence à se répéter un dixième de seconde plus tôt.
+  Nicolas accepte le faux déclenchement, un halo qui paraît quand Ctrl est tenu plus d'une demi-seconde avant un clic ou
+  une molette, tant que tous les raccourcis et tous les usages de Ctrl restent intacts. La liaison appelle
+  `qs ipc -c dunei call pointeur montrer`, sans argument, si bien que l'appel sert aussi depuis un terminal. Elle
+  reste hors de l'aide-mémoire (`groupe = false`), comme la réservation qu'elle remplace : décision de Claude, que
+  Nicolas peut renverser. Elle n'a pas le drapeau `locked` : sous le verrou, elle ne fait rien.
+- **Approches écartées.** B : une minuterie Lua de 0,5 s sur l'événement `input.keyboard.key`, qui gardait la répétition
+  intacte mais exécutait une fonction Lua dans Hyprland à chaque frappe, et qui ne voyait pas les clics, donc ne les
+  annulait pas. La tape de Ctrl, à la manière de GNOME, qui évite les faux déclenchements : Nicolas a gardé l'appui
+  tenu.
+  Un halo qui suit le pointeur : il faudrait interroger Hyprland une soixantaine de fois par seconde, et Nicolas l'a
+  écarté comme trop lourd.
+- **La forme.** Trois maquettes animées ont été montrées sur les fonds d'écran de Nicolas, ondes, anneau qui se resserre
+  et lueur, chacune à l'accent ou au clair : Nicolas a choisi les ondes à l'accent, contre la recommandation de Claude,
+  qui proposait l'anneau. Trois anneaux de 3 px à l'accent du thème, sur un liseré `material.shade` (noir à 0,36) d'un
+  pixel de chaque côté, qui les garde lisibles sur un fond clair ; chacun s'élargit de 8 à 72 px autour de la pointe au
+  ressort `spectacle`, son opacité allant de 0,9 à zéro avec sa progression, le deuxième et le troisième partant
+  160 ms et 320 ms après le premier. Une onde se pose en 569 ms (`settle_ms` de l'entrée `spectacle`) : le halo reste
+  visible environ 0,9 s, et non 1,2 s comme la fiche l'estimait. Ces cotes sont les jetons de la table `[pointeur]` de
+  `tokens.toml`, lus par la coque sous `Theme.pointeur.*`. Le décalage appartient à la forme du halo ; ce n'est pas un
+  échelonnement d'éléments dans le flux, et `rules.stagger_allowed` ne le concerne pas. Anneau et liseré s'éteignent
+  ensemble, par une couche de taille fixe, alors que la maquette fondait chacun à son opacité : les captures de l'écran
+  réel ne montrent aucun écart.
+- **Le mécanisme.** Un module neuf de la coque, `coque/Pointeur/`. Le singleton `EtatPointeur` tient l'IPC « pointeur »
+  (`montrer`, `etat`) : à l'appel, il lit la position par `hyprctl -j cursorpos`, comme la capture d'écran, retient
+  l'écran dont le rectangle logique contient le point, sans connaître aucun écran par son nom, et publie une salve.
+  Sur chaque écran, un calque `dunei-pointeur` (`CalquePointeur`, créé par `FenetrePointeur`) porte une `FormePointeur`
+  qui dessine les ondes : couche Overlay, ancré aux quatre bords, sans zone réservée, masque de saisie vide, sans
+  clavier, de taille constante, posé une fois et jamais retiré (D132, D134), si bien que Hyprland ne joue aucune
+  animation de calque et que les clics le traversent. Aucune règle de flou ne vise ce nom. Un nouvel appel pendant les
+  ondes les fait repartir de la nouvelle position, sans empiler deux jeux d'ondes ; une salve sur un autre écran éteint
+  aussitôt celles du premier. Un `hyprctl` en échec, une réponse illisible ou un point hors de tout écran ne publient
+  aucune salve et laissent un avertissement au journal. `coque/shell.qml` lit `EtatPointeur` au démarrage, pour que
+  l'IPC réponde dès la première seconde de la session.
+- **Le mouvement réduit (D115).** Les ondes ne s'élargissent pas : un seul anneau, fixe, au rayon de 40 px
+  (`rayon_reduit`), paraît au fondu `reduced`, reste visible le temps de l'entrée du ressort `spectacle` (569 ms), puis
+  s'efface au même fondu. Décision de Claude, à juger à la recette. Le mode est lu au départ de chaque salve et tenu
+  jusqu'à sa fin, comme une surface tient le sien (D354) ; mais un ressort de déplacement se pose aussitôt sur sa cible
+  quand la préférence devient réduite (bible, ch. 6). Chaque onde a donc deux ressorts égaux en mouvement normal : la
+  course, qui mène le rayon, et l'éclat, de nature `fondu`, qui mène l'opacité. Une salve normale prise par la
+  préférence en vol garde ses trois ondes, qui prennent leur rayon final et finissent leur fondu au ressort réduit. La
+  séparation a été imposée par la règle statique du mouvement réduit (`MouvementReduitStatiqueTest`) : un ressort qui
+  nourrit une opacité déclare `nature: "fondu"`, et un ressort de fondu ne mène ni taille ni position.
+- **La capture d'écran (relecture finale).** Le calque du halo est une couche ordinaire : `grim` comme l'image figée
+  de la capture le photographient. Un `CTRL + Print` tapé lentement, Ctrl tenu plus d'une demi-seconde avant Print,
+  aurait donc enregistré les ondes dans l'image, sans que rien ne le montre. La règle de calque `no_screen_share` de
+  Hyprland, essayée à chaud le 14 décembre 2026, noircit l'écran entier dans la capture, même au repos, puisque le
+  calque le couvre : elle est écartée. L'IPC gagne `pointeur eteindre`, qui efface aussitôt les ondes en vol, et
+  `dunei-capture ecran` l'appelle avant `grim`, puis laisse 50 ms à la coque pour présenter une image sans elles ;
+  sans coque, ou si elle ne répond pas en une demi-seconde, la capture part sans attendre. Le coût, environ 0,1 s, ne
+  se voit pas à côté des 0,5 s de `grim`. Sur la session, quatre salves éteintes 0,05 à 0,35 s après leur départ
+  n'ont laissé aucun anneau dans la capture, quand les témoins sans extinction les montraient tous. Nicolas a choisi
+  de limiter la correction à `CTRL + Print` : une zone ou une fenêtre capturée dans la demi-seconde qui suit un halo
+  voulu montre les anneaux figés à l'écran pendant la sélection, si bien qu'on peut annuler, et l'appel préalable
+  retarderait de 70 ms le gel de toutes les captures de zone et de fenêtre.
+- **La famille de l'overlay.** À l'annexe E de la bible, le halo est un overlay contextuel, et non d'attention comme le
+  plan l'écrivait : il ne suspend rien, n'attend aucune décision, n'a ni voile ni flou et ne prend ni le clavier ni le
+  pointeur. Sa transition est `spectacle`, le registre des moments sans contenu.
+- **Épreuve.** `tests/test_hyprland_clavier.py` (`test_localiser_pointeur_lie`) vérifie la liaison, sa commande et ses
+  deux drapeaux, `tests/test_hyprland_modules.py` le délai de 500 ms, `tests/test_quickshell_emitter.py` les jetons
+  publiés sous `pointeur` ; les fichiers de référence (`tests/golden/`) sont régénérés. `tests/test_pointeur.py` éprouve
+  l'état sous coque d'essai offscreen (premier et second écran, point hors écran, `hyprctl` en échec, salves
+  successives), la forme (départ et extinction des ondes, relance, autre écran éteint, mouvement réduit, mode figé par
+  salve, extinction par l'IPC) et, sans Quickshell, la présence du module dans la coque de session ;
+  `tests/test_dunei_capture.py` vérifie que `ecran` éteint le halo avant `grim`, même sans coque, et que le repli
+  d'une zone ou d'une fenêtre ne l'appelle pas. `tests/test_outils.py` range
+  `dunei-pointeur` parmi les calques volontairement hors du verre, avec sa raison, comme `dunei-capture`.
+- **Vérification sur la session** (14 décembre 2026). Le calque `dunei-pointeur` existe sur `eDP-1` (1536 × 960, couche
+  Overlay) ; `pointeur etat` rend la position réelle du pointeur ; `getoption` rend 500 pour `input:repeat_delay` ; la
+  liaison de `Control_L` porte `longPress`, `non_consuming` et le masque de Ctrl, sans `locked`. Des captures `grim` à
+  120, 250 et 450 ms d'une salve sont conformes à la maquette, et la coque revient à 0 % de processeur après elle.
+  Nicolas a tenu Ctrl gauche lui-même : Hyprland a publié les salves 5 à 10, un guet `grim` a capturé les ondes autour
+  de son pointeur, et un clic a traversé le calque. Le verrou n'a pas été éprouvé à chaud, pour ne pas imposer de
+  verrouillage à Nicolas : la liaison n'y est pas active, et le calque passe sous la surface du verrou.
+- **Limite connue.** Sur un fond noir, comme celui d'un terminal, les anneaux restent nets mais plus discrets, et le
+  liseré ne se voit plus : un liseré noir ne se voit pas sur du noir, comme l'ombre de D374. À revoir seulement si
+  Nicolas le demande à l'usage.
+- **Recette.** Nicolas a validé la recette à l'écran le 14 décembre 2026 : Ctrl gauche tenu seul sur un fond clair et
+  sur un fond sombre, en jour et en nuit, au-dessus d'une fenêtre en plein écran, une relance pendant les ondes,
+  l'anneau unique du mouvement réduit, la frappe ordinaire et les raccourcis à Ctrl intacts, et un Ctrl tenu avant
+  Print dont la capture ne contient pas le halo. Il a validé du même coup l'anneau unique du mouvement réduit, décision
+  de Claude ; la liaison hors de l'aide-mémoire reste une décision de Claude qu'il peut renverser. PR #107.
+
+*Touché : `config/hypr/modules/entree.lua`, `config/hypr/donnees/raccourcis.lua`, `config/bin/dunei-capture`,
+`tokens.toml`,
+`dunei_theme/emitters/quickshell.py`, `generated/coque-tokens.json`, `coque/Theme/Theme.qml`, `coque/Pointeur/`
+(nouveau : `EtatPointeur.qml`, `FormePointeur.qml`, `CalquePointeur.qml`, `FenetrePointeur.qml`, `qmldir`, `essai/`),
+`coque/shell.qml`, `tests/test_pointeur.py` (nouveau), `tests/test_hyprland_clavier.py`,
+`tests/test_hyprland_modules.py`, `tests/test_quickshell_emitter.py`, `tests/test_outils.py`,
+`tests/test_dunei_capture.py`, `tests/golden/`,
 fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.*

@@ -12,6 +12,9 @@ function M.apply()
     hl.config({
         input = {
             touchpad = { natural_scroll = true, clickfinger_behavior = true },
+            -- Délai avant la répétition d'une touche tenue, en ms ; c'est aussi le seul délai d'un appui long, qui
+            -- déclenche la localisation du pointeur quand Ctrl gauche est tenu (L2-36).
+            repeat_delay = 500,
         },
         -- Un balayage depuis le dernier bureau ne doit pas en créer un nouveau : leur nombre est fixé par les jetons.
         gestures = { workspace_swipe_create_new = false },

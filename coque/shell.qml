@@ -12,6 +12,7 @@ import "Galerie"
 import "Lanceur"
 import "Notifications"
 import "Parametres"
+import "Pointeur"
 import "Presquile"
 import "PressePapiers"
 import "Raccourcis"
@@ -47,13 +48,17 @@ import "ZoneEtat"
 // hyprctl dès le démarrage, et sa fenêtre (FenetreRaccourcis), au bord bas de l'écran actif (L2-28) ; l'historique
 // du presse-papiers (IPC « pressepapiers », SUPER + SHIFT + V, L2-31) ; la capture d'écran (IPC « capture », appelée
 // par dunei-capture sur Print et SHIFT + Print, L2-30), singleton EtatCapture du module Capture réveillé de même, et
-// ses calques (FenetreCapture), un par écran, posés transparents et traversés par les clics hors d'une capture. Le
+// ses calques (FenetreCapture), un par écran, posés transparents et traversés par les clics hors d'une capture ; la
+// localisation du pointeur (IPC « pointeur », appelée par Hyprland quand Ctrl gauche est tenu seul, L2-36), singleton
+// EtatPointeur du module Pointeur réveillé de même, et ses calques (FenetrePointeur), un par écran, posés
+// transparents et toujours traversés par les clics et les touches. Le
 // raccourci global du sélecteur vit dans la coque de session et non dans le singleton : le protocole des raccourcis
 // globaux de Hyprland refuse deux clients sur la même paire appid:nom, et une coque d'essai qui charge le singleton ferait tomber l'une des deux.
 // Erreurs : tokens absents ou invalides → fond, barre et presqu'île transparents, erreur de Theme dans le journal de
 // Quickshell.
 // Dépendances : quickshell ≥ 0.3 (GlobalShortcut de Quickshell.Hyprland), modules Barre (Barre), Fond (Fond),
-// Galerie (Ouvreuse), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), PressePapiers (EtatPressePapiers,
+// Galerie (Ouvreuse), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), Pointeur (EtatPointeur,
+// FenetrePointeur), PressePapiers (EtatPressePapiers,
 // FenetrePressePapiers), Raccourcis (EtatRaccourcis, FenetreRaccourcis), Notifications (Centre,
 // FenetreNotifications, FenetrePanneau, MemoireAttente), Parametres (FenetreParametres), Presquile (Presquile, Annonceur, AnnonceurAlerte,
 // AnnonceurTeinte), Reseau (NotificationsReseau), Selecteur (Selecteur), Deconnexion (Deconnexion), Autorisation (Autorisation) et Verrou
@@ -92,13 +97,13 @@ ShellRoot {
     AnnonceurTeinte { id: teinte }
     FenetreParametres {}
     // L'agent d'authentification s'enregistre ici, et seulement ici : les coques d'essai ne le font jamais (L2-24).
-    // Les singletons Lanceur, Selecteur, Deconnexion, EtatRaccourcis, EtatPressePapiers et EtatCapture ne naissent
-    // qu'au premier accès : ces références publient leurs IPC « lanceur », « selecteur », « deconnexion »,
-    // « raccourcis », « pressepapiers » et « capture » dès le démarrage ; au rechargement, elles referment aussi ce
-    // qui était ouvert.
+    // Les singletons Lanceur, Selecteur, Deconnexion, EtatRaccourcis, EtatPressePapiers, EtatCapture et EtatPointeur
+    // ne naissent qu'au premier accès : ces références publient leurs IPC « lanceur », « selecteur », « deconnexion »,
+    // « raccourcis », « pressepapiers », « capture » et « pointeur » dès le démarrage ; au rechargement, elles
+    // referment aussi ce qui était ouvert. EtatPointeur n'a rien à refermer : sa seule lecture suffit à le réveiller.
     Component.onCompleted: {
         Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); Autorisation.demarrer(); Verrou.demarrer()
-        EtatRaccourcis.fermer(); EtatPressePapiers.fermer(); EtatCapture.annuler()
+        EtatRaccourcis.fermer(); EtatPressePapiers.fermer(); EtatCapture.annuler(); void EtatPointeur.salve
     }
     Connections {
         target: Verrou
@@ -129,4 +134,5 @@ ShellRoot {
     FenetreRaccourcis {}
     FenetrePressePapiers {}
     FenetreCapture {}
+    FenetrePointeur {}
 }
