@@ -21,9 +21,8 @@ cat "$FAUX_POSITION"
 """
 
 
-@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
-class EtatTest(EssaiCoque, unittest.TestCase):
-    """EtatPointeur sous offscreen : position lue par hyprctl, écran qui la contient, salves et refus.
+class EssaiPointeur(EssaiCoque):
+    """Mise en place commune aux essais du module : coque d'essai, faux hyprctl et appels IPC.
 
     La coque d'essai pose deux écrans côte à côte, « ESSAI-1 » (1536 × 960 points logiques à l'origine) et « ESSAI-2 »
     (1920 × 1080, à x = 1536). Elle est lancée dans son propre groupe de processus, tué en entier à la fin de chaque
@@ -96,6 +95,12 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         """Attend que la salve n soit publiée. Sortie : l'état à cet instant. Erreurs : échec au délai."""
         return self.jusqua(lambda: (e := self.etat())["salve"] == n and e, f"salve {n} attendue")
 
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class EtatTest(EssaiPointeur, unittest.TestCase):
+    """EtatPointeur sous offscreen : position lue par hyprctl, écran qui la contient, salves et refus."""
+
     def test_premier_ecran(self):
         """Un point du premier écran le désigne, en coordonnées locales, et publie une salve."""
         self.montrer('{"x": 1200.0, "y": 300.0}')
@@ -129,6 +134,106 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         self.salve(1)
         self.appel("pointeur", "montrer")
         self.assertEqual(self.salve(2)["ecran"], "ESSAI-1")
+
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class FormeTest(EssaiPointeur, unittest.TestCase):
+    """FormePointeur sous offscreen : ondes au ressort spectacle, relance, extinction et mouvement réduit.
+
+    La coque d'essai porte une FormePointeur liée à EtatPointeur pour l'écran « ESSAI-1 » ; l'IPC « essai » en rend le
+    relevé ({px, py, actif, anneaux: [{rayon, opacite}]}) et la préférence de mouvement réduit lue par Theme.
+    """
+
+    def releve(self) -> dict:
+        """Relevé de la forme d'« ESSAI-1 ». Sortie : {px, py, actif, anneaux}. Erreurs : voir decoder et appel."""
+        return self.decoder(lambda: self.appel("essai", "releve"))
+
+    def reduire(self, oui: bool) -> None:
+        """Écrit la préférence de mouvement réduit par renommage, comme dunei-mouvement, et attend que Theme la lise.
+
+        Entrée : oui, la préférence voulue. Sortie : aucune. Erreurs : échec au délai si Theme ne la lit pas.
+        Dépendances : appel (« essai reduit »), jusqua.
+        """
+        temp = self.dir / ".mouvement.json.tmp"
+        temp.write_text('{"reduit": %s}' % ("true" if oui else "false"))
+        os.replace(temp, self.dir / "mouvement.json")
+        attendu = "true" if oui else "false"
+        self.jusqua(lambda: self.appel("essai", "reduit") == attendu, f"mouvement réduit {attendu} attendu")
+
+    def depart(self) -> dict:
+        """Attend que la première onde ait quitté son rayon de départ. Sortie : le relevé à cet instant."""
+        return self.jusqua(lambda: (r := self.releve())["anneaux"][0]["rayon"] > 8 and r, "onde 0 partie attendue")
+
+    def test_ondes_partent(self):
+        """Juste après le départ, la première onde s'élargit en s'éteignant ; la troisième n'est pas encore partie."""
+        self.montrer('{"x": 1200, "y": 300}')
+        releve = self.depart()
+        self.assertEqual(len(releve["anneaux"]), 3)
+        self.assertTrue(releve["actif"])
+        self.assertTrue(0 < releve["anneaux"][0]["opacite"] < 0.9, releve)
+        self.assertEqual(releve["anneaux"][2]["opacite"], 0, releve)
+        self.assertEqual((releve["px"], releve["py"]), (1200, 300))
+
+    def test_ondes_s_eteignent(self):
+        """1,6 s après le départ, les trois ondes sont éteintes et la forme est au repos."""
+        self.montrer('{"x": 1200, "y": 300}')
+        self.salve(1)
+        time.sleep(1.6)
+        releve = self.releve()
+        self.assertFalse(releve["actif"], releve)
+        for anneau in releve["anneaux"]:
+            self.assertAlmostEqual(anneau["opacite"], 0, delta=0.01)
+
+    def test_relance(self):
+        """Une relance pendant les ondes les fait repartir de la nouvelle position, sans empiler deux salves."""
+        self.montrer('{"x": 1200, "y": 300}')
+        self.depart()
+        time.sleep(0.4)
+        avant = self.releve()["anneaux"][0]["rayon"]
+        self.montrer('{"x": 400, "y": 500}')
+        self.salve(2)
+        releve = self.releve()
+        self.assertEqual((releve["px"], releve["py"]), (400, 500))
+        self.assertLess(releve["anneaux"][0]["rayon"], avant, releve)
+        self.assertEqual(len(releve["anneaux"]), 3)
+
+    def test_autre_ecran_eteint(self):
+        """Une salve sur l'autre écran éteint aussitôt les ondes de celui-ci."""
+        self.montrer('{"x": 1200, "y": 300}')
+        self.depart()
+        self.montrer('{"x": 2000, "y": 100}')
+        self.salve(2)
+        releve = self.releve()
+        self.assertFalse(releve["actif"], releve)
+        self.assertTrue(all(a["opacite"] == 0 for a in releve["anneaux"]), releve)
+
+    def test_mouvement_reduit(self):
+        """En mouvement réduit, un anneau unique au rayon réduit paraît vers 0,9 puis s'efface, sans s'élargir."""
+        self.reduire(True)
+        self.montrer('{"x": 1200, "y": 300}')
+        self.salve(1)
+        releves, fin = [], time.monotonic() + DELAI
+        while not releves or releves[-1]["actif"]:
+            self.assertLess(time.monotonic(), fin, f"extinction attendue\n{self.journal()}")
+            releves.append(self.releve())
+        self.assertTrue(all(len(r["anneaux"]) == 1 and r["anneaux"][0]["rayon"] == 40 for r in releves), releves)
+        self.assertGreater(max(r["anneaux"][0]["opacite"] for r in releves), 0.8, releves)
+        self.assertEqual(releves[-1]["anneaux"][0]["opacite"], 0, releves)
+
+    def test_mode_fige_par_salve(self):
+        """La préférence changée en vol ne touche pas la salve en cours ; la suivante prend le nouveau mode."""
+        self.montrer('{"x": 1200, "y": 300}')
+        self.depart()
+        self.reduire(True)
+        fin = time.monotonic() + DELAI
+        while (releve := self.releve())["actif"]:
+            self.assertLess(time.monotonic(), fin, f"extinction attendue\n{self.journal()}")
+            self.assertEqual(len(releve["anneaux"]), 3, releve)
+        self.assertEqual(len(releve["anneaux"]), 3, releve)
+        self.appel("pointeur", "montrer")
+        self.salve(2)
+        self.assertEqual(len(self.releve()["anneaux"]), 1)
 
 
 if __name__ == "__main__":

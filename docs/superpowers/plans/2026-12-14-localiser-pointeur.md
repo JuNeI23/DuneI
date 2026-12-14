@@ -95,17 +95,17 @@
 - Produit, dans `FormePointeur` (`Item` plein cadre) : `required property bool cible` (vrai si `EtatPointeur.ecran` est l'écran de ce calque), `required property int salve`, `required property real px`, `required property real py` ; `readonly property bool actif` (vrai tant qu'un anneau est visible) ; `function releve(): var` → `{px, py, actif, anneaux: [{rayon: real, opacite: real}]}`, un élément d'`anneaux` par anneau (trois, ou un en mouvement réduit).
 - Comportement : à chaque changement de `salve`, si `cible`, les ondes repartent de `px`, `py`, l'onde *i* partant à `i × decalage` ms, chacune de `rayonDepart` à `rayonFin` au ressort `spectacle`, d'opacité `opacite × (1 − progression)` ; une onde pas encore partie a l'opacité 0 ; si `cible` est faux, tout s'éteint aussitôt. Le mode (réduit ou non) est lu au départ de la salve et tenu jusqu'à sa fin. Chaque anneau : liseré `material.shade` d'épaisseur `epaisseur + 2` sous l'anneau `color.accent` d'épaisseur `epaisseur`. Au repos, aucune animation ne tourne.
 
-- [ ] Tests, positions par le faux `hyprctl` de la tâche 3 :
+- [x] Tests, positions par le faux `hyprctl` de la tâche 3 :
   - `test_ondes_partent` : 100 ms après `montrer`, `anneaux[0]` a `rayon > 8` et `0 < opacite < 0.9` ; `anneaux[2]["opacite"] == 0` ;
   - `test_ondes_s_eteignent` : 1,6 s après, les trois opacités valent 0 (à 0,01 près) et `actif` est faux ;
   - `test_relance` : `montrer` à (1200, 300), 300 ms, `montrer` à (400, 500) → `px == 400`, `py == 500` et le rayon de l'onde 0 est plus petit qu'avant la relance ;
   - `test_autre_ecran_eteint` : une salve sur `ESSAI-1`, puis une sur `ESSAI-2` → la forme d'`ESSAI-1` n'est plus `actif` dans les 50 ms ;
   - `test_mouvement_reduit` : `mouvement.json` à `{"reduit": true}` → `anneaux` n'a qu'un élément, de rayon 40 à chaque relevé, dont l'opacité monte vers 0,9 puis revient à 0 ;
   - `test_mode_fige_par_salve` : une salve normale, puis mouvement réduit 100 ms après → `anneaux` garde trois éléments jusqu'à la fin ; la salve suivante n'en a qu'un.
-- [ ] `make test T=pointeur` : les six échouent.
-- [ ] Écrire `FormePointeur.qml` : un `Repeater` sur un nombre constant d'anneaux (le compte ne change pas en vol) ; chaque onde tient son `Ressort` (`transition: "spectacle"`) relancé par `reprendre(0, 0)` après son décalage, par un `Timer` porté par l'`Item`. En réduit, un `Ressort` de nature « fondu » sur l'opacité, tenu puis ramené à 0.
-- [ ] `make test T=pointeur` : vert.
-- [ ] Commit « Coque : ondes du pointeur au ressort spectacle (L2-36) ».
+- [x] `make test T=pointeur` : les six échouent.
+- [x] Écrire `FormePointeur.qml` : un `Repeater` sur un nombre constant d'anneaux (le compte ne change pas en vol) ; chaque onde tient son `Ressort` (`transition: "spectacle"`) relancé par `reprendre(0, 0)` après son décalage, par un `Timer` porté par l'`Item`. En réduit, un `Ressort` de nature « fondu » sur l'opacité, tenu puis ramené à 0.
+- [x] `make test T=pointeur` : vert.
+- [x] Commit « Coque : ondes du pointeur au ressort spectacle (L2-36) ».
 
 ### Tâche 5 : calques, branchement dans la coque, essai à chaud
 

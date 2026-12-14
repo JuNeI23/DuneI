@@ -1,2 +1,3 @@
 module Pointeur
 singleton EtatPointeur 1.0 EtatPointeur.qml
+FormePointeur 1.0 FormePointeur.qml
