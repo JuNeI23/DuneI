@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.12. Historique en fin de document.
+Version 2.13. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -842,6 +842,8 @@ Le constat laissé par D372 est soldé avant l'élément suivant, sur une branch
 
 La fenêtre active se voit désormais sous tuilage (L2-35, D374). Rien ne disait jusqu'ici quelle tuile reçoit le clavier : la bordure a été retirée au lot 1, et le modificateur `inactive` ne touche que le chrome des applications de DuneI. Nicolas a choisi la manière de macOS, essayée à chaud sur deux kitty et validée à l'écran : la fenêtre active, tuile ou flottante, porte l'ombre des fenêtres flottantes, inchangée, qui fonce sa gouttière ; toutes les autres portent la même ombre, noire à 8 %, si bien qu'une flottante inactive garde son relief. Le passage d'une fenêtre à l'autre s'anime, et le plein écran reste nu. Tout tient dans la configuration générée depuis les jetons : un jeton `inactive_opacity`, borné par l'opacité de l'ombre active, et une section renommée `[window.shadow]`. Une limite est connue : sur un fond d'écran sombre, le repère s'efface presque, une ombre noire ne se voyant pas sur du noir. L'autre volet de L2-35, le flou des tuiles translucides, est clos sans code : aucune tuile n'est translucide, et le flou de Hyprland s'appliquerait d'office à celle qui le deviendrait. Nicolas a validé la recette à l'écran le 13 décembre 2026 : deux tuiles, le passage animé de l'ombre, une flottante inactive qui garde une ombre légère, le plein écran nu ; il a validé du même coup les décisions de Claude, le renommage de la section, la borne de l'ombre inactive et la clôture du flou. Prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas.
 
+Avant l'élément suivant, six statuts périmés du backlog sont corrigés, sans code. Trois lignes du mouvement, L2-06, L2-07 et L2-47, disaient encore leur recette en attente : celle du mode réduit a été validée par Nicolas le 4 novembre 2026 (D115), et la recette finale du vocabulaire de mouvement s'est faite avec celles de L2-58 et L2-59, le 6 décembre 2026. L2-11 se disait encore en attente de fusion, alors que la PR #42 l'est depuis le 2 novembre 2026, et L2-53 et L2-57 en attente de recette, alors que Nicolas les a validés le 6 décembre 2026. La recette de L1-09 avec un écran externe reste la seule en attente, faute d'écran. Prochaine étape : L2-36, localiser le pointeur, choisi par Nicolas le 14 décembre 2026 : un halo autour du pointeur quand Ctrl gauche est tenu une seconde, la touche étant réservée depuis L1-16 (D35).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -856,6 +858,7 @@ La fenêtre active se voit désormais sous tuilage (L2-35, D374). Rien ne disait
 | 1.94 | 2026-12-04 | L2-32 fait (D317 à D326), recette à l'écran en attente ; prochaine étape : recette puis L2-20 |
 | 1.95 | 2026-12-04 | Recette de L2-32 : navigation validée, retours soldés (D327 à D330) ; prochaine étape : vérification de l'ouverture express, fusion, puis L2-20 |
 | 1.96 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) ; prochaine étape : choix de l'élément suivant du lot 2 |
+| 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |
 | 2.10 | 2026-12-13 | Reliquat de L2-33 : molette de la barre latérale de Paramètres, composant `Molette` (D373) ; prochaine étape : sa recette, puis L2-35, choisi par Nicolas |
