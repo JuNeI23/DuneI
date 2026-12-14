@@ -1,6 +1,6 @@
 # Localiser le pointeur — fiche (L2-36)
 
-Version 1.0 · 14 décembre 2026. Fiche courte : petite feature, sans dépendance nouvelle.
+Version 1.1 · 14 décembre 2026. Fiche courte : petite feature, sans dépendance nouvelle.
 
 ## Intention
 
@@ -37,11 +37,11 @@ Le 14 décembre 2026, sur `caladan`, à chaud (`hyprctl eval`), puis effacé par
 
 **Calque (coque, module neuf `Pointeur`).** Un calque par écran, `dunei-pointeur`, sur le modèle du calque de la capture (bible, couche 3, « Capture d'écran ») : couche Overlay, ancré aux quatre bords, sans zone réservée, masque de saisie vide, sans clavier, de taille constante (D132, D134), posé une fois et jamais retiré, pour que Hyprland ne joue aucune animation de calque. Aucune règle de flou ne vise ce nom.
 
-**Forme.** Trois anneaux, centrés sur la pointe du pointeur, à l'accent du thème (`accent`), avec le liseré noir à l'opacité `shade_opacity` (0,36) qui les garde lisibles sur un fond clair comme sur un fond sombre, comme dans la maquette validée. Chaque anneau s'élargit du rayon de départ au rayon de fin au ressort `spectacle` (« moments sans contenu »), son opacité allant de son maximum à zéro avec sa progression ; le deuxième et le troisième partent avec un décalage. Les cotes et le décalage sont des jetons, dans une table `[pointeur]` de `tokens.toml` : rayon de départ 8 px, rayon de fin 72 px, épaisseur 3 px, trois ondes, décalage 160 ms, opacité maximale 0,9. Ce décalage appartient à la forme du halo et n'est pas un échelonnement d'éléments dans le flux (`rules.stagger_allowed` ne le concerne pas). Le tout dure environ 1,2 s.
+**Forme.** Trois anneaux, centrés sur la pointe du pointeur, à l'accent du thème (`accent`), avec le liseré noir à l'opacité `shade_opacity` (0,36) qui les garde lisibles sur un fond clair comme sur un fond sombre, comme dans la maquette validée. Chaque anneau s'élargit du rayon de départ au rayon de fin au ressort `spectacle` (« moments sans contenu »), son opacité allant de son maximum à zéro avec sa progression ; le deuxième et le troisième partent avec un décalage. Les cotes et le décalage sont des jetons, dans une table `[pointeur]` de `tokens.toml` : rayon de départ 8 px, rayon de fin 72 px, épaisseur 3 px, trois ondes, décalage 160 ms, opacité maximale 0,9. Ce décalage appartient à la forme du halo et n'est pas un échelonnement d'éléments dans le flux (`rules.stagger_allowed` ne le concerne pas). Le tout reste visible environ 0,9 s : une onde se pose en 569 ms (`settle_ms` de l'entrée `spectacle`) et la dernière part 320 ms après la première ; la version 1.0 estimait 1,2 s.
 
 **Relance.** Un nouvel appel pendant les ondes les fait repartir de la nouvelle position.
 
-**Mouvement réduit (D115).** Les ondes ne s'élargissent pas : un seul anneau, au rayon médian (40 px), paraît et s'efface au fondu `reduced`, tenu entre les deux le temps de l'entrée du ressort `spectacle`. Décision de Claude, à juger à la recette.
+**Mouvement réduit (D115).** Les ondes ne s'élargissent pas : un seul anneau, au rayon médian (40 px), paraît et s'efface au fondu `reduced`, tenu entre les deux le temps de l'entrée du ressort `spectacle`. Décision de Claude, à juger à la recette. Le mode est lu au départ de chaque salve et tenu jusqu'à sa fin (D354) ; si la préférence devient réduite pendant une salve normale, les ondes prennent leur rayon final et finissent leur fondu au ressort réduit (bible, ch. 6).
 
 ## Laissé à l'exécution
 
@@ -60,3 +60,4 @@ Journal : D375 (déclenchement à 0,5 s par `repeat_delay`, ondes à l'accent, h
 | Version | Date | Changement |
 | --- | --- | --- |
 | 1.0 | 2026-12-14 | Fiche écrite après le repérage, l'essai à chaud et le choix des ondes à l'accent |
+| 1.1 | 2026-12-14 | Exécution : durée visible corrigée à environ 0,9 s ; mode de mouvement tenu par salve et préférence changée en vol (D375) |

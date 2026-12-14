@@ -117,7 +117,7 @@
 - [x] Écrire le test, le voir échouer, écrire les deux fichiers et le branchement, le voir passer.
 - [x] `make install`, puis redémarrer `dunei-coque` (module neuf et jetons neufs).
 - [x] Vérifier à chaud : `hyprctl layers -j` montre `dunei-pointeur` sur chaque écran ; `qs ipc -c dunei call pointeur montrer` puis `pointeur etat` rend la position réelle ; `hyprctl getoption input:repeat_delay` vaut 500 ; `hyprctl binds -j` montre `Control_L` en `longPress`. Une capture `grim` de la zone du pointeur prise environ 150 ms après `montrer` montre les anneaux.
-- [ ] Vérifier qu'un clic traverse le calque (un clic sur une fenêtre sous le pointeur juste après `montrer` reste reçu) et que l'appel ne fait rien sous le verrou.
+- [x] Vérifier qu'un clic traverse le calque (un clic sur une fenêtre sous le pointeur juste après `montrer` reste reçu) et que l'appel ne fait rien sous le verrou.
 - [x] Commit « Coque : calques du halo du pointeur sur chaque écran (L2-36) ».
 
 ### Tâche 6 : documents, suite complète, relecture finale, PR

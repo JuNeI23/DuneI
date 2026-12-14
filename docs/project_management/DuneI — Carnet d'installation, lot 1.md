@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.90. Historique en fin de document.
+Version 1.91. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1452,13 +1452,15 @@ bureau spécial, `accueil`, qui s'affiche par-dessus le bureau courant.
 | `SUPER + Alt + M` | Quitter la session (`uwsm stop`), issue de secours gardée en un appui |
 | `SUPER + Alt + R` | Recharger la configuration (`hyprctl reload`) |
 | `SUPER + clic gauche / droit` glissé | Déplacer / redimensionner à la souris |
+| Ctrl gauche tenu seul 0,5 s | Montrer le pointeur : trois ondes à l'accent autour de sa pointe, par la coque (L2-36) ; hors de l'aide-mémoire, Ctrl passe toujours aux applications |
 | `SUPER + molette` | Bureau occupé suivant ou précédent, sans jamais en créer un cinquième |
 | Pavé, trois doigts à l'horizontale / vers le bas | Changer de bureau / afficher ou masquer l'accueil |
 
 Le nombre de bureaux vient de `[bureaux_virtuels] nombre` dans `tokens.toml`. Le balayage à trois doigts ne crée pas de
 bureau au-delà du dernier : `gestures.workspace_swipe_create_new = false` dans `modules/entree.lua`.
 
-**Touches réservées**, déclarées sans être liées : Ctrl gauche tenu une seconde (localiser le pointeur, L2-36). Pas de raccourci pour la veille, ni pour éteindre ou redémarrer : le terminal, d'ici
+**Touches réservées** : aucune depuis L2-36, qui a lié la dernière, Ctrl gauche (voir « La localisation du pointeur »,
+D375). Pas de raccourci pour la veille, ni pour éteindre ou redémarrer : le terminal, d'ici
 le menu de déconnexion du lot 2.
 
 **Les applications se lancent par `uwsm app --`**, chacune dans sa propre unité systemd, et non comme
@@ -2823,6 +2825,52 @@ Aucun paquet nouveau n'est nécessaire au rognage ; `paquets.toml` change ainsi 
 - [x] Aucune animation de calque d'Hyprland ne joue ; le libellé reste lisible près des bords
 - [x] Coque arrêtée, `Print` capture l'écran entier au lieu d'échouer
 
+## La localisation du pointeur — L2-36
+
+Aucun paquet nouveau. Ctrl gauche tenu seul une demi-seconde fait partir trois ondes à l'accent autour de la pointe du
+pointeur, sur l'écran où il se trouve, au-dessus de tout, plein écran compris (D375). Le halo ne suit pas le pointeur.
+
+- **Le déclenchement.** `config/hypr/donnees/raccourcis.lua` lie `Control_L` avec les drapeaux `long_press` et
+  `non_consuming`, en action `commande` : `qs ipc -c dunei call pointeur montrer`. La liaison reste hors de
+  l'aide-mémoire (`groupe = false`) et n'a pas le drapeau `locked` : sous le verrou, elle ne fait rien. L'appui long part
+  au délai de répétition du clavier, `repeat_delay = 500` dans `config/hypr/modules/entree.lua` : c'est son seul délai,
+  et toute touche tenue se répète désormais après 500 ms au lieu de 600. Une autre touche, un bouton de souris ou la
+  molette avant ce délai annulent l'appui long ; Ctrl passe toujours aux applications et aux autres raccourcis. Ctrl
+  tenu plus d'une demi-seconde avant un clic ou une molette fait paraître le halo : Nicolas l'accepte.
+- **Les jetons.** Table `[pointeur]` de `tokens.toml` : `rayon_depart = 8`, `rayon_fin = 72`, `epaisseur = 3`,
+  `ondes = 3`, `decalage = 160` (ms), `opacite = 0.9`, `rayon_reduit = 40` ; la coque les lit sous `Theme.pointeur.*`,
+  en camelCase (`Theme.pointeur.rayonDepart`). Changer une valeur, c'est éditer `tokens.toml` puis lancer
+  `make install`, car la coque en service lit les jetons installés ; `make golden` régénère ensuite les fichiers de
+  référence des tests.
+- **Le module.** `coque/Pointeur/` : `EtatPointeur.qml` (singleton, IPC `pointeur` avec `montrer` et `etat`, position
+  lue par `hyprctl -j cursorpos`, écran choisi par son rectangle logique), `FormePointeur.qml` (les ondes, et l'anneau
+  unique du mouvement réduit), `CalquePointeur.qml` (une `PanelWindow` `dunei-pointeur` de la couche Overlay par écran,
+  transparente, au masque vide, sans clavier, de taille constante et jamais retirée) et `FenetrePointeur.qml`
+  (`Variants` sur les écrans). `coque/shell.qml` importe le module, pose `FenetrePointeur` et lit `EtatPointeur` au
+  démarrage, pour que l'IPC réponde aussitôt. Sur une machine qui avait la coque sans ce module, la redémarrer :
+  `systemctl --user restart dunei-coque.service`.
+- **Essayer à la main.** `qs ipc -c dunei call pointeur montrer` fait partir une salve là où se trouve le pointeur ;
+  `qs ipc -c dunei call pointeur etat` rend l'écran, la position et le compteur des salves.
+  `hyprctl getoption input:repeat_delay` doit rendre 500, et `hyprctl binds -j` montrer `Control_L` avec `longPress` et
+  `non_consuming` vrais.
+- **Dépannage.** Si rien ne paraît, `pointeur etat` dit si la coque a reçu l'appel : son compteur avance à chaque salve.
+  S'il n'avance pas, la liaison manque (`hyprctl binds -j`) ou Ctrl n'a pas été tenu seul. S'il avance sans ondes, le
+  journal de la coque (`journalctl --user -u dunei-coque -e`) porte un avertissement « pointeur : … » : position
+  illisible, point hors de tout écran, ou calque indisponible.
+- **Vérifier.** `python3 -m unittest tests.test_pointeur tests.test_hyprland_clavier tests.test_hyprland_modules
+  tests.test_quickshell_emitter`. Les essais de l'état et de la forme tournent sous la plateforme offscreen et
+  demandent Wayland et `qs` ; le calque lui-même n'est éprouvé qu'à l'écran.
+
+**Recette de la localisation du pointeur (L2-36)** : en attente de Nicolas. Déjà éprouvé à l'écran le 14 décembre 2026 :
+l'appui réel de Ctrl gauche, les ondes autour du pointeur sur le fond actuel, un clic à travers le calque.
+
+- [ ] Ctrl gauche tenu seul, sur un fond clair puis sombre, en jour et en nuit
+- [ ] Au-dessus d'une fenêtre en plein écran
+- [ ] Un nouvel appui pendant les ondes les fait repartir de la nouvelle position
+- [ ] En mouvement réduit, un seul anneau fixe paraît et s'efface
+- [ ] La frappe ordinaire, à la répétition de 500 ms, et les raccourcis à Ctrl restent intacts
+- [ ] La capture de l'écran réel ressemble à la maquette (`.superpowers/preview/halo/`)
+
 ## La zone d'état des applications tierces — L2-15
 
 La coque tient le veilleur StatusNotifierItem et montre dans la barre les icônes des applications qui en publient une, avec leur
@@ -3188,6 +3236,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
+| 1.91 | 2026-12-14 | La localisation du pointeur (L2-36, D375) : section, liaison de Ctrl gauche en appui long, `repeat_delay` à 500, jetons `[pointeur]`, module `coque/Pointeur/`, dépannage, recette ; Ctrl gauche entre dans la table des raccourcis et quitte les touches réservées |
 | 1.90 | 2026-12-13 | Ombre des fenêtres (L2-35, D374) : section `[window.shadow]`, ombre légère des fenêtres inactives (`color_inactive`), plus de règle `couche-1-sans-ombre`, vérification sur la session ; flou des tuiles translucides clos sans code |
 | 1.88 | 2026-12-06 | Cache de miniatures de la galerie (L2-63, D359) : `dunei-vignettes`, emplacement du cache, vidage et remplissage à la main, cache gardé quand le dossier est vide, Pillow en dépendance d'usage, dépannage |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |
