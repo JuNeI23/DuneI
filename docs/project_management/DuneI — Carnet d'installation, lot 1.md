@@ -2868,16 +2868,16 @@ pointeur, sur l'écran où il se trouve, au-dessus de tout, plein écran compris
   tests.test_quickshell_emitter tests.test_dunei_capture`. Les essais de l'état et de la forme tournent sous la plateforme offscreen et
   demandent Wayland et `qs` ; le calque lui-même n'est éprouvé qu'à l'écran.
 
-**Recette de la localisation du pointeur (L2-36)** : en attente de Nicolas. Déjà éprouvé à l'écran le 14 décembre 2026 :
-l'appui réel de Ctrl gauche, les ondes autour du pointeur sur le fond actuel, un clic à travers le calque.
+**Recette de la localisation du pointeur (L2-36)** : validée par Nicolas le 14 décembre 2026, après `make install`. Déjà
+éprouvé pendant l'exécution : l'appui réel de Ctrl gauche, les ondes autour du pointeur, un clic à travers le calque.
 
-- [ ] Ctrl gauche tenu seul, sur un fond clair puis sombre, en jour et en nuit
-- [ ] Au-dessus d'une fenêtre en plein écran
-- [ ] Un nouvel appui pendant les ondes les fait repartir de la nouvelle position
-- [ ] En mouvement réduit, un seul anneau fixe paraît et s'efface
-- [ ] La frappe ordinaire, à la répétition de 500 ms, et les raccourcis à Ctrl restent intacts
-- [ ] La capture de l'écran réel ressemble à la maquette (`.superpowers/preview/halo/`)
-- [ ] Ctrl tenu plus d'une demi-seconde, puis Print : l'image enregistrée ne contient pas le halo
+- [x] Ctrl gauche tenu seul, sur un fond clair puis sombre, en jour et en nuit
+- [x] Au-dessus d'une fenêtre en plein écran
+- [x] Un nouvel appui pendant les ondes les fait repartir de la nouvelle position
+- [x] En mouvement réduit, un seul anneau fixe paraît et s'efface
+- [x] La frappe ordinaire, à la répétition de 500 ms, et les raccourcis à Ctrl restent intacts
+- [x] La capture de l'écran réel ressemble à la maquette (`.superpowers/preview/halo/`)
+- [x] Ctrl tenu plus d'une demi-seconde, puis Print : l'image enregistrée ne contient pas le halo
 
 ## La zone d'état des applications tierces — L2-15
 
@@ -3244,7 +3244,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
-| 1.91 | 2026-12-14 | La localisation du pointeur (L2-36, D375) : section, liaison de Ctrl gauche en appui long, `repeat_delay` à 500, jetons `[pointeur]`, module `coque/Pointeur/`, extinction avant `CTRL + Print`, dépannage, recette ; Ctrl gauche entre dans la table des raccourcis et quitte les touches réservées |
+| 1.91 | 2026-12-14 | La localisation du pointeur (L2-36, D375) : section, liaison de Ctrl gauche en appui long, `repeat_delay` à 500, jetons `[pointeur]`, module `coque/Pointeur/`, extinction avant `CTRL + Print`, dépannage, recette validée par Nicolas ; Ctrl gauche entre dans la table des raccourcis et quitte les touches réservées |
 | 1.90 | 2026-12-13 | Ombre des fenêtres (L2-35, D374) : section `[window.shadow]`, ombre légère des fenêtres inactives (`color_inactive`), plus de règle `couche-1-sans-ombre`, vérification sur la session ; flou des tuiles translucides clos sans code |
 | 1.88 | 2026-12-06 | Cache de miniatures de la galerie (L2-63, D359) : `dunei-vignettes`, emplacement du cache, vidage et remplissage à la main, cache gardé quand le dossier est vide, Pillow en dépendance d'usage, dépannage |
 | 1.74 | 2026-12-02 | Historique du presse-papiers (L2-31) : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) ; recette validée à l'écran |

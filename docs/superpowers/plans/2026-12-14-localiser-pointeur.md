@@ -126,6 +126,6 @@
 - Modifier : `docs/journal-decisions.md` (D375, numéro vérifié sur `origin/main` ; note d'amendement sous D35 : « une seconde » devient 0,5 s, D375), bible (couche 3 : ligne « Halo du pointeur », famille attention, transition `spectacle`, calque `dunei-pointeur` ; version et historique), carnet (section L2-36 : commande, délai, jetons, calque ; « Touches réservées » mise à jour, l. 1461), backlog (L2-36 fait, version), notes de direction (paragraphe et prochaine étape, version), la fiche (version 1.1 si l'exécution s'en écarte).
 - [x] Écrire les documents.
 - [x] `df -h /run/user/$UID` puis la suite complète `make test` une fois, et `make check` : verts (relancer seule une classe instable connue avant de conclure).
-- [ ] Relecture finale du diff entier par un sous-agent sur le modèle le plus capable, découpée si le diff est gros (mémoire « agents vérifiés »), contre la fiche et la bible ; corriger.
-- [ ] Commit « Docs : localisation du pointeur (L2-36, D375) », push, PR.
-- [ ] Recette à l'écran avec Nicolas (fiche, § Recette), puis capture de l'écran réel contre la maquette ; fusion après validation, procédure du carnet (D32).
+- [x] Relecture finale du diff entier par un sous-agent sur le modèle le plus capable, découpée si le diff est gros (mémoire « agents vérifiés »), contre la fiche et la bible ; corriger.
+- [x] Commit « Docs : localisation du pointeur (L2-36, D375) », push, PR.
+- [x] Recette à l'écran avec Nicolas (fiche, § Recette), puis capture de l'écran réel contre la maquette ; fusion après validation, procédure du carnet (D32).

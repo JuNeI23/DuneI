@@ -7832,6 +7832,11 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 - **Limite connue.** Sur un fond noir, comme celui d'un terminal, les anneaux restent nets mais plus discrets, et le
   liseré ne se voit plus : un liseré noir ne se voit pas sur du noir, comme l'ombre de D374. À revoir seulement si
   Nicolas le demande à l'usage.
+- **Recette.** Nicolas a validé la recette à l'écran le 14 décembre 2026 : Ctrl gauche tenu seul sur un fond clair et
+  sur un fond sombre, en jour et en nuit, au-dessus d'une fenêtre en plein écran, une relance pendant les ondes,
+  l'anneau unique du mouvement réduit, la frappe ordinaire et les raccourcis à Ctrl intacts, et un Ctrl tenu avant
+  Print dont la capture ne contient pas le halo. Il a validé du même coup l'anneau unique du mouvement réduit, décision
+  de Claude ; la liaison hors de l'aide-mémoire reste une décision de Claude qu'il peut renverser. PR #107.
 
 *Touché : `config/hypr/modules/entree.lua`, `config/hypr/donnees/raccourcis.lua`, `config/bin/dunei-capture`,
 `tokens.toml`,
