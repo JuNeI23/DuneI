@@ -2853,10 +2853,12 @@ pointeur, sur l'écran où il se trouve, au-dessus de tout, plein écran compris
   `qs ipc -c dunei call pointeur etat` rend l'écran, la position et le compteur des salves.
   `hyprctl getoption input:repeat_delay` doit rendre 500, et `hyprctl binds -j` montrer `Control_L` avec `longPress` et
   `non_consuming` vrais.
-- **Dépannage.** Si rien ne paraît, `pointeur etat` dit si la coque a reçu l'appel : son compteur avance à chaque salve.
-  S'il n'avance pas, la liaison manque (`hyprctl binds -j`) ou Ctrl n'a pas été tenu seul. S'il avance sans ondes, le
-  journal de la coque (`journalctl --user -u dunei-coque -e`) porte un avertissement « pointeur : … » : position
-  illisible, point hors de tout écran, ou calque indisponible.
+- **Dépannage.** Si rien ne paraît, `pointeur etat` dit où l'appel s'est arrêté : son compteur n'avance qu'à une salve
+  publiée. S'il n'avance pas, la liaison manque (`hyprctl binds -j`), Ctrl n'a pas été tenu seul, ou la position n'a
+  pas pu être retenue : `hyprctl` en échec, réponse illisible ou point hors de tout écran, trois cas qui laissent un
+  avertissement « pointeur : … » au journal de la coque (`journalctl --user -u dunei-coque -e`). S'il avance sans
+  ondes, le calque manque : le journal porte « pointeur : calque indisponible », et `hyprctl layers -j` ne montre pas
+  `dunei-pointeur`.
 - **Vérifier.** `python3 -m unittest tests.test_pointeur tests.test_hyprland_clavier tests.test_hyprland_modules
   tests.test_quickshell_emitter`. Les essais de l'état et de la forme tournent sous la plateforme offscreen et
   demandent Wayland et `qs` ; le calque lui-même n'est éprouvé qu'à l'écran.
