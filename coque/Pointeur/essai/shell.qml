@@ -52,5 +52,10 @@ ShellRoot {
         // reduit — préférence de mouvement réduit lue par Theme. Entrées : aucune. Sortie : vrai si réduit.
         // Erreurs : aucune. Dépendances : Theme.mouvementReduit.
         function reduit(): bool { return Theme.mouvementReduit }
+
+        // reduire — allume le mouvement réduit sur Theme, comme le fait la lecture de mouvement.json, et rend le relevé
+        // de la forme à l'instant même de la bascule, sans l'attente du fichier. Entrées : aucune.
+        // Sortie : JSON de FormePointeur.releve(). Erreurs : aucune. Dépendances : Theme.mouvementReduit, FormePointeur.
+        function reduire(): string { Theme.mouvementReduit = true; return JSON.stringify(forme.releve()) }
     }
 }

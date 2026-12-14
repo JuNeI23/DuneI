@@ -167,13 +167,15 @@ class FormeTest(EssaiPointeur, unittest.TestCase):
         return self.jusqua(lambda: (r := self.releve())["anneaux"][0]["rayon"] > 8 and r, "onde 0 partie attendue")
 
     def test_ondes_partent(self):
-        """Juste après le départ, la première onde s'élargit en s'éteignant ; la troisième n'est pas encore partie."""
+        """Juste après le départ, la première onde s'élargit en s'éteignant ; la troisième part après elle : encore éteinte,
+        ou d'un rayon moindre, quel que soit l'instant du relevé."""
         self.montrer('{"x": 1200, "y": 300}')
         releve = self.depart()
         self.assertEqual(len(releve["anneaux"]), 3)
         self.assertTrue(releve["actif"])
         self.assertTrue(0 < releve["anneaux"][0]["opacite"] < 0.9, releve)
-        self.assertEqual(releve["anneaux"][2]["opacite"], 0, releve)
+        premiere, troisieme = releve["anneaux"][0], releve["anneaux"][2]
+        self.assertTrue(troisieme["opacite"] == 0 or troisieme["rayon"] < premiere["rayon"], releve)
         self.assertEqual((releve["px"], releve["py"]), (1200, 300))
 
     def test_ondes_s_eteignent(self):
@@ -223,15 +225,20 @@ class FormeTest(EssaiPointeur, unittest.TestCase):
         self.assertEqual(releves[-1]["anneaux"][0]["opacite"], 0, releves)
 
     def test_mode_fige_par_salve(self):
-        """La préférence changée en vol ne touche pas la salve en cours ; la suivante prend le nouveau mode."""
+        """Le mouvement réduit allumé en vol garde les trois ondes de la salve : posées aussitôt à leur rayon final, elles
+        finissent leur fondu au ressort réduit, sans couper d'un coup ; la salve suivante prend le nouveau mode."""
         self.montrer('{"x": 1200, "y": 300}')
         self.depart()
-        self.reduire(True)
+        bascule = self.decoder(lambda: self.appel("essai", "reduire"))
+        self.assertTrue(bascule["actif"], bascule)
+        self.assertEqual(len(bascule["anneaux"]), 3, bascule)
+        self.assertGreater(bascule["anneaux"][0]["opacite"], 0, bascule)
+        self.assertTrue(all(a["rayon"] == 72 for a in bascule["anneaux"]), bascule)
         fin = time.monotonic() + DELAI
         while (releve := self.releve())["actif"]:
             self.assertLess(time.monotonic(), fin, f"extinction attendue\n{self.journal()}")
             self.assertEqual(len(releve["anneaux"]), 3, releve)
-        self.assertEqual(len(releve["anneaux"]), 3, releve)
+        self.assertTrue(all(a["opacite"] == 0 for a in releve["anneaux"]), releve)
         self.appel("pointeur", "montrer")
         self.salve(2)
         self.assertEqual(len(self.releve()["anneaux"]), 1)
