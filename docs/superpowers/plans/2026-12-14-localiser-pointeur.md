@@ -72,16 +72,16 @@
 - La coque d'essai pose `substitut` à deux écrans : `ESSAI-1` `{x: 0, y: 0, largeur: 1536, hauteur: 960}`, `ESSAI-2` `{x: 1536, y: 0, largeur: 1920, hauteur: 1080}`, et écrit « essai : prêt ».
 - Le faux `hyprctl` rend le contenu du fichier nommé par `FAUX_POSITION`, ou sort en code 1 si ce fichier contient `echec`.
 
-- [ ] Tests, tous par `pointeur montrer` puis `pointeur etat` :
+- [x] Tests, tous par `pointeur montrer` puis `pointeur etat` :
   - `test_premier_ecran` : `{"x": 1200.0, "y": 300.0}` → `{"ecran": "ESSAI-1", "px": 1200, "py": 300, "salve": 1}` ;
   - `test_second_ecran` : `{"x": 2000.5, "y": 100.25}` → `ecran == "ESSAI-2"`, `px == 464.5`, `py == 100.25` ;
   - `test_hors_ecran` : `{"x": 5000, "y": 5000}` → `salve == 0`, `ecran == ""`, « pointeur » dans un avertissement du journal ;
   - `test_hyprctl_en_echec` : code 1 → `salve == 0` ; JSON invalide (`{x`) → `salve == 0` ; la coque répond encore à `etat` ;
   - `test_salves_successives` : deux `montrer` à la même position → `salve == 2`.
-- [ ] `make test T=pointeur` : échec attendu (module absent).
-- [ ] Écrire `EtatPointeur.qml` (un écran contient le point si `x ≤ gx < x + largeur` et `y ≤ gy < y + hauteur` ; hors substitut, `Quickshell.screens` donne `x`, `y`, `width`, `height` et `name`), le `qmldir` et la coque d'essai.
-- [ ] `make test T=pointeur` : vert.
-- [ ] Commit « Coque : état du pointeur, position et écran (L2-36) ».
+- [x] `make test T=pointeur` : échec attendu (module absent).
+- [x] Écrire `EtatPointeur.qml` (un écran contient le point si `x ≤ gx < x + largeur` et `y ≤ gy < y + hauteur` ; hors substitut, `Quickshell.screens` donne `x`, `y`, `width`, `height` et `name`), le `qmldir` et la coque d'essai.
+- [x] `make test T=pointeur` : vert.
+- [x] Commit « Coque : état du pointeur, position et écran (L2-36) ».
 
 ### Tâche 4 : `FormePointeur`, les ondes
 

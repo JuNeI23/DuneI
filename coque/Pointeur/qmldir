@@ -1,0 +1,2 @@
+module Pointeur
+singleton EtatPointeur 1.0 EtatPointeur.qml
