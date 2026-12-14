@@ -1958,5 +1958,14 @@
     "retrait": 2,
     "minimum": 24,
     "zone": 20
+  },
+  "pointeur": {
+    "rayonDepart": 8,
+    "rayonFin": 72,
+    "epaisseur": 3,
+    "ondes": 3,
+    "decalage": 160,
+    "opacite": 0.9,
+    "rayonReduit": 40
   }
 }
