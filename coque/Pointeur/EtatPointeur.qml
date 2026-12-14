@@ -8,10 +8,12 @@ import Quickshell.Io
 // position du pointeur par « hyprctl -j cursorpos » (coordonnées logiques globales), retient l'écran qui contient ce
 // point et la position locale à cet écran, puis publie une salve : les calques du pointeur y font partir leurs ondes.
 // Le code ne connaît aucun écran par son nom : l'écran est celui dont le rectangle logique contient le point.
-// Entrées : IPC « pointeur » : montrer, etat ; substitut, réservé aux coques d'essai : {ecrans: {nom: {x, y, largeur,
-//           hauteur}}}, à la place de Quickshell.screens, que la plateforme offscreen n'a pas.
-// Sorties : ecran, nom de l'écran de la dernière salve (« » avant la première) ; px, py, position du pointeur en
-//           coordonnées logiques locales à cet écran ; salve, compteur des positions retenues, 0 au départ.
+// Entrées : IPC « pointeur » : montrer, eteindre (avant une capture de l'écran entier, D375), etat ; substitut,
+//           réservé aux coques d'essai : {ecrans: {nom: {x, y, largeur, hauteur}}}, à la place de Quickshell.screens,
+//           que la plateforme offscreen n'a pas.
+// Sorties : ecran, nom de l'écran de la dernière salve (« » avant la première et après une extinction) ; px, py,
+//           position du pointeur en coordonnées logiques locales à cet écran ; salve, compteur des positions retenues,
+//           0 au départ.
 // Erreurs : aucune levée ; un hyprctl en échec, une réponse illisible ou un point hors de tout écran ne publient
 //           aucune salve et se journalisent par console.warn (« pointeur : … »).
 // Dépendances : quickshell ≥ 0.3 (Singleton, Process, StdioCollector, IpcHandler, Quickshell.screens),
@@ -70,6 +72,12 @@ Singleton {
         // montrer — appui long de Ctrl gauche : relève la position du pointeur ; un relevé déjà en cours est gardé.
         // Entrées : aucune. Sortie : aucune. Erreurs : voir releve.onExited. Dépendances : releve.
         function montrer(): void { releve.running = true }
+
+        // eteindre — efface aussitôt les ondes en vol, sur tous les écrans : dunei-capture l'appelle avant de capturer
+        // l'écran entier, pour qu'un halo parti d'un Ctrl tenu avant Print ne s'imprime pas dans l'image (D375).
+        // Entrées : aucune. Sortie : aucune ; ecran devient « », et la forme de l'écran visé s'éteint (cible faux).
+        // Erreurs : aucune. Dépendances : racine.ecran.
+        function eteindre(): void { racine.ecran = "" }
 
         // etat — état publié, pour les essais. Entrées : aucune. Sortie : JSON {ecran, px, py, salve}.
         // Erreurs : aucune. Dépendances : racine.ecran, px, py, salve.

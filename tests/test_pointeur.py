@@ -167,8 +167,8 @@ class FormeTest(EssaiPointeur, unittest.TestCase):
         return self.jusqua(lambda: (r := self.releve())["anneaux"][0]["rayon"] > 8 and r, "onde 0 partie attendue")
 
     def test_ondes_partent(self):
-        """Juste après le départ, la première onde s'élargit en s'éteignant ; la troisième part après elle : encore éteinte,
-        ou d'un rayon moindre, quel que soit l'instant du relevé."""
+        """Juste après le départ, la première onde s'élargit en s'éteignant ; la troisième part après elle : encore
+        éteinte, ou d'un rayon moindre, quel que soit l'instant du relevé."""
         self.montrer('{"x": 1200, "y": 300}')
         releve = self.depart()
         self.assertEqual(len(releve["anneaux"]), 3)
@@ -211,6 +211,17 @@ class FormeTest(EssaiPointeur, unittest.TestCase):
         self.assertFalse(releve["actif"], releve)
         self.assertTrue(all(a["opacite"] == 0 for a in releve["anneaux"]), releve)
 
+    def test_eteindre(self):
+        """« pointeur eteindre », que dunei-capture appelle avant une capture de l'écran entier, efface aussitôt les
+        ondes en vol."""
+        self.montrer('{"x": 1200, "y": 300}')
+        self.depart()
+        self.appel("pointeur", "eteindre")
+        releve = self.releve()
+        self.assertFalse(releve["actif"], releve)
+        self.assertTrue(all(a["opacite"] == 0 for a in releve["anneaux"]), releve)
+        self.assertEqual(self.etat()["ecran"], "")
+
     def test_mouvement_reduit(self):
         """En mouvement réduit, un anneau unique au rayon réduit paraît vers 0,9 puis s'efface, sans s'élargir."""
         self.reduire(True)
@@ -225,8 +236,8 @@ class FormeTest(EssaiPointeur, unittest.TestCase):
         self.assertEqual(releves[-1]["anneaux"][0]["opacite"], 0, releves)
 
     def test_mode_fige_par_salve(self):
-        """Le mouvement réduit allumé en vol garde les trois ondes de la salve : posées aussitôt à leur rayon final, elles
-        finissent leur fondu au ressort réduit, sans couper d'un coup ; la salve suivante prend le nouveau mode."""
+        """Le mouvement réduit allumé en vol garde les trois ondes de la salve : posées aussitôt à leur rayon final,
+        elles finissent leur fondu au ressort réduit, sans couper d'un coup ; la salve suivante prend le nouveau mode."""
         self.montrer('{"x": 1200, "y": 300}')
         self.depart()
         bascule = self.decoder(lambda: self.appel("essai", "reduire"))
