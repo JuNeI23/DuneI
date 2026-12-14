@@ -92,6 +92,8 @@ def expected() -> dict[str, tuple[str, str]]:
         "SUPER + mouse:273": ("dsp.window.resize()", "{mouse=true}"),
         "SUPER + mouse_down": ("dsp.focus({workspace=e+1})", "{}"),
         "SUPER + mouse_up": ("dsp.focus({workspace=e-1})", "{}"),
+
+        "Control_L": ("dsp.exec_cmd(qs ipc -c dunei call pointeur montrer)", "{long_press=true,non_consuming=true}"),
     }
     for key, (cmd, flags) in HW.items():
         e[key] = (f"dsp.exec_cmd({cmd})", flags)
@@ -179,17 +181,20 @@ class ClavierTest(unittest.TestCase):
         """La touche Home dédiée du clavier reste libre : aucune entrée ne la lie sans modificateur (L2-32)."""
         self.assertNotIn("Home", {l[1] for l in self.apply_real() if l[0] == "bind"})
 
-    def test_control_reservee_non_liee(self):
-        self.assertNotIn("Control_L", self.descriptions())
+    def test_localiser_pointeur_lie(self):
+        """Ctrl gauche tenu une demi-seconde montre le pointeur, sans retenir Ctrl pour les autres raccourcis (L2-36)."""
+        bound = {l[1]: l for l in self.apply_real() if l[0] == "bind"}
+        self.assertEqual(bound["Control_L"][2], "dsp.exec_cmd(qs ipc -c dunei call pointeur montrer)")
+        self.assertEqual(bound["Control_L"][3], "{long_press=true,non_consuming=true}")
 
     def test_aide_memoire_liee(self):
-        """SUPER + / lance la bascule de l'aide-mémoire ; Control_L reste réservée à L2-36."""
+        """SUPER + / lance la bascule de l'aide-mémoire ; plus aucune touche n'est réservée."""
         bound = {l[1]: l for l in self.apply_real() if l[0] == "bind"}
         self.assertEqual(bound["SUPER + slash"][2], "dsp.exec_cmd(qs ipc -c dunei call raccourcis basculer)")
         self.assertEqual(bound["SUPER + slash"][4], "Session : Ces raccourcis")
         out = self.lines('for _, e in ipairs(require("donnees.raccourcis").touches) do '
                          'if e.reserve then print(e.touches, e.reserve) end end\n')
-        self.assertEqual(out, [["Control_L", "L2-36"]])
+        self.assertEqual(out, [])
 
     def test_groupe_obligatoire(self):
         res = self.run_lua('require("modules.clavier").apply({ special = "accueil", gestes = {}, touches = { '

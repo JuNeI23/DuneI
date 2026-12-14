@@ -39,11 +39,11 @@
 
 **Interfaces.** Produit `Theme.pointeur` = `{rayonDepart: 8, rayonFin: 72, epaisseur: 3, ondes: 3, decalage: 160, opacite: 0.9, rayonReduit: 40}`.
 
-- [ ] Ajouter `"pointeur"` à la liste des clés attendues (ligne 34) et écrire `test_pointeur` : `self.assertEqual(self.out["pointeur"], {"rayonDepart": 8, "rayonFin": 72, "epaisseur": 3, "ondes": 3, "decalage": 160, "opacite": 0.9, "rayonReduit": 40})`.
-- [ ] `make test T=quickshell_emitter` : échec attendu (`KeyError: 'pointeur'`).
-- [ ] Écrire la table, l'émission et la propriété de `Theme`.
-- [ ] `make test T=quickshell_emitter` puis `make tokens` : vert ; `generated/` régénéré par la chaîne, jamais à la main.
-- [ ] Commit « Jetons : cotes et décalage des ondes du pointeur (L2-36) ».
+- [x] Ajouter `"pointeur"` à la liste des clés attendues (ligne 34) et écrire `test_pointeur` : `self.assertEqual(self.out["pointeur"], {"rayonDepart": 8, "rayonFin": 72, "epaisseur": 3, "ondes": 3, "decalage": 160, "opacite": 0.9, "rayonReduit": 40})`.
+- [x] `make test T=quickshell_emitter` : échec attendu (`KeyError: 'pointeur'`).
+- [x] Écrire la table, l'émission et la propriété de `Theme`.
+- [x] `make test T=quickshell_emitter` puis `make tokens` : vert ; `generated/` régénéré par la chaîne, jamais à la main.
+- [x] Commit « Jetons : cotes et décalage des ondes du pointeur (L2-36) ».
 
 ### Tâche 2 : appui long de Ctrl gauche dans Hyprland
 
@@ -53,12 +53,12 @@
 
 **Interfaces.** Produit l'appel `qs ipc -c dunei call pointeur montrer`, consommé par la tâche 3.
 
-- [ ] `test_hyprland_modules.py` : le faux `hl.config` imprime aussi `tostring(t.input.repeat_delay)` en dernière colonne de la ligne `input` ; `test_entree` attend `"input\tnil\ttrue\ttrue\tnil\t500"`. Ajuster toute autre attente de ligne `input` du fichier (une ligne machine y gagne `\tnil`).
-- [ ] `test_hyprland_clavier.py` : remplacer `test_control_reservee_non_liee` par `test_localiser_pointeur_lie` — `bound["Control_L"][2] == "dsp.exec_cmd(qs ipc -c dunei call pointeur montrer)"`, `bound["Control_L"][3] == "{long_press=true,non_consuming=true}"` ; dans `test_aide_memoire_liee`, la liste des entrées réservées devient `[]` et la docstring ne parle plus de L2-36.
-- [ ] `make test T="hyprland_modules hyprland_clavier"` : échecs attendus sur ces trois tests.
-- [ ] Écrire les deux changements de Lua.
-- [ ] Mêmes tests : verts ; `make check` vert (collisions de touches).
-- [ ] Commit « Hyprland : appui long de Ctrl gauche à 0,5 s vers la coque (L2-36) ».
+- [x] `test_hyprland_modules.py` : le faux `hl.config` imprime aussi `tostring(t.input.repeat_delay)` en dernière colonne de la ligne `input` ; `test_entree` attend `"input\tnil\ttrue\ttrue\tnil\t500"`. Ajuster toute autre attente de ligne `input` du fichier (une ligne machine y gagne `\tnil`).
+- [x] `test_hyprland_clavier.py` : remplacer `test_control_reservee_non_liee` par `test_localiser_pointeur_lie` — `bound["Control_L"][2] == "dsp.exec_cmd(qs ipc -c dunei call pointeur montrer)"`, `bound["Control_L"][3] == "{long_press=true,non_consuming=true}"` ; dans `test_aide_memoire_liee`, la liste des entrées réservées devient `[]` et la docstring ne parle plus de L2-36.
+- [x] `make test T="hyprland_modules hyprland_clavier"` : échecs attendus sur ces trois tests.
+- [x] Écrire les deux changements de Lua.
+- [x] Mêmes tests : verts ; `make check` vert (collisions de touches).
+- [x] Commit « Hyprland : appui long de Ctrl gauche à 0,5 s vers la coque (L2-36) ».
 
 ### Tâche 3 : `EtatPointeur`, position et choix de l'écran
 
