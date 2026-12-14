@@ -9,11 +9,12 @@ import "Pointeur"
 // faux script) et lui injecte deux écrans côte à côte, puisque la plateforme offscreen n'a pas d'écran réel :
 // « ESSAI-1 », 1536 × 960 points logiques à l'origine, et « ESSAI-2 », 1920 × 1080 à x = 1536. Elle porte, sans
 // fenêtre de calque, que la plateforme offscreen ne sait pas construire, une FormePointeur liée à EtatPointeur pour
-// l'écran « ESSAI-1 », dans une fenêtre flottante de la taille de cet écran. tests/test_pointeur.py la pilote.
+// l'écran « ESSAI-1 », dans une fenêtre flottante de la taille de cet écran, et un FenetrePointeur sans ses calques
+// (fenetree faux), qui éprouve que le porteur se charge sous offscreen. tests/test_pointeur.py la pilote.
 // Entrées : PATH, qui place le faux hyprctl en tête ; mouvement.json, dans le dossier des jetons.
 // Sortie : « essai : prêt » au démarrage ; voir l'IpcHandler. Erreurs : celles du module, dans le journal.
-// Dépendances : quickshell ≥ 0.3 (IpcHandler, FloatingWindow), EtatPointeur, FormePointeur, Theme, liens Theme et
-// Pointeur (Quickshell ne suit pas les imports hors du dossier de la coque).
+// Dépendances : quickshell ≥ 0.3 (IpcHandler, FloatingWindow), EtatPointeur, FenetrePointeur, FormePointeur,
+// Theme, liens Theme et Pointeur (Quickshell ne suit pas les imports hors du dossier de la coque).
 ShellRoot {
     // Component.onCompleted — injecte les écrans d'essai et signale que la coque est prête.
     // Entrées : aucune. Sortie : « essai : prêt » dans le journal. Erreurs : aucune. Dépendances : EtatPointeur.
@@ -38,6 +39,8 @@ ShellRoot {
             py: EtatPointeur.py
         }
     }
+
+    FenetrePointeur { fenetree: false }
 
     IpcHandler {
         target: "essai"

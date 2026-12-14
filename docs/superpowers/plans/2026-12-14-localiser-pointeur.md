@@ -114,11 +114,11 @@
 - Modifier : `coque/shell.qml` (`import "Pointeur"`, `FenetrePointeur {}` après `FenetreCapture {}`, `EtatPointeur` réveillé dans `Component.onCompleted` pour publier l'IPC dès le démarrage, et l'en-tête du fichier qui nomme les modules) ; les liens `Pointeur` dans chaque `coque/*/essai` qui charge `shell.qml` ou le module, s'il y en a (`grep -rl` de l'import).
 - Tests : `tests/test_pointeur.py` (`test_coque_publie_l_ipc` : la coque d'essai répond à `pointeur etat`).
 
-- [ ] Écrire le test, le voir échouer, écrire les deux fichiers et le branchement, le voir passer.
-- [ ] `make install`, puis redémarrer `dunei-coque` (module neuf et jetons neufs).
-- [ ] Vérifier à chaud : `hyprctl layers -j` montre `dunei-pointeur` sur chaque écran ; `qs ipc -c dunei call pointeur montrer` puis `pointeur etat` rend la position réelle ; `hyprctl getoption input:repeat_delay` vaut 500 ; `hyprctl binds -j` montre `Control_L` en `longPress`. Une capture `grim` de la zone du pointeur prise environ 150 ms après `montrer` montre les anneaux.
+- [x] Écrire le test, le voir échouer, écrire les deux fichiers et le branchement, le voir passer.
+- [x] `make install`, puis redémarrer `dunei-coque` (module neuf et jetons neufs).
+- [x] Vérifier à chaud : `hyprctl layers -j` montre `dunei-pointeur` sur chaque écran ; `qs ipc -c dunei call pointeur montrer` puis `pointeur etat` rend la position réelle ; `hyprctl getoption input:repeat_delay` vaut 500 ; `hyprctl binds -j` montre `Control_L` en `longPress`. Une capture `grim` de la zone du pointeur prise environ 150 ms après `montrer` montre les anneaux.
 - [ ] Vérifier qu'un clic traverse le calque (un clic sur une fenêtre sous le pointeur juste après `montrer` reste reçu) et que l'appel ne fait rien sous le verrou.
-- [ ] Commit « Coque : calques du halo du pointeur sur chaque écran (L2-36) ».
+- [x] Commit « Coque : calques du halo du pointeur sur chaque écran (L2-36) ».
 
 ### Tâche 6 : documents, suite complète, relecture finale, PR
 
