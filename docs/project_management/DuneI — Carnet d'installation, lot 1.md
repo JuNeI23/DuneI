@@ -847,7 +847,8 @@ au démarrage et décalé au hasard de douze heures au plus. Tant que la liste n
 Reflector », `make install` lance un premier tri sans l'attendre : sur `caladan`, le 17 décembre 2026, il a
 remplacé les 89 miroirs alphabétiques d'`archinstall` en une seconde. Si l'état est injoignable ou qu'aucun miroir
 ne passe les filtres, `reflector` échoue sans toucher la liste. La règle `dunei-miroirs.hook` supprime le
-`mirrorlist.pacnew` qu'une mise à jour de `pacman-mirrorlist` laisserait : il n'y a rien à fusionner. Pour
+`mirrorlist.pacnew` qu'une mise à jour de `pacman-mirrorlist` laisserait, il n'y a rien à fusionner ; tant que
+`reflector` n'a jamais réussi, elle le garde, puisqu'il est alors la liste la plus fraîche. Pour
 retrier à la main : `sudo systemctl start reflector.service`.
 
 Pour vérifier : `systemctl list-timers dunei-precharge.timer reflector.timer`, `journalctl -u dunei-precharge`,

@@ -7947,6 +7947,10 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   l'en-tête de `reflector`, lance un premier tri sans l'attendre : un minuteur hebdomadaire activé pour la première fois
   ne part pas avant la semaine suivante. Une règle pacman supprime le `mirrorlist.pacnew` laissé par une mise à jour de
   `pacman-mirrorlist`, que `dunei-maj` listerait sinon à fusionner pour rien.
+- **La relecture finale.** Elle a fait garder ce `.pacnew` tant que la liste n'est pas de `reflector`, car il est alors
+  la seule liste fraîche, et vérifier la validité du complément du dépôt et non de celui déjà posé. Elle laisse deux
+  points connus : une liste absente ne peut pas être créée par le service du paquet (`ReadWritePaths` exige le
+  fichier), et une mise à jour de `reflector` qui changerait sa configuration laisserait un `reflector.conf.pacnew`.
 - **Le relevé.** Sur `caladan`, le premier tri a remplacé en une seconde les 89 miroirs alphabétiques par dix miroirs,
   allemands en tête, et une synchronisation passe ensuite sans erreur en cinq secondes.
 
