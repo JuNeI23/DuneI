@@ -28,7 +28,8 @@ LITTERAUX_QML = re.compile(r'(?:icone|nom):[^\n]*?"([a-z0-9-]+)"')
 NIVEAUX = [f"battery-level-{n}{s}" for n in range(0, 101, 10) for s in ("", "-charging") if (n, s) != (100, "-charging")]
 ICONES = (NIVEAUX + ["battery-level-100-charged", "network-wireless-disabled", "network-wireless-offline",
                      "bluetooth-disabled", "bluetooth-active", "notifications-disabled",
-                     "preferences-system-notifications", "weather-clear-night", "weather-clear"]
+                     "preferences-system-notifications", "weather-clear-night", "weather-clear",
+                     "software-update-available"]
           + [f"network-wireless-signal-{p}" for p in ("none", "weak", "ok", "good", "excellent")]
          + ["network-wireless-no-route", "network-wireless-hotspot", "network-wired", "network-wired-no-route"])
 

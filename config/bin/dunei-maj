@@ -2,9 +2,11 @@
 # dunei-maj — mise à jour de DuneI en une commande.
 # Rôle : lire les actualités Arch, mettre le système à jour, lister les .pacnew et .pacsave, puis signaler
 #   un noyau remplacé et les changements de l'atelier non envoyés. Rien n'est fusionné : la commande de fusion est seulement rappelée.
-# Entrées : aucun argument. $DUNEI_SYSROOT préfixe /usr/lib/modules, pour les tests seulement.
+# Entrées : --attendre, facultatif : à la fin, réussite ou échec, le script affiche « Entrée pour fermer. » et
+#   attend Entrée, pour le terminal flottant que l'avis de la barre ouvre (L2-38).
+#   $DUNEI_SYSROOT préfixe /usr/lib/modules, pour les tests seulement.
 # Sortie : un message par étape sur la sortie standard ; code 0 si tout passe, sinon le code de l'étape
-#   qui échoue.
+#   qui échoue, conservé sous --attendre.
 # Erreurs : une étape échouée arrête le script avec un message sur la sortie d'erreur.
 # Dépendances : informant, pacman, pacman-contrib (pacdiff), sudo, uname ; readlink et python3 pour le relevé de l'atelier.
 set -euo pipefail
@@ -33,6 +35,12 @@ capte() {
   sortie=$("$@") || code=$?
   [ "$code" -eq 0 ] || echec "$nom" "$code"
 }
+
+# fin — sous --attendre, invite à fermer et attend Entrée, puis rend le code de sortie du script.
+# Entrées : aucune ; lit $? au moment de la sortie. Sortie : « Entrée pour fermer. », puis le même code.
+# Erreurs : aucune, une entrée fermée termine l'attente. Dépendances : read (bash).
+fin() { local code=$?; echo; echo "Entrée pour fermer."; read -r || true; exit "$code"; }
+[ "${1:-}" != --attendre ] || trap fin EXIT
 
 echo "== Actualités Arch"
 # informant garde la liste des lues dans un fichier du système : seule la lecture sous sudo l'enregistre.
