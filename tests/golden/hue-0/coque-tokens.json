@@ -1967,5 +1967,23 @@
     "decalage": 160,
     "opacite": 0.9,
     "rayonReduit": 40
+  },
+  "maj": {
+    "delaiJours": 4,
+    "sensibles": [
+      "linux",
+      "linux-lts",
+      "linux-zen",
+      "linux-hardened",
+      "linux-firmware*",
+      "amd-ucode",
+      "intel-ucode",
+      "glibc",
+      "systemd"
+    ],
+    "terminal": [
+      860,
+      540
+    ]
   }
 }

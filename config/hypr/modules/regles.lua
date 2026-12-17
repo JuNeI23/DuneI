@@ -17,6 +17,9 @@ M.behaviour = {
     -- se fait sur place (voir apply, D173).
     { name = "fenetre-parametres", match = { class = "^org\\.quickshell$", title = "^Paramètres$" }, float = true, center = true,
       animation = "slide bottom" },
+    -- Le terminal des mises à jour (L2-38), ouvert par l'avis de la barre, flotte au centre et entre par le bas, comme
+    -- Paramètres ; sa taille vient du jeton maj.terminal (règle générée fenetre-maj-taille).
+    { name = "fenetre-maj", match = { class = "^dunei-maj$" }, float = true, center = true, animation = "slide bottom" },
 }
 
 -- Règle de calque du verrouillage (L2-22), de comportement et non d'apparence : le bloc passe devant tout (ordre le
@@ -36,7 +39,7 @@ function M.sortie()
 end
 
 -- apply : déclare les règles de fenêtre générées, les règles de calque (verre), celles du verrou (M.verrou), puis les règles de comportement.
--- Une fois la fenêtre Paramètres ouverte, son style d'animation redevient celui de la sortie commune : une règle
+-- Une fois la fenêtre Paramètres ou le terminal des mises à jour ouvert, son style d'animation redevient celui de la sortie commune : une règle
 -- de fenêtre ne distingue pas l'entrée de la sortie, et une sortie par le bas ferait croire à une fenêtre réduite
 -- (D173). Elle entre donc par le bas, puis disparaît sur place, au centre.
 -- Entrée : aucune. Sortie : aucune. Erreurs : celles de hl.window_rule, hl.layer_rule et hl.on.
@@ -49,7 +52,7 @@ function M.apply()
     for _, rule in ipairs(M.verrou) do hl.layer_rule(rule) end
     for _, rule in ipairs(M.behaviour) do hl.window_rule(rule) end
     hl.on("window.open", function(w)
-        if w.class == "org.quickshell" and w.title == "Paramètres" then
+        if (w.class == "org.quickshell" and w.title == "Paramètres") or w.class == "dunei-maj" then
             hl.dispatch(hl.dsp.window.set_prop({ prop = "animation", value = M.sortie(), window = w }))
         end
     end)

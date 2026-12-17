@@ -31,7 +31,7 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(list(self.out), [
             "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
             "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
-            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou", "defilement", "pointeur"])
+            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou", "defilement", "pointeur", "maj"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
 
@@ -128,6 +128,13 @@ class QuickshellEmitterTest(unittest.TestCase):
         ondes en ms, opacité de départ."""
         self.assertEqual(self.out["pointeur"], {"rayonDepart": 8, "rayonFin": 72, "epaisseur": 3, "ondes": 3,
                                                 "decalage": 160, "opacite": 0.9, "rayonReduit": 40})
+
+    def test_maj(self):
+        """Les jetons de l'avis des mises à jour (L2-38) sont émis sous maj : délai en jours avant l'avis ordinaire,
+        motifs des paquets sensibles, taille du terminal flottant en px logiques."""
+        self.assertEqual(self.out["maj"], {"delaiJours": 4, "sensibles": [
+            "linux", "linux-lts", "linux-zen", "linux-hardened", "linux-firmware*", "amd-ucode", "intel-ucode", "glibc",
+            "systemd"], "terminal": [860, 540]})
 
     def test_verrou(self):
         """Les jetons du verrouillage (L2-22) sont émis en camelCase sous verrou, en px logiques ou en ms (apparition*)."""

@@ -28,10 +28,12 @@ hl = {
     end,
     window_rule = function(r) print("rule", r.name) end,
     layer_rule = function(r) print("layer", r.name, tostring(r.order), tostring(r.above_lock), tostring(r.no_anim)) end,
-    -- Le faux hl.on joue aussitôt le rappel sur la fenêtre Paramètres, puis sur une fenêtre quelconque.
+    -- Le faux hl.on joue aussitôt le rappel sur la fenêtre Paramètres, sur le terminal des mises à jour, puis sur une
+    -- fenêtre quelconque.
     on = function(e, f)
         print("on", e)
         f({ class = "org.quickshell", title = "Paramètres" })
+        f({ class = "dunei-maj", title = "dunei-maj" })
         f({ class = "kitty", title = "kitty" })
     end,
     dispatch = function(d) print("dispatch", d) end,
@@ -71,7 +73,7 @@ class ModulesTest(unittest.TestCase):
                                                     "gestures\tfalse"])
 
     def test_regles_generated_layers_then_behaviour(self):
-        self.assertEqual(self.run_module("regles"), ["rule\tplein-ecran-nu",
+        self.assertEqual(self.run_module("regles"), ["rule\tfenetre-maj-taille", "rule\tplein-ecran-nu",
                                                      "layer\tdunei-verre-dunei-barre\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-attention\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-presquile\tnil\tnil\tnil",
@@ -88,9 +90,17 @@ class ModulesTest(unittest.TestCase):
                                                      "layer\tdunei-fond\tnil\tnil\ttrue",
                                                      "layer\tdunei-verrou\t-100\tnil\ttrue",
                                                      "rule\tsans-agrandissement", "rule\tglisser-xwayland",
-                                                     "rule\tfenetre-parametres",
-                                                     # La fenêtre Paramètres, et elle seule, reprend la sortie commune.
-                                                     "on\twindow.open", "dispatch\tanimation=popin 90% Paramètres"])
+                                                     "rule\tfenetre-parametres", "rule\tfenetre-maj",
+                                                     # Paramètres et le terminal des mises à jour, eux seuls, reprennent
+                                                     # la sortie commune.
+                                                     "on\twindow.open", "dispatch\tanimation=popin 90% Paramètres",
+                                                     "dispatch\tanimation=popin 90% dunei-maj"])
+
+    def test_regle_terminal_maj(self):
+        """Le terminal des mises à jour (L2-38) flotte, centré, et entre par le bas comme Paramètres (D172)."""
+        lua = (ROOT / "config" / "hypr" / "modules" / "regles.lua").read_text(encoding="utf-8")
+        self.assertIn('{ name = "fenetre-maj", match = { class = "^dunei-maj$" }, float = true, center = true, '
+                      'animation = "slide bottom" }', lua)
 
     def test_verrouillage(self):
         self.assertEqual(self.run_module("verrouillage"), ["misc\ttrue\tfalse"])

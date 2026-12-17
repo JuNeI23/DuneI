@@ -641,6 +641,12 @@ decalage = 160                # écart entre le départ de deux ondes successive
 opacite = 0.9                 # opacité d'une onde à son départ ; elle s'éteint jusqu'à zéro à rayon_fin
 rayon_reduit = 40             # rayon de l'anneau unique, fixe, du mouvement réduit, en px logiques
 
+[maj]                         # avis « mises à jour prêtes » de la barre (L2-38) ; lus sous Theme.maj.*
+delai_jours = 4               # jours écoulés depuis la dernière mise à jour complète avant l'avis ordinaire
+sensibles = ["linux", "linux-lts", "linux-zen", "linux-hardened", "linux-firmware*", "amd-ucode", "intel-ucode",
+             "glibc", "systemd"]  # motifs (glob) des paquets qui montrent l'avis aussitôt, sans attendre le délai
+terminal = [860, 540]         # largeur et hauteur du terminal flottant de dunei-maj, en px logiques
+
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple
 row_help = 52                 # hauteur d'une ligne avec texte d'aide
