@@ -4,15 +4,32 @@
 Description=Préchargement des mises à jour de paquets
 Wants=network-online.target
 After=network-online.target
+# Six essais au plus en deux heures : au-delà, l'unité attend le prochain déclenchement du minuteur.
+StartLimitBurst=6
+StartLimitIntervalSec=2h
 
 [Service]
 Type=oneshot
+# Au réveil, le Wi-Fi revient après le déclenchement du minuteur : on attend la connexion deux minutes au plus.
+# L'attente précède le contrôle Metered, qui lirait sinon « u 0 » (inconnu) faute de réseau (L2-38, relecture).
+# Sans réseau au bout de l'attente, la sortie 255 fait échouer l'unité, et Restart= la relance.
+ExecCondition=/usr/bin/sh -c '/usr/bin/nm-online -q -t 120 || exit 255'
 # Abstention (sortie 1, service ignoré sans erreur) si NetworkManager déclare la connexion mesurée
 # (u 1 : oui, u 3 : probablement oui) ; une réponse illisible vaut « non mesurée ». « $$ » devient « $ ».
 ExecCondition=/usr/bin/sh -c 'case "$$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null)" in "u 1"|"u 3") exit 1 ;; esac'
+# Base de synchronisation durable (et non dans /tmp, effacé à chaque démarrage), lue par dunei-maj-etat (L2-38).
+Environment=CHECKUPDATES_DB=/var/lib/dunei/checkup-db
+StateDirectory=dunei
 # Télécharge dans le cache sans toucher à la base synchronisée : aucune mise à jour partielle possible.
 ExecStart=/usr/bin/checkupdates -d
 # Le code 2 de checkupdates signifie « rien à mettre à jour » : ce n'est pas un échec.
 SuccessExitStatus=2
+# Après un préchargement réussi, l'état de l'avis des mises à jour de la barre est réécrit (L2-38).
+ExecStartPost=/usr/bin/bash /usr/local/lib/dunei/dunei-maj-etat
+# Un échec (réseau perdu, miroir muet) se relance : 1 min, puis des délais croissants jusqu'à 30 min.
+Restart=on-failure
+RestartSec=1min
+RestartSteps=4
+RestartMaxDelaySec=30min
 Nice=19
 IOSchedulingClass=idle

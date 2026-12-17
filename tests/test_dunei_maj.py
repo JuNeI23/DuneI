@@ -44,9 +44,13 @@ class DuneiMajTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_script(self) -> subprocess.CompletedProcess:
-        """Lance le script avec les faux outils, sans rien d'autre dans le PATH."""
-        return subprocess.run([str(SCRIPT)], capture_output=True, text=True, env=self.env)
+    def run_script(self, *args: str, entree: str | None = None) -> subprocess.CompletedProcess:
+        """Lance le script avec les faux outils, sans rien d'autre dans le PATH.
+
+        Entrées : les arguments du script, puis le texte donné sur son entrée standard (None : entrée fermée).
+        Sortie : le processus terminé, sorties captées."""
+        return subprocess.run([str(SCRIPT), *args], capture_output=True, text=True, env=self.env,
+                              input=entree, stdin=None if entree is not None else subprocess.DEVNULL)
 
     def calls(self) -> list[str]:
         """Appels consignés, dans l'ordre."""
@@ -110,6 +114,27 @@ class DuneiMajTest(unittest.TestCase):
     def test_echec_du_releve_sans_effet(self):
         self.env["FAKE_PYTHON3"] = "9"
         self.assertEqual(self.run_script().returncode, 0)
+
+    def test_attendre_reussite(self):
+        # Sous --attendre, le terminal flottant reste ouvert jusqu'à Entrée, et le code reste celui du script.
+        (self.modules / "1.0").mkdir()
+        res = self.run_script("--attendre", entree="\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertTrue(res.stdout.rstrip().endswith("Entrée pour fermer."), res.stdout)
+
+    def test_attendre_echec(self):
+        self.env["FAKE_PACMAN"] = "1"
+        res = self.run_script("--attendre", entree="\n")
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("la mise à jour a échoué (code 1)", res.stderr)
+        self.assertTrue(res.stdout.rstrip().endswith("Entrée pour fermer."), res.stdout)
+
+    def test_sans_attendre(self):
+        # Sans l'option, rien n'est lu sur l'entrée et l'invite n'apparaît pas.
+        (self.modules / "1.0").mkdir()
+        res = self.run_script(entree="reste\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn("Entrée pour fermer.", res.stdout)
 
 
 if __name__ == "__main__":

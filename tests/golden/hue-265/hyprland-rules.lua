@@ -1,5 +1,6 @@
 -- GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN
 -- Usage : for _, r in ipairs(require("generated.hyprland-rules")) do hl.window_rule(r) end
 return {
+    { name = "fenetre-maj-taille", match = { class = "^dunei-maj$" }, size = { 860, 540 } },
     { name = "plein-ecran-nu", match = { fullscreen_state_internal = 2 }, no_shadow = true, rounding = 0 },
 }

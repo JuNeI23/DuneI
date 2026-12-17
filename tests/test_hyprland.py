@@ -180,6 +180,12 @@ class RulesTest(unittest.TestCase):
         self.assertNotIn("couche-1-sans-ombre", lua)
         self.assertIn('{ name = "plein-ecran-nu", match = { fullscreen_state_internal = 2 }, no_shadow = true, rounding = 0 },', lua)
 
+    def test_regle_taille_maj(self):
+        """Le terminal des mises à jour (L2-38) prend la taille du jeton maj.terminal, avant la règle du plein écran."""
+        lua = self.rules()
+        self.assertIn('{ name = "fenetre-maj-taille", match = { class = "^dunei-maj$" }, size = { 860, 540 } },', lua)
+        self.assertLess(lua.index("fenetre-maj-taille"), lua.index("plein-ecran-nu"))
+
     def test_rules_follow_fullscreen_radius(self):
         self.assertIn("rounding = 4", self.rules(fullscreen=4))
 
@@ -199,7 +205,7 @@ class RulesTest(unittest.TestCase):
             fh.flush()
             probe = f't = dofile("{fh.name}"); for _, r in ipairs(t) do print(r.name) end'
             out = subprocess.run([LUA, "-e", probe], capture_output=True, text=True, check=True).stdout.split()
-        self.assertEqual(out, ["couche-1-sans-ombre", "plein-ecran-nu"])
+        self.assertEqual(out, ["couche-1-sans-ombre", "fenetre-maj-taille", "plein-ecran-nu"])
 
 
 class LayerRulesTest(unittest.TestCase):

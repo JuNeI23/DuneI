@@ -151,7 +151,8 @@ def emit_rules(model: dict) -> str:
              une tuile (D31, suite du 2026-10-15). Le plein écran vient en
              dernier, pour qu'une règle de plein écran l'emporte sur toute règle plus générale qui
              poserait une valeur contraire. Avec les jetons du dépôt, E1 a une ombre (D374) : le
-             plein écran est la seule règle émise.
+             plein écran est la seule règle émise. Le terminal des mises à jour (classe dunei-maj, L2-38) prend
+             la taille du jeton maj.terminal ; son comportement (flottant, centré, entrée) vit dans modules/regles.lua.
     Erreurs : KeyError si le TOML brut manque ; ValueError transmise par _validate.
     Dépendances : _validate.
     """
@@ -159,6 +160,8 @@ def emit_rules(model: dict) -> str:
     _validate(raw)
     rules = [] if raw["elevation"]["e1"]["shadow"] else [
         '    { name = "couche-1-sans-ombre", match = { float = false }, no_shadow = true },']
+    largeur, hauteur = raw["maj"]["terminal"]
+    rules.append(f'    {{ name = "fenetre-maj-taille", match = {{ class = "^dunei-maj$" }}, size = {{ {largeur}, {hauteur} }} }},')
     rules.append('    { name = "plein-ecran-nu", match = { fullscreen_state_internal = 2 }, no_shadow = true, '
                  f'rounding = {raw["radii"]["fullscreen"]} }},')
     return "\n".join([

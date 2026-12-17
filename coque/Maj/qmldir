@@ -1,0 +1,2 @@
+module Maj
+singleton EtatMaj 1.0 EtatMaj.qml

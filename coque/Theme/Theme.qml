@@ -100,6 +100,9 @@ Singleton {
     readonly property var trousseau: tokens?.trousseau
     // Pile de notifications (L2-19) : largeur, marge, écart, plafond, durée par défaut, icône, intérieur, lignes de corps.
     readonly property var notifications: tokens?.notifications
+    // Avis des mises à jour prêtes (L2-38) : délai en jours avant l'avis ordinaire, motifs des paquets sensibles,
+    // taille du terminal flottant en px logiques.
+    readonly property var maj: tokens?.maj
     // Pastille de la cloche (L2-67) : hauteur, corps, intérieur, boule et positions sur le glyphe.
     readonly property var cloche: tokens?.cloche
     // Image d'une application tierce (L2-15) : ombre légère, sa couleur (noir à 45 %), son décalage et son flou.

@@ -347,5 +347,6 @@ def emit(model: dict, teintes: list[int] | None = None) -> str:
         "verrou": _camel_keys(raw["verrou"]),
         "defilement": _camel_keys(raw["defilement"]),
         "pointeur": _camel_keys(raw["pointeur"]),
+        "maj": _camel_keys(raw["maj"]),
     }
     return json.dumps(out, indent=2, ensure_ascii=False) + "\n"

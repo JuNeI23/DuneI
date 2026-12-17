@@ -1,0 +1,44 @@
+#!/usr/bin/bash
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+#
+# dunei-maj-etat — écrit l'état des mises à jour lu par l'avis de la barre (L2-38).
+# Rôle : liste les paquets en attente d'après la base durable du préchargement et date la dernière mise à jour
+#   complète réussie, puis écrit le tout dans /var/lib/dunei/maj.json, d'un seul renommage.
+# Appelé par : dunei-precharge.service (ExecStartPost) et la règle pacman dunei-maj-etat.hook, toujours par
+#   /usr/bin/bash, puisque deploy.py pose ce fichier en 0644.
+# Entrées : base /var/lib/dunei/checkup-db (absente au premier démarrage : liste vide) ; journal /var/log/pacman.log ;
+#   $DUNEI_SYSROOT, préfixe de ces chemins réservé aux tests.
+# Sortie : maj.json en 0644, {"paquets": ["nom ancienne -> nouvelle", …], "derniere": "AAAA-MM-JJTHH:MM:SS+HH:MM" | null}.
+#   Les paquets ignorés par pacman (ligne marquée entre crochets) sont exclus. Code 0, sauf échec d'écriture.
+# Erreurs : un dossier non inscriptible fait échouer mkdir, mktemp ou mv, et le script sort en erreur (set -e).
+# Dépendances : pacman, awk, python3 (sérialisation JSON). Jamais checkupdates : son trap efface db.lck sans condition.
+set -euo pipefail
+
+racine="${DUNEI_SYSROOT:-}"
+dossier="$racine/var/lib/dunei"
+base="$dossier/checkup-db"
+journal="$racine/var/log/pacman.log"
+
+# Paquets en attente : pacman -Qu sort en 1 quand il n'y a rien, d'où le « || true ».
+paquets=""
+[[ -d $base ]] && paquets=$(pacman -Qu --dbpath "$base" 2>/dev/null | grep -v '\[.*\]' || true)
+
+# Dernière mise à jour complète réussie : un « starting full system upgrade » suivi d'une transaction menée à terme
+# avant toute autre commande pacman ; une commande nouvelle efface le candidat, si bien qu'un -Syu abandonné n'est
+# jamais validé par l'installation d'un paquet qui le suit. La date garde son fuseau, réécrit de +0100 en +01:00 pour ISO 8601.
+derniere=""
+[[ -r $journal ]] && derniere=$(awk '
+  /\[PACMAN\] Running / { cand = "" }
+  /\[PACMAN\] starting full system upgrade/ { cand = substr($1, 2, 24) }
+  /\[ALPM\] transaction completed/ && cand != "" { ok = cand; cand = "" }
+  END { if (ok != "") print substr(ok, 1, 22) ":" substr(ok, 23, 2) }' "$journal")
+
+mkdir -p "$dossier"
+tmp=$(mktemp "$dossier/.maj.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+printf '%s' "$paquets" | python3 -c '
+import json, sys
+lignes = [l for l in sys.stdin.read().splitlines() if l.strip()]
+json.dump({"paquets": lignes, "derniere": sys.argv[1] or None}, sys.stdout)' "$derniere" > "$tmp"
+chmod 644 "$tmp"
+mv "$tmp" "$dossier/maj.json"

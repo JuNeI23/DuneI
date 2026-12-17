@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 HOOK = ROOT / "systeme" / "etc" / "pacman.d" / "hooks" / "dunei-cache.hook"
 SERVICE = ROOT / "systeme" / "etc" / "systemd" / "system" / "dunei-precharge.service"
 TIMER = ROOT / "systeme" / "etc" / "systemd" / "system" / "dunei-precharge.timer"
+HOOK_ETAT = ROOT / "systeme" / "etc" / "pacman.d" / "hooks" / "dunei-maj-etat.hook"
+ETAT = "/usr/bin/bash /usr/local/lib/dunei/dunei-maj-etat"
 
 
 def lignes(f):
@@ -22,7 +24,7 @@ class SystemeMajTest(unittest.TestCase):
     """Le cache est borné après chaque transaction ; les mises à jour sont préchargées sans être installées."""
 
     def test_marque(self):
-        for f in (HOOK, SERVICE, TIMER):
+        for f in (HOOK, HOOK_ETAT, SERVICE, TIMER):
             with self.subTest(fichier=f.name):
                 self.assertIn("Posé par DuneI", f.read_text(encoding="utf-8").splitlines()[1])
 
@@ -45,8 +47,7 @@ class SystemeMajTest(unittest.TestCase):
         for x in ("ExecStart=/usr/bin/checkupdates -d", "Nice=19", "IOSchedulingClass=idle",
                   "After=network-online.target"):
             self.assertIn(x, l)
-        cond = next(x for x in l if x.startswith("ExecCondition="))
-        self.assertIn("Metered", cond)
+        cond = next(x for x in l if x.startswith("ExecCondition=") and "Metered" in x)
         self.assertIn("$$", cond)
 
     def test_type_et_code_de_sortie(self):
@@ -56,7 +57,8 @@ class SystemeMajTest(unittest.TestCase):
 
     def test_abstention_sur_connexion_mesuree(self):
         """Exécute l'ExecCondition avec un faux busctl : sortie 1 pour « u 1 » et « u 3 », 0 sinon."""
-        cond = next(x for x in lignes(SERVICE) if x.startswith("ExecCondition=")).removeprefix("ExecCondition=")
+        cond = next(x for x in lignes(SERVICE) if x.startswith("ExecCondition=") and "Metered" in x)
+        cond = cond.removeprefix("ExecCondition=")
         cond = cond.replace("$$", "$")
         with tempfile.TemporaryDirectory() as d:
             faux = Path(d) / "busctl"
@@ -68,6 +70,53 @@ class SystemeMajTest(unittest.TestCase):
                     r = subprocess.run(["/bin/sh", "-c", cond.removeprefix("/usr/bin/sh -c ").strip("'")],
                                        env={**env, "FAKE_METERED": rep})
                     self.assertEqual(r.returncode, code)
+
+    def section(self, nom):
+        """Lignes utiles d'une section du service ; entrée : nom sans crochets ; sortie : liste de lignes."""
+        texte = SERVICE.read_text(encoding="utf-8").split(f"[{nom}]", 1)[1].split("\n[", 1)[0]
+        return [l for l in texte.splitlines() if l and not l.startswith("#")]
+
+    def test_attente_reseau(self):
+        """L'attente du réseau précède le contrôle Metered : sans réseau, NetworkManager répondrait « u 0 »."""
+        conds = [x for x in self.section("Service") if x.startswith("ExecCondition=")]
+        self.assertEqual(len(conds), 2)
+        self.assertIn("/usr/bin/nm-online -q -t 120 || exit 255", conds[0])
+        self.assertIn("Metered", conds[1])
+        self.assertFalse(any("nm-online" in x for x in self.section("Service") if x.startswith("ExecStartPre=")))
+
+    def test_attente_reseau_echouee(self):
+        """Réseau absent au bout de l'attente : sortie 255, l'unité échoue et Restart= la relance."""
+        cond = next(x for x in self.section("Service") if "nm-online" in x).removeprefix("ExecCondition=")
+        with tempfile.TemporaryDirectory() as d:
+            for code, attendu in ((1, 255), (0, 0)):
+                with self.subTest(nm_online=code):
+                    script = cond.removeprefix("/usr/bin/sh -c ").strip("'").replace("/usr/bin/nm-online", f"{d}/nm")
+                    Path(d, "nm").write_text(f"#!/bin/sh\nexit {code}\n", encoding="utf-8")
+                    Path(d, "nm").chmod(0o755)
+                    self.assertEqual(subprocess.run(["/bin/sh", "-c", script]).returncode, attendu)
+
+    def test_relances(self):
+        service, unite = self.section("Service"), self.section("Unit")
+        for x in ("Restart=on-failure", "RestartSec=1min", "RestartSteps=4", "RestartMaxDelaySec=30min",
+                  "SuccessExitStatus=2"):
+            self.assertIn(x, service)
+        for x in ("StartLimitBurst=6", "StartLimitIntervalSec=2h"):
+            self.assertIn(x, unite)
+        self.assertEqual(sum(x.startswith("ExecCondition=") for x in service), 2)
+
+    def test_base_durable(self):
+        service = self.section("Service")
+        self.assertIn("Environment=CHECKUPDATES_DB=/var/lib/dunei/checkup-db", service)
+        self.assertIn("StateDirectory=dunei", service)
+
+    def test_etat_apres(self):
+        self.assertIn(f"ExecStartPost={ETAT}", self.section("Service"))
+
+    def test_hook_etat(self):
+        l = lignes(HOOK_ETAT)
+        for x in ("Operation = Install", "Operation = Upgrade", "Operation = Remove", "Type = Package",
+                  "Target = *", "When = PostTransaction", f"Exec = {ETAT}"):
+            self.assertIn(x, l)
 
     @unittest.skipUnless(shutil.which("systemd-analyze") and Path("/usr/bin/checkupdates").exists(),
                          "systemd-analyze et /usr/bin/checkupdates requis")
