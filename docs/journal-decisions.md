@@ -7891,7 +7891,7 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   régénérées. Suite complète : 2548 tests, verte.
 - **Recette.** Sur `caladan`, le 17 décembre 2026, le préchargement a trouvé 172 paquets, la dernière mise à jour
   complète datait du 10 décembre : l'avis a paru, « 99+ », avant la cloche. Nicolas a validé la recette à l'écran le
-  même jour.
+  même jour, PR #108.
 - **Reliquats notés par la relecture, non traités.** Les icônes voisines sautent de quelques pixels quand l'espacement de
   la rangée s'ajoute ou s'efface d'un coup ; l'expression de focus recopie `commandeFocus` d'`applications.js` ; la clé
   `ecrit` de l'exemple de la fiche n'est pas écrite ; un échec de `dunei-maj-etat` en `ExecStartPost` ferait relancer le
