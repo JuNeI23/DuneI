@@ -1,0 +1,13 @@
+# Supprime le .pacnew de la liste des miroirs à chaque mise à jour de pacman-mirrorlist (L2-39).
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+# La liste du paquet est l'instantané que reflector remplace chaque semaine : il n'y a rien à fusionner.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = etc/pacman.d/mirrorlist
+
+[Action]
+Description = Liste des miroirs tenue par reflector : suppression de mirrorlist.pacnew...
+When = PostTransaction
+Exec = /usr/bin/rm -f /etc/pacman.d/mirrorlist.pacnew
