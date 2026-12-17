@@ -7924,3 +7924,32 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 `coque/Maj/` (nouveau : `maj.js`, `EtatMaj.qml`, `qmldir`, `essai/`), `coque/Barre/Maj.qml` (nouveau),
 `coque/Barre/Barre.qml`, `coque/Barre/qmldir`, `coque/Barre/essai/`, tests et `tests/golden/`, fiche et plan
 (`docs/superpowers/`), bible, backlog, carnet, notes de direction.*
+
+## 2026-12-17 — Tri et vérification des miroirs (L2-39)
+
+### D378 · Les miroirs triés chaque semaine par reflector, au score et sans mesure de débit
+
+17 décembre 2026 · L2-39 ; voie choisie par Nicolas, mise en œuvre confiée à Claude. Solde D75.
+
+- **Le choix de Nicolas.** Entre un tri unique à l'installation, un tri hebdomadaire automatique et un tri avant chaque
+  préchargement, Nicolas a retenu le tri hebdomadaire, et confié le reste à Claude, la feature étant purement technique.
+- **L'outil.** `reflector`, outil officiel du dépôt extra, lit l'état des miroirs publié par archlinux.org (environ
+  0,5 Mo), fournit un service durci et un minuteur hebdomadaire, et échoue sans toucher la liste quand l'état est
+  injoignable ou qu'aucun miroir ne reste. `rate-mirrors`, qui mesure le débit réel, coûterait plusieurs dizaines de Mo
+  par passage et n'a pas d'unité systemd ; `rankmirrors` ne vérifie pas la synchronisation. Le tri par débit de
+  `reflector` est écarté pour la même raison de coût, et parce qu'une mesure ratée classe un miroir à zéro.
+- **Les réglages.** Les pays d'`archinstall` (France, Allemagne, Suisse), HTTPS seul, synchronisation complète et
+  datant de moins de douze heures, les vingt plus frais rangés au score d'archlinux.org, dix gardés. Le service reprend
+  l'attente du réseau, l'abstention sur connexion mesurée et les relances du préchargement (D377). Ses deux conditions
+  tournent hors du bac à sable du paquet (`ExecCondition=+`) : l'épreuve dans ce bac à sable demandait sudo hors
+  terminal, et une réponse illisible de NetworkManager vaudrait « non mesurée » sans aucun bruit.
+- **Le déploiement.** `make install` exige `reflector`, active `reflector.timer` et, tant que la liste ne porte pas
+  l'en-tête de `reflector`, lance un premier tri sans l'attendre : un minuteur hebdomadaire activé pour la première fois
+  ne part pas avant la semaine suivante. Une règle pacman supprime le `mirrorlist.pacnew` laissé par une mise à jour de
+  `pacman-mirrorlist`, que `dunei-maj` listerait sinon à fusionner pour rien.
+- **Le relevé.** Sur `caladan`, le premier tri a remplacé en une seconde les 89 miroirs alphabétiques par dix miroirs,
+  allemands en tête, et une synchronisation passe ensuite sans erreur en cinq secondes.
+
+*Touché : `systeme/etc/xdg/reflector/reflector.conf`, `systeme/etc/systemd/system/reflector.service.d/10-dunei.conf`,
+`systeme/etc/pacman.d/hooks/dunei-miroirs.hook` (nouveaux), `deploy.py`, `paquets.toml`, tests, fiche et plan
+(`docs/superpowers/`), backlog, carnet, notes de direction.*

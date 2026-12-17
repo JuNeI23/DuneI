@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.15. Historique en fin de document.
+Version 2.16. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -848,6 +848,8 @@ La localisation du pointeur est écrite (L2-36, D375). Ctrl gauche, tenu seul un
 
 L'avis des mises à jour prêtes est écrit (L2-38, D376, D377). Rien ne disait jusqu'ici à Nicolas que des paquets préchargés l'attendaient. Un paquet à pastille paraît désormais avant la cloche, dès qu'un paquet sensible attend (noyau, microcode, `glibc`, `systemd`) ou après quatre jours sans mise à jour complète, délai choisi par Nicolas ; un clic ouvre `dunei-maj` dans un terminal flottant centré, qui monte du bas comme Paramètres, ou ramène celui déjà ouvert sur son bureau. Le système tient un fichier d'état, après chaque préchargement et chaque transaction pacman, que la coque surveille sans jamais interroger. Le repérage a montré que le préchargement échouait presque chaque jour, parti au réveil avant le Wi-Fi : il attend désormais le réseau, se relance en cas d'échec et garde sa base. La relecture finale a fait corriger deux défauts : l'attente venait après le contrôle de connexion mesurée, qui laissait passer un partage de téléphone revenu au réveil, et un `-Syu` abandonné pouvait être compté comme réussi. Nicolas a validé la recette à l'écran le 17 décembre 2026 (172 paquets en attente, « 99+ » avant la cloche), PR #108 ; le préchargement au réveil reste à relever au journal. Prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas.
 
+Les miroirs de pacman sont triés chaque semaine (L2-39, D378). La liste était encore l'instantané d'`archinstall` : 89 miroirs rangés par ordre alphabétique, dont un déjà retiré (D75). Nicolas a choisi un tri automatique et rare, et confié le reste à Claude, la feature étant purement technique. `reflector`, l'outil officiel, la réécrit chaque semaine d'après l'état publié par archlinux.org, sans mesurer le débit, pour un demi-mégaoctet : dix miroirs HTTPS de France, d'Allemagne et de Suisse, complets et synchronisés depuis moins de douze heures, rangés au score. Il attend le réseau, épargne une connexion mesurée et se relance comme le préchargement ; `make install` fait le premier tri d'une machine neuve, et une règle pacman supprime le `mirrorlist.pacnew` qui n'aurait rien à fusionner. Sur `caladan`, le premier tri a pris une seconde, et une synchronisation passe ensuite sans erreur. Prochaine étape : la recette de Nicolas, puis l'élément suivant du lot 2, à choisir par lui.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -864,6 +866,7 @@ L'avis des mises à jour prêtes est écrit (L2-38, D376, D377). Rien ne disait 
 | 1.96 | 2026-12-04 | L2-32 fusionné ; L2-20 retiré (D331) ; prochaine étape : choix de l'élément suivant du lot 2 |
 | 2.14 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran, PR #107 fusionnée ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.15 | 2026-12-17 | L2-38 fait (D376, D377) : avis des mises à jour prêtes, préchargement réparé ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
+| 2.16 | 2026-12-17 | L2-39 fait (D378) : tri hebdomadaire des miroirs par `reflector` ; prochaine étape : recette de Nicolas, puis l'élément suivant du lot 2 |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |
