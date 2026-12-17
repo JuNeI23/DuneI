@@ -7846,3 +7846,81 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 `tests/test_hyprland_modules.py`, `tests/test_quickshell_emitter.py`, `tests/test_outils.py`,
 `tests/test_dunei_capture.py`, `tests/golden/`,
 fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.*
+
+## 2026-12-17 — Avis des mises à jour prêtes (L2-38)
+
+### D376 · L'avis des mises à jour : un paquet à pastille avant la cloche, au délai de quatre jours ou sur un paquet sensible
+
+17 décembre 2026 · L2-38, choix de Nicolas ; mise en œuvre de Claude.
+
+- **Le besoin.** Depuis D57, `dunei-precharge` télécharge chaque jour les mises à jour dans le cache de pacman et
+  `dunei-maj` les installe en une commande ; mais rien ne disait à Nicolas que des paquets l'attendaient, si bien que la
+  machine pouvait prendre du retard, correctifs de sécurité compris.
+- **Quand l'avis paraît (choix de Nicolas).** Dès qu'un paquet sensible attend, ou dès que quatre jours ont passé depuis
+  la dernière mise à jour complète réussie, s'il y a au moins un paquet en attente. Hors de ces cas, rien dans la barre :
+  Arch publie presque chaque jour, et un avis permanent contredirait le silence visuel de la barre. Le délai, d'abord
+  proposé à sept jours, est ramené à quatre par Nicolas. Les motifs sensibles (noyaux, `linux-firmware*`, microcodes,
+  `glibc`, `systemd`) et le délai sont des jetons de la section `[maj]` de `tokens.toml`, lus sous `Theme.maj.*`.
+- **L'aspect (choisi sur maquette).** Le glyphe Phosphor `package` en graisse bold (D101), sous le nom freedesktop
+  `software-update-available`, posé avant la cloche, premier élément du groupe de droite. Il porte la pastille de la
+  cloche (L2-67), même composant, mêmes jetons, deux chiffres puis « 99+ », sans la boule. Il paraît et disparaît en
+  fondu, en échelle et en largeur au ressort `state`, si bien que ses voisins glissent. À « 99+ », la pilule, plus large,
+  mord sur la gauche de la cloche ; Nicolas l'a vue à la recette et l'a gardée.
+- **Le clic (choix de Nicolas).** Un terminal flottant de 860 × 540, centré, qui monte depuis le bas comme la fenêtre
+  Paramètres (D172), « comme dans une démo d'app macOS », lance `dunei-maj --attendre`. L'option nouvelle affiche à la fin,
+  réussie ou non, « Entrée pour fermer. » et garde le code de sortie ; sans elle, rien ne change au terminal. Si le
+  terminal est déjà ouvert, un second clic le focalise par son adresse Hyprland, ce qui fait sauter Nicolas sur son
+  bureau. La règle de fenêtre `fenetre-maj` (flottante, centrée, `slide bottom`) vit dans `regles.lua`, sa taille vient
+  du jeton `[maj] terminal` par la génération des règles (`fenetre-maj-taille`).
+- **L'architecture (voie A, choix de Nicolas).** Le système tient un fichier d'état, `/var/lib/dunei/maj.json`, que la
+  coque surveille par `FileView`, sans jamais interroger : le script `dunei-maj-etat` l'écrit d'un seul renommage, en
+  0644, après chaque préchargement réussi et, par la règle pacman `dunei-maj-etat.hook`, après chaque transaction. Il
+  liste les paquets en attente d'après la base durable du préchargement (`pacman -Qu --dbpath`, jamais `checkupdates`,
+  dont le `trap` efface `db.lck` sans condition) et date la dernière mise à jour complète menée à terme d'après
+  `pacman.log`. La règle d'apparition vit côté coque (`coque/Maj/`), pour se régler sans toucher au système ; une
+  minuterie d'une heure réévalue le délai. La voie B, une coque qui interroge le système toutes les quelques minutes
+  comme les rices repérés, est écartée.
+- **Décisions de Claude, en cours d'exécution.** `Theme.qml` expose `maj`, que la génération publiait sans qu'il le lise ;
+  l'essai de la barre reçoit une fonction `fenetreMaj(adresse, classe)`, `qs ipc` ne transmettant pas intact un
+  tableau JSON.
+- **Épreuve.** `tests/test_dunei_maj_etat.py` (liste, paquets ignorés, base absente, dernière mise à jour réussie ou
+  abandonnée, écriture en 0644), `tests/test_systeme_maj.py` (service, règle pacman), `tests/test_dunei_maj.py`
+  (`--attendre`), `tests/test_maj.py` (règle d'apparition, motifs sensibles, fichier absent ou illisible),
+  `tests/test_barre.py` (`MajBarreTest` : absence, apparition et disparition animées, « 99+ », clic qui lance ou qui
+  ramène), `tests/test_hyprland*.py`, `tests/test_icones.py`, `tests/test_quickshell_emitter.py` ; références
+  régénérées. Suite complète : 2548 tests, verte.
+- **Recette.** Sur `caladan`, le 17 décembre 2026, le préchargement a trouvé 172 paquets, la dernière mise à jour
+  complète datait du 10 décembre : l'avis a paru, « 99+ », avant la cloche. Nicolas a validé la recette à l'écran le
+  même jour.
+- **Reliquats notés par la relecture, non traités.** Les icônes voisines sautent de quelques pixels quand l'espacement de
+  la rangée s'ajoute ou s'efface d'un coup ; l'expression de focus recopie `commandeFocus` d'`applications.js` ; la clé
+  `ecrit` de l'exemple de la fiche n'est pas écrite ; un échec de `dunei-maj-etat` en `ExecStartPost` ferait relancer le
+  préchargement ; un dossier `/var/lib/dunei` absent au lancement de la coque peut cacher l'avis jusqu'à son
+  redémarrage, au premier démarrage seulement.
+
+### D377 · Le préchargement attend le réseau avant de juger la connexion, et garde sa base
+
+17 décembre 2026 · L2-38, constat du repérage et de la relecture finale ; mise en œuvre de Claude. Complète D57.
+
+- **Le constat.** Le préchargement échouait presque chaque jour (deux succès sur une dizaine depuis le 1er décembre
+  2026) : son minuteur, rattrapé à la sortie de veille, se déclenchait dans la même seconde que le réveil, avant le
+  retour du Wi-Fi, et `checkupdates` répondait « Cannot fetch updates ». Sans réparation, l'avis de D376 n'aurait
+  presque jamais rien eu à dire.
+- **La réparation.** Le service attend une connexion active deux minutes au plus (`nm-online -q -t 120`), se relance en
+  cas d'échec à délais croissants, d'une minute à trente, six fois au plus en deux heures, et garde sa base de
+  synchronisation dans `/var/lib/dunei/checkup-db` (`StateDirectory=dunei`) au lieu du tmpfs de `/tmp`, si bien qu'elle
+  survit au redémarrage et que `dunei-maj-etat` peut la lire.
+- **La relecture finale.** Elle a relevé que l'attente, d'abord écrite en `ExecStartPre`, venait après l'`ExecCondition`
+  de la connexion mesurée : au réveil, NetworkManager répondait « inconnu », et un partage de téléphone revenu ensuite
+  aurait reçu le préchargement. L'attente devient une première `ExecCondition`, qui sort en 255 sans réseau, de sorte
+  que l'unité échoue et que `Restart=` la relance ; le contrôle de connexion mesurée vient après. Elle a relevé aussi
+  qu'un `-Syu` abandonné pouvait être validé par l'installation d'un paquet qui le suivait : toute nouvelle commande
+  pacman efface désormais le candidat. Chaque correctif a son test, vu rouge puis vert.
+- **À relever.** Le préchargement réussi au premier réveil suivant, au journal de `dunei-precharge`.
+
+*Touché : `systeme/etc/systemd/system/dunei-precharge.service`, `systeme/etc/pacman.d/hooks/dunei-maj-etat.hook`
+(nouveau), `systeme/usr/local/lib/dunei/dunei-maj-etat` (nouveau), `config/bin/dunei-maj`, `tokens.toml`,
+`dunei_theme/emitters/`, `generated/`, `config/hypr/modules/regles.lua`, `icones/`, `coque/Theme/Theme.qml`,
+`coque/Maj/` (nouveau : `maj.js`, `EtatMaj.qml`, `qmldir`, `essai/`), `coque/Barre/Maj.qml` (nouveau),
+`coque/Barre/Barre.qml`, `coque/Barre/qmldir`, `coque/Barre/essai/`, tests et `tests/golden/`, fiche et plan
+(`docs/superpowers/`), bible, backlog, carnet, notes de direction.*

@@ -1,6 +1,6 @@
 # Avis « mises à jour prêtes » — fiche de conception (L2-38)
 
-Version 1.0 — 17 décembre 2026.
+Version 1.1 — 17 décembre 2026.
 
 ## Intention
 
@@ -55,7 +55,7 @@ depuis le démarrage, ne protège rien. La réparation fait partie de la feature
 
 ### 1. Préchargement réparé (`systeme/etc/systemd/system/dunei-precharge.service`)
 
-- `ExecStartPre=/usr/bin/nm-online -q -t 120` : attend que NetworkManager annonce une connexion active, ce qui absorbe
+- `nm-online -q -t 120` (première `ExecCondition` depuis la version 1.1, sortie 255 sans réseau ; voir D377) : attend que NetworkManager annonce une connexion active, ce qui absorbe
   la course du réveil. Ni `-s` (rend la main aussitôt après le démarrage) ni `-x` (sort si NetworkManager se réveille
   encore) : voir `man nm-online`.
 - `Restart=on-failure`, `RestartSec=1min`, `RestartSteps=4`, `RestartMaxDelaySec=30min`, et dans `[Unit]`
@@ -151,3 +151,4 @@ transport de la taille du terminal du jeton vers la règle Hyprland.
 | Version | Date | Changement |
 | --- | --- | --- |
 | 1.0 | 2026-12-17 | Première version, après les choix de Nicolas (règle, clic, maquette, voie A), la relecture du constructeur (mise à jour réussie, script par bash), le saut sur le bureau du terminal et sa montée depuis le bas |
+| 1.1 | 2026-12-17 | Relecture finale : l'attente du réseau passe en `ExecCondition`, avant le contrôle de connexion mesurée ; toute commande pacman efface le candidat de `derniere` (D377) |

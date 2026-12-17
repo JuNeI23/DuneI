@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.91. Historique en fin de document.
+Version 1.92. Historique en fin de document.
 
 Socle amorçable.
 
@@ -825,8 +825,20 @@ connection.metered yes`, puis retour à `unknown`.
 `linux-lts`, le retour arrière après une mauvaise mise à jour (D54). Au premier passage sur `caladan`, le
 cache est passé de 2,5 Go à 2,3 Go.
 
+**Le réveil (D377).** Le service attend une connexion active deux minutes au plus (`nm-online`), avant de
+juger si elle est mesurée : rattrapé à la sortie de veille, il partait autrefois avant le retour du Wi-Fi et
+échouait presque chaque jour. Un échec se relance à délais croissants, d'une minute à trente, six fois au plus
+en deux heures. Sa base de synchronisation vit dans `/var/lib/dunei/checkup-db` et survit au redémarrage.
+
+**L'avis dans la barre (L2-38, D376).** Après chaque préchargement réussi et chaque transaction `pacman`
+(règle `dunei-maj-etat.hook`), `/usr/local/lib/dunei/dunei-maj-etat` écrit `/var/lib/dunei/maj.json` : les
+paquets en attente et la date de la dernière mise à jour complète réussie. La coque le surveille et montre un
+paquet à pastille avant la cloche dès qu'un paquet sensible attend, ou après quatre jours sans mise à jour
+complète ; un clic ouvre `dunei-maj --attendre` dans un terminal flottant centré, qui attend Entrée à la fin.
+Le délai, les motifs sensibles et la taille du terminal sont dans la section `[maj]` de `tokens.toml`.
+
 Pour vérifier : `systemctl list-timers dunei-precharge.timer`, `journalctl -u dunei-precharge`,
-`du -sh /var/cache/pacman/pkg`.
+`du -sh /var/cache/pacman/pkg`, `cat /var/lib/dunei/maj.json`.
 
 ### Pare-feu
 
@@ -3244,6 +3256,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
+| 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
 | 1.91 | 2026-12-14 | La localisation du pointeur (L2-36, D375) : section, liaison de Ctrl gauche en appui long, `repeat_delay` à 500, jetons `[pointeur]`, module `coque/Pointeur/`, extinction avant `CTRL + Print`, dépannage, recette validée par Nicolas ; Ctrl gauche entre dans la table des raccourcis et quitte les touches réservées |
 | 1.90 | 2026-12-13 | Ombre des fenêtres (L2-35, D374) : section `[window.shadow]`, ombre légère des fenêtres inactives (`color_inactive`), plus de règle `couche-1-sans-ombre`, vérification sur la session ; flou des tuiles translucides clos sans code |
 | 1.88 | 2026-12-06 | Cache de miniatures de la galerie (L2-63, D359) : `dunei-vignettes`, emplacement du cache, vidage et remplissage à la main, cache gardé quand le dossier est vide, Pillow en dépendance d'usage, dépannage |
