@@ -90,6 +90,12 @@ PanelWindow {
             height: zone.height
         }
         Region {
+            x: rangee.x + droite.x + maj.x
+            y: rangee.y + droite.y + maj.y
+            width: maj.visible ? maj.width : 0
+            height: maj.height
+        }
+        Region {
             x: rangee.x + droite.x + cloche.x
             y: rangee.y + droite.y + cloche.y
             width: cloche.visible ? cloche.width : 0
@@ -133,6 +139,7 @@ PanelWindow {
             spacing: Theme.space?.scale[1] ?? 0
 
             RangeeZone { id: zone; source: barre.sourceZone ?? [] }
+            Maj { id: maj }
             Notifications { id: cloche; panneau: barre.panneau; barre: barre }
             Batterie {
                 id: batterie

@@ -201,8 +201,8 @@ class IconesTest(BarreIpc, unittest.TestCase):
         self.assertEqual(tnum, "1")
 
 
-INDICATEURS = ("Horloge", "Logo", "Notifications", "Batterie", "JourNuit", "Reseau", "Vpn", "Bluetooth", "Audio",
-               "Parametres")
+INDICATEURS = ("Horloge", "Logo", "Maj", "Notifications", "Batterie", "JourNuit", "Reseau", "Vpn", "Bluetooth",
+               "Audio", "Parametres")
 
 
 class ElementBarreStatiqueTest(unittest.TestCase):
@@ -359,8 +359,8 @@ class IndicateursStatiqueTest(unittest.TestCase):
         self.assertIn("cliquable: true", qml["JourNuit.qml"])
         self.assertIn('["dunei-theme", "bascule"]', qml["JourNuit.qml"])
         cliquables = sorted(nom for nom in INDICATEURS if "cliquable: true" in qml[f"{nom}.qml"])
-        self.assertEqual(cliquables, ["Audio", "Batterie", "Bluetooth", "JourNuit", "Logo", "Notifications", "Parametres",
-                                    "Reseau"])
+        self.assertEqual(cliquables, ["Audio", "Batterie", "Bluetooth", "JourNuit", "Logo", "Maj", "Notifications",
+                                      "Parametres", "Reseau"])
         # Le logo bascule le menu de déconnexion (L2-23).
         self.assertRegex(qml["Logo.qml"], r"onClicked:\s*Deconnexion\.basculer\(\)")
         # La cloche ouvre le panneau des notifications par son clic gauche et bascule « ne pas déranger » au droit.
@@ -586,6 +586,82 @@ class RelanceTest(BarreIpc, unittest.TestCase):
         self.assertNotIn("ERROR", self.journal())
 
 
+class MajBarreTest(BarreIpc, unittest.TestCase):
+    """Avis des mises à jour prêtes dans la barre (L2-38) : apparition selon EtatMaj, pastille, clic.
+
+    La coque d'essai pointe EtatMaj sur maj.json dans le dossier des jetons ; ses fenêtres, son lanceur et son envoi à
+    Hyprland sont des faux qui consignent les commandes, sans rien lancer ni rien envoyer.
+    """
+
+    # Commande attendue au clic sans terminal ouvert (fiche, section 6).
+    COMMANDE = ["uwsm", "app", "--", "kitty", "-1", "--class", "dunei-maj", "-e", "dunei-maj", "--attendre"]
+
+    def ecrire(self, nombre: int, derniere: str | None = None) -> None:
+        """Remplace maj.json par renommage, comme dunei-maj-etat, avec des paquets non sensibles.
+
+        Entrées : nombre, le nombre de paquets en attente ; derniere, date ISO de la dernière mise à jour complète,
+        nulle par défaut (avis dû). Sortie : aucune. Erreurs : OSError. Dépendances : aucune.
+        """
+        paquets = [f"paquet{i} 1.0-1 -> 1.1-1" for i in range(nombre)]
+        temp = self.dir / ".maj.json.tmp"
+        temp.write_text(json.dumps({"paquets": paquets, "derniere": derniere}), encoding="utf-8")
+        os.replace(temp, self.dir / "maj.json")
+
+    def maj(self) -> dict:
+        """État de l'avis. Sortie : dictionnaire (voir etatMaj de la coque d'essai). Dépendances : appeler."""
+        return json.loads(self.appeler("etatMaj"))
+
+    def jusqua(self, **attendu) -> list[dict]:
+        """Interroge l'avis jusqu'à ce que les clés données aient les valeurs voulues.
+
+        Entrées : attendu, les clés et leurs valeurs. Sortie : les états vus en chemin, le dernier compris.
+        Erreurs : échec du test au délai, avec le dernier état. Dépendances : maj.
+        """
+        vus, fin = [], time.monotonic() + DELAI
+        while True:
+            vus.append(e := self.maj())
+            if all(e.get(c) == v for c, v in attendu.items()) or time.monotonic() > fin:
+                self.assertEqual({c: e.get(c) for c in attendu}, attendu)
+                return vus
+
+    def test_absent_sans_avis(self):
+        self.assertEqual(self.maj(), {"nombre": 0, "visible": False, "presence": 0, "icone": "", "texte": "",
+                                      "lances": [], "envois": []})
+        # Mise à jour complète récente, aucun paquet sensible : le nombre est lu, l'avis reste absent.
+        maintenant = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        self.ecrire(3, maintenant[:-2] + ":" + maintenant[-2:])
+        self.jusqua(nombre=3)
+        time.sleep(0.5)
+        self.assertEqual({c: self.maj()[c] for c in ("visible", "presence", "icone")},
+                         {"visible": False, "presence": 0, "icone": ""})
+
+    def test_parait_et_disparait(self):
+        self.ecrire(3)
+        vus = self.jusqua(visible=True, presence=1, icone="software-update-available", texte="3")
+        self.assertTrue(any(0 < e["presence"] < 1 for e in vus), "apparition sans fondu")
+        self.ecrire(120)
+        self.jusqua(texte="99+")
+        self.ecrire(0)
+        vus = self.jusqua(visible=False, presence=0, icone="")
+        self.assertTrue(any(0 < e["presence"] < 1 for e in vus), "disparition sans fondu")
+        self.assertNotIn("ERROR", self.journal())
+
+    def test_clic_lance_le_terminal(self):
+        self.ecrire(1)
+        self.jusqua(visible=True)
+        self.appeler("cliquerMaj")
+        e = self.maj()
+        self.assertEqual((e["lances"], e["envois"]), ([self.COMMANDE], []))
+
+    def test_clic_ramene_le_terminal(self):
+        self.ecrire(1)
+        self.jusqua(visible=True)
+        self.appeler("fenetreMaj", "0x5f3a", "dunei-maj")
+        self.appeler("cliquerMaj")
+        e = self.maj()
+        self.assertEqual((e["lances"], e["envois"]), ([], ['hl.dsp.focus({ window = "address:0x5f3a" })']))
+
+
 class FormeTest(BarreIpc, unittest.TestCase):
     """Appelle chaque fonction de forme.js par l'IPC de la coque d'essai de la barre."""
 
@@ -694,9 +770,9 @@ class BarreStructureTest(unittest.TestCase):
         self.assertIn("element.cliquable && element.hovered", element)
 
     def test_ordre_des_indicateurs(self):
-        droite = ["Notifications", "Batterie", "JourNuit", "Reseau", "Vpn", "Bluetooth", "Audio", "Parametres"]
-        trouves = re.findall(r"\b(Logo|Horloge|Notifications|Batterie|JourNuit|Reseau|Vpn|Bluetooth|Audio|Parametres)\s*\{",
-                             self.barre)
+        droite = ["Maj", "Notifications", "Batterie", "JourNuit", "Reseau", "Vpn", "Bluetooth", "Audio", "Parametres"]
+        trouves = re.findall(
+            r"\b(Logo|Horloge|Maj|Notifications|Batterie|JourNuit|Reseau|Vpn|Bluetooth|Audio|Parametres)\s*\{", self.barre)
         self.assertEqual(trouves, ["Logo", "Horloge"] + droite)
 
     def test_coque_et_unite(self):

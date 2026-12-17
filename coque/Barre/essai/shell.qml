@@ -12,6 +12,7 @@ import "Barre"
 import "Reseau"
 import "Notifications"
 import "Deconnexion"
+import "Maj"
 import "Barre/icones.js" as Icones
 import "Composants/forme.js" as Forme
 
@@ -46,6 +47,16 @@ ShellRoot {
         Parametres { id: parametres }
         Vpn { id: vpn }
         Notifications { id: notifications; panneau: fauxPanneau; barre: fausseBarre }
+        // Avis des mises à jour (L2-38) : EtatMaj réel, pointé sur maj.json du dossier des jetons ; fenêtres, lanceur
+        // et envoi à Hyprland factices, qui consignent sans rien lancer ni rien envoyer.
+        Maj {
+            id: maj
+            property var lances: []
+            property var envois: []
+            fenetres: []
+            lanceur: c => lances = lances.concat([c])
+            envoyeur: x => envois = envois.concat([x])
+        }
     }
 
     // Rangée des icônes tierces de la barre, dans une fenêtre offscreen : la mise en page ne se calcule qu'avec une
@@ -234,6 +245,7 @@ ShellRoot {
     // Component.onCompleted — réveille le singleton Deconnexion (son IPC) sans fenêtre ni exécution réelle : le clic
     // du logo n'ouvre qu'un état. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : Deconnexion.
     Component.onCompleted: {
+        EtatMaj.source = Quickshell.env("DUNEI_TOKENS_DIR") + "/maj.json"
         Deconnexion.fenetree = false
         Deconnexion.clavierExclusif = false
         Deconnexion.executeur = a => console.log("essai : exécuté " + a.id)
@@ -343,6 +355,25 @@ ShellRoot {
                 bascules: fauxPanneau.bascules, barre: fauxPanneau.derniere === fausseBarre,
                 nePasDeranger: EtatNotifications.nePasDeranger})
         }
+
+        // etatMaj — JSON {nombre, visible, presence, icone, texte, lances, envois} de l'avis des mises à jour : nombre et
+        // visible d'EtatMaj, part d'apparition, glyphe, texte de la pastille, commandes consignées par les faux.
+        // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : maj, EtatMaj.
+        function etatMaj(): string {
+            return JSON.stringify({nombre: EtatMaj.nombre, visible: EtatMaj.visible, presence: maj.presence,
+                icone: maj.icone, texte: maj.pastille.texte, lances: maj.lances, envois: maj.envois})
+        }
+
+        // fenetreMaj — fait voir à l'avis une fenêtre kitty ordinaire, puis une fenêtre de cette adresse et de cette
+        // classe (qs ipc ne transmet pas un tableau JSON intact en argument). Entrées : adresse, classe.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : maj.
+        function fenetreMaj(adresse: string, classe: string): void {
+            maj.fenetres = [{address: "0x1111", wayland: {appId: "kitty"}}, {address: adresse, wayland: {appId: classe}}]
+        }
+
+        // cliquerMaj — clic sur l'avis, par son signal. Entrées, sortie : aucune. Erreurs : aucune.
+        // Dépendances : maj (clicked).
+        function cliquerMaj(): void { maj.clicked() }
 
         // cliquerLogo — clic gauche sur le logo, par son signal. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
         // Dépendances : logo (clicked).
