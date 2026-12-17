@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.24. Historique en fin de document.
+Version 2.25. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **206 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -417,6 +417,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-25 | E | Écrit | Coloration syntaxique par la palette catégorielle |
 | L4-26 | E | Écrit | Thème de l'environnement de développement |
 | L4-27 | C | Écrit | Arbitrer le traitement des dossiers étiquetés |
+| L4-28 | B | Écrit | Revue complète de Dolphin et des applications Qt, suite de L2-49 — style Darkly, par exception AUR compilée avec `makepkg` (D56), réglé par un `darklyrc` généré depuis les jetons (rayons, transparence, contraste), avec version et sha256 épinglées, crochet pacman qui recompile après une montée de Qt, `kdecoration` ou `libplasma`, et test du chargement du style ; refonte de la disposition de Dolphin sur le modèle de Paramètres (barre d'outils réduite par `dolphinui.rc`, colonne d'emplacements, menu hamburger) ; L2-49 se limite à une même langue sous Breeze, choix de Nicolas du 17 décembre 2026 |
 
 ### Lot 5 — écrans système et voix
 
@@ -570,6 +571,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.00 | 2026-12-03 | L2-21 retiré (D315), avec le point (c) de L2-89 |
 | 2.23 | 2026-12-17 | L2-38 fait (D376, D377) : avis des mises à jour prêtes, préchargement réparé ; recette validée à l'écran |
 | 2.24 | 2026-12-17 | L2-39 fait (D378) : tri hebdomadaire des miroirs par `reflector` ; recette validée |
+| 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |
 | 2.20 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran |
