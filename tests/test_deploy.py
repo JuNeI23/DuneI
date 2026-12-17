@@ -864,6 +864,12 @@ class SystemeTest(unittest.TestCase):
         self.cible.write_bytes(b"# \xff\xfe\n")
         self.assert_refus()
 
+    def test_script_etat_maj_pose(self):
+        """Le plan système du vrai dépôt pose le script d'état de l'avis des mises à jour (L2-38)."""
+        actions, _ = deploy.plan_systeme(ROOT, self.root)
+        cibles = [a[2] for a in actions if a[0] == "sudo-copy"]
+        self.assertIn(self.root / "usr/local/lib/dunei/dunei-maj-etat", cibles)
+
     def test_derive_pam(self):
         self.ecrire("etc/pam.d/polkit-1", self.REGLE)
         pam = self.root / "etc/pam.d/system-auth"

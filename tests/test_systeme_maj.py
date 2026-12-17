@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 HOOK = ROOT / "systeme" / "etc" / "pacman.d" / "hooks" / "dunei-cache.hook"
 SERVICE = ROOT / "systeme" / "etc" / "systemd" / "system" / "dunei-precharge.service"
 TIMER = ROOT / "systeme" / "etc" / "systemd" / "system" / "dunei-precharge.timer"
+HOOK_ETAT = ROOT / "systeme" / "etc" / "pacman.d" / "hooks" / "dunei-maj-etat.hook"
+ETAT = "/usr/bin/bash /usr/local/lib/dunei/dunei-maj-etat"
 
 
 def lignes(f):
@@ -22,7 +24,7 @@ class SystemeMajTest(unittest.TestCase):
     """Le cache est borné après chaque transaction ; les mises à jour sont préchargées sans être installées."""
 
     def test_marque(self):
-        for f in (HOOK, SERVICE, TIMER):
+        for f in (HOOK, HOOK_ETAT, SERVICE, TIMER):
             with self.subTest(fichier=f.name):
                 self.assertIn("Posé par DuneI", f.read_text(encoding="utf-8").splitlines()[1])
 
@@ -68,6 +70,37 @@ class SystemeMajTest(unittest.TestCase):
                     r = subprocess.run(["/bin/sh", "-c", cond.removeprefix("/usr/bin/sh -c ").strip("'")],
                                        env={**env, "FAKE_METERED": rep})
                     self.assertEqual(r.returncode, code)
+
+    def section(self, nom):
+        """Lignes utiles d'une section du service ; entrée : nom sans crochets ; sortie : liste de lignes."""
+        texte = SERVICE.read_text(encoding="utf-8").split(f"[{nom}]", 1)[1].split("\n[", 1)[0]
+        return [l for l in texte.splitlines() if l and not l.startswith("#")]
+
+    def test_attente_reseau(self):
+        self.assertIn("ExecStartPre=/usr/bin/nm-online -q -t 120", self.section("Service"))
+
+    def test_relances(self):
+        service, unite = self.section("Service"), self.section("Unit")
+        for x in ("Restart=on-failure", "RestartSec=1min", "RestartSteps=4", "RestartMaxDelaySec=30min",
+                  "SuccessExitStatus=2"):
+            self.assertIn(x, service)
+        for x in ("StartLimitBurst=6", "StartLimitIntervalSec=2h"):
+            self.assertIn(x, unite)
+        self.assertEqual(sum(x.startswith("ExecCondition=") for x in service), 1)
+
+    def test_base_durable(self):
+        service = self.section("Service")
+        self.assertIn("Environment=CHECKUPDATES_DB=/var/lib/dunei/checkup-db", service)
+        self.assertIn("StateDirectory=dunei", service)
+
+    def test_etat_apres(self):
+        self.assertIn(f"ExecStartPost={ETAT}", self.section("Service"))
+
+    def test_hook_etat(self):
+        l = lignes(HOOK_ETAT)
+        for x in ("Operation = Install", "Operation = Upgrade", "Operation = Remove", "Type = Package",
+                  "Target = *", "When = PostTransaction", f"Exec = {ETAT}"):
+            self.assertIn(x, l)
 
     @unittest.skipUnless(shutil.which("systemd-analyze") and Path("/usr/bin/checkupdates").exists(),
                          "systemd-analyze et /usr/bin/checkupdates requis")

@@ -1,0 +1,14 @@
+# Réécrit l'état de l'avis des mises à jour de la barre après chaque transaction de pacman (L2-38).
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = État de l'avis des mises à jour...
+When = PostTransaction
+# Le script est posé en 0644 par make install : bash le lit au lieu de l'exécuter.
+Exec = /usr/bin/bash /usr/local/lib/dunei/dunei-maj-etat
