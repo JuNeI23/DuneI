@@ -7952,7 +7952,8 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   points connus : une liste absente ne peut pas être créée par le service du paquet (`ReadWritePaths` exige le
   fichier), et une mise à jour de `reflector` qui changerait sa configuration laisserait un `reflector.conf.pacnew`.
 - **Le relevé.** Sur `caladan`, le premier tri a remplacé en une seconde les 89 miroirs alphabétiques par dix miroirs,
-  allemands en tête, et une synchronisation passe ensuite sans erreur en cinq secondes.
+  allemands en tête, et une synchronisation passe ensuite sans erreur en cinq secondes. Nicolas a validé la recette le
+  17 décembre 2026 : en-tête de `reflector`, dix miroirs, minuteur prévu le lundi suivant.
 
 *Touché : `systeme/etc/xdg/reflector/reflector.conf`, `systeme/etc/systemd/system/reflector.service.d/10-dunei.conf`,
 `systeme/etc/pacman.d/hooks/dunei-miroirs.hook` (nouveaux), `deploy.py`, `paquets.toml`, tests, fiche et plan
