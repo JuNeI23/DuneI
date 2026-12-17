@@ -36,6 +36,7 @@ socle = [
     "pacman-contrib",        # paccache, nettoyage du cache
     "fakeroot",              # exigé par checkupdates (préchargement), même en root
     "informant",             # lecture des actualités Arch avant mise à jour
+    "reflector",             # tri hebdomadaire des miroirs de pacman (L2-39)
     "jq",                    # dunei-theme : lecture de coque-tokens.json (L2-40)
 ]
 session = [
