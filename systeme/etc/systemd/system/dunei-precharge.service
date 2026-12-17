@@ -10,11 +10,13 @@ StartLimitIntervalSec=2h
 
 [Service]
 Type=oneshot
+# Au réveil, le Wi-Fi revient après le déclenchement du minuteur : on attend la connexion deux minutes au plus.
+# L'attente précède le contrôle Metered, qui lirait sinon « u 0 » (inconnu) faute de réseau (L2-38, relecture).
+# Sans réseau au bout de l'attente, la sortie 255 fait échouer l'unité, et Restart= la relance.
+ExecCondition=/usr/bin/sh -c '/usr/bin/nm-online -q -t 120 || exit 255'
 # Abstention (sortie 1, service ignoré sans erreur) si NetworkManager déclare la connexion mesurée
 # (u 1 : oui, u 3 : probablement oui) ; une réponse illisible vaut « non mesurée ». « $$ » devient « $ ».
 ExecCondition=/usr/bin/sh -c 'case "$$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null)" in "u 1"|"u 3") exit 1 ;; esac'
-# Au réveil, le Wi-Fi revient après le déclenchement du minuteur : on attend la connexion deux minutes au plus.
-ExecStartPre=/usr/bin/nm-online -q -t 120
 # Base de synchronisation durable (et non dans /tmp, effacé à chaque démarrage), lue par dunei-maj-etat (L2-38).
 Environment=CHECKUPDATES_DB=/var/lib/dunei/checkup-db
 StateDirectory=dunei

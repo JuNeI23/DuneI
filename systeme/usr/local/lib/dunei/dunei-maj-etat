@@ -24,9 +24,11 @@ paquets=""
 [[ -d $base ]] && paquets=$(pacman -Qu --dbpath "$base" 2>/dev/null | grep -v '\[.*\]' || true)
 
 # Dernière mise à jour complète réussie : un « starting full system upgrade » suivi d'une transaction menée à terme
-# avant le -Syu suivant. La date garde son fuseau, réécrit de +0100 en +01:00 pour ISO 8601.
+# avant toute autre commande pacman ; une commande nouvelle efface le candidat, si bien qu'un -Syu abandonné n'est
+# jamais validé par l'installation d'un paquet qui le suit. La date garde son fuseau, réécrit de +0100 en +01:00 pour ISO 8601.
 derniere=""
 [[ -r $journal ]] && derniere=$(awk '
+  /\[PACMAN\] Running / { cand = "" }
   /\[PACMAN\] starting full system upgrade/ { cand = substr($1, 2, 24) }
   /\[ALPM\] transaction completed/ && cand != "" { ok = cand; cand = "" }
   END { if (ok != "") print substr(ok, 1, 22) ":" substr(ok, 23, 2) }' "$journal")

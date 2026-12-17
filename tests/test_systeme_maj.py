@@ -47,8 +47,7 @@ class SystemeMajTest(unittest.TestCase):
         for x in ("ExecStart=/usr/bin/checkupdates -d", "Nice=19", "IOSchedulingClass=idle",
                   "After=network-online.target"):
             self.assertIn(x, l)
-        cond = next(x for x in l if x.startswith("ExecCondition="))
-        self.assertIn("Metered", cond)
+        cond = next(x for x in l if x.startswith("ExecCondition=") and "Metered" in x)
         self.assertIn("$$", cond)
 
     def test_type_et_code_de_sortie(self):
@@ -58,7 +57,8 @@ class SystemeMajTest(unittest.TestCase):
 
     def test_abstention_sur_connexion_mesuree(self):
         """Exécute l'ExecCondition avec un faux busctl : sortie 1 pour « u 1 » et « u 3 », 0 sinon."""
-        cond = next(x for x in lignes(SERVICE) if x.startswith("ExecCondition=")).removeprefix("ExecCondition=")
+        cond = next(x for x in lignes(SERVICE) if x.startswith("ExecCondition=") and "Metered" in x)
+        cond = cond.removeprefix("ExecCondition=")
         cond = cond.replace("$$", "$")
         with tempfile.TemporaryDirectory() as d:
             faux = Path(d) / "busctl"
@@ -77,7 +77,23 @@ class SystemeMajTest(unittest.TestCase):
         return [l for l in texte.splitlines() if l and not l.startswith("#")]
 
     def test_attente_reseau(self):
-        self.assertIn("ExecStartPre=/usr/bin/nm-online -q -t 120", self.section("Service"))
+        """L'attente du réseau précède le contrôle Metered : sans réseau, NetworkManager répondrait « u 0 »."""
+        conds = [x for x in self.section("Service") if x.startswith("ExecCondition=")]
+        self.assertEqual(len(conds), 2)
+        self.assertIn("/usr/bin/nm-online -q -t 120 || exit 255", conds[0])
+        self.assertIn("Metered", conds[1])
+        self.assertFalse(any("nm-online" in x for x in self.section("Service") if x.startswith("ExecStartPre=")))
+
+    def test_attente_reseau_echouee(self):
+        """Réseau absent au bout de l'attente : sortie 255, l'unité échoue et Restart= la relance."""
+        cond = next(x for x in self.section("Service") if "nm-online" in x).removeprefix("ExecCondition=")
+        with tempfile.TemporaryDirectory() as d:
+            for code, attendu in ((1, 255), (0, 0)):
+                with self.subTest(nm_online=code):
+                    script = cond.removeprefix("/usr/bin/sh -c ").strip("'").replace("/usr/bin/nm-online", f"{d}/nm")
+                    Path(d, "nm").write_text(f"#!/bin/sh\nexit {code}\n", encoding="utf-8")
+                    Path(d, "nm").chmod(0o755)
+                    self.assertEqual(subprocess.run(["/bin/sh", "-c", script]).returncode, attendu)
 
     def test_relances(self):
         service, unite = self.section("Service"), self.section("Unit")
@@ -86,7 +102,7 @@ class SystemeMajTest(unittest.TestCase):
             self.assertIn(x, service)
         for x in ("StartLimitBurst=6", "StartLimitIntervalSec=2h"):
             self.assertIn(x, unite)
-        self.assertEqual(sum(x.startswith("ExecCondition=") for x in service), 1)
+        self.assertEqual(sum(x.startswith("ExecCondition=") for x in service), 2)
 
     def test_base_durable(self):
         service = self.section("Service")

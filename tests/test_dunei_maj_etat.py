@@ -75,6 +75,16 @@ class DuneiMajEtatTest(unittest.TestCase):
         (self.racine / "var" / "log" / "pacman.log").write_text(JOURNAL, encoding="utf-8")
         self.assertEqual(self.run_script()["derniere"], "2026-12-10T18:24:00+01:00")
 
+    def test_derniere_abandonnee(self):
+        """Un -Syu abandonné n'est pas validé par une commande pacman réussie qui le suit (relecture finale)."""
+        journal = JOURNAL + (
+            "[2026-12-14T09:00:00+0100] [PACMAN] Running 'pacman -Syu'\n"
+            "[2026-12-14T09:00:00+0100] [PACMAN] starting full system upgrade\n"
+            "[2026-12-15T10:00:00+0100] [PACMAN] Running 'pacman -S foo'\n"
+            "[2026-12-15T10:00:05+0100] [ALPM] transaction completed\n")
+        (self.racine / "var" / "log" / "pacman.log").write_text(journal, encoding="utf-8")
+        self.assertEqual(self.run_script()["derniere"], "2026-12-10T18:24:00+01:00")
+
     def test_derniere_absente(self):
         self.assertIsNone(self.run_script()["derniere"])
         (self.racine / "var" / "log" / "pacman.log").write_text(JOURNAL.splitlines()[0] + "\n", encoding="utf-8")
