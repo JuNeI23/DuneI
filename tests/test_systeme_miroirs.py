@@ -38,7 +38,13 @@ class SystemeMiroirsTest(unittest.TestCase):
         """Attente du réseau, abstention sur connexion mesurée et relances : identiques à dunei-precharge (D377)."""
         attendu = [x for x in lignes(PRECHARGE) if x.startswith(("ExecCondition=", "Restart", "StartLimit"))]
         obtenu = [x for x in lignes(DROPIN) if x.startswith(("ExecCondition=", "Restart", "StartLimit"))]
-        self.assertEqual(obtenu, attendu)
+        self.assertEqual([x.replace("ExecCondition=+", "ExecCondition=") for x in obtenu], attendu)
+
+    def test_conditions_hors_du_bac_a_sable(self):
+        """Le bac à sable du paquet pourrait rendre NetworkManager muet : une réponse illisible vaudrait « non mesurée »."""
+        conds = [x for x in lignes(DROPIN) if x.startswith("ExecCondition=")]
+        self.assertEqual(len(conds), 2)
+        self.assertTrue(all(x.startswith("ExecCondition=+/usr/bin/sh -c ") for x in conds))
 
     def test_complement_sections(self):
         """Les limites de relance vont dans [Unit], le reste dans [Service]."""

@@ -1,6 +1,6 @@
 # Tri et vérification des miroirs (L2-39) — fiche
 
-Version 1.0 · 17 décembre 2026
+Version 1.1 · 17 décembre 2026
 
 ## Intention
 
@@ -57,9 +57,13 @@ il téléchargerait jusqu'à 9 Mo par miroir testé, et une mesure ratée classe
 
 La vérification, sur `caladan`, que l'attente du réseau et le contrôle de connexion mesurée tournent dans le bac à sable
 du service (`PrivateUsers`, filtre d'appels système) ; à défaut, ces deux lignes passent en `ExecCondition=+`.
+Tranché à l'exécution : l'épreuve dans le bac à sable demandait sudo hors terminal, impossible depuis la session de
+Claude ; comme une réponse illisible vaut « non mesurée » et passerait sans bruit, les deux conditions sont posées en
+`ExecCondition=+`, hors du bac à sable, sans rien ôter au confinement de reflector lui-même.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 |---|---|---|
 | 1.0 | 17 décembre 2026 | Première version, voie b choisie par Nicolas, reste confié à Claude. |
+| 1.1 | 17 décembre 2026 | Conditions de réseau hors du bac à sable du service (`ExecCondition=+`). |
