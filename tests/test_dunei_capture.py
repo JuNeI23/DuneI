@@ -87,7 +87,8 @@ class DuneiCaptureTest(unittest.TestCase):
         self.assertEqual(r.stdout.strip(), str(self.dossier / "Capture_2026-12-03_10-11-12_2.png"))
 
     def test_ecran(self):
-        """L'écran actif est capturé, copié et annoncé, après l'extinction du halo du pointeur de la coque (L2-36)."""
+        """L'écran actif est capturé, copié et annoncé, après la fin de la vague jour/nuit (L2-86) et l'extinction du
+        halo du pointeur de la coque (L2-36)."""
         r = self.run_script("ecran")
         self.assertEqual(r.returncode, 0, r.stderr)
         appels = self.attendre("notify-send")
@@ -97,8 +98,8 @@ class DuneiCaptureTest(unittest.TestCase):
         self.assertIsNotNone(m, grim)
         chemin = m.group(1)
         ordre = [c.split()[0] for c in appels if not c.startswith("hyprctl")]
-        self.assertEqual(ordre, ["qs", "grim", "wl-copy", "notify-send"])
-        self.assertEqual(appels[0], "qs -c dunei ipc call pointeur eteindre")
+        self.assertEqual(ordre, ["qs", "qs", "grim", "wl-copy", "notify-send"])
+        self.assertEqual(appels[:2], ["qs -c dunei ipc call vague terminer", "qs -c dunei ipc call pointeur eteindre"])
         self.assertIn("wl-copy --type image/png", appels)
         notif = next(c for c in appels if c.startswith("notify-send"))
         for attendu in ("Capture enregistrée", f"-i {chemin}", "-A ouvrir=Ouvrir", "-A dossier=Dossier", "--wait"):
@@ -129,7 +130,8 @@ class DuneiCaptureTest(unittest.TestCase):
     def test_zone_par_la_coque(self):
         r = self.run_script("zone")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("qs -c dunei ipc call capture zone", self.calls())
+        appels = self.calls()
+        self.assertLess(appels.index("qs -c dunei ipc call vague terminer"), appels.index("qs -c dunei ipc call capture zone"))
         self.assertFalse([c for c in self.calls() if c.startswith("grim")])
 
     def test_ecran_sans_coque(self):
@@ -138,7 +140,7 @@ class DuneiCaptureTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         appels = self.attendre("notify-send")
         ordre = [c.split()[0] for c in appels if not c.startswith("hyprctl")]
-        self.assertEqual(ordre, ["qs", "grim", "wl-copy", "notify-send"])
+        self.assertEqual(ordre, ["qs", "qs", "grim", "wl-copy", "notify-send"])
 
     def test_repli_sans_coque(self):
         r = self.run_script("fenetre", FAKE_QS_CODE="1")
@@ -165,7 +167,7 @@ class DuneiCaptureTest(unittest.TestCase):
         self.assertEqual(len(grim), 1)
         self.assertRegex(grim[0], r"^grim \S+\.png$")
         ordre = [c.split()[0] for c in appels if not c.startswith("hyprctl")]
-        self.assertEqual(ordre, ["qs", "grim", "wl-copy", "notify-send"])
+        self.assertEqual(ordre, ["qs", "qs", "grim", "wl-copy", "notify-send"])
 
     def image(self, largeur: int, hauteur: int) -> Path:
         """Écrit une image PNG RGBA, comme celle de la coque, dont chaque pixel encode sa position :

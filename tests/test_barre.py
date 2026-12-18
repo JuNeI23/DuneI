@@ -357,7 +357,11 @@ class IndicateursStatiqueTest(unittest.TestCase):
     def test_cliquables(self):
         qml = self.qml()
         self.assertIn("cliquable: true", qml["JourNuit.qml"])
-        self.assertIn('["dunei-theme", "bascule"]', qml["JourNuit.qml"])
+        # La bascule passe par la vague (L2-86), qui fige l'écran avant de lancer dunei-theme.
+        self.assertRegex(qml["JourNuit.qml"], r'onClicked:\s*EtatVague\.demander\("bascule"\)')
+        self.assertNotIn("Process", qml["JourNuit.qml"])
+        self.assertIn("EtatVague.poserOrigine(", qml["JourNuit.qml"])
+        self.assertRegex(qml["Barre.qml"], r"JourNuit \{ id: jourNuit; ecran: barre\.screen\?\.name")
         cliquables = sorted(nom for nom in INDICATEURS if "cliquable: true" in qml[f"{nom}.qml"])
         self.assertEqual(cliquables, ["Audio", "Batterie", "Bluetooth", "JourNuit", "Logo", "Maj", "Notifications",
                                       "Parametres", "Reseau"])

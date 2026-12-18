@@ -85,6 +85,11 @@ ecran() {
 # elle ne répond pas en une demi-seconde, la capture part sans attendre. Dépendances : timeout, qs, sleep.
 eteindre_halo() { if timeout 0.5 qs -c dunei ipc call pointeur eteindre > /dev/null 2>&1; then sleep 0.05; fi; }
 
+# eteindre_vague : termine d'un coup la transition jour/nuit en vague de la coque (L2-86), pour que son image figée
+# ne s'imprime pas dans la capture. Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans coque, ou si elle ne
+# répond pas en une demi-seconde, la capture part sans attendre. Dépendances : timeout, qs.
+eteindre_vague() { timeout 0.5 qs -c dunei ipc call vague terminer > /dev/null 2>&1 || true; }
+
 # coque : demande à la coque d'ouvrir son calque de sélection, ou se rabat sur l'écran entier.
 # Entrées : $1, la variante (zone ou fenetre). Sortie : aucune. Erreurs : aucune ; l'échec de qs, ou une coque figée
 # qui ne répond pas en deux secondes, déclenche le repli. Dépendances : timeout, qs, ecran.
@@ -95,7 +100,7 @@ chemin) chemin ;;
 annoncer) annoncer "${2:?usage : dunei-capture annoncer <fichier>}" ;;
 rogner) [ $# -eq 7 ] || { echo "usage : dunei-capture rogner <source> <fichier> <px> <py> <pw> <ph>" >&2; exit 2; }
 	shift; rogner "$@" ;;
-ecran) eteindre_halo; ecran ;;
-zone | fenetre) coque "$1" ;;
+ecran) eteindre_vague; eteindre_halo; ecran ;;
+zone | fenetre) eteindre_vague; coque "$1" ;;
 *) echo "usage : dunei-capture chemin|annoncer <fichier>|rogner <source> <fichier> <px> <py> <pw> <ph>|ecran|zone|fenetre" >&2; exit 2 ;;
 esac
