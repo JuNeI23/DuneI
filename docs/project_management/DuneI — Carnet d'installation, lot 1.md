@@ -3269,7 +3269,7 @@ tirer une soixantaine de paquets de Plasma.
 - **La pose.** `make paquets` construit le paquet local par `makepkg` (sans sudo) depuis
   `paquets/dunei-sans-portail-kde/PKGBUILD`, le pose par `sudo pacman -U`, puis installe le reste par `pacman -S`. Il ne
   le reconstruit que si la version installée diffère de celle du `PKGBUILD` : monter `pkgrel` suffit à le reposer.
-  `makepkg` vient de `base-devel`. Pendant L2-49, `make paquets` refusait `caladan` à cause de `multilib`, et la pose
+  `makepkg` vient du paquet `pacman`, et le `PKGBUILD` ne compile rien. Pendant L2-49, `make paquets` refusait `caladan` à cause de `multilib`, et la pose
   s'est faite à la main ; L2-98 l'a rendu de nouveau utilisable. Sans le paquet local, `pacman -S plasma-integration` proposerait
   d'installer le vrai portail KDE : refuser.
 - **La session.** `env.lua` pose `QT_QPA_PLATFORMTHEME=kde` pour les clients que Hyprland lance ; elle ne vaut qu'après
@@ -3314,7 +3314,7 @@ nouvelle ouverture de session.
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
-| 1.95 | 2026-12-18 | Dépôts propres à une machine (L2-98, D380) : `make paquets` active `multilib` sur `caladan` et y installe Steam, Bitwarden et les `lib32-*` ; étapes manuelles de L2-15 et L2-49 retirées |
+| 1.95 | 2026-12-18 | Dépôts propres à une machine (L2-98, D380) : `make paquets` active `multilib` sur `caladan` et y installe Steam, Bitwarden et les `lib32-*` ; étapes manuelles de L2-15 et L2-49 retirées ; recette validée, `makepkg` rattaché au paquet `pacman` |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

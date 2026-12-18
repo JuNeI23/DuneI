@@ -8035,6 +8035,9 @@ feature étant purement technique.
   continue de le refuser et de le dire.
 - **Le relevé.** Sur `caladan`, `python3 paquets.py --dry-run` passe de nouveau : rien à installer, `wl-clipboard` et
   `xdg-utils` à marquer explicites, et en excédent libre `7zip`, `arduino-ide-bin`, `azahar`, `azahar-debug`, `nano`, `npm`
-  et `qt6ct`, plus 17 orphelins, que Nicolas tranchera.
+  et `qt6ct`, plus 17 orphelins. À la recette, le 18 décembre 2026, `make paquets` a passé, marqué `wl-clipboard` et
+  `xdg-utils`, et retiré sur l'accord de Nicolas ces 24 paquets avec leurs dépendances, 53 en tout (2,4 Go, `gcc`,
+  `clang` et `llvm` compris) ; les outils de DuneI restent, `makepkg` venant du paquet `pacman`. Le plan suivant ne
+  propose plus que `graphviz` et `ninja`, libérés par ce retrait. Nicolas a validé la recette.
 
 *Touché : `paquets.py`, `paquets.toml`, `tests/test_paquets.py`, backlog, carnet, notes de direction.*
