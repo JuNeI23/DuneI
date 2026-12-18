@@ -1575,7 +1575,7 @@ class IconesTest(unittest.TestCase):
         (self.repo / "tokens.toml").write_text('[icons]\nxdg_theme = "DuneI"\n', encoding="utf-8")
         for rel in deploy.GTK_SETTINGS:
             (self.cfg / rel).parent.mkdir(parents=True)
-        self.valeur = "'Adwaita'"  # Valeur que rend le faux gsettings get.
+        self.valeurs = {"icon-theme": "'Adwaita'", "button-layout": "'appmenu:close'"}  # Ce que rend le faux gsettings get, par clé.
         self.appels = []
         patches = [mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(self.data)}),
                    mock.patch("deploy.shutil.which", lambda exe: "/faux/" + exe),
@@ -1586,12 +1586,12 @@ class IconesTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def faux_run(self, cmd, **kw):
-        """Faux subprocess.run de gsettings : get rend self.valeur, set la remplace. Entrées : cmd, kw. Sortie : CompletedProcess. Erreurs : AssertionError si la commande n'est pas gsettings. Dépendances : subprocess."""
+        """Faux subprocess.run de gsettings : get rend la valeur de la clé, set la remplace. Entrées : cmd, kw. Sortie : CompletedProcess. Erreurs : AssertionError si la commande n'est pas gsettings. Dépendances : subprocess."""
         assert cmd[0] == "gsettings", cmd
         self.appels.append(cmd)
         if cmd[1] == "set":
-            self.valeur = f"'{cmd[4]}'"
-        return subprocess.CompletedProcess(cmd, 0, stdout=self.valeur + "\n")
+            self.valeurs[cmd[3]] = f"'{cmd[4]}'"
+        return subprocess.CompletedProcess(cmd, 0, stdout=self.valeurs[cmd[3]] + "\n")
 
     def plan(self):
         """plan_icones sur la maison temporaire. Entrée : aucune. Sortie : (actions, erreurs). Erreurs : aucune. Dépendances : plan_icones."""
@@ -1606,10 +1606,11 @@ class IconesTest(unittest.TestCase):
                                    ("link", self.repo / "generated" / "icons" / "DuneI", self.data / "icons" / "DuneI"),
                                    ("ecrire", self.cfg / "gtk-3.0" / "settings.ini", texte),
                                    ("ecrire", self.cfg / "gtk-4.0" / "settings.ini", texte),
-                                   ("gsettings", "org.gnome.desktop.interface", "icon-theme", "DuneI")])
+                                   ("gsettings", "org.gnome.desktop.interface", "icon-theme", "DuneI"),
+                                   ("gsettings", "org.gnome.desktop.wm.preferences", "button-layout", ":")])
         self.assertIn("[Settings]\ngtk-icon-theme-name=DuneI\n", texte)
         self.assertIn(deploy.MARK, texte.splitlines()[1])
-        self.assertEqual(deploy.describe(actions[-1]), "régler org.gnome.desktop.interface icon-theme à DuneI")
+        self.assertEqual(deploy.describe(actions[-2]), "régler org.gnome.desktop.interface icon-theme à DuneI")
 
     def test_icones_dossiers_gtk_manquants(self):
         """Un dossier gtk-3.0 absent est créé avant l'écriture de son settings.ini."""
@@ -1618,10 +1619,23 @@ class IconesTest(unittest.TestCase):
         self.assertEqual(actions[2:4], [("mkdir", self.cfg / "gtk-3.0"), ("ecrire", self.cfg / "gtk-3.0" / "settings.ini", actions[3][2])])
 
     def test_icones_idempotent(self):
-        """Une fois appliqué, le plan est vide, et gsettings n'a reçu qu'un seul set."""
+        """Une fois appliqué, le plan est vide, et gsettings n'a reçu qu'un set par clé."""
         deploy.apply(self.plan()[0])
         self.assertEqual(self.plan(), ([], []))
-        self.assertEqual([c[1] for c in self.appels].count("set"), 1)
+        self.assertEqual([c[1] for c in self.appels].count("set"), 2)
+
+    def test_settings_ini_sans_boutons(self):
+        """Le settings.ini écrit retire les boutons de fenêtre GTK, sous [Settings] (L2-42)."""
+        texte = [a for a in self.plan()[0] if a[0] == "ecrire"][0][2]
+        self.assertIn("[Settings]\n", texte)
+        self.assertGreater(texte.index("gtk-decoration-layout=:\n"), texte.index("[Settings]"))
+
+    def test_button_layout_regle(self):
+        """button-layout est réglé à « : » s'il diffère, et laissé tel quel s'il y est déjà (L2-42)."""
+        voulu = ("gsettings", "org.gnome.desktop.wm.preferences", "button-layout", ":")
+        self.assertIn(voulu, self.plan()[0])
+        self.valeurs["button-layout"] = "':'"
+        self.assertNotIn(voulu, self.plan()[0])
 
     def test_icones_xdg_data_home(self):
         """Le lien va sous $XDG_DATA_HOME, pas sous ~/.local/share."""
