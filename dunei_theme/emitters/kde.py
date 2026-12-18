@@ -1,7 +1,9 @@
-"""Cible Qt — schéma de couleurs KDE (kdeglobals).
+"""Cible Qt — schéma de couleurs, polices, style et icônes KDE (kdeglobals).
 
-Consommé par Breeze (Qt) et, via kde-gtk-config, par Breeze-GTK (GTK 3).
-Se recharge à chaud : changer de thème ne demande aucun redémarrage.
+Destination : ~/.config/kdeglobals. Le thème de plateforme KDE (plasma-integration,
+QT_QPA_PLATFORMTHEME=kde, L2-49) le lit au lancement de chaque application Qt et le
+relit à chaud quand le démon de thème émet le signal D-Bus notifyChange.
+Les tailles de police sont écrites en points, l'unité de Qt : 0,75 point par pixel.
 
 La correspondance est une DÉCISION DE DESIGN, pas une conversion mécanique.
 Elle projette le modèle d'élévation (niveaux lus dans [elevation]) sur les
@@ -15,6 +17,19 @@ jeux de couleurs KDE :
 from __future__ import annotations
 
 from ..color import to_rgb_csv
+
+# Qt compte 96 points logiques par pouce et 72 points par pouce : un pixel vaut 0,75 point.
+POINTS_PAR_PIXEL = 0.75
+
+
+def taille_points(px: float) -> str:
+    """Taille de police en points pour kdeglobals.
+
+    Entrée : px — taille en pixels lue dans [type] de tokens.toml.
+    Sortie : la taille en points, au format le plus court (13 → "9.75", 16 → "12").
+    Erreurs : TypeError si px n'est pas un nombre. Dépendances : aucune.
+    """
+    return f"{px * POINTS_PAR_PIXEL:g}"
 
 
 def emit(model: dict) -> str:
@@ -62,15 +77,15 @@ def emit(model: dict) -> str:
     t, name = raw["type"], raw["meta"]["name"]
     out = [
         "# GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN",
-        "# Destination : ~/.config/kdeglobals  (et ~/.local/share/color-schemes/*.colors)",
-        "# kde-gtk-config répercute ensuite vers Breeze-GTK, sans redémarrage.",
+        "# Destination : ~/.config/kdeglobals, lu par le thème de plateforme KDE des applications Qt.",
+        "# Relu à chaud au signal notifyChange du démon de thème ; tailles de police en points.",
         "",
         "[General]",
         f"ColorScheme={name}",
         f"Name=Theme machine (teinte {model['hue']}°)",
         "shadeSortColumn=true",
-        f"font={t['interface']},{t['base_size']},-1,5,{t['weight_regular']},0,0,0,0,0",
-        f"fixed={t['mono']},{t['base_size']},-1,5,{t['weight_regular']},0,0,0,0,0",
+        f"font={t['interface']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},0,0,0,0,0",
+        f"fixed={t['mono']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},0,0,0,0,0",
         "",
     ]
     for section, colors in sets.items():
