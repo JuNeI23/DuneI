@@ -5,7 +5,9 @@ import copy
 import json
 import os
 import subprocess
+import time
 import unittest
+from pathlib import Path
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 
@@ -215,6 +217,199 @@ class EcransJsTest(EssaiCoque, unittest.TestCase):
         f = self.appeler("fusionner", {"version": 1, "ensembles": {"X": {}}}, "A|B", {"A": {}})
         self.assertEqual(sorted(f["ensembles"]), ["A|B", "X"])
         self.assertEqual(self.appeler("fusionner", None, "A", {}), {"version": 1, "ensembles": {"A": {}}})
+
+
+# Faux outils de l'état des écrans : chacun note sa ligne d'arguments dans <dossier>/appels ; hyprctl rend
+# <dossier>/monitors.json pour « monitors all -j » ; busctl rend <dossier>/capot (« b false » sans lui).
+FAUX = {
+    "hyprctl": '#!/bin/sh\nd=$(dirname "$0")\nprintf "hyprctl %s\\n" "$*" >> "$d/appels"\n'
+               '[ "$1" = monitors ] && cat "$d/monitors.json"\nexit 0\n',
+    "systemd-run": '#!/bin/sh\nd=$(dirname "$0")\nprintf "systemd-run %s\\n" "$*" >> "$d/appels"\n'
+                   '[ -e "$d/refus" ] && exit 1\nexit 0\n',
+    "systemctl": '#!/bin/sh\nd=$(dirname "$0")\nprintf "systemctl %s\\n" "$*" >> "$d/appels"\nexit 0\n',
+    "busctl": '#!/bin/sh\nd=$(dirname "$0")\ncat "$d/capot" 2>/dev/null || echo "b false"\n',
+}
+MINUTEUR = "systemd-run --user --unit=dunei-ecrans-retour --on-active=15s hyprctl reload"
+ARRET = "systemctl --user stop dunei-ecrans-retour.timer"
+
+# Lecteur Lua du fichier d'état : le relit comme le module (loadfile, environnement vide) et l'imprime en JSON.
+LECTEUR = r"""
+local function j(v)
+    if type(v) == "table" then
+        local t = {}
+        for k, x in pairs(v) do t[#t + 1] = string.format("%q", k) .. ":" .. j(x) end
+        return "{" .. table.concat(t, ",") .. "}"
+    elseif type(v) == "string" then return string.format("%q", v) end
+    return tostring(v)
+end
+print(j(loadfile(F, "t", {})()))
+"""
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class EtatEcransTest(EssaiCoque, unittest.TestCase):
+    """Éprouve le singleton EtatEcrans sur de faux outils : déplacement écrit aussitôt, réglage en essai de 15 s sous un
+    minuteur de systemd armé avant l'application, Garder, Rétablir, essai clos par un rechargement."""
+
+    essai = ESSAI
+    teintes = (55,)
+    groupe = True
+
+    def preparer(self, moniteurs: list = DEUX, capot: bool = False) -> None:
+        """Pose les faux outils et le relevé, lance la coque d'essai et attend la première lecture.
+
+        Entrées : moniteurs, le relevé rendu par le faux hyprctl ; capot, vrai pour un couvercle fermé. Sortie : aucune.
+        Erreurs : échec si la coque ne lit pas. Dépendances : FAUX, lancer, attendre.
+        """
+        for nom, texte in FAUX.items():
+            (self.dir / nom).write_text(texte, encoding="utf-8")
+            (self.dir / nom).chmod(0o755)
+        (self.dir / "monitors.json").write_text(json.dumps(moniteurs), encoding="utf-8")
+        if capot:
+            (self.dir / "capot").write_text("b true\n", encoding="utf-8")
+        self.fichier = self.dir / "etat" / "ecrans.lua"
+        self.lancer(self.dir)
+        self.attendre("ecrans : relu")
+
+    def ipc(self, fonction: str, *args) -> str:
+        """Appelle une fonction IPC du singleton (cible « ecrans »). Entrées : fonction ; args, convertis en chaînes.
+        Sortie : la sortie standard. Erreurs : CalledProcessError. Dépendances : qs."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "ecrans", fonction, *map(str, args)],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État du singleton, décodé. Entrées : aucune. Sortie : dictionnaire. Dépendances : ipc, decoder."""
+        return self.decoder(lambda: self.ipc("etat"))
+
+    def appels(self) -> list[str]:
+        """Lignes notées par les faux outils, sans les lectures. Entrées : aucune. Sortie : liste. Erreurs : aucune."""
+        chemin = self.dir / "appels"
+        lignes = chemin.read_text(encoding="utf-8").splitlines() if chemin.exists() else []
+        return [l for l in lignes if not l.startswith("hyprctl monitors")]
+
+    def jusqua(self, condition, message: str = "") -> None:
+        """Attend qu'une condition devienne vraie. Entrées : condition, fonction sans argument ; message.
+        Sortie : aucune. Erreurs : échec au délai. Dépendances : time."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            if condition():
+                return
+            time.sleep(0.05)
+        self.fail(message or "condition jamais remplie")
+
+    def lire_fichier(self):
+        """Fichier d'état relu par Lua. Entrées : aucune. Sortie : la table en dictionnaire, None s'il manque.
+        Erreurs : CalledProcessError si Lua échoue. Dépendances : lua, LECTEUR."""
+        if not self.fichier.exists():
+            return None
+        sortie = subprocess.run(["lua", "-e", f"F = {json.dumps(str(self.fichier))}", "-e", LECTEUR], capture_output=True, text=True,
+                                check=True).stdout
+        return json.loads(sortie.replace("\\\n", "\\n"))
+
+    def test_lecture(self):
+        self.preparer()
+        e = self.etat()
+        self.assertEqual(e["cle"], f"{PORTABLE}|{TERRA}")
+        self.assertEqual([x["nom"] for x in e["ecrans"]], ["eDP-1", "HDMI-A-1"])
+        self.assertFalse(e["essai"])
+        self.assertFalse(e["capotFerme"])
+
+    def test_deplacer_ecrit_sans_minuteur(self):
+        self.preparer()
+        self.ipc("deplacer", "HDMI-A-1", -1700, 0)
+        self.jusqua(lambda: self.fichier.exists(), "fichier jamais écrit")
+        appels = self.appels()
+        self.assertEqual(len(appels), 1, appels)
+        self.assertTrue(appels[0].startswith('hyprctl eval require("modules.agencement").appliquer('), appels)
+        ens = self.lire_fichier()["ensembles"][f"{PORTABLE}|{TERRA}"]
+        self.assertEqual((ens[TERRA]["x"], ens[PORTABLE]["x"]), (0, 1680))
+        self.assertEqual(sorted(p.name for p in self.fichier.parent.iterdir()), ["ecrans.lua"])  # aucun temporaire
+
+    def test_minuteur_arme_avant_eval(self):
+        self.preparer()
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
+        appels = self.appels()
+        self.assertLess(appels.index(MINUTEUR), next(i for i, a in enumerate(appels) if a.startswith("hyprctl eval")))
+        self.assertIn("echelle = 1.25", appels[-1])
+        self.assertFalse(self.fichier.exists())
+        e = self.etat()
+        self.assertTrue(e["essai"])
+        self.assertEqual(e["restant"], 15)
+
+    def test_minuteur_refuse(self):
+        self.preparer()
+        (self.dir / "refus").write_text("", encoding="utf-8")
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: MINUTEUR in self.appels())
+        time.sleep(0.5)
+        self.assertFalse(any(a.startswith("hyprctl eval") for a in self.appels()))
+        self.assertFalse(self.etat()["essai"])
+
+    def test_garder(self):
+        self.preparer()
+        self.ipc("regler", "HDMI-A-1", "rotation", "1")
+        self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
+        self.ipc("garder")
+        self.jusqua(lambda: ARRET in self.appels(), "minuteur jamais arrêté")
+        self.assertEqual(self.lire_fichier()["ensembles"][f"{PORTABLE}|{TERRA}"][TERRA]["rotation"], 1)
+        self.assertFalse(self.etat()["essai"])
+
+    def test_retablir(self):
+        self.preparer()
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
+        self.ipc("retablir")
+        self.jusqua(lambda: "hyprctl reload" in self.appels(), "aucun rechargement")
+        appels = self.appels()
+        self.assertLess(appels.index(ARRET, appels.index(MINUTEUR)), appels.index("hyprctl reload"))
+        self.assertFalse(self.fichier.exists())
+        self.assertFalse(self.etat()["essai"])
+
+    def test_deplacer_pendant_essai(self):
+        self.preparer()
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
+        time.sleep(1.2)
+        self.ipc("deplacer", "HDMI-A-1", -1700, 0)
+        self.jusqua(lambda: self.appels().count(MINUTEUR) == 2, "minuteur jamais réarmé")
+        self.jusqua(lambda: sum(a.startswith("hyprctl eval") for a in self.appels()) == 2)
+        self.assertFalse(self.fichier.exists())
+        e = self.etat()
+        self.assertTrue(e["essai"])
+        self.assertEqual(e["restant"], 15)
+
+    def test_rechargement_clot_l_essai(self):
+        self.preparer()
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
+        subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "simuler", "configreloaded"],
+                       check=True, capture_output=True, timeout=DELAI)
+        self.jusqua(lambda: not self.etat()["essai"], "essai jamais clos")
+        self.ipc("garder")
+        time.sleep(0.5)
+        self.assertFalse(self.fichier.exists())
+
+    def test_dernier_ecran_allume(self):
+        seul = [dict(DEUX[0], disabled=True), DEUX[1]]
+        self.preparer(seul)
+        self.ipc("regler", "HDMI-A-1", "allume", "false")
+        time.sleep(0.5)
+        self.assertEqual(self.appels(), [])
+        self.assertFalse(self.etat()["essai"])
+
+    def test_capot_ferme_n_ecrit_pas_eteint(self):
+        self.preparer([dict(DEUX[0], disabled=True), DEUX[1]], capot=True)
+        self.assertTrue(self.etat()["capotFerme"])
+        self.ipc("deplacer", "HDMI-A-1", 1536, 0)
+        self.jusqua(lambda: self.fichier.exists(), "fichier jamais écrit")
+        self.assertTrue(self.lire_fichier()["ensembles"][f"{PORTABLE}|{TERRA}"][PORTABLE]["allume"])
+        self.assertIn("true)", self.appels()[0])  # appliquer(…, true) : le module laisse l'écran interne au couvercle
+
+    def test_identifier(self):
+        self.preparer()
+        self.ipc("identifier")
+        self.attendre('ecrans : identification {"eDP-1":1,"HDMI-A-1":2}')
 
 
 if __name__ == "__main__":
