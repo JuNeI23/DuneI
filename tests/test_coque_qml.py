@@ -77,6 +77,17 @@ class CoqueQmlTest(unittest.TestCase):
         self.assertIsNotNone(bloc, "courbes introuvable dans Activite.qml")
         self.assertEqual(set(re.findall(r"^\s*(\w+):\s*\{", bloc.group(1), re.MULTILINE)), set(EASINGS))
 
+    def test_delegue_cree_garde(self):
+        # Variants ne possède pas son délégué : un composant de Qt.createComponent tenu par une seule variable locale
+        # est détruit par le ramasse-miettes de JavaScript, et l'écran branché suivant fait planter Quickshell dans
+        # Variants::updateVariants. Tout délégué posé depuis une variable doit donc être aussi gardé par une
+        # propriété du fichier (relevé à la recette de L1-09 avec écran externe).
+        for chemin in fichiers_qml():
+            texte = chemin.read_text(encoding="utf-8")
+            for variable in re.findall(r"\.delegate = (\w+)\n", texte):
+                with self.subTest(fichier=str(chemin.relative_to(COQUE)), variable=variable):
+                    self.assertRegex(texte, rf"\n\s*\w+ = {variable}\n", "délégué créé sans propriété qui le garde")
+
 
 if __name__ == "__main__":
     unittest.main()
