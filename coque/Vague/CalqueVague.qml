@@ -46,12 +46,12 @@ PanelWindow {
         width: calque.actif ? calque.width : 0
         height: calque.actif ? calque.height : 0
         Region {
-            readonly property var zone: Logique.zoneGlyphe(EtatVague.origines[calque.nom] ?? null)
+            readonly property var carre: Logique.zoneGlyphe(EtatVague.origines[calque.nom] ?? null)
             intersection: Intersection.Subtract
-            x: zone.x
-            y: zone.y
-            width: zone.largeur
-            height: zone.hauteur
+            x: carre.x
+            y: carre.y
+            width: carre.largeur
+            height: carre.hauteur
         }
     }
 

@@ -160,11 +160,13 @@ Singleton {
         // Sortie : aucune. Erreurs : aucune. Dépendances : racine.terminer.
         function terminer(): void { racine.terminer() }
 
-        // etat — état courant, pour les essais. Entrées : aucune. Sortie : JSON {phase, cible, progres, reduit, gels}.
+        // etat — état courant, pour les essais. Entrées : aucune. Sortie : JSON {phase, cible, progres, reduit, gels,
+        // attendus, prets}.
         // Erreurs : aucune. Dépendances : racine.
         function etat(): string {
             return JSON.stringify({ phase: racine.phase, cible: racine.cible, progres: racine.progres,
-                                    reduit: racine.reduit, gels: racine.gels })
+                                    reduit: racine.reduit, gels: racine.gels, attendus: racine.ecransAttendus,
+                                    prets: racine._prets })
         }
     }
 }
