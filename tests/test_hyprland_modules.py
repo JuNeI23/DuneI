@@ -62,7 +62,8 @@ class ModulesTest(unittest.TestCase):
             return subprocess.run([LUA, "-e", script], capture_output=True, text=True, check=True).stdout.splitlines()
 
     def test_env(self):
-        self.assertEqual(self.run_module("env"), ["env\tQT_WAYLAND_DISABLE_WINDOWDECORATION\t1"])
+        self.assertEqual(self.run_module("env"), ["env\tQT_WAYLAND_DISABLE_WINDOWDECORATION\t1",
+                                                     "env\tQT_QPA_PLATFORMTHEME\tkde"])
 
     def test_fenetres(self):
         self.assertEqual(self.run_module("fenetres"), ["config\tdwindle\ttrue"])
