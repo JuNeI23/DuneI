@@ -198,6 +198,8 @@ refuse une courbe linéaire et toute courbe hors de `spectacle` ; le chapitre 6 
   appliqué quand l'onde part.
 - L'origine du glyphe, avec son côté, est relevée à chaque gel.
 - La marge de 150 ms est gardée après mesure (D387).
+- Recette : le chargement s'anime par une crête qui respire autour du glyphe (maquette v3, D386) ; plafond du gel,
+  liste d'écrans figée à l'appui et signal neuf exigé, après la relecture finale (D387).
 
 ## Historique des versions
 

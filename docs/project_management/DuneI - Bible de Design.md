@@ -124,8 +124,9 @@ Tous les paramètres de l'extraction (seuil de quasi-neutre, pas de quantificati
 
 ### Le passage entre le jour et la nuit
 
-**Il se fait d'un seul geste, sur tout l'écran** (D386). L'appui fige chaque écran, le thème bascule dessous, et une
-onde partie du glyphe jour/nuit efface l'image figée une fois toutes les applications rechargées : aucune ne change de
+**Il se fait d'un seul geste, sur tout l'écran** (D386). L'appui fige chaque écran et le thème bascule dessous ;
+pendant le chargement, la crête se forme en anneau autour du glyphe jour/nuit et respire, pour que l'appui ait une
+réponse immédiate ; puis l'onde part de cet anneau et efface l'image figée une fois toutes les applications rechargées : aucune ne change de
 couleur sous les yeux. La crête soulève l'ancienne image et porte une frange à l'accent du thème d'arrivée ; derrière
 le front, l'écran paraît net. Sous mouvement réduit, l'image s'efface par un fondu de 100 ms. Les changements de
 famille et de teinte glissent par ressort, sans vague (D268).

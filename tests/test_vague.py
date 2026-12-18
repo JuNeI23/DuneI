@@ -271,6 +271,31 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         self.appel("bascule")
         self.assertGreater(self.jusqua_phase("onde", 3.0), 0.7)
 
+    def test_anneau_pendant_le_chargement(self):
+        """Dès la bascule, une crête se forme autour du glyphe et respire, sans rien révéler ; l'onde part de son rayon."""
+        self.demarrer(FAUX_DELAI="0.9")
+        self.appel("bascule")
+        e = self.etat()
+        self.assertEqual(e["phase"], "attente")
+        time.sleep(0.5)
+        e = self.etat()
+        self.assertGreater(e["rayonAnneau"], 30)
+        self.assertLessEqual(e["rayonAnneau"], 34)
+        self.assertGreater(e["amplitudeAnneau"], 0.4)
+        self.assertLessEqual(e["amplitudeAnneau"], 1)
+        self.jusqua_phase("onde", 3.0)
+        self.assertGreater(self.etat()["r0"], 30)
+
+    def test_anneau_absent_en_mouvement_reduit(self):
+        """Sous mouvement réduit, aucune crête ne se forme : l'onde part d'un rayon nul, en fondu."""
+        (self.dir / "mouvement.json").write_text('{"reduit": true}')
+        self.demarrer(FAUX_DELAI="0.5")
+        self.appel("bascule")
+        time.sleep(0.3)
+        self.assertEqual(self.etat()["amplitudeAnneau"], 0)
+        self.jusqua_phase("onde", 3.0)
+        self.assertEqual(self.etat()["r0"], 0)
+
     def test_terminer(self):
         """terminer ramène aussitôt au repos, en pleine onde."""
         self.demarrer()

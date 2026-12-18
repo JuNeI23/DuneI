@@ -8199,6 +8199,11 @@ plutôt que de les retirer, et confié le reste à Claude, la feature étant pur
   moment visé, plus une marge de redessin de 150 ms, avec un plafond de 2 s. Un délai fixe court aurait laissé une
   application en retard changer de couleur derrière la crête, ce que la vague doit cacher. Le service ne change pas :
   il écrivait déjà `applique.json` après ses rechargements.
+- **Le chargement s'anime.** À la recette, Nicolas a trouvé que la seconde d'attente, écran immobile, faisait croire
+  à un défaut. Sur la maquette `vague-v3`, il a retenu la crête qui respire : dès l'appui, la crête se forme en anneau
+  de 34 px autour du glyphe et respire entre 50 % et 100 % de son éclat (période 1,1 s), sans rien révéler ; l'onde
+  part ensuite de ce rayon. L'onde qui s'amorce aussitôt, bornée au coin de la barre, a été écartée : elle révélait un
+  coin d'écran peut-être pas encore rechargé.
 - **Une courbe à durée fixe, réservée à `spectacle`.** Tout le mouvement de DuneI est fait de ressorts ; Nicolas a
   préféré ajouter une règle plutôt qu'approcher l'onde par un ressort, qui démarre vite et aurait changé le mouvement
   jugé sur la maquette. La table `[vague]` de `motion.toml` porte la durée et la courbe ; `generate_motion.py` refuse
@@ -8229,5 +8234,10 @@ chapitres 2 et 6, fiche et plan de L2-86.*
 - **Plusieurs écrans.** Chaque écran part de son propre glyphe, toutes les vagues ensemble ; l'origine est relevée à
   chaque gel, la rangée de la barre pouvant s'être déplacée.
 - **Famille et teinte** restent hors de la vague : elles glissent par ressort (D268).
+- **Suites de la relecture finale.** Le gel a son plafond (`gel_ms`, 500 ms) : un écran attendu qui ne fournit pas
+  son image ne retient plus la saisie, la bascule part avec les écrans prêts. La liste des écrans attendus est figée
+  à l'appui. Seul un `applique.json` réécrit depuis la bascule vaut signal : un fichier resté au moment visé par un
+  tour précédent faisait partir l'onde trop tôt. Pendant une interruption, l'image neuve n'est montrée qu'à la
+  bascule, sans double crête. `dunei-capture` laisse 50 ms à la coque quand il a terminé une vague en cours.
 
 *Touché : `coque/Vague/`, `config/bin/dunei-capture`, `config/hypr/modules/regles.lua`, `tests/test_vague.py`.*

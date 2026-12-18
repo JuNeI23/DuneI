@@ -60,7 +60,7 @@ class ErrorsTest(unittest.TestCase):
         self.check(r, "vague", "spectacle")
 
     def test_vague_valeurs_positives(self):
-        for k in ("duree_ms", "marge_ms", "plafond_ms", "gel_ms", "crete_px", "deplacement_px", "adoucissement_px"):
+        for k in ("duree_ms", "marge_ms", "plafond_ms", "gel_ms", "anneau_px", "formation_ms", "respiration_ms", "crete_px", "deplacement_px", "adoucissement_px"):
             with self.subTest(cle=k):
                 r = raw(); r["vague"][k] = 0
                 self.check(r, "vague", k)

@@ -18,7 +18,8 @@ import "vague.js" as Logique
 // Theme.motion.rules.reduced_fade_ms, Theme.mouvementReduit ; applique.json dans DUNEI_ETAT_DIR, sinon
 // $XDG_STATE_HOME/dunei (~/.local/state/dunei par défaut). IPC « vague » : jour, nuit, bascule, terminer, etat.
 // Sorties : phase (« repos », « gel », « attente », « onde »), cible, x, progres (x adouci par la courbe), enCours
-// (onde visible, interruption comprise), reduit
+// (onde visible, interruption comprise), rayonAnneau et amplitudeAnneau (crête du chargement), r0 (rayon de départ de
+// l'onde), reduit
 // (mode figé au départ de la vague), gels (nombre de gels, que les calques suivent), origines (écran → {x, y, cote}).
 // Erreurs : aucune levée ; un dunei-theme en échec ou un signal absent sont notés au journal, l'onde part au plafond.
 // Dépendances : quickshell ≥ 0.3 (Quickshell.env, Quickshell.Io : Process, FileView, IpcHandler), Theme, vague.js.
@@ -32,6 +33,15 @@ Singleton {
     // Vrai pendant l'onde, et pendant le gel qui l'interrompt : l'onde reste figée où elle en était jusqu'à la
     // nouvelle image, au lieu de rendre l'ancienne image entière.
     readonly property bool enCours: phase === "onde" || (phase === "gel" && x > 0)
+    // Crête du chargement : ta, le temps passé en attente (secondes) ; l'anneau approche anneau_px et respire entre
+    // 50 % et 100 % de son éclat ; aucun anneau sous mouvement réduit. r0, son rayon quand l'onde part.
+    property real ta: 0
+    property real r0: 0
+    readonly property real formation: reduit || phase !== "attente" ? 0
+        : 1 - Math.exp(-ta * 1000 / (reglages?.formation_ms ?? 180))
+    readonly property real rayonAnneau: (reglages?.anneau_px ?? 34) * formation
+    readonly property real amplitudeAnneau: formation
+        * (0.75 + 0.25 * Math.sin(2 * Math.PI * ta * 1000 / (reglages?.respiration_ms ?? 1100) - Math.PI / 2))
     property bool reduit: false
     property int gels: 0
     property var origines: ({})
@@ -79,6 +89,7 @@ Singleton {
     function basculer() {
         gel.stop()
         _avant = applique.text()
+        ta = 0
         phase = "attente"
         x = 0
         processus.command = commande.concat([cible])
@@ -103,6 +114,7 @@ Singleton {
     function lancerOnde() {
         marge.stop()
         plafond.stop()
+        r0 = rayonAnneau
         phase = "onde"
         onde.duration = reduit ? (Theme.motion?.rules?.reduced_fade_ms ?? 100) : (reglages?.duree_ms ?? 1000)
         onde.restart()
@@ -152,6 +164,12 @@ Singleton {
 
     property Timer marge: Timer { onTriggered: racine.lancerOnde() }
 
+    // FrameAnimation chargement — fait avancer ta à chaque image pendant l'attente, pour la crête qui respire.
+    property FrameAnimation chargement: FrameAnimation {
+        running: racine.phase === "attente" && !racine.reduit
+        onTriggered: racine.ta += frameTime
+    }
+
     // Timer gel — une image figée qui n'arrive pas (écran débranché, capture refusée) ne retient pas la saisie : au
     // plafond du gel, la bascule part avec les seuls écrans prêts, et l'écart est noté.
     property Timer gel: Timer {
@@ -190,7 +208,8 @@ Singleton {
         function etat(): string {
             return JSON.stringify({ phase: racine.phase, cible: racine.cible, progres: racine.progres,
                                     reduit: racine.reduit, gels: racine.gels, attendus: racine.attendus,
-                                    prets: racine._prets })
+                                    prets: racine._prets, rayonAnneau: racine.rayonAnneau,
+                                    amplitudeAnneau: racine.amplitudeAnneau, r0: racine.r0 })
         }
     }
 }

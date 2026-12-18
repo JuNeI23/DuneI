@@ -49,7 +49,7 @@ TRANSITION_KEYS = {"usage": "texte", "mass": "nombre", "stiffness": "nombre", "d
                    "exit_ratio": "nombre", "overshoot": "booléen", "symmetric": "booléen", "stagger_ms": "nombre"}
 # Transition jour/nuit en vague (L2-86) : seule courbe à durée fixe admise, réservée à spectacle.
 VAGUE_KEYS = {"transition": "texte", "duree_ms": "nombre", "courbe": "courbe", "marge_ms": "nombre",
-              "plafond_ms": "nombre", "gel_ms": "nombre", "crete_px": "nombre", "deplacement_px": "nombre", "adoucissement_px": "nombre",
+              "plafond_ms": "nombre", "gel_ms": "nombre", "anneau_px": "nombre", "formation_ms": "nombre", "respiration_ms": "nombre", "crete_px": "nombre", "deplacement_px": "nombre", "adoucissement_px": "nombre",
               "frange": "nombre"}
 HYPRLAND_KEYS = {"use": "texte", "phase": "texte", "style": "texte", "enabled": "booléen"}
 REDUCED_KEYS = {"style": "texte", "enabled": "booléen"}
@@ -184,7 +184,7 @@ def _vague(v: dict) -> list[str]:
     err = [] if v["transition"] == "spectacle" else \
         [f"vague : la courbe à durée fixe est réservée à spectacle, pas à « {v['transition']} »"]
     err += [f"vague : {k} doit être strictement positif" for k in
-            ("duree_ms", "marge_ms", "plafond_ms", "gel_ms", "crete_px", "deplacement_px", "adoucissement_px") if v[k] <= 0]
+            ("duree_ms", "marge_ms", "plafond_ms", "gel_ms", "anneau_px", "formation_ms", "respiration_ms", "crete_px", "deplacement_px", "adoucissement_px") if v[k] <= 0]
     if not 0 < v["frange"] <= 1:
         err.append("vague : frange doit être comprise entre 0 exclu et 1")
     x1, y1, x2, y2 = v["courbe"]

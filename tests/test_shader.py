@@ -18,8 +18,8 @@ QSB = Path("/usr/lib/qt6/bin/qsb")
 SHADERS = {
     "coque/Theme/materiau.frag": ("qt_Matrix", "qt_Opacity", "fond", "refletHaut", "reflet", "liserClair",
                                   "liserSombre", "rayon", "taille", "dpr", "creux", "ombreInterne", "profondeur"),
-    "coque/Vague/vague.frag": ("qt_Matrix", "qt_Opacity", "progres", "origine", "taille", "rayonFinal", "crete",
-                               "deplacement", "adoucissement", "frange", "accent"),
+    "coque/Vague/vague.frag": ("qt_Matrix", "qt_Opacity", "rayon", "amplitude", "revele", "origine", "taille",
+                               "crete", "deplacement", "adoucissement", "frange", "accent"),
 }
 ECHANTILLONNEURS = {"coque/Theme/materiau.frag": [], "coque/Vague/vague.frag": ["fige"]}
 

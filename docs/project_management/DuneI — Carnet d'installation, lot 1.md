@@ -3314,7 +3314,8 @@ sans vague.
 - `generated/vague.frag.qsb`, compilé par `make shaders` depuis `coque/Vague/vague.frag` avec son empreinte, comme le
   matériau, et copié par `make install` sous `~/.config/dunei/`. La cible, le crochet de pré-validation et le
   déploiement traitent chaque shader listé dans `SHADERS` du `Makefile`.
-- La table `[vague]` de `motion.toml` : durée, courbe, marge, plafond et géométrie de l'onde, dans `motion.json`.
+- La table `[vague]` de `motion.toml` : durée, courbe, marge, plafond du signal et du gel, anneau du chargement et
+  géométrie de l'onde, dans `motion.json`.
 - La règle de calque `dunei-vague` (`config/hypr/modules/regles.lua`, `M.vague`) : pas d'animation du compositeur.
 
 ### Commandes
@@ -3322,7 +3323,7 @@ sans vague.
 ```bash
 qs -c dunei ipc call vague bascule      # jour ou nuit, l'autre moment ; aussi : vague jour, vague nuit
 qs -c dunei ipc call vague terminer     # fin immédiate (dunei-capture l'appelle avant toute capture)
-qs -c dunei ipc call vague etat         # {phase, cible, progres, reduit, gels, attendus, prets}
+qs -c dunei ipc call vague etat         # {phase, cible, progres, reduit, gels, attendus, prets, rayonAnneau, …}
 ```
 
 ### Si la vague ne se comporte pas comme prévu

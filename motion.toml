@@ -137,6 +137,11 @@ courbe           = [0.54, 0, 0.34, 0.99]   # Bézier cubique (x1, y1, x2, y2).
 marge_ms         = 150                     # Attente après applique.json, le temps que les applications se redessinent.
 plafond_ms       = 2000                    # Attente au plus du signal de fin ; au-delà, l'onde part quand même.
 gel_ms           = 500                     # Attente au plus des images figées ; au-delà, bascule avec les écrans prêts.
+# Pendant le chargement, une crête se forme autour du glyphe et respire, sans rien révéler (maquette vague-v3,
+# variante « crête qui respire », validée par Nicolas) ; l'onde part ensuite de son rayon.
+anneau_px        = 34                      # Rayon que la crête atteint autour du glyphe.
+formation_ms     = 180                     # Constante de temps de la formation (approche exponentielle du rayon).
+respiration_ms   = 1100                    # Période de la respiration de la crête, entre 50 % et 100 % de son éclat.
 crete_px         = 28                      # Demi-largeur de la crête gaussienne.
 deplacement_px   = 14                      # Soulèvement de l'image figée au sommet de la crête, vers l'origine.
 adoucissement_px = 18                      # Fondu entre l'image figée et l'écran réel, de part et d'autre du front.

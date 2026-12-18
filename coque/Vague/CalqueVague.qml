@@ -11,8 +11,9 @@ import "vague.js" as Logique
 // sans curseur) dans l'un de deux emplacements qui alternent : l'image affichée reste en place jusqu'à l'arrivée de la
 // nouvelle, si bien qu'une interruption en pleine onde fige l'écran tel qu'il est, onde comprise. Rien n'est montré
 // avant hasContent ; l'image reçue, elle le signale (EtatVague.imagePrete). Le ShaderEffect de vague.frag peint alors
-// l'image figée : entière pendant le gel et l'attente (progression négative, hors de l'écran), effacée par l'onde
-// pendant la phase « onde », ou par un fondu de son opacité sous mouvement réduit. De l'appui au repos, elle prend
+// l'image figée : entière pendant le gel ; pendant l'attente, une crête se forme en anneau autour du glyphe et respire,
+// sans rien révéler ; puis l'onde, partie du rayon de l'anneau, l'efface pendant la phase « onde », ou un fondu de son
+// opacité sous mouvement réduit. De l'appui au repos, elle prend
 // toute la surface en saisie, sauf le carré du glyphe jour/nuit (nouvel appui), et le clavier en exclusivité : Échap
 // termine la vague, les autres touches sont absorbées.
 // Entrées : modelData, l'écran (Quickshell.screens, par Variants) ; EtatVague (phase, gels, progres, enCours, reduit,
@@ -151,11 +152,17 @@ PanelWindow {
             opacity: EtatVague.reduit && EtatVague.enCours ? 1 - EtatVague.progres : 1
             fragmentShader: Theme.fichier("vague.frag.qsb")
             property var fige: calque.montre === 1 ? source1 : source0
-            // Hors de l'onde, et sous mouvement réduit, le front est rejeté hors de l'écran : l'image entière.
-            property real progres: EtatVague.enCours && !EtatVague.reduit ? EtatVague.progres : -1
+            // Pendant l'attente, la crête forme un anneau autour du glyphe sans rien révéler ; pendant l'onde, le front
+            // part du rayon de l'anneau ; ailleurs, et sous mouvement réduit, il est rejeté loin : l'image entière.
+            readonly property bool anneau: EtatVague.phase === "attente" && !EtatVague.reduit
+            readonly property real rayonFinal: Logique.rayonFinal(o.x * echelle, o.y * echelle, tw, th, crete)
+            property real rayon: EtatVague.enCours && !EtatVague.reduit
+                ? EtatVague.r0 + EtatVague.progres * (rayonFinal - EtatVague.r0)
+                : anneau ? EtatVague.rayonAnneau : -100000
+            property real amplitude: anneau ? EtatVague.amplitudeAnneau : 1
+            property real revele: anneau ? 0 : 1
             property vector2d origine: Qt.vector2d(o.x * echelle, o.y * echelle)
             property vector2d taille: Qt.vector2d(tw, th)
-            property real rayonFinal: Logique.rayonFinal(o.x * echelle, o.y * echelle, tw, th, crete)
             property real crete: calque.reglages?.crete_px ?? 28
             property real deplacement: calque.reglages?.deplacement_px ?? 14
             property real adoucissement: calque.reglages?.adoucissement_px ?? 18
