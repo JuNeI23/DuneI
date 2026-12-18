@@ -32,19 +32,29 @@ end
 
 -- evaluer : applique l'état voulu de l'écran interne.
 -- Entrée : ferme (booléen, facultatif), état donné par le commutateur ; lu auprès de logind s'il manque.
--- Sortie : aucune. Erreurs : celles de hl.monitor et hl.exec_cmd.
--- Dépendances : hl.get_monitors, hl.monitor, hl.exec_cmd, est_interne, ferme.
--- La réactivation passe par un rechargement : le fragment machine réapplique sa règle (mode, échelle).
+-- Sortie : aucune. Erreurs : celles de hl.monitor, hl.dispatch et hl.exec_cmd.
+-- Dépendances : hl.get_monitors, hl.monitor, hl.dispatch, hl.dsp.focus, hl.exec_cmd, est_interne, ferme.
+-- À la désactivation, le premier autre écran reprend le bureau que montrait l'écran interne (L2-101) : Hyprland
+-- y range ses bureaux, mais derrière celui qu'il affiche déjà. La réactivation passe par un rechargement : le
+-- fragment machine réapplique sa règle (mode, échelle).
 function M.evaluer(ferme)
     if ferme == nil then ferme = M.ferme() end
-    local interne, autres = nil, 0
+    local interne, bureau, autre = nil, nil, nil
     for _, m in ipairs(hl.get_monitors()) do
-        if M.est_interne(m.name) then interne = m.name else autres = autres + 1 end
+        if M.est_interne(m.name) then
+            interne, bureau = m.name, m.active_workspace and m.active_workspace.id
+        else
+            autre = autre or m.name
+        end
     end
-    if ferme and autres > 0 then
+    if ferme and autre then
         if interne then
             hl.monitor({ output = interne, disabled = true })
             M.desactive = interne
+            if bureau then
+                hl.dispatch(hl.dsp.focus({ monitor = autre }))
+                hl.dispatch(hl.dsp.focus({ workspace = bureau, on_current_monitor = true }))
+            end
         end
     elseif M.desactive then
         M.desactive = nil

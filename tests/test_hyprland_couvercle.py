@@ -9,14 +9,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LUA = shutil.which("lua") or shutil.which("luajit")
 
-# Faux hl : MONITORS est la liste des écrans actifs ; chaque effet imprime une ligne.
+# Faux hl : MONITORS est la liste des écrans actifs, chacun un nom seul ou { nom, bureau actif } ; chaque effet
+# imprime une ligne. dsp.focus rend sa table, que dispatch imprime.
 FAKE = r"""
 MONITORS = {}
 hl = {
     get_monitors = function()
         local t = {}
-        for _, n in ipairs(MONITORS) do t[#t + 1] = { name = n } end
+        for _, m in ipairs(MONITORS) do
+            local nom, ws = m, nil
+            if type(m) == "table" then nom, ws = m[1], m[2] end
+            t[#t + 1] = { name = nom, active_workspace = ws and { id = ws } or nil }
+        end
         return t
+    end,
+    dsp = { focus = function(r) return r end },
+    dispatch = function(r)
+        if r.monitor then print("focus", "monitor=" .. r.monitor)
+        else print("focus", "workspace=" .. tostring(r.workspace), "courant=" .. tostring(r.on_current_monitor)) end
     end,
     monitor = function(r) print("monitor", r.output, tostring(r.disabled)) end,
     exec_cmd = function(c) print("exec", c) end,
@@ -53,8 +63,18 @@ class CouvercleTest(unittest.TestCase):
         out = self.lines('MONITORS = { "eDP-1", "DP-1" }\nM.evaluer(true)\nprint("etat", M.desactive)\n')
         self.assertEqual(out, [["monitor", "eDP-1", "true"], ["etat", "eDP-1"]])
 
+    def test_close_with_external_carries_workspace(self):
+        # Capot fermé : l'écran externe reprend le bureau que montrait l'écran interne (L2-101).
+        out = self.lines('MONITORS = { { "eDP-1", 2 }, { "HDMI-A-1", 4 } }\nM.evaluer(true)\n')
+        self.assertEqual(out, [["monitor", "eDP-1", "true"], ["focus", "monitor=HDMI-A-1"],
+                               ["focus", "workspace=2", "courant=true"]])
+
+    def test_close_without_active_workspace(self):
+        out = self.lines('MONITORS = { "eDP-1", { "HDMI-A-1", 4 } }\nM.evaluer(true)\n')
+        self.assertEqual(out, [["monitor", "eDP-1", "true"]])
+
     def test_close_without_external(self):
-        self.assertEqual(self.lines('MONITORS = { "eDP-1" }\nM.evaluer(true)\n'), [])
+        self.assertEqual(self.lines('MONITORS = { { "eDP-1", 1 } }\nM.evaluer(true)\n'), [])
 
     def test_open_restores_by_reload(self):
         out = self.lines('MONITORS = { "eDP-1", "DP-1" }\nM.evaluer(true)\n'
@@ -75,7 +95,7 @@ class CouvercleTest(unittest.TestCase):
     def test_reload_while_closed(self):
         # Un rechargement réapplique la règle machine : l'écran interne revient, puis apply le redésactive.
         out = self.lines('M.desactive = "eDP-1"\nMONITORS = { "eDP-1", "DP-1" }\nM.etat = "echo \'b true\'"\nM.apply()\n')
-        self.assertEqual(out[-1], ["monitor", "eDP-1", "true"])
+        self.assertIn(["monitor", "eDP-1", "true"], out)
         self.assertNotIn(["exec", "hyprctl reload"], out)
 
     def test_apply_binds_and_subscribes(self):
