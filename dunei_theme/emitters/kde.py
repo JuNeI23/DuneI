@@ -3,7 +3,7 @@
 Destination : ~/.config/kdeglobals. Le thème de plateforme KDE (plasma-integration,
 QT_QPA_PLATFORMTHEME=kde, L2-49) le lit au lancement de chaque application Qt et le
 relit à chaud quand le démon de thème émet le signal D-Bus notifyChange.
-Les tailles de police sont écrites en points, l'unité de Qt : 0,75 point par pixel.
+Les polices sont écrites au format Qt 6, poids sur l'échelle OpenType, tailles en points : 0,75 point par pixel.
 
 La correspondance est une DÉCISION DE DESIGN, pas une conversion mécanique.
 Elle projette le modèle d'élévation (niveaux lus dans [elevation]) sur les
@@ -20,6 +20,9 @@ from ..color import to_rgb_csv
 
 # Qt compte 96 points logiques par pouce et 72 points par pouce : un pixel vaut 0,75 point.
 POINTS_PAR_PIXEL = 0.75
+# Fin d'une police au format Qt 6 (seize champs, celui qu'écrit KDE). Avec dix champs, Qt 6 lit le poids sur
+# l'ancienne échelle de Qt 5 (0 à 99) : 400 y devient Black et tout le texte passe en gras (L2-49, essai du 18 décembre).
+QT6_FIN = "0,0,0,0,0,0,0,0,0,0,1"
 
 
 def taille_points(px: float) -> str:
@@ -84,8 +87,8 @@ def emit(model: dict) -> str:
         f"ColorScheme={name}",
         f"Name=Theme machine (teinte {model['hue']}°)",
         "shadeSortColumn=true",
-        f"font={t['interface']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},0,0,0,0,0",
-        f"fixed={t['mono']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},0,0,0,0,0",
+        f"font={t['interface']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},{QT6_FIN}",
+        f"fixed={t['mono']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},{QT6_FIN}",
         "",
     ]
     for section, colors in sets.items():

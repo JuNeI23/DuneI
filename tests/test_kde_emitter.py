@@ -20,8 +20,8 @@ class KdeEmitterTest(unittest.TestCase):
     def test_police_en_points(self):
         t = self.data["type"]
         self.assertEqual(9.75, float(taille_points(t["base_size"])))
-        self.assertIn(f"font={t['interface']},9.75,-1,5,{t['weight_regular']},0,0,0,0,0", self.lignes)
-        self.assertIn(f"fixed={t['mono']},9.75,-1,5,{t['weight_regular']},0,0,0,0,0", self.lignes)
+        self.assertIn(f"font={t['interface']},9.75,-1,5,{t['weight_regular']},0,0,0,0,0,0,0,0,0,0,1", self.lignes)
+        self.assertIn(f"fixed={t['mono']},9.75,-1,5,{t['weight_regular']},0,0,0,0,0,0,0,0,0,0,1", self.lignes)
 
     def test_taille_points(self):
         self.assertEqual("9.75", taille_points(13))
