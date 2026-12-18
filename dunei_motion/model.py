@@ -86,7 +86,7 @@ def resolve(raw: dict) -> dict:
     return {
         "version": raw["version"], "prefix": prefix, "rules": rules,
         "delays": raw["delays"], "periods": raw["periods"], "spinner": raw["spinner"],
-        "popover": raw["popover"], "wheel": raw["wheel"],
+        "popover": raw["popover"], "wheel": raw["wheel"], "vague": raw["vague"],
         "transitions": transitions, "reduced": describe(reduced),
         "curves": dict(sorted(curves.items())),
         "animations": [_animation(leaf, e, prefix) for leaf, e in hyp.items()],

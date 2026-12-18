@@ -48,7 +48,7 @@ signal de fin.
 
 ---
 
-### Tâche 1 : jetons de la vague et règle de courbe
+### Task 1: jetons de la vague et règle de courbe
 
 **Fichiers :**
 - Modifier : `motion.toml` (nouvelle table `[vague]` après `[transitions.navigate]`)
@@ -75,7 +75,7 @@ signal de fin.
 - [ ] **Étape 5 : valider** `motion.toml dunei_motion/ generated/motion.* tests/` — « Mouvement : jetons de la vague
   et courbe réservée à spectacle (L2-86) ».
 
-### Tâche 2 : shader de l'onde et chaîne `make shaders`
+### Task 2: shader de l'onde et chaîne `make shaders`
 
 **Fichiers :**
 - Créer : `coque/Vague/vague.frag`
@@ -105,7 +105,7 @@ signal de fin.
 - [ ] **Étape 4 :** `make shaders` puis tests → succès.
 - [ ] **Étape 5 : valider** — « Vague : shader de l'onde et compilation de plusieurs shaders (L2-86) ».
 
-### Tâche 3 : bibliothèque de calcul `vague.js`
+### Task 3: bibliothèque de calcul `vague.js`
 
 **Fichiers :**
 - Créer : `coque/Vague/vague.js` (`.pragma library`)
@@ -132,7 +132,7 @@ signal de fin.
 - [ ] **Étape 4 :** tests → succès.
 - [ ] **Étape 5 : valider** — « Vague : calculs de la cible, du rayon, de la courbe et du signal (L2-86) ».
 
-### Tâche 4 : état de la vague `EtatVague.qml`
+### Task 4: état de la vague `EtatVague.qml`
 
 **Fichiers :**
 - Créer : `coque/Vague/EtatVague.qml` (`pragma Singleton`), `coque/Vague/qmldir`
@@ -172,7 +172,7 @@ signal de fin.
 - [ ] **Étape 4 :** tests → succès.
 - [ ] **Étape 5 : valider** — « Vague : état, phases, attente du signal et IPC (L2-86) ».
 
-### Tâche 5 : calque par écran et règle de Hyprland
+### Task 5: calque par écran et règle de Hyprland
 
 **Fichiers :**
 - Créer : `coque/Vague/FenetreVague.qml` (modèle : `coque/Capture/FenetreCapture.qml`), `coque/Vague/CalqueVague.qml`
@@ -210,7 +210,7 @@ signal de fin.
 - [ ] **Étape 4 :** tests → succès ; `make check`.
 - [ ] **Étape 5 : valider** — « Vague : calque figé par écran, onde et règle de Hyprland (L2-86) ».
 
-### Tâche 6 : branchements (barre, lanceur, capture)
+### Task 6: branchements (barre, lanceur, capture)
 
 **Fichiers :**
 - Modifier : `coque/Barre/JourNuit.qml` (retirer le `Process` ; `onClicked: EtatVague.demander("bascule")` ; poser
@@ -232,7 +232,7 @@ signal de fin.
 - [ ] **Étape 4 :** tests → succès.
 - [ ] **Étape 5 : valider** — « Vague : la barre, le lanceur et la capture passent par la vague (L2-86) ».
 
-### Tâche 7 : mesures, recette et documentation
+### Task 7: mesures, recette et documentation
 
 **Fichiers :** `motion.toml` (marge mesurée), bible (chapitre 6 : `spectacle` et la courbe à durée fixe ; chapitre
 2 : le passage jour/nuit), `docs/journal-decisions.md` (numéros relus sur `origin/main`), backlog L2-86, carnet,

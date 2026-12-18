@@ -13,7 +13,7 @@ from .model import reduced_animation
 from .spring import critical_spring, exit_spring, spring, unit_mass, zeta
 
 VERSION = "0.1.0"
-SECTIONS = ("meta", "rules", "delays", "periods", "spinner", "popover", "wheel", "transitions", "hyprland", "hyprland_reduced")
+SECTIONS = ("meta", "rules", "delays", "periods", "spinner", "popover", "wheel", "transitions", "vague", "hyprland", "hyprland_reduced")
 REDUCED_FLOOR_MS = 100   # Plancher du fondu réduit fixé par la bible.
 # Plafond de verrouAttente, en ms : la session est verrouillée au plus tard 1,5 s après l'appel (L2-22), échéance
 # comprise.
@@ -25,6 +25,8 @@ KINDS = {
     "texte": lambda v: isinstance(v, str),
     "booléen": lambda v: isinstance(v, bool),
     "liste de textes": lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v),
+    "courbe": lambda v: isinstance(v, list) and len(v) == 4
+              and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v),
 }
 
 # Clés autorisées dans chaque table, avec leur type ; toute autre clé est refusée.
@@ -45,6 +47,10 @@ WHEEL_KEYS = {"step": "nombre", "duration": "nombre", "easing": "texte"}
 WHEEL_EASINGS = ("OutCubic",)
 TRANSITION_KEYS = {"usage": "texte", "mass": "nombre", "stiffness": "nombre", "dampening": "nombre",
                    "exit_ratio": "nombre", "overshoot": "booléen", "symmetric": "booléen", "stagger_ms": "nombre"}
+# Transition jour/nuit en vague (L2-86) : seule courbe à durée fixe admise, réservée à spectacle.
+VAGUE_KEYS = {"transition": "texte", "duree_ms": "nombre", "courbe": "courbe", "marge_ms": "nombre",
+              "plafond_ms": "nombre", "crete_px": "nombre", "deplacement_px": "nombre", "adoucissement_px": "nombre",
+              "frange": "nombre"}
 HYPRLAND_KEYS = {"use": "texte", "phase": "texte", "style": "texte", "enabled": "booléen"}
 REDUCED_KEYS = {"style": "texte", "enabled": "booléen"}
 SPRING_KEYS = ("usage", "mass", "stiffness", "dampening")
@@ -169,6 +175,26 @@ def _reduced(raw: dict) -> list[str]:
     return err
 
 
+def _vague(v: dict) -> list[str]:
+    """Contrôle de la vague jour/nuit : courbe à durée fixe réservée à spectacle, jamais linéaire (bible, chapitre 6).
+
+    Entrée : v — table [vague], déjà conforme à VAGUE_KEYS.
+    Sortie : liste d'erreurs. Erreurs : aucune exception. Dépendances : aucune.
+    """
+    err = [] if v["transition"] == "spectacle" else \
+        [f"vague : la courbe à durée fixe est réservée à spectacle, pas à « {v['transition']} »"]
+    err += [f"vague : {k} doit être strictement positif" for k in
+            ("duree_ms", "marge_ms", "plafond_ms", "crete_px", "deplacement_px", "adoucissement_px") if v[k] <= 0]
+    if not 0 < v["frange"] <= 1:
+        err.append("vague : frange doit être comprise entre 0 exclu et 1")
+    x1, y1, x2, y2 = v["courbe"]
+    if not (0 <= x1 <= 1 and 0 <= x2 <= 1):
+        err.append("vague : courbe, les abscisses x1 et x2 doivent être comprises entre 0 et 1")
+    elif x1 == y1 and x2 == y2:
+        err.append("vague : courbe linéaire refusée, aucune animation n'est linéaire")
+    return err
+
+
 def errors(raw: dict) -> list[str]:
     """Contrôles bloquants d'un motion.toml brut.
 
@@ -186,7 +212,7 @@ def errors(raw: dict) -> list[str]:
     err += [f"meta : clé « {k} » manquante" for k in META_KEYS if k not in raw["meta"]]
     err += [f"rules : clé « {k} » manquante" for k in RULE_KEYS if k not in raw["rules"]]
     for section, schema in (("delays", DELAY_KEYS), ("periods", PERIOD_KEYS), ("spinner", SPINNER_KEYS),
-                            ("popover", POPOVER_KEYS), ("wheel", WHEEL_KEYS)):
+                            ("popover", POPOVER_KEYS), ("wheel", WHEEL_KEYS), ("vague", VAGUE_KEYS)):
         err += _table(section, raw[section], schema)
         err += [f"{section} : clé « {k} » manquante" for k in schema if k not in raw[section]]
     for section, schema in (("transitions", TRANSITION_KEYS), ("hyprland", HYPRLAND_KEYS),
@@ -212,6 +238,7 @@ def errors(raw: dict) -> list[str]:
             if raw["popover"][k] <= 0]
     if not 0 < raw["popover"]["passage_content_at"] < 1:
         err.append("popover : passage_content_at doit être compris entre 0 et 1 exclus")
+    err += _vague(raw["vague"])
     if raw["spinner"]["easing"] not in EASINGS:
         err.append(f"spinner : easing « {raw['spinner']['easing']} » inconnu (attendu : {', '.join(EASINGS)})")
     err += [f"wheel : {k} doit être strictement positif" for k in ("step", "duration") if raw["wheel"][k] <= 0]
