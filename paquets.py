@@ -172,7 +172,7 @@ def construire(repo: Path, nom: str, travail: Path) -> Path:
     try:
         code = subprocess.run(["makepkg", "--force", "--nodeps"], cwd=source, env=env).returncode
     except OSError as e:
-        raise RuntimeError(f"makepkg introuvable ({e}) : installer base-devel") from e
+        raise RuntimeError(f"makepkg introuvable ({e}) : il est fourni par le paquet pacman") from e
     if code:
         raise RuntimeError(f"makepkg a échoué (code {code}) pour {nom}")
     produits = list(travail.glob("*.pkg.tar.zst"))
@@ -358,7 +358,8 @@ def main(argv: list[str] | None = None) -> int:
     """Aligne les paquets de la machine sur paquets.toml.
 
     Entrée : argv — arguments, sys.argv[1:] par défaut ; --dry-run affiche le plan et s'arrête.
-    Ordre : paquets locaux construits par makepkg et posés par pacman -U, puis manquants par pacman -S,
+    Ordre : fakeroot s'il manque et qu'un paquet local est à poser, paquets locaux construits par makepkg et
+            posés par pacman -U, puis manquants par pacman -S,
             marquages, et retraits sur confirmation. Un nom local ne part jamais dans pacman -S.
     Sortie : 0 en cas de succès ou de --dry-run ; 1 si une vérification échoue (rien n'est modifié) ou si
              makepkg échoue (rien n'est posé ensuite) ;
@@ -409,6 +410,9 @@ def main(argv: list[str] | None = None) -> int:
         print("retraits non proposés : détection incomplète, voir les avertissements ci-dessus")
         retirables = []
     try:
+        # makepkg exige fakeroot, que pacstrap ne pose pas : sur une machine neuve, il passe avant tout.
+        if a_poser and not shutil.which("fakeroot") and (code := agir(["pacman", "-S", "--needed", "fakeroot"])):
+            return code
         for nom in a_poser:
             with tempfile.TemporaryDirectory() as travail:
                 try:

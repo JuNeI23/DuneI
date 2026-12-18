@@ -21,6 +21,9 @@ MemoryTHP=madvise
 # La coque dessine elle-même ses couleurs, polices et icônes : le thème de plateforme KDE que la session pose pour
 # les applications Qt (L2-49) n'y ajouterait que du poids au démarrage et des palettes concurrentes.
 UnsetEnvironment=QT_QPA_PLATFORMTHEME
+# Les applications que la coque lance par uwsm app deviennent des services, qui reçoivent l'environnement de la session
+# et non celui de la coque : lancées en scope, elles hériteraient de l'absence de la variable ci-dessus.
+Environment=UWSM_APP_UNIT_TYPE=service
 
 [Install]
 WantedBy=graphical-session.target

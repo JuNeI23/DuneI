@@ -8,6 +8,9 @@ Name=Theme machine (teinte 265.0°)
 shadeSortColumn=true
 font=Source Sans 3,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 fixed=Source Code Pro,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Source Sans 3,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Source Sans 3,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Source Sans 3,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [Colors:View]
 BackgroundNormal=6,9,17

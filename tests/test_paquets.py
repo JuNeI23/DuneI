@@ -329,6 +329,7 @@ FAKES = {
                '-Qq) [ -z "$FAKE_QQ_CODE" ] || { echo "base verrouillée" >&2; exit $FAKE_QQ_CODE; }\n   printf \'%s\\n\' $FAKE_QQ ;;\n-Q) [ -n "$FAKE_Q" ] && { echo "$FAKE_Q"; exit 0; }; echo "error: package was not found" >&2; exit 1 ;;\n-Qqe) printf \'%s\\n\' $FAKE_QQE ;;\n'
                '-Qqett) printf \'%s\\n\' $FAKE_QQETT ;;\n-Qqdt) printf \'%s\\n\' $FAKE_QQDT ;;\n'
                '*) echo "pacman $*" >> "$FAKE_LOG"; exit 9 ;;\nesac\n'),
+    "fakeroot": '#!/bin/sh\nexit 0\n',
     "makepkg": ('#!/bin/sh\necho "makepkg $*" >> "$FAKE_LOG"\n[ -z "$FAKE_MAKEPKG_CODE" ] || exit $FAKE_MAKEPKG_CODE\n'
                 ': > "$PKGDEST/dunei-sans-portail-kde-1-1-any.pkg.tar.zst"\n'),
     "sudo": ('#!/bin/sh\necho "sudo $*" >> "$FAKE_LOG"\n'
@@ -425,6 +426,16 @@ class MainTest(unittest.TestCase):
         self.assertTrue(lignes[2].startswith("sudo pacman -S --needed "))
         self.assertNotIn(LOCAL, lignes[2])
         self.assertIn(f"paquets locaux à poser : 1 — {LOCAL}", out)
+
+    def test_main_pose_fakeroot_avant_makepkg(self):
+        (self.tmp / "bin/fakeroot").unlink()
+        code, _, _, _, journal = self.lancer(FAKE_Q="")
+        self.assertEqual(code, 0)
+        self.assertEqual(journal.splitlines()[:2], ["sudo pacman -S --needed fakeroot", "makepkg --force --nodeps"])
+
+    def test_pkgbuild_sans_strip_ni_debug(self):
+        texte = (ROOT / paquets.DOSSIER_LOCAUX / LOCAL / "PKGBUILD").read_text(encoding="utf-8")
+        self.assertIn("options=(!strip !debug)", texte)
 
     def test_main_echec_makepkg(self):
         code, _, err, _, journal = self.lancer(FAKE_Q="", FAKE_MAKEPKG_CODE="4")

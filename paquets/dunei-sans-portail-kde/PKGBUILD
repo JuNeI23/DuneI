@@ -10,6 +10,8 @@ pkgdesc="DuneI : tient lieu du portail KDE pour plasma-integration, sans tirer P
 arch=(any)
 provides=(xdg-desktop-portal-kde)
 conflicts=(xdg-desktop-portal-kde)
+# Rien à dépouiller ni à déboguer : sans ces options, makepkg exigerait binutils et debugedit sur une machine neuve.
+options=(!strip !debug)
 
 package() {
     :

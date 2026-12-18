@@ -786,7 +786,8 @@ class BarreStructureTest(unittest.TestCase):
         self.assertIn("Presquile", shell)
         unite = (ROOT / "config" / "systemd" / "user" / "dunei-coque.service").read_text(encoding="utf-8")
         for ligne in ("ExecStart=/usr/bin/qs -n -c dunei", "PartOf=graphical-session.target", "Restart=always",
-                      "MemoryTHP=madvise", "UnsetEnvironment=QT_QPA_PLATFORMTHEME"):
+                      "MemoryTHP=madvise", "UnsetEnvironment=QT_QPA_PLATFORMTHEME",
+                      "Environment=UWSM_APP_UNIT_TYPE=service"):
             self.assertIn(ligne, unite)
         self.assertEqual(unite.splitlines()[1].split("—")[0].strip(), "# Posé par DuneI depuis config/")
         self.assertIn("dunei-coque.service", (ROOT / "session.toml").read_text(encoding="utf-8"))

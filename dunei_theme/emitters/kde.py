@@ -39,7 +39,7 @@ def emit(model: dict) -> str:
     """Schéma de couleurs KDE.
 
     Entrée : model — sortie de model.resolve.
-    Sortie : contenu de kdeglobals, une seule section [General].
+    Sortie : contenu de kdeglobals : sections [General] (schéma et polices), [Colors:*], [KDE] (style) et [Icons].
     Erreurs : KeyError si un rôle, un niveau d'élévation ou une clé du TOML manque.
     Dépendances : color.to_rgb_csv.
     """
@@ -78,6 +78,16 @@ def emit(model: dict) -> str:
     }
 
     t, name = raw["type"], raw["meta"]["name"]
+
+    def police(cle, famille, px):
+        """Ligne de police au format Qt 6, poids régulier des jetons.
+
+        Entrées : cle — clé de kdeglobals ; famille — nom de la police ; px — taille en pixels.
+        Sortie : « cle=famille,points,-1,5,poids,… ». Erreurs : KeyError si weight_regular manque.
+        Dépendances : taille_points, QT6_FIN.
+        """
+        return f"{cle}={famille},{taille_points(px)},-1,5,{t['weight_regular']},{QT6_FIN}"
+
     out = [
         "# GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN",
         "# Destination : ~/.config/kdeglobals, lu par le thème de plateforme KDE des applications Qt.",
@@ -87,8 +97,12 @@ def emit(model: dict) -> str:
         f"ColorScheme={name}",
         f"Name=Theme machine (teinte {model['hue']}°)",
         "shadeSortColumn=true",
-        f"font={t['interface']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},{QT6_FIN}",
-        f"fixed={t['mono']},{taille_points(t['base_size'])},-1,5,{t['weight_regular']},{QT6_FIN}",
+        police("font", t["interface"], t["base_size"]),
+        police("fixed", t["mono"], t["base_size"]),
+        # Menus et barres d'outils ont leur propre clé ; absente, KDE y met Noto Sans 10.
+        police("menuFont", t["interface"], t["base_size"]),
+        police("toolBarFont", t["interface"], t["base_size"]),
+        police("smallestReadableFont", t["interface"], t["scale"][0]),
         "",
     ]
     for section, colors in sets.items():
