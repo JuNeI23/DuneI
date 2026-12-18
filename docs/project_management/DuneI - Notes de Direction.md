@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.16. Historique en fin de document.
+Version 2.17. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -850,6 +850,8 @@ L'avis des mises à jour prêtes est écrit (L2-38, D376, D377). Rien ne disait 
 
 Les miroirs de pacman sont triés chaque semaine (L2-39, D378). La liste était encore l'instantané d'`archinstall` : 89 miroirs rangés par ordre alphabétique, dont un déjà retiré (D75). Nicolas a choisi un tri automatique et rare, et confié le reste à Claude, la feature étant purement technique. `reflector`, l'outil officiel, la réécrit chaque semaine d'après l'état publié par archlinux.org, sans mesurer le débit, pour un demi-mégaoctet : dix miroirs HTTPS de France, d'Allemagne et de Suisse, complets et synchronisés depuis moins de douze heures, rangés au score. Il attend le réseau, épargne une connexion mesurée et se relance comme le préchargement ; `make install` fait le premier tri d'une machine neuve, et une règle pacman supprime le `mirrorlist.pacnew` qui n'aurait rien à fusionner. Sur `caladan`, le premier tri a pris une seconde, et une synchronisation passe ensuite sans erreur. Nicolas a validé la recette le 17 décembre 2026 (en-tête de `reflector`, dix miroirs, minuteur prévu le lundi suivant), PR #109. Prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas.
 
+Les applications Qt parlent désormais la langue de DuneI (L2-49, D379). Dolphin s'ouvrait en Breeze clair quel que soit le thème : aucune session ne posait de thème de plateforme Qt, et KDE ne lit plus `kdeglobals` sans lui. Nicolas a voulu une base réaliste, la même langue sans toucher à la disposition de Dolphin, dont la refonte avec le style Darkly devient L4-28. Après essai sur `caladan`, où `qt6ct` n'a pas tenu, la session pose le thème de plateforme de KDE avec le style Breeze : les applications Qt lisent les couleurs, la police et les icônes que le démon de thème écrit, suivent à chaud le jour, la nuit et la teinte, et ouvrent le dialogue de fichiers de KDE ; la coque, qui dessine tout elle-même, s'en tient à l'écart. Pour ne pas tirer Plasma, un paquet local vide, `dunei-sans-portail-kde`, tient lieu du portail KDE ; `make paquets` sait désormais construire et poser un tel paquet. La recette a fait corriger trois défauts : une taille de police en pixels lue comme des points, un format de police de Qt 5 qui mettait tout le texte en gras, et des icônes restées blanches en jour, faute de la clé qui demande leur recoloration. Elle a aussi montré que `make paquets` refuse `caladan` depuis l'activation de `multilib` pour Steam (D314) ; le paquet local a été posé à la main, et ce cas devient L2-98. Nicolas a validé la recette à l'écran le 18 décembre 2026. Prochaine étape : L2-98, les dépôts propres à une machine dans `paquets.toml`, pour que `make paquets` serve de nouveau sur `caladan` ; le préchargement au réveil de L2-38 reste à relever au journal.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -867,6 +869,7 @@ Les miroirs de pacman sont triés chaque semaine (L2-39, D378). La liste était 
 | 2.14 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran, PR #107 fusionnée ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.15 | 2026-12-17 | L2-38 fait (D376, D377) : avis des mises à jour prêtes, préchargement réparé ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.16 | 2026-12-17 | L2-39 fait (D378) : tri hebdomadaire des miroirs par `reflector` ; recette validée, PR #109 ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
+| 2.17 | 2026-12-18 | L2-49 fait (D379) : thème de plateforme KDE et Breeze pour les applications Qt ; recette validée ; prochaine étape : L2-98, dépôts propres à une machine |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

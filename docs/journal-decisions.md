@@ -7958,3 +7958,40 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 *Touché : `systeme/etc/xdg/reflector/reflector.conf`, `systeme/etc/systemd/system/reflector.service.d/10-dunei.conf`,
 `systeme/etc/pacman.d/hooks/dunei-miroirs.hook` (nouveaux), `deploy.py`, `paquets.toml`, tests, fiche et plan
 (`docs/superpowers/`), backlog, carnet, notes de direction.*
+
+### D379 · Les applications Qt parlent la langue de DuneI par le thème de plateforme KDE et Breeze
+
+18 décembre 2026 · L2-49 ; périmètre posé par Nicolas (« même langue », Dolphin gardant sa disposition), voie
+choisie avec lui après essai sur `caladan`. La revue complète, avec Darkly et une nouvelle disposition, est L4-28.
+
+- **Le constat.** Dolphin s'ouvrait en Breeze clair malgré le thème sombre : aucune session ne posait de thème de
+  plateforme Qt, et depuis KColorScheme 6.19 `kdeglobals` n'est plus lu hors de la plateforme `kde` (bogue KDE 511326).
+- **La voie.** `QT_QPA_PLATFORMTHEME=kde`, fourni par `plasma-integration`, avec le style `breeze`. Les applications
+  Qt lisent `~/.config/kdeglobals` (couleurs, polices, style, icônes), le relisent à chaud au signal `notifyChange`
+  que le démon de thème émettait déjà (L2-26), et ouvrent les dialogues de fichiers de KDE. `qt6ct` a été écarté par
+  l'essai : Dolphin ignorait sa palette, et un schéma imposé ne se rechargeait pas à chaud. Kvantum, un style propre et
+  les moteurs de thème tiers sont écartés ; Darkly, de l'AUR seulement, attend L4-28.
+- **Le paquet local, exception à D56.** `plasma-integration` dépend de `xdg-desktop-portal-kde`, qui tirerait une
+  soixantaine de paquets de Plasma. `dunei-sans-portail-kde`, paquet vide construit par `makepkg` depuis
+  `paquets/dunei-sans-portail-kde/PKGBUILD`, fournit ce portail sans rien installer. `paquets.toml` passe au
+  format 0.2.0 avec une table `[locaux]` ; `make paquets` construit et pose un paquet local par `pacman -U` avant tout
+  `pacman -S`, seulement si sa version installée diffère, et s'arrête si `makepkg` échoue. Validé par Nicolas le
+  17 décembre 2026.
+- **La coque à l'écart.** L'unité `dunei-coque.service` retire la variable (`UnsetEnvironment`) : la coque dessine
+  elle-même couleurs, polices et icônes, et le thème KDE n'y ajouterait que du poids et des palettes concurrentes.
+- **Ce que la recette a corrigé.** `kdeglobals` donnait la taille en pixels là où Qt attend des points : 13 devient
+  9,75 (0,75 point par pixel). Sa ligne de police à dix champs faisait lire à Qt 6 le poids 400 sur l'ancienne échelle
+  de Qt 5, et tout le texte de Dolphin passait en gras : elle suit désormais le format à seize champs qu'écrit KDE. Le
+  thème d'icônes DuneI hérite de `breeze-dark`, dont les icônes blanches restaient blanches en jour : son `index.theme`
+  porte `FollowsColorScheme=true`, et le thème KDE les recolore selon la palette, à chaud.
+- **Le relevé.** Sur `caladan`, le 18 décembre 2026 : Dolphin aux couleurs de DuneI en nuit et en jour, bascule et
+  changement de teinte suivis sans relance, icônes comprises, dialogue « Ouvrir » de KDE, texte de la taille de
+  Paramètres, coque sans la variable. Le texte de Dolphin paraît un peu plus épais que celui de la coque, par la
+  différence de rendu entre les widgets et Qt Quick. Nicolas a validé la recette.
+- **Laissé.** `make paquets` refuse `caladan` depuis D314, le dépôt `multilib` y étant activé pour Steam : le paquet
+  local a été posé à la main cette fois, et le cas devient un élément du backlog. Les pictogrammes de dossiers restent
+  ceux de Breeze (L4-12).
+
+*Touché : `dunei_theme/emitters/kde.py`, `generate_icones.py`, `config/hypr/modules/env.lua`,
+`config/systemd/user/dunei-coque.service`, `paquets.py`, `paquets.toml`, `paquets/dunei-sans-portail-kde/PKGBUILD`
+(nouveau), `generated/`, tests, fiche et plan (`docs/superpowers/`), backlog, carnet, notes de direction.*

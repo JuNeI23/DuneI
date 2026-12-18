@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.93. Historique en fin de document.
+Version 1.94. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3253,6 +3253,42 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | Sauvegarde et restauration | L5-22 |
 | Provisionnement multi-machines | 1.1 |
 
+## Le thème de plateforme Qt — L2-49
+
+Deux paquets entrent dans `paquets.toml`, groupe `session` : `plasma-integration`, thème de plateforme KDE des
+applications Qt, et `breeze`, leur style (D379). Un troisième, `dunei-sans-portail-kde`, est un paquet local sans code,
+déclaré dans la table `[locaux]` : il fournit `xdg-desktop-portal-kde`, dont dépend `plasma-integration`, et évite d'en
+tirer une soixantaine de paquets de Plasma.
+
+- **La pose.** `make paquets` construit le paquet local par `makepkg` (sans sudo) depuis
+  `paquets/dunei-sans-portail-kde/PKGBUILD`, le pose par `sudo pacman -U`, puis installe le reste par `pacman -S`. Il ne
+  le reconstruit que si la version installée diffère de celle du `PKGBUILD` : monter `pkgrel` suffit à le reposer.
+  `makepkg` vient de `base-devel`. Tant que `make paquets` refuse `caladan` à cause de `multilib` (L2-98), la pose se fait
+  à la main : `cd paquets/dunei-sans-portail-kde && makepkg --force`, puis `sudo pacman -U` du fichier produit, et
+  `sudo pacman -S --needed plasma-integration breeze`. Sans le paquet local, `pacman -S plasma-integration` proposerait
+  d'installer le vrai portail KDE : refuser.
+- **La session.** `env.lua` pose `QT_QPA_PLATFORMTHEME=kde` pour les clients que Hyprland lance ; elle ne vaut qu'après
+  une nouvelle ouverture de session. `dunei-coque.service` la retire (`UnsetEnvironment`) : `qs` ne doit pas la porter,
+  ce que `tr '\0' '\n' < /proc/$(systemctl --user show dunei-coque -p MainPID --value)/environ | grep QT_QPA` vérifie (aucune
+  sortie attendue).
+- **Ce que les applications lisent.** `~/.config/kdeglobals`, écrit par le démon de thème (L2-26) : couleurs, police en
+  points (9,75 pour 13 px) au format de Qt 6, style `Breeze`, thème d'icônes `DuneI`. Le thème d'icônes porte
+  `FollowsColorScheme=true` : ses icônes, et celles qu'il hérite de `breeze-dark`, sont recolorées selon la palette.
+  Chaque changement de thème émet `notifyChange` sur D-Bus, et les applications Qt ouvertes suivent sans relance.
+- **Après une mise à jour.** Rien à refaire : `plasma-integration` et `breeze` suivent `extra`. Si une mise à jour de
+  `plasma-integration` change ses dépendances, `pacman` le dira ; le paquet local se repose alors en montant `pkgrel`.
+- **Essais.** `python3 -m unittest tests.test_kde_emitter tests.test_paquets tests.test_icones tests.test_hyprland_modules`,
+  puis `make test T="barre hyprland_entry"`.
+
+**Recette du thème de plateforme Qt (L2-49)**, à l'écran par Nicolas, le 18 décembre 2026, après `make install` et une
+nouvelle ouverture de session.
+
+- [x] Paquet local posé à la main (`pacman -Qi xdg-desktop-portal-kde` désigne `dunei-sans-portail-kde`) ; `qs` sans la variable
+- [x] Dolphin aux couleurs de DuneI en nuit, texte en graisse normale et de la taille de Paramètres
+- [x] Bascule vers le jour puis vers la nuit, Dolphin ouvert : couleurs et icônes suivent sans relance
+- [x] Changement de teinte (`dunei-theme teinte 200`) : l'accent de Dolphin suit sans relance
+- [x] Dialogue « Ouvrir » d'une application Qt à widgets : celui de KDE, aux couleurs de DuneI
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -3271,6 +3307,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
+| 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
 | 1.91 | 2026-12-14 | La localisation du pointeur (L2-36, D375) : section, liaison de Ctrl gauche en appui long, `repeat_delay` à 500, jetons `[pointeur]`, module `coque/Pointeur/`, extinction avant `CTRL + Print`, dépannage, recette validée par Nicolas ; Ctrl gauche entre dans la table des raccourcis et quitte les touches réservées |
