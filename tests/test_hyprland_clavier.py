@@ -90,8 +90,8 @@ def expected() -> dict[str, tuple[str, str]]:
         "SUPER + SHIFT + V": ("dsp.exec_cmd(qs ipc -c dunei call pressepapiers basculer)", "{}"),
         "SUPER + mouse:272": ("dsp.window.drag()", "{mouse=true}"),
         "SUPER + mouse:273": ("dsp.window.resize()", "{mouse=true}"),
-        "SUPER + mouse_down": ("dsp.focus({workspace=e+1})", "{}"),
-        "SUPER + mouse_up": ("dsp.focus({workspace=e-1})", "{}"),
+        "SUPER + mouse_down": ("dsp.focus({on_current_monitor=true,workspace=e+1})", "{}"),
+        "SUPER + mouse_up": ("dsp.focus({on_current_monitor=true,workspace=e-1})", "{}"),
 
         "Control_L": ("dsp.exec_cmd(qs ipc -c dunei call pointeur montrer)", "{long_press=true,non_consuming=true}"),
     }
@@ -102,7 +102,7 @@ def expected() -> dict[str, tuple[str, str]]:
         e[f"SUPER + SHIFT + {d}"] = (f"dsp.window.move({{direction={d}}})", "{}")
         e[f"SUPER + CTRL + {d}"] = (f"dsp.window.resize({{relative=true,x={x * STEP},y={y * STEP}}})", "{}")
     for i in range(1, 5):
-        e[f"SUPER + code:{9 + i}"] = (f"dsp.focus({{workspace={i}}})", "{}")
+        e[f"SUPER + code:{9 + i}"] = (f"dsp.focus({{on_current_monitor=true,workspace={i}}})", "{}")
         e[f"SUPER + SHIFT + code:{9 + i}"] = (f"dsp.window.move({{follow=false,workspace={i}}})", "{}")
     return e
 

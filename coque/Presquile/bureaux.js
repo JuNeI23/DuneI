@@ -38,10 +38,12 @@ function cibleMolette(idActif, pas, nombre) {
 }
 
 // commandeBureau — expression Hyprland qui donne le focus à un bureau ; seul endroit qui la construit.
+// Le bureau vient sur l'écran courant, celui de la presqu'île cliquée, sous le pointeur ; si l'autre écran
+// l'affiche, les deux écrans échangent leurs bureaux (L2-101).
 // Entrée : id, identifiant du bureau. Sortie : expression hl.dsp.* à passer à Hyprland.dispatch.
 // Erreurs : aucune.
 function commandeBureau(id) {
-    return "hl.dsp.focus({ workspace = " + id + " })"
+    return "hl.dsp.focus({ workspace = " + id + ", on_current_monitor = true })"
 }
 
 // commandesClic — expressions à émettre pour un clic sur un point.
