@@ -14,7 +14,8 @@ import deploy
 import paquets
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = 'version = "0.1.0"\ndepots = ["core", "extra"]\n'
+LOCAL = "dunei-sans-portail-kde"
+BASE = 'version = "0.2.0"\ndepots = ["core", "extra"]\n'
 
 
 class LireTest(unittest.TestCase):
@@ -97,7 +98,7 @@ class LireTest(unittest.TestCase):
 
     def test_depots_invalides(self):
         for valeur in ('[]', '["core", ""]', '"core"', '["core", 3]'):
-            _, err = self.lire("", entete=f'version = "0.1.0"\ndepots = {valeur}\n')
+            _, err = self.lire("", entete=f'version = "0.2.0"\ndepots = {valeur}\n')
             self.assertTrue(any("depots" in e for e in err), valeur)
 
     def test_provisoire_sans_backlog(self):
@@ -110,6 +111,44 @@ class LireTest(unittest.TestCase):
         modele, err = self.lire("[groupes\n")
         self.assertEqual(modele, {})
         self.assertTrue(any("illisible" in e for e in err))
+
+    def test_locaux_lus(self):
+        modele, err = paquets.lire(ROOT)
+        self.assertEqual(err, [])
+        self.assertIn("L2-49", modele["locaux"][LOCAL])
+        self.assertEqual(self.lire('[groupes]\nsocle = ["base"]\n')[0]["locaux"], {})
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / paquets.DOSSIER_LOCAUX / "loc").mkdir(parents=True)
+            (Path(d) / paquets.DOSSIER_LOCAUX / "loc" / "PKGBUILD").write_text("pkgver=1\npkgrel=1\n")
+            for corps, motif in (('[locaux]\nloc = ""\n', "locaux.loc"), ('[locaux]\nabsent = "x"\n', "PKGBUILD"),
+                                 ('[machines.h]\npaquets = ["loc"]\n[locaux]\nloc = "x"\n', "deux fois")):
+                with self.subTest(corps=corps):
+                    (Path(d) / paquets.FICHIER).write_text(BASE + '[groupes]\nautre = ["base"]\n' + corps)
+                    modele, err = paquets.lire(Path(d))
+                    self.assertEqual(modele, {})
+                    self.assertTrue(any(motif in e for e in err), err)
+            (Path(d) / paquets.FICHIER).write_text(BASE + '[groupes]\nsocle = ["base"]\n[locaux]\nloc = "x"\n')
+            self.assertEqual(paquets.lire(Path(d)), ({**paquets.lire(Path(d))[0], "locaux": {"loc": "x"}}, []))
+
+    def test_version_pkgbuild(self):
+        self.assertEqual(paquets.version_pkgbuild(ROOT / paquets.DOSSIER_LOCAUX / LOCAL / "PKGBUILD"), "1-1")
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "PKGBUILD").write_text("pkgname=x\npkgver=2\n")
+            with self.assertRaises(ValueError):
+                paquets.version_pkgbuild(Path(d) / "PKGBUILD")
+
+    def test_locaux_a_poser(self):
+        m = {"locaux": {LOCAL: "raison"}}
+        self.assertEqual(paquets.locaux_a_poser(m, ROOT, {}), [LOCAL])
+        self.assertEqual(paquets.locaux_a_poser(m, ROOT, {LOCAL: "1-1"}), [])
+        self.assertEqual(paquets.locaux_a_poser(m, ROOT, {LOCAL: "1-0"}), [LOCAL])
+
+    @unittest.skipUnless(shutil.which("makepkg"), "makepkg absent")
+    def test_pkgbuild_reel(self):
+        info = subprocess.run(["makepkg", "--printsrcinfo"], cwd=ROOT / paquets.DOSSIER_LOCAUX / LOCAL,
+                              capture_output=True, text=True, check=True).stdout
+        for ligne in ("provides = xdg-desktop-portal-kde", "conflicts = xdg-desktop-portal-kde", "arch = any"):
+            self.assertIn(ligne, info)
 
     def test_fichier_absent(self):
         with tempfile.TemporaryDirectory() as d:
@@ -229,6 +268,9 @@ class ControleTest(unittest.TestCase):
         self.assertEqual(len(err), 1)
         self.assertIn("non synchronisée", err[0])
 
+    def test_controler_ignore_locaux(self):
+        self.assertEqual(paquets.controler({**self.m, "locaux": {LOCAL: "x"}}, ["core"], self.tous), [])
+
     def test_tout_va_bien(self):
         self.assertEqual(paquets.controler(self.m, ["core", "extra"], self.tous), [])
 
@@ -284,9 +326,12 @@ class EtatTest(unittest.TestCase):
 FAKES = {
     "pacman-conf": '#!/bin/sh\nprintf \'%s\\n\' $FAKE_DEPOTS\n',
     "pacman": ('#!/bin/sh\ncase "$1" in\n-Sl) for n in $FAKE_SYNC; do echo "extra $n 1-1"; done ;;\n'
-               '-Qq) [ -z "$FAKE_QQ_CODE" ] || { echo "base verrouillée" >&2; exit $FAKE_QQ_CODE; }\n   printf \'%s\\n\' $FAKE_QQ ;;\n-Qqe) printf \'%s\\n\' $FAKE_QQE ;;\n'
+               '-Qq) [ -z "$FAKE_QQ_CODE" ] || { echo "base verrouillée" >&2; exit $FAKE_QQ_CODE; }\n   printf \'%s\\n\' $FAKE_QQ ;;\n-Q) [ -n "$FAKE_Q" ] && { echo "$FAKE_Q"; exit 0; }; echo "error: package was not found" >&2; exit 1 ;;\n-Qqe) printf \'%s\\n\' $FAKE_QQE ;;\n'
                '-Qqett) printf \'%s\\n\' $FAKE_QQETT ;;\n-Qqdt) printf \'%s\\n\' $FAKE_QQDT ;;\n'
                '*) echo "pacman $*" >> "$FAKE_LOG"; exit 9 ;;\nesac\n'),
+    "fakeroot": '#!/bin/sh\nexit 0\n',
+    "makepkg": ('#!/bin/sh\necho "makepkg $*" >> "$FAKE_LOG"\n[ -z "$FAKE_MAKEPKG_CODE" ] || exit $FAKE_MAKEPKG_CODE\n'
+                ': > "$PKGDEST/dunei-sans-portail-kde-1-1-any.pkg.tar.zst"\n'),
     "sudo": ('#!/bin/sh\necho "sudo $*" >> "$FAKE_LOG"\n'
              'case "$*" in *"$FAKE_SUDO_FAIL_ON"*) exit ${FAKE_SUDO_CODE:-0} ;; esac\nexit 0\n'),
 }
@@ -318,7 +363,8 @@ class MainTest(unittest.TestCase):
                   for n in liste} | set(self.modele["provisoire"])
         self.env = {"PATH": str(bin_), "DUNEI_SYSROOT": str(root), "FAKE_LOG": str(self.log),
                     "FAKE_DEPOTS": "core extra", "FAKE_SYNC": " ".join(sorted(toutes)), "FAKE_QQ": "",
-                    "FAKE_QQE": "", "FAKE_QQETT": "", "FAKE_QQDT": ""}
+                    "FAKE_QQE": "", "FAKE_QQETT": "", "FAKE_QQDT": "",
+                    "FAKE_Q": f"{LOCAL} 1-1"}
         # Garde-fou : ni sudo ni pacman ne se résolvent hors des faux outils.
         for nom in ("sudo", "pacman"):
             self.assertEqual(shutil.which(nom, path=self.env["PATH"]), str(bin_ / nom))
@@ -366,10 +412,50 @@ class MainTest(unittest.TestCase):
     def test_installe_les_manquants(self):
         code, out, _, _, journal = self.lancer()
         self.assertEqual(code, 0)
-        self.assertIn("sudo pacman -S --needed " + " ".join(sorted(self.veut)), journal)
+        self.assertIn("sudo pacman -S --needed " + " ".join(sorted(self.veut - {LOCAL})), journal)
         self.assertNotIn("-Rns", journal)
         self.assertIn("paquets provisoires : ", out)
         self.assertIn("dolphin → L3-12", out)
+
+    def test_main_ordre(self):
+        code, out, _, _, journal = self.lancer(FAKE_Q="")
+        self.assertEqual(code, 0)
+        lignes = journal.splitlines()
+        self.assertEqual(lignes[0], "makepkg --force --nodeps")
+        self.assertRegex(lignes[1], rf"^sudo pacman -U --needed /\S+/{LOCAL}-1-1-any\.pkg\.tar\.zst$")
+        self.assertTrue(lignes[2].startswith("sudo pacman -S --needed "))
+        self.assertNotIn(LOCAL, lignes[2])
+        self.assertIn(f"paquets locaux à poser : 1 — {LOCAL}", out)
+
+    def test_main_pose_fakeroot_avant_makepkg(self):
+        (self.tmp / "bin/fakeroot").unlink()
+        code, _, _, _, journal = self.lancer(FAKE_Q="")
+        self.assertEqual(code, 0)
+        self.assertEqual(journal.splitlines()[:2], ["sudo pacman -S --needed fakeroot", "makepkg --force --nodeps"])
+
+    def test_pkgbuild_sans_strip_ni_debug(self):
+        texte = (ROOT / paquets.DOSSIER_LOCAUX / LOCAL / "PKGBUILD").read_text(encoding="utf-8")
+        self.assertIn("options=(!strip !debug)", texte)
+
+    def test_main_echec_makepkg(self):
+        code, _, err, _, journal = self.lancer(FAKE_Q="", FAKE_MAKEPKG_CODE="4")
+        self.assertEqual(code, 1)
+        self.assertRegex(err, r"erreur : .*makepkg")
+        self.assertNotIn("Traceback", err)
+        self.assertNotIn("sudo", journal)
+
+    def test_main_makepkg_absent(self):
+        (self.tmp / "bin/makepkg").unlink()
+        code, _, err, _, journal = self.lancer(FAKE_Q="")
+        self.assertEqual(code, 1)
+        self.assertIn("makepkg", err)
+        self.assertNotIn("sudo", journal)
+
+    def test_main_dry_run_locaux(self):
+        code, out, _, _, journal = self.lancer("--dry-run", FAKE_Q="")
+        self.assertEqual(code, 0)
+        self.assertIn(f"paquets locaux à poser : 1 — {LOCAL}", out)
+        self.assertEqual(journal, "")
 
     def test_marque_les_installes_comme_explicites(self):
         env = self.installe(FAKE_QQE="")
@@ -377,6 +463,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("--needed", journal)
         self.assertIn("sudo pacman -D --asexplicit " + " ".join(sorted(self.veut)), journal)
+        self.assertNotIn("makepkg", journal)
 
     def test_rien_a_faire_ne_lance_aucune_commande(self):
         code, _, _, _, journal = self.lancer(**self.installe())

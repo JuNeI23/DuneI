@@ -29,7 +29,9 @@ def index_theme(nom: str, herite: list[str]) -> str:
     """Contenu du fichier index.theme.
 
     Entrées : nom — nom du thème ; herite — thèmes parents, par ordre de priorité.
-    Sortie : texte du fichier, avec un unique répertoire « symbolic » de type Scalable.
+    Sortie : texte du fichier, avec un unique répertoire « symbolic » de type Scalable. FollowsColorScheme
+             demande au thème de plateforme KDE de recolorer les icônes, héritées de breeze-dark comprises, selon
+             la palette de kdeglobals : sans elle, les icônes blanches de breeze-dark restent blanches en jour (L2-49).
     Erreurs : aucune. Dépendances : aucune.
     """
     return (
@@ -37,6 +39,7 @@ def index_theme(nom: str, herite: list[str]) -> str:
         f"Name={nom}\n"
         "Comment=Pictogrammes Phosphor du thème DuneI\n"
         f"Inherits={','.join(herite)}\n"
+        "FollowsColorScheme=true\n"
         "Directories=symbolic\n"
         "\n"
         "[symbolic]\n"

@@ -2,6 +2,7 @@
 Name=DuneI
 Comment=Pictogrammes Phosphor du thème DuneI
 Inherits=Adwaita,breeze-dark,hicolor
+FollowsColorScheme=true
 Directories=symbolic
 
 [symbolic]

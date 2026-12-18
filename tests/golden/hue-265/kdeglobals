@@ -1,13 +1,16 @@
 # GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN
-# Destination : ~/.config/kdeglobals  (et ~/.local/share/color-schemes/*.colors)
-# kde-gtk-config répercute ensuite vers Breeze-GTK, sans redémarrage.
+# Destination : ~/.config/kdeglobals, lu par le thème de plateforme KDE des applications Qt.
+# Relu à chaud au signal notifyChange du démon de thème ; tailles de police en points.
 
 [General]
 ColorScheme=DuneI
 Name=Theme machine (teinte 265.0°)
 shadeSortColumn=true
-font=Source Sans 3,13,-1,5,400,0,0,0,0,0
-fixed=Source Code Pro,13,-1,5,400,0,0,0,0,0
+font=Source Sans 3,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=Source Code Pro,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Source Sans 3,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Source Sans 3,9.75,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Source Sans 3,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [Colors:View]
 BackgroundNormal=6,9,17

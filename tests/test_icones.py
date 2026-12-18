@@ -139,7 +139,7 @@ class IconesTest(unittest.TestCase):
 
     def test_index_theme(self):
         t = index_theme("DuneI", ["Adwaita", "breeze-dark", "hicolor"])
-        for attendu in ("Inherits=Adwaita,breeze-dark,hicolor", "Directories=symbolic", "Type=Scalable"):
+        for attendu in ("Inherits=Adwaita,breeze-dark,hicolor", "Directories=symbolic", "Type=Scalable", "FollowsColorScheme=true"):
             self.assertIn(attendu, t)
 
     def test_recolorable(self):

@@ -1,7 +1,9 @@
-"""Cible Qt — schéma de couleurs KDE (kdeglobals).
+"""Cible Qt — schéma de couleurs, polices, style et icônes KDE (kdeglobals).
 
-Consommé par Breeze (Qt) et, via kde-gtk-config, par Breeze-GTK (GTK 3).
-Se recharge à chaud : changer de thème ne demande aucun redémarrage.
+Destination : ~/.config/kdeglobals. Le thème de plateforme KDE (plasma-integration,
+QT_QPA_PLATFORMTHEME=kde, L2-49) le lit au lancement de chaque application Qt et le
+relit à chaud quand le démon de thème émet le signal D-Bus notifyChange.
+Les polices sont écrites au format Qt 6, poids sur l'échelle OpenType, tailles en points : 0,75 point par pixel.
 
 La correspondance est une DÉCISION DE DESIGN, pas une conversion mécanique.
 Elle projette le modèle d'élévation (niveaux lus dans [elevation]) sur les
@@ -16,12 +18,28 @@ from __future__ import annotations
 
 from ..color import to_rgb_csv
 
+# Qt compte 96 points logiques par pouce et 72 points par pouce : un pixel vaut 0,75 point.
+POINTS_PAR_PIXEL = 0.75
+# Fin d'une police au format Qt 6 (seize champs, celui qu'écrit KDE). Avec dix champs, Qt 6 lit le poids sur
+# l'ancienne échelle de Qt 5 (0 à 99) : 400 y devient Black et tout le texte passe en gras (L2-49, essai du 18 décembre).
+QT6_FIN = "0,0,0,0,0,0,0,0,0,0,1"
+
+
+def taille_points(px: float) -> str:
+    """Taille de police en points pour kdeglobals.
+
+    Entrée : px — taille en pixels lue dans [type] de tokens.toml.
+    Sortie : la taille en points, au format le plus court (13 → "9.75", 16 → "12").
+    Erreurs : TypeError si px n'est pas un nombre. Dépendances : aucune.
+    """
+    return f"{px * POINTS_PAR_PIXEL:g}"
+
 
 def emit(model: dict) -> str:
     """Schéma de couleurs KDE.
 
     Entrée : model — sortie de model.resolve.
-    Sortie : contenu de kdeglobals, une seule section [General].
+    Sortie : contenu de kdeglobals : sections [General] (schéma et polices), [Colors:*], [KDE] (style) et [Icons].
     Erreurs : KeyError si un rôle, un niveau d'élévation ou une clé du TOML manque.
     Dépendances : color.to_rgb_csv.
     """
@@ -60,17 +78,31 @@ def emit(model: dict) -> str:
     }
 
     t, name = raw["type"], raw["meta"]["name"]
+
+    def police(cle, famille, px):
+        """Ligne de police au format Qt 6, poids régulier des jetons.
+
+        Entrées : cle — clé de kdeglobals ; famille — nom de la police ; px — taille en pixels.
+        Sortie : « cle=famille,points,-1,5,poids,… ». Erreurs : KeyError si weight_regular manque.
+        Dépendances : taille_points, QT6_FIN.
+        """
+        return f"{cle}={famille},{taille_points(px)},-1,5,{t['weight_regular']},{QT6_FIN}"
+
     out = [
         "# GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN",
-        "# Destination : ~/.config/kdeglobals  (et ~/.local/share/color-schemes/*.colors)",
-        "# kde-gtk-config répercute ensuite vers Breeze-GTK, sans redémarrage.",
+        "# Destination : ~/.config/kdeglobals, lu par le thème de plateforme KDE des applications Qt.",
+        "# Relu à chaud au signal notifyChange du démon de thème ; tailles de police en points.",
         "",
         "[General]",
         f"ColorScheme={name}",
         f"Name=Theme machine (teinte {model['hue']}°)",
         "shadeSortColumn=true",
-        f"font={t['interface']},{t['base_size']},-1,5,{t['weight_regular']},0,0,0,0,0",
-        f"fixed={t['mono']},{t['base_size']},-1,5,{t['weight_regular']},0,0,0,0,0",
+        police("font", t["interface"], t["base_size"]),
+        police("fixed", t["mono"], t["base_size"]),
+        # Menus et barres d'outils ont leur propre clé ; absente, KDE y met Noto Sans 10.
+        police("menuFont", t["interface"], t["base_size"]),
+        police("toolBarFont", t["interface"], t["base_size"]),
+        police("smallestReadableFont", t["interface"], t["scale"][0]),
         "",
     ]
     for section, colors in sets.items():
