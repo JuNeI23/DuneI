@@ -8149,3 +8149,31 @@ clavier.
   pas servi.
 
 *Touché : `deploy.py`, `tests/test_deploy.py`, carnet.*
+
+### D385 · L'encart ne répond qu'à ce qui touche sa fenêtre, et les bandes s'effacent sous ce qui les couvre
+
+18 décembre 2026 · L2-100, suites de la relecture finale de L2-42 (D382) ; Nicolas a choisi de découper les bandes
+plutôt que de les retirer, et confié le reste à Claude, la feature étant purement technique.
+
+- **Les bandes découpées.** Une flottante plus récente qui couvre une partie de la bande haute ou gauche d'une plus
+  ancienne, sans en couvrir le coin, laissait cette bande entière sur le calque Top, au-dessus d'elle : sur quelques
+  pixels, le pointeur allait à la bande et non à la fenêtre de devant. `zones.js` retranche désormais de chaque bande
+  les rectangles des fenêtres du calque plus récentes du même bureau (`soustraire`, `zonesLibres`). La partie libre
+  garde son rôle ; la retirer entière aurait rendu l'encart de la fenêtre de derrière inaccessible pour rien.
+- **Les événements filtrés.** Chaque événement de Hyprland cachait l'encart affiché, même le déplacement d'une autre
+  fenêtre ou un changement de bureau sur l'autre écran. `zones.js` (`cache`) ne le cache plus que pour la fermeture,
+  le déplacement ou la bascule flottante de la fenêtre visée (adresse comparée sans « 0x », que les événements
+  omettent), pour un plein écran de la fenêtre active sur son bureau (l'événement ne nomme pas sa fenêtre : la coque
+  tient l'adresse active par `activewindowv2`), et pour l'accueil ouvert ou fermé sur son écran. `workspacev2` ne nomme
+  pas son écran : la relecture qui le suit rend la fenêtre visée inéligible si son bureau n'est plus affiché, et
+  l'encart se cache alors ; il reste en place si le changement a eu lieu sur l'autre écran.
+- **Le plein écran vrai.** Éprouvé dans un Hyprland imbriqué : sous un plein écran vrai, une zone posée sur un calque
+  Top ne reçoit plus aucun survol, alors qu'elle le reçoit au même endroit sans plein écran. Les bandes des flottantes
+  cachées ne volaient donc rien ; elles sont écartées quand même, tout le bureau devenant inéligible, pour que les
+  zones ne décrivent jamais des fenêtres invisibles ni ne dépendent de cet ordre de Hyprland.
+- **Le repli neutre.** `EtatFenetres.qml` recopiait les valeurs de `tokens.toml` et de `motion.toml` en repli. Tant que
+  le thème n'est pas chargé, les jetons valent désormais `null` : aucune zone n'est posée, aucune cible calculée, et
+  le délai de grâce vaut zéro.
+
+*Touché : `coque/Fenetres/zones.js`, `EtatFenetres.qml`, `CalqueZones.qml`, `CalqueEncart.qml`, la coque d'essai,
+`tests/test_fenetres.py`, backlog, notes de direction.*

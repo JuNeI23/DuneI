@@ -21,7 +21,7 @@ PanelWindow {
 
     required property var modelData
     readonly property var ecran: EtatFenetres.ecrans.find(e => e.nom === (modelData?.name ?? "")) ?? null
-    readonly property var zones: ecran ? Zones.zonesFlottantes(EtatFenetres.fenetres, ecran, EtatFenetres.jetons) : []
+    readonly property var zones: ecran && EtatFenetres.jetons ? Zones.zonesFlottantes(EtatFenetres.fenetres, ecran, EtatFenetres.jetons) : []
 
     screen: modelData
     anchors { left: true; top: true; right: true; bottom: true }
