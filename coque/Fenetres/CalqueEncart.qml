@@ -34,7 +34,7 @@ PanelWindow {
     // de ici soit réévaluée. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
     // Dépendances : zones.js (encart, glyphe), EtatFenetres.jetons.
     function poser() {
-        if (!fenetre || !ecran || fenetre.bureau !== ecran.bureau) return
+        if (!fenetre || !ecran || !EtatFenetres.jetons || fenetre.bureau !== ecran.bureau) return
         place = Zones.encart(fenetre, ecran, EtatFenetres.jetons)
         glyphe = Zones.glyphe(fenetre)
     }
@@ -56,7 +56,7 @@ PanelWindow {
 
     Surface {
         id: plaque
-        readonly property real marge: EtatFenetres.jetons.marge
+        readonly property real marge: EtatFenetres.jetons?.marge ?? 0
         x: calque.place.x
         y: calque.place.y
         width: pastilles.implicitWidth + 2 * marge

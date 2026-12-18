@@ -11,7 +11,7 @@ import "Fenetres/zones.js" as Zones
 // tests/test_fenetres.py les éprouve dans un vrai Quickshell.
 // Entrées : commandes IPC essai calcul <fonction> <{"args": [...]} en JSON> ; pret ; substituer <JSON {fenetres,
 // ecrans}> ; miseAJour ; survolFond <gx> <gy> ; quitterFond ; survolZone <adresse> ; quitterZone <adresse> ;
-// survolEncart <true|false> ; agir <action> ; cacher ; evenement <nom> ; etat.
+// survolEncart <true|false> ; agir <action> ; cacher ; evenement <nom> <données> ; etat.
 // Sorties : calcul rend le résultat encodé en JSON, ou « erreur : <message> » si la fonction lève ; etat rend
 // {cible, encart, glyphe, demandes, envois, changements} en JSON ; changements compte les réaffectations de la
 // géométrie connue.
@@ -67,7 +67,7 @@ ShellRoot {
         function survolEncart(dedans: bool): void { EtatFenetres.survolEncart(dedans) }
         function agir(action: string): void { EtatFenetres.agir(action) }
         function cacher(): void { EtatFenetres.cacher() }
-        function evenement(nom: string): void { EtatFenetres.evenement(nom) }
+        function evenement(nom: string, donnees: string): void { EtatFenetres.evenement(nom, donnees) }
 
         // etat — état publié par EtatFenetres. Entrées : aucune. Sortie : JSON {cible, encart (coin de la plaque, local
         // à l'écran de la fenêtre visée, ou null), glyphe, demandes, envois, changements}. Erreurs : aucune.

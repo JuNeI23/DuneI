@@ -17,10 +17,11 @@ import "zones.js" as Zones
 // surfaces, l'encart reste affiché pendant motion.delays.encart (passage de la gouttière à la plaque), puis se cache.
 // Aucun sondage, aucune minuterie au repos : la géométrie se relit à l'entrée et aux événements de Hyprland.
 // Entrées : survolFond(gx, gy), quitterFond(), survolZone(adresse), quitterZone(adresse), survolEncart(dedans),
-//           appelés par le fond et les calques ; agir(action) par les pastilles de l'encart ; Hyprland.rawEvent ;
+//           appelés par le fond et les calques ; agir(action) par les pastilles de l'encart ; Hyprland.rawEvent, nom
+//           et données ;
 //           substitut, réservé aux coques d'essai : {fenetres, ecrans}, décrits comme dans zones.js, à la place de
 //           Hyprland et de Quickshell.screens, relu par relire() seulement.
-// Sorties : fenetres, ecrans, les descriptions connues ; jetons, ceux de zones.js ; cible ; fenetreCible, sa
+// Sorties : fenetres, ecrans, les descriptions connues ; jetons, ceux de zones.js, null avant le thème ; cible ; fenetreCible, sa
 //           description ou null ; envois, les expressions consignées sous substitut au lieu d'être envoyées ;
 //           demandes, le nombre de relectures demandées sous substitut.
 // Erreurs : aucune levée ; une fenêtre sans géométrie connue (lastIpcObject vide) est ignorée, et une action sur une
@@ -38,16 +39,15 @@ Singleton {
     property var ecrans: []
     property string cible: ""
     readonly property var fenetreCible: cible === "" ? null : fenetres.find(f => f.adresse === cible) ?? null
-    readonly property var jetons: Object.assign({ retrait: Theme.space?.scale[2] ?? 12 },
-                                                Theme.tokens?.encart ?? { bande: 8, haut: 96, gauche: 48, marge: 6 })
+    // Jetons de zones.js, null tant que le thème n'est pas chargé : aucune zone ni cible n'est alors calculée.
+    readonly property var jetons: Theme.tokens?.encart && Theme.space
+                                  ? Object.assign({ retrait: Theme.space.scale[2] }, Theme.tokens.encart) : null
 
-    // Événements de Hyprland qui relisent la géométrie ; ceux de cacheurs cachent aussi l'encart. Le focus
-    // (activewindowv2) suit le pointeur dans une gouttière (follow_mouse) et une ouverture ne déplace pas la fenêtre
-    // visée : ces deux-là relisent sans cacher, sans quoi l'encart s'éteindrait à son apparition.
+    // Événements de Hyprland qui relisent la géométrie ; zones.js (cache) décide lesquels cachent aussitôt l'encart.
     readonly property var relecteurs: ["openwindow", "closewindow", "movewindowv2", "changefloatingmode", "fullscreen",
                                        "workspacev2", "activespecialv2", "activewindowv2"]
-    readonly property var cacheurs: ["closewindow", "movewindowv2", "changefloatingmode", "fullscreen", "workspacev2",
-                                     "activespecialv2"]
+    // Adresse de la fenêtre active, tenue par activewindowv2 : un plein écran ne nomme pas sa fenêtre.
+    property string actif: ""
 
     // Position du pointeur sur les surfaces qui révèlent l'encart.
     property bool dansFond: false
@@ -110,15 +110,15 @@ Singleton {
     // presente — dit si une adresse désigne une fenêtre connue qui reçoit encore un encart.
     // Entrée : a, une adresse. Sortie : booléen. Erreurs : aucune. Dépendances : zones.js (eligible).
     function presente(a) {
-        return a !== "" && fenetres.some(f => f.adresse === a && Zones.eligible(f, ecrans))
+        return a !== "" && fenetres.some(f => f.adresse === a && Zones.eligible(f, ecrans, fenetres))
     }
 
     // reevaluer — déduit la cible de la position du pointeur et de la géométrie connue.
     // Rôle : une zone de flottante survolée l'emporte, puis le point du fond ; sans fenêtre visée, l'encart survolé
     // garde sa cible ; une cible disparue s'efface aussitôt ; sinon le délai de grâce part, s'il ne court pas déjà.
-    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : presente, zones.js (cible), grace.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : presente, jetons, zones.js (cible), grace.
     function reevaluer() {
-        const visee = presente(zone) ? zone : dansFond ? Zones.cible(fenetres, ecrans, gx, gy, jetons) : ""
+        const visee = presente(zone) ? zone : dansFond && jetons ? Zones.cible(fenetres, ecrans, gx, gy, jetons) : ""
         if (visee !== "") {
             grace.stop()
             cible = visee
@@ -198,18 +198,22 @@ Singleton {
         cible = ""
     }
 
-    // evenement — un événement de Hyprland : relit la géométrie, et cache l'encart pour ceux de cacheurs.
-    // Entrée : nom, le nom de l'événement. Sortie : aucune. Erreurs : aucune ; un autre nom est ignoré.
-    // Dépendances : relecteurs, cacheurs, cacher, rafraichir.
-    function evenement(nom: string): void {
+    // evenement — un événement de Hyprland : relit la géométrie, et cache l'encart affiché si l'événement touche la
+    // fenêtre visée, son bureau ou son écran ; activewindowv2 tient aussi l'adresse de la fenêtre active.
+    // Entrées : nom, donnees, le nom et les données de l'événement. Sortie : aucune.
+    // Erreurs : aucune ; un nom absent de relecteurs est ignoré. Dépendances : relecteurs, zones.js (cache), cacher,
+    // rafraichir.
+    function evenement(nom: string, donnees: string): void {
         if (!relecteurs.includes(nom)) return
-        if (cacheurs.includes(nom)) cacher()
+        if (nom === "activewindowv2") actif = donnees
+        if (cible !== "" && Zones.cache(nom, donnees, cible, fenetres, ecrans, actif)) cacher()
         rafraichir()
     }
 
+    // Délai de grâce ; sans jetons de mouvement, nul : l'encart se cache aussitôt.
     Timer {
         id: grace
-        interval: Theme.motion?.delays?.encart ?? 250
+        interval: Theme.motion?.delays?.encart ?? 0
         onTriggered: racine.cacher()
     }
 
@@ -217,6 +221,6 @@ Singleton {
         target: racine.substitut ? null : Hyprland
         // onRawEvent — confie chaque événement brut de Hyprland à evenement. Entrée : e (name, data). Sortie : aucune.
         // Erreurs : aucune. Dépendances : racine.evenement.
-        function onRawEvent(e) { racine.evenement(e.name) }
+        function onRawEvent(e) { racine.evenement(e.name, e.data) }
     }
 }
