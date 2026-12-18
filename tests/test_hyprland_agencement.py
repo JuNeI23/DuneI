@@ -137,11 +137,19 @@ class AgencementTest(unittest.TestCase):
         out = self.lines(DEUX + "M.apply()\n" + un + "M.evaluer()\n")
         self.assertEqual(out, [])
 
-    def test_ecran_retire_encore_liste(self):
-        # Pendant monitor.removed, Hyprland liste encore l'écran qui part (relevé sur le banc) : il est exclu par son nom.
-        out = self.lines(DEUX + 'M.apply()\nM.evaluer(nil, "HDMI-A-1")\n',
+    def test_eteindre_ne_recharge_pas(self):
+        # Éteindre un écran émet monitor.removed (relevé sur le banc) ; listé désactivé, il garde l'ensemble.
+        out = self.lines(DEUX + 'M.apply()\n'
+                         f'MONITORS = {{ {{ "eDP-1", "{PORTABLE}" }}, {{ "HDMI-A-1", "{TERRA}", false }} }}\nM.evaluer()\n',
                          ENTREE.format(p=PORTABLE, t=TERRA, a="true", b="true"))
-        self.assertEqual(out[-1], ["exec", "hyprctl reload"])
+        self.assertEqual(len(out), 2)
+        self.assertNotIn(["exec", "hyprctl reload"], out)
+
+    def test_differer(self):
+        # Pendant monitor.removed, Hyprland liste encore l'écran débranché : l'évaluation attend DELAI ms.
+        out = self.lines(DEUX + 'hl.timer = function(f, o) print("timer", o.timeout, o.type) f() end\n'
+                         'M.apply()\nM.differer()\n', ENTREE.format(p=PORTABLE, t=TERRA, a="true", b="true"))
+        self.assertEqual(out[-1], ["timer", "50", "oneshot"])
 
     def test_meme_ensemble_ne_refait_rien(self):
         out = self.lines(DEUX + "M.apply()\nM.evaluer()\n", ENTREE.format(p=PORTABLE, t=TERRA, a="true", b="true"))

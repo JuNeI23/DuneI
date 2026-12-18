@@ -63,9 +63,9 @@ function M.evaluer(ferme)
 end
 
 -- apply : lie le commutateur du couvercle, suit les écrans ajoutés et retirés, puis évalue une fois.
--- Entrée : avant (fonction, facultative), appelée à chaque écran ajouté ou retiré avant l'évaluation du couvercle,
--- avec nil puis le nom de l'écran retiré (nil pour un ajout) : pendant monitor.removed, Hyprland liste encore l'écran
--- qui part. Le moteur d'agencement (L2-102) y réévalue l'ensemble, sans dépendre de l'ordre des écouteurs.
+-- Entrée : avant (fonction, facultative), appelée sans argument à chaque écran ajouté ou retiré, avant l'évaluation
+-- du couvercle : le moteur d'agencement (L2-102) y programme la réévaluation de l'ensemble, sans dépendre de l'ordre
+-- d'inscription des écouteurs.
 -- Sortie : aucune. Erreurs : celles de hl.bind et hl.on.
 -- Dépendances : API hl de Hyprland 0.56, evaluer.
 -- Un rechargement réapplique la règle machine et rallume l'écran interne : d'où la remise à zéro.
@@ -76,12 +76,12 @@ function M.apply(avant)
             { locked = true, submap_universal = true, description = "Couvercle fermé : écran interne désactivé si un autre écran est actif" })
     hl.bind("switch:off:Lid Switch", function() M.evaluer(false) end,
             { locked = true, submap_universal = true, description = "Couvercle ouvert : écran interne rétabli" })
-    local suivre = function(retire)
-        if avant then avant(nil, retire) end
+    local suivre = function()
+        if avant then avant() end
         M.evaluer()
     end
-    hl.on("monitor.added", function() suivre(nil) end)
-    hl.on("monitor.removed", function(m) suivre(m and m.name) end)
+    hl.on("monitor.added", suivre)
+    hl.on("monitor.removed", suivre)
     M.evaluer()
 end
 

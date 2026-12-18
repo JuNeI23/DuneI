@@ -108,11 +108,11 @@ class CouvercleTest(unittest.TestCase):
         # Le moteur d'agencement réévalue l'ensemble avant le couvercle, quel que soit l'ordre des écouteurs (L2-102).
         out = self.lines('local h = {}\nhl.on = function(e, f) h[e] = f end\nhl.bind = function() end\n'
                          'MONITORS = { "eDP-1", "DP-1" }\nM.etat = "echo \'b true\'"\n'
-                         'M.apply(function(f, r) print("avant", tostring(f), tostring(r)) end)\nM.desactive = nil\n'
+                         'M.apply(function(...) print("avant", select("#", ...)) end)\nM.desactive = nil\n'
                          'print("--")\nh["monitor.added"]({ name = "DP-1" })\nM.desactive = nil\n'
                          'h["monitor.removed"]({ name = "DP-2" })\n')
-        self.assertEqual(out[out.index(["--"]):], [["--"], ["avant", "nil", "nil"], ["monitor", "eDP-1", "true"],
-                                                   ["avant", "nil", "DP-2"], ["monitor", "eDP-1", "true"]])
+        self.assertEqual(out[out.index(["--"]):], [["--"], ["avant", "0"], ["monitor", "eDP-1", "true"],
+                                                   ["avant", "0"], ["monitor", "eDP-1", "true"]])
 
     def test_lid_state(self):
         out = self.lines('for _, c in ipairs({ "echo \'b true\'", "echo \'b false\'", "false", "true" }) do '

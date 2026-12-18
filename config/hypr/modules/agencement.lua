@@ -11,6 +11,9 @@ local M = {
     fichier = (os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")) .. "/dunei/ecrans.lua",
     courante = nil,   -- Clé de l'ensemble évalué en dernier ; nil avant la première évaluation.
     emis = false,     -- Vrai dès qu'une règle de ce module ou de la coque a été émise depuis le dernier chargement.
+    -- Attente, en ms, entre un écran ajouté ou retiré et l'évaluation : pendant monitor.removed, Hyprland liste encore
+    -- l'écran débranché, et un écran éteint émet aussi monitor.removed en restant listé (relevés du banc, L2-102).
+    DELAI = 50,
 }
 
 -- signaler : écrit un message dans le journal du système, Hyprland n'offrant pas de journal au Lua.
@@ -20,18 +23,15 @@ function M.signaler(texte)
 end
 
 -- moniteurs : écrans branchés, désactivés compris (un écran interne éteint par le couvercle reste dans l'ensemble).
--- Entrée : retire (chaîne, facultative), nom d'un écran à exclure : celui qui part, que Hyprland liste encore pendant
--- monitor.removed. Sortie : liste de { nom, description, cle } ; cle vaut la description, le nom sans description, ou
+-- Entrée : aucune. Sortie : liste de { nom, description, cle } ; cle vaut la description, le nom sans description, ou
 -- « <description> (<nom>) » quand deux écrans partagent une description, comme dans coque/Ecrans/ecrans.js.
 -- Erreurs : aucune. Dépendances : hl.get_monitors.
-function M.moniteurs(retire)
+function M.moniteurs()
     local liste, compte = {}, {}
     for _, m in ipairs(hl.get_monitors({ all = true })) do
         local d = m.description or ""
-        if m.name ~= retire then
-            liste[#liste + 1] = { nom = m.name, description = d }
-            if d ~= "" then compte[d] = (compte[d] or 0) + 1 end
-        end
+        liste[#liste + 1] = { nom = m.name, description = d }
+        if d ~= "" then compte[d] = (compte[d] or 0) + 1 end
     end
     for _, m in ipairs(liste) do
         m.cle = m.description == "" and m.nom or (compte[m.description] > 1 and m.description .. " (" .. m.nom .. ")")
@@ -103,13 +103,12 @@ function M.appliquer(agencement, ferme)
 end
 
 -- evaluer : applique l'agencement de l'ensemble branché quand l'ensemble a changé.
--- Entrées : ferme (booléen, facultatif), état du couvercle ; retire (chaîne, facultative), écran qui part.
--- Sortie : aucune. Même ensemble : rien. Ensemble changé
+-- Entrée : ferme (booléen, facultatif), état du couvercle. Sortie : aucune. Même ensemble : rien. Ensemble changé
 -- après des règles émises : « hyprctl reload », qui repart des règles du dépôt et rappelle apply. Sinon : l'entrée du
 -- fichier, s'il y en a une. Erreurs : celles de appliquer et hl.exec_cmd. Dépendances : moniteurs, cle, lire,
 -- appliquer.
-function M.evaluer(ferme, retire)
-    local cle = M.cle(M.moniteurs(retire))
+function M.evaluer(ferme)
+    local cle = M.cle(M.moniteurs())
     if cle == M.courante then return end
     if M.courante ~= nil and M.emis then
         hl.exec_cmd("hyprctl reload")
@@ -121,8 +120,15 @@ function M.evaluer(ferme, retire)
     if type(agencement) == "table" then M.appliquer(agencement, ferme) end
 end
 
+-- differer : programme une évaluation dans M.DELAI ms, une fois la liste des écrans de Hyprland à jour. Le couvercle
+-- l'appelle à chaque écran ajouté ou retiré. Entrée : aucune. Sortie : aucune. Erreurs : celles de hl.timer.
+-- Dépendances : hl.timer, evaluer.
+function M.differer()
+    hl.timer(function() M.evaluer() end, { timeout = M.DELAI, type = "oneshot" })
+end
+
 -- apply : remet l'état du module à zéro et évalue une fois. Le module ne s'abonne à rien : le couvercle appelle
--- evaluer avant lui-même à chaque écran ajouté ou retiré. Entrée : aucune. Sortie : aucune.
+-- differer avant lui-même à chaque écran ajouté ou retiré. Entrée : aucune. Sortie : aucune.
 -- Erreurs : celles de evaluer. Dépendances : evaluer.
 function M.apply()
     M.courante, M.emis = nil, false

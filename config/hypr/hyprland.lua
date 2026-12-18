@@ -48,5 +48,5 @@ agencement.apply()
 
 -- Couvercle : écran interne désactivé couvercle fermé si un autre écran est actif. Chargé après le
 -- fragment machine, dont la règle d'écran est ainsi rétablie par un simple rechargement (L1-09). À chaque écran
--- ajouté ou retiré, l'agencement est réévalué d'abord.
-require("modules.couvercle").apply(agencement.evaluer)
+-- ajouté ou retiré, la réévaluation de l'agencement est programmée d'abord.
+require("modules.couvercle").apply(agencement.differer)
