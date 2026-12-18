@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.99. Historique en fin de document.
+Version 2.00. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1376,7 +1376,7 @@ hl.monitor({ output = "eDP-1", mode = "1920x1200@60", position = "0x0", scale = 
 
 Un changement d'échelle dans le fichier machine s'applique à chaud, sans redémarrer la session.
 
-**Les écrans inconnus** (D25) relèvent de la règle commune de `config/hypr/modules/ecrans.lua`, qui ne nomme aucun matériel : `output = ""`, mode préféré, position `auto-right`, échelle `auto`. Hyprland n'applique cette règle qu'aux sorties qu'aucune autre règle ne vise ; entre deux règles qui correspondent, la dernière déclarée l'emporte. Un écran de passage — vidéoprojecteur, salle de réunion — étend donc le bureau à droite, à sa résolution native. La duplication sera une action manuelle de l'interface d'agencement (L3-10) ; le couvercle fermé avec un écran externe est traité avec la veille (L1-09). Un écran externe fixe se déclare dans le fichier machine, **par sa description** (`desc:<marque> <modèle>`, comparée au début de la description), jamais par son port : le même écran peut changer de prise.
+**Les écrans inconnus** (D25) relèvent de la règle commune de `config/hypr/modules/ecrans.lua`, qui ne nomme aucun matériel : `output = ""`, mode préféré, position `auto-right`, échelle `auto`. Hyprland n'applique cette règle qu'aux sorties qu'aucune autre règle ne vise ; entre deux règles qui correspondent, la dernière déclarée l'emporte. Un écran de passage — vidéoprojecteur, salle de réunion — étend donc le bureau à droite, à sa résolution native. Le contrôle suit le pointeur (L2-101, D389) : `SUPER + n` et les points de la presqu'île amènent le bureau sur l'écran sous le pointeur, `hl.dsp.focus({ workspace, on_current_monitor = true })`, et l'échangent avec l'autre écran s'il l'affiche. La recopie est écartée : l'écran copié devient inatteignable. L'agencement des écrans viendra avec L2-102 ; le couvercle fermé avec un écran externe est traité avec la veille (L1-09) : `couvercle.lua` donne à l'écran externe le bureau que montrait l'écran interne, Hyprland rangeant sinon ce bureau derrière le sien ; à la réouverture, Hyprland rend un bureau à l'écran interne, et les deux écrans peuvent se retrouver échangés. Un écran externe fixe se déclare dans le fichier machine, **par sa description** (`desc:<marque> <modèle>`, comparée au début de la description), jamais par son port : le même écran peut changer de prise.
 
 Au débranchement, Hyprland renvoie les bureaux de l'écran perdu sur un écran restant, et les rend au rebranchement **sur le même port**.
 
@@ -3366,6 +3366,7 @@ le 18 décembre 2026.
 | 1.97 | 2026-12-18 | Section de la transition jour/nuit en vague (L2-86, D386, D387) ; `make shaders` traite chaque shader de la coque |
 | 1.98 | 2026-12-18 | Transition jour/nuit en vague : marge portée à 1 100 ms pour Firefox, recette validée (L2-86) |
 | 1.99 | 2026-12-18 | Recette de la veille avec écran externe faite (L1-09) ; plantage de la coque à l'ajout d'un écran corrigé (D388) |
+| 2.00 | 2026-12-18 | Écrans : navigation à deux écrans, le bureau vient sur l'écran sous le pointeur (L2-101, D389) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

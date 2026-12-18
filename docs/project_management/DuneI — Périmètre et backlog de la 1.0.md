@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.32. Historique en fin de document.
+Version 2.33. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **213 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -354,7 +354,8 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-98 | B | Fait | Dépôts propres à une machine dans `paquets.toml` — `make paquets` refuse `caladan` depuis D314, le dépôt officiel `multilib` y étant activé pour Steam, et rangerait `steam`, `bitwarden` et les `lib32-*` en excédent retirable ; admettre `multilib` pour la seule section de `caladan`, y déclarer ces paquets, et adapter `controler` ; relevé pendant L2-49 (D379) — **fait (D380), recette validée le 18 décembre 2026** : clé `depots` dans la section d'une machine (format 0.3.0), dépôt manquant activé dans `/etc/pacman.conf` puis `pacman -Syu`, Steam, Bitwarden et les `lib32-*` déclarés pour `caladan` |
 | L2-99 | B | Écrit | Décorations en Lua de Hyprland 0.58 (`hl.decoration.register`) — à réévaluer à la sortie de 0.58 contre l'encart des pastilles de L2-42 (D381) : une décoration suivrait les animations du compositeur, que l'encart ne suit pas, mais sa boîte d'épaisseur fixe, extérieure à la fenêtre, débordait d'une gouttière de 8 px dans la version de la branche principale relevée le 18 décembre 2026 |
 | L2-100 | C | Fait | Encart des pastilles, suites mineures de la relecture finale de L2-42 (D382) — (a) une bande haute ou gauche d'une flottante que couvre en partie une flottante plus récente, sans en couvrir le coin, garde sa zone et vole quelques pixels de pointeur à celle de devant : la retirer ou la découper ; (b) un événement d'une autre fenêtre, ou un changement de bureau sur l'autre écran, cache l'encart affiché : ne cacher que pour la fenêtre visée, son bureau ou son écran ; (c) sous un plein écran vrai, les bandes des flottantes cachées derrière restent posées sur la couche Top : éprouver si elles prennent le pointeur, et sinon écarter tout le bureau ; (d) les valeurs de repli des jetons dans `EtatFenetres.qml` recopient `tokens.toml` et `motion.toml` : un repli neutre tant que les jetons ne sont pas chargés — **fait (D385), recette validée à l'écran le 18 décembre 2026** : bandes découpées par les flottantes plus récentes, encart caché seulement par ce qui touche sa fenêtre, son bureau ou son écran, bureau d'un plein écran vrai écarté (le calque Top n'y prenait déjà plus le pointeur, éprouvé en Hyprland imbriqué), jetons `null` tant que le thème manque |
-| L2-101 | B | Écrit | Fonctionnement à deux écrans — demande de Nicolas à la recette de L1-09 avec écran externe, à reprendre depuis le début : bureaux de chaque écran, même bureau sur deux écrans (la recopie de Hyprland rend l'écran copié inatteignable), sort des bureaux de l'écran interne capot fermé et au retour d'un écran ; conception en cours |
+| L2-101 | B | Fait | Navigation à deux écrans — **fait (D389), recette validée à l'écran le 18 décembre 2026** : `SUPER + n`, `SUPER` + molette, le clic et la molette sur la presqu'île changent le bureau de l'écran sous le pointeur, échangé avec l'autre écran s'il l'affiche ; capot fermé, l'écran externe affiche aussitôt le bureau de l'écran interne ; recopie écartée |
+| L2-102 | B | Écrit | Agencement des écrans — avancé de L3-10 à la demande de Nicolas (D389), DuneI devant aller sur une machine à deux écrans : une page de Paramètres où l'on fait glisser les écrans pour que leurs positions logiques correspondent à leur disposition physique, comme sous Windows ; repérage à faire (rices, `nwg-displays`, `hyprmon`, API de Hyprland), maquettes, enregistrement par machine |
 
 ### Lot 3 — la bascule
 
@@ -369,7 +370,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-07 | A | Configuré | Service de montage des volumes amovibles |
 | L3-08 | B | Écrit | Interface de montage et d'éjection des volumes |
 | L3-09 | B | Écrit | Interface d'appairage Bluetooth — l'appairage sans code (casques, enceintes, souris) est fait dans le popover (L2-14, D107) ; reste l'agent d'appairage BlueZ pour les appareils à code (clavier, téléphone), que Quickshell ne fournit pas |
-| L3-10 | B | Écrit | Interface d'agencement multi-écran |
+| L3-10 | B | Retiré | Interface d'agencement multi-écran — **avancée au lot 2 (L2-102, D389)** |
 | L3-11 | E | Configuré | Appliquer la grille de sélection du chapitre 12 — terminal : kitty, provisoire depuis L1-18, face à Konsole, seul candidat de la famille coopérative (D52) |
 | L3-12 | E | Configuré | Gestionnaire de fichiers |
 | L3-13 | E | Configuré | Éditeur de texte |
@@ -582,6 +583,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.30 | 2026-12-18 | L2-86 fait (D386, D387) : vague jour/nuit, onde à crête depuis le glyphe après la fin des rechargements ; recette à l'écran en attente |
 | 2.31 | 2026-12-18 | L2-86 : recette validée à l'écran, marge de redessin portée à 1 100 ms pour Firefox |
 | 2.32 | 2026-12-18 | L1-09 : recette avec écran externe, plantage de la coque à l'ajout d'un écran corrigé (D388) ; ajout de L2-101, fonctionnement à deux écrans |
+| 2.33 | 2026-12-18 | L2-101 fait (D389) : navigation à deux écrans, recette validée ; L3-10 avancé au lot 2 (L2-102) |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

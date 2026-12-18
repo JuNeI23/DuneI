@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.23. Historique en fin de document.
+Version 2.24. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -862,6 +862,8 @@ Le passage entre le jour et la nuit se fait désormais d'un seul geste, par une 
 
 La recette de L1-09 avec écran externe, en attente depuis le lot 1, s'est faite le 18 décembre 2026, un écran étant enfin branché à `caladan`. Capot fermé sur batterie, l'écran interne s'éteint sans veille et revient à la réouverture ; la veille et le réveil passent écran branché, et le rétroéclairage du clavier s'éteint pendant la veille. Au réveil, l'écran externe se déconnecte puis revient de lui-même après quelques secondes, ce que DuneI ne commande pas. Deux défauts sont apparus. La coque plantait à chaque écran ajouté, écran interne rallumé ou externe revenu : la vague, le halo et la capture créaient leur calque par écran depuis un composant que le ramasse-miettes de JavaScript finissait par détruire, défaut entré avec le halo le 14 décembre ; prouvé dans un Hyprland imbriqué, il est corrigé sur une branche à part (D388). Capot fermé, ensuite, les bureaux de l'écran interne passent bien sur l'écran externe, mais derrière le sien, si bien que les fenêtres semblent rester sur l'écran éteint. Nicolas veut reprendre depuis le début le fonctionnement à deux écrans. Prochaine étape : L2-101, la conception du fonctionnement à deux écrans, qui reprendra le cas du capot fermé.
 
+La navigation à deux écrans est écrite (L2-101, D389). Le contrôle suit le pointeur, sans écran principal : `SUPER + n`, `SUPER` + molette et les points de la presqu'île changent le bureau de l'écran sous le pointeur, et si l'autre écran l'affiche, les deux échangent leurs bureaux, ce que Hyprland fait seul. Nicolas avait d'abord voulu le même bureau sur deux écrans ; la recopie de Hyprland, éprouvée sur un Hyprland imbriqué, rend l'écran copié inatteignable au pointeur, et l'échange couvre le besoin. Capot fermé, l'écran externe affiche aussitôt le bureau de l'écran interne, au lieu de le ranger derrière le sien : Nicolas a d'abord voulu retirer cette reprise, mais la transition qu'il trouvait laide venait du plantage de la coque, et il l'a gardée. La recette a aussi validé à l'écran la correction du plantage de la coque (D388, PR #115), fusionnée. Nicolas a validé la navigation et le capot à l'écran le 18 décembre 2026. Prochaine étape : L2-102, l'agencement des écrans, avancé du lot 3 parce que DuneI ira sur une machine à deux écrans.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -886,6 +888,7 @@ La recette de L1-09 avec écran externe, en attente depuis le lot 1, s'est faite
 | 2.21 | 2026-12-18 | L2-86 fait (D386, D387) : transition jour/nuit en vague ; prochaine étape : recette de L2-86 |
 | 2.22 | 2026-12-18 | L2-86 : recette validée à l'écran, marge portée à 1 100 ms pour Firefox ; prochaine étape à choisir par Nicolas |
 | 2.23 | 2026-12-18 | L1-09 : recette avec écran externe, plantage de la coque à l'ajout d'un écran corrigé (D388) ; prochaine étape : L2-101, fonctionnement à deux écrans |
+| 2.24 | 2026-12-18 | L2-101 fait (D389), navigation à deux écrans validée ; prochaine étape : L2-102, agencement des écrans |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

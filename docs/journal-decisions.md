@@ -8265,3 +8265,25 @@ détruire. Le prochain écran ajouté, interne rallumé ou externe revenu, fait 
 
 *Touché : `coque/Pointeur/FenetrePointeur.qml`, `coque/Vague/FenetreVague.qml`, `coque/Capture/FenetreCapture.qml`,
 `tests/test_coque_qml.py`.*
+
+### D389 · Le bureau demandé vient sur l'écran sous le pointeur, par l'échange natif de Hyprland
+
+18 décembre 2026 · L2-101. À la recette de L1-09 avec écran externe, `SUPER + 1` tapé sur l'écran externe envoyait
+Nicolas sur l'écran interne, qui passait au bureau 1. Le contrôle suit le pointeur, sans écran principal : `SUPER + n`,
+`SUPER` + molette, le clic et la molette sur les points de la presqu'île passent désormais `on_current_monitor` à
+`hl.dsp.focus`. Le bureau vient sur l'écran courant ; s'il est affiché par l'autre écran, les deux échangent leurs
+bureaux. `SUPER + Maj + n` ne change pas.
+
+- **Voies écartées.** Des bureaux propres à chaque écran (greffons `split-monitor-workspaces`, `hyprsplit`) : Nicolas
+  veut une seule rangée partagée. Le même bureau sur deux écrans par la recopie de Hyprland (`mirror`), d'abord
+  demandé : éprouvé sur un Hyprland imbriqué, l'écran copié sort de la disposition, le pointeur et le clavier ne
+  l'atteignent plus, et l'activer bascule le bureau de la source ; l'échange couvre le besoin.
+- **Capot fermé.** L'écran externe affiche aussitôt le bureau que montrait l'écran interne : Hyprland y range les
+  bureaux de l'écran interne, mais derrière celui qu'il affiche, et les fenêtres semblaient rester sur l'écran éteint.
+  Nicolas a d'abord demandé de retirer cette reprise, la transition lui paraissant laide ; le retrait n'avait en fait
+  pas été appliqué, la laideur venait du plantage de la coque (D388), et, l'essai refait sans plantage, il la garde. À
+  la réouverture, les deux écrans peuvent se retrouver échangés, ce qu'il accepte.
+- **Suite.** L'agencement des écrans, L3-10, est avancé au lot 2 (L2-102) : DuneI ira sur une machine à deux écrans.
+
+*Touché : `config/hypr/modules/clavier.lua`, `config/hypr/modules/couvercle.lua`, `coque/Presquile/bureaux.js`,
+`tests/test_hyprland_clavier.py`, `tests/test_hyprland_couvercle.py`, `tests/test_presquile.py`, fiche et plan de L2-101.*

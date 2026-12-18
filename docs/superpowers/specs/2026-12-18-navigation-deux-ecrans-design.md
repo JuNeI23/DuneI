@@ -1,6 +1,6 @@
 # Navigation à deux écrans (L2-101) — fiche courte
 
-Version 1.0 · 18 décembre 2026 · conception validée par Nicolas le 18 décembre 2026.
+Version 1.1 · 18 décembre 2026 · conception validée par Nicolas le 18 décembre 2026.
 
 ## Intention
 
@@ -14,6 +14,8 @@ navigation à deux écrans lui convient. DuneI ira bientôt sur une machine à d
 - `SUPER + n`, `SUPER` + molette, le clic et la molette sur les points de la presqu'île changent le bureau de
   l'écran sous le pointeur. Si l'autre écran affiche le bureau demandé, les deux écrans échangent leurs bureaux.
 - Capot fermé, écran externe branché : l'écran externe affiche aussitôt le bureau que montrait l'écran interne.
+  Nicolas a d'abord demandé de retirer cette reprise, la transition lui paraissant laide ; la laideur venait du
+  plantage de la coque (D388), et, l'essai refait sans plantage, il l'a gardée.
 
 ## Hors du périmètre
 
@@ -39,8 +41,8 @@ navigation à deux écrans lui convient. DuneI ira bientôt sur une machine à d
 - `coque/Presquile/bureaux.js` : `commandeBureau` émet la même option. Le clic se fait sur la presqu'île de l'écran
   visé, sous le pointeur : l'écran courant est donc le bon.
 - `config/hypr/modules/couvercle.lua` : avant de désactiver l'écran interne, retenir son bureau actif ; après, le
-  donner à l'écran restant (focus de cet écran, puis bureau sur l'écran courant). À la réouverture, comportement
-  de Hyprland à relever sur le banc ; corriger seulement s'il laisse un écran dans un état absurde.
+  donner au premier autre écran (focus de cet écran, puis bureau sur l'écran courant). À la réouverture, Hyprland rend
+  un bureau à l'écran interne, si bien que les deux écrans peuvent se retrouver échangés ; Nicolas l'accepte.
 - Essais : les essais de `clavier.lua` et de `bureaux.js` qui figent la commande émise sont mis à jour ; un essai
   pour le couvercle si son module en a déjà.
 
@@ -48,3 +50,10 @@ navigation à deux écrans lui convient. DuneI ira bientôt sur une machine à d
 
 La forme exacte des objets moniteur de l'API Lua (stubs de Hyprland), le choix de l'événement à suivre pour la
 réouverture.
+
+## Historique des versions
+
+| Version | Date | Changement |
+| --- | --- | --- |
+| 1.0 | 2026-12-18 | Fiche validée |
+| 1.1 | 2026-12-18 | Recette : la reprise du bureau capot fermé, un temps refusée, est gardée par Nicolas |
