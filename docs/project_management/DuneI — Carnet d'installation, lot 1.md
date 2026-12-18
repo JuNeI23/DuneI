@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.98. Historique en fin de document.
+Version 1.99. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3216,7 +3216,7 @@ et le changement de sortie audio. L'étiquette `lot1` est posée avec ces deux r
 
 - [x] Le Wi-Fi se connecte et se reconnecte après redémarrage — `wlp1s0` réactivé seul 10 s après le démarrage, 2026-10-19
 - [ ] Le son sort, et changer de sortie fonctionne — le son sort ; *réserve* : une seule sortie existe (haut-parleurs), la bascule sera éprouvée par un casque Bluetooth (L3-05, D78)
-- [ ] La veille s'endort et se réveille, trois fois, dont une avec écran externe — trois fois, relevé de L1-09 ; *réserve* : aucun écran externe (D78)
+- [x] La veille s'endort et se réveille, trois fois, dont une avec écran externe — trois fois, relevé de L1-09 ; avec écran externe le 18 décembre 2026, qui revient de lui-même quelques secondes après le réveil ; la coque y plantait, corrigé (D388)
 - [x] Décharge en veille mesurée sur quatre heures, jugée acceptable — 0,42 % par heure, relevé de L1-09 (D43)
 - [x] La fermeture du capot et la réouverture fonctionnent — relevé de L1-09
 - [x] `power-profiles-daemon` expose ses profils et le changement prend effet — trois profils sur `amd_pstate` ; `power-saver`, `performance` et `balanced` changent `platform_profile` et la préférence d'énergie du processeur, 2026-10-19
@@ -3365,6 +3365,7 @@ le 18 décembre 2026.
 | 1.96 | 2026-12-18 | Thème d'icônes : les barres GTK et Firefox sans boutons de fenêtre (L2-42, D384) |
 | 1.97 | 2026-12-18 | Section de la transition jour/nuit en vague (L2-86, D386, D387) ; `make shaders` traite chaque shader de la coque |
 | 1.98 | 2026-12-18 | Transition jour/nuit en vague : marge portée à 1 100 ms pour Firefox, recette validée (L2-86) |
+| 1.99 | 2026-12-18 | Recette de la veille avec écran externe faite (L1-09) ; plantage de la coque à l'ajout d'un écran corrigé (D388) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
