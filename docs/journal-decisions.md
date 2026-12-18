@@ -8041,3 +8041,111 @@ feature étant purement technique.
   propose plus que `graphviz` et `ninja`, libérés par ce retrait. Nicolas a validé la recette.
 
 *Touché : `paquets.py`, `paquets.toml`, `tests/test_paquets.py`, backlog, carnet, notes de direction.*
+
+### D381 · Les pastilles de fenêtre vivent dans un encart de la coque, et non dans une barre de titre
+
+18 décembre 2026 · L2-42 ; Nicolas a choisi la voie de la coque, la place en haut à gauche, la plaque de verre et la
+maquette `l2-42-pastilles-v1.html`.
+
+- **Le besoin.** Sous tuilage, aucune fenêtre tierce ne portait de pastilles : fermer, détacher ou agrandir une fenêtre
+  ne passait que par le clavier. Nicolas voulait les trois pastilles de DuneI sur chaque fenêtre, à la manière de macOS,
+  sans qu'elles mangent le contenu dessous.
+- **La voie.** L'encart est un calque Overlay de la coque (`dunei-encart`), posé à la demande d'après la géométrie que
+  Hyprland donne au moment du survol, et caché à tout événement de fenêtre ou de bureau. Il ne dépend que de l'IPC
+  stable de Hyprland, s'anime par les jetons et ne coûte rien au repos. Son prix : il ne suit pas une fenêtre en
+  mouvement, d'où la règle de le cacher dès qu'elle bouge.
+- **Écarté.** hyprbars réserve toujours une bande au-dessus du contenu ; un greffon maison doit être recompilé et
+  corrigé à chaque version de Hyprland (trois versions de hyprbars en trois semaines). Les décorations en Lua
+  (`hl.decoration.register`), fusionnées dans la branche principale de Hyprland le 8 décembre 2026, manquent à 0.57.2,
+  et leur boîte d'épaisseur fixe, extérieure à la fenêtre, déborderait d'une gouttière de 8 px : elles seront
+  réévaluées à la sortie de 0.58, ligne ajoutée au backlog.
+- **L'allure.** Le composant `Pastilles`, réutilisé tel quel : trois disques de 12 px espacés de 8 px, le premier à
+  12 px du coin haut gauche de la fenêtre, exactement comme dans Paramètres. Ils sont posés sur une plaque de verre,
+  `surfaceRaised` au verre `glass.e3`, rayon `radius.control`, 6 px autour des disques, même matériau que les popovers :
+  elle les garde lisibles sur n'importe quel contenu. Le calque est flouté par une règle de calque générée, comme les
+  autres calques de verre de la coque. L'encart paraît au ressort `overlay`, en opacité avec une échelle de 0,96 à 1,
+  en fondu seul en mouvement réduit.
+- **Toujours en couleur.** L'encart ne paraît que sur une intention de Nicolas, et le clic agit quelle que soit la
+  fenêtre active : il ne prend donc jamais le neutre des fenêtres inactives. En pratique, `follow_mouse` fait déjà de
+  la fenêtre visée la fenêtre active dès que le pointeur entre dans sa gouttière, ce que Nicolas veut.
+- **Les jetons.** `[encart]` de `tokens.toml` porte l'épaisseur des zones (8), la longueur de la bande haute (96) et de
+  la bande gauche (48), et la marge de la plaque (6) ; `motion.toml` porte la grâce de 250 ms avant l'effacement, qui
+  laisse passer le pointeur de la zone à la plaque.
+
+*Touché : `coque/Fenetres/` (nouveau module), `coque/shell.qml`, `tokens.toml`, `motion.toml`, `generated/`, bible
+(annexe E), tests `test_fenetres`, `test_quickshell_emitter`, `test_motion_generate`, `test_hyprland_entry`.*
+
+### D382 · L'encart se révèle par la gouttière, et les flottantes ont leur propre bande
+
+18 décembre 2026 · L2-42 ; Nicolas a choisi la gouttière, et une zone propre pour les flottantes.
+
+- **Le problème.** Une révélation au survol de la fenêtre elle-même aurait caché le contenu sous l'encart au moment
+  même où l'on veut y accéder. La gouttière, elle, n'a pas d'usage : l'essai du 18 décembre 2026 a montré qu'un calque
+  Background, sans masque, en reçoit le survol (697 positions relevées) sans jamais prendre le clavier.
+- **Les tuiles.** La zone de révélation est la part de gouttière qui borde le coin haut gauche : une bande de 8 px sur
+  96 px au-dessus du bord haut, une bande de 8 px sur 48 px à gauche du bord gauche. Le calque du fond, `dunei-fond`,
+  perd son masque vide et rapporte le survol en coordonnées d'écran ; il reste sans dépendance au module des fenêtres,
+  `shell.qml` reliant ses signaux à l'état.
+- **Les flottantes et les fenêtres agrandies.** Elles n'ont pas de gouttière à elles : un calque Top, `dunei-zones`,
+  pose une fine bande en L de 8 px à l'extérieur de leur coin haut gauche, par un masque d'entrée qui ne couvre que ces
+  bandes. C'est le seul endroit où quelques pixels d'une fenêtre voisine deviennent inaccessibles au pointeur ; la zone
+  n'existe donc que pour les fenêtres du bureau affiché, et une zone recouverte par une fenêtre du calque plus récente
+  est retirée, pour qu'une fenêtre d'arrière-plan ne pose pas sa zone sur celle de devant. Les fenêtres agrandies y
+  sont passées à la recette : Hyprland donne alors le pointeur à la fenêtre agrandie jusque dans les gouttières, et le
+  calque du fond ne reçoit plus rien, alors qu'un calque Top le reçoit encore.
+- **Les exclusions.** Pas d'encart sur les fenêtres de la coque (classe `org.quickshell`), qui portent leurs propres
+  pastilles, ni en plein écran vrai, ni sur l'accueil : aucune zone n'est posée sur un bureau spécial, et l'encart se
+  cache à son entrée, à la demande de Nicolas.
+- **La géométrie.** Aucun événement de Hyprland ne signale un redimensionnement ni un réagencement des tuiles, et
+  `lastIpcObject` n'est à jour qu'après `refreshToplevels()`. La coque relit donc les fenêtres et les écrans à chaque
+  entrée dans une zone et aux événements de fenêtre et de bureau, sans jamais sonder. La cible est posée tout de suite
+  sur la géométrie connue, puis corrigée par la relecture : un essai a montré que `refreshToplevels()` ne signale rien
+  quand rien n'a changé, et attendre sa réponse aurait laissé l'encart vide. Le prix : après un redimensionnement au
+  clavier, l'encart peut paraître un instant à une place périmée.
+- **La disparition.** L'encart s'efface quand le pointeur quitte la zone et la plaque, après la grâce de 250 ms. Il se
+  cache aussitôt, sans fondu, au déplacement, à la bascule flottante, au plein écran, à la fermeture, au changement de
+  bureau et à l'entrée de l'accueil. L'ouverture d'une fenêtre et le changement de fenêtre active relisent la géométrie
+  sans cacher : `follow_mouse` donne le focus à l'entrée dans la gouttière et éteindrait l'encart à son apparition.
+  Rien n'est retiré pendant un glisser à `SUPER` : Hyprland n'émet rien et tient le pointeur.
+- **La relecture finale.** Elle a fait corriger deux défauts. `refreshMonitors` signale chaque écran même inchangé : chaque relecture recréait les zones des flottantes, Qt renvoyait un survol au délégué neuf sous le pointeur, qui relançait une relecture, en boucle tant que le pointeur restait dans la bande. Une géométrie identique n'est donc plus réaffectée, et seule une entrée nouvelle dans une zone demande une relecture. Ensuite, un délégué de zone détruit sous le pointeur ne rapportait pas la sortie, si bien que la zone périmée l'emportait sur le fond et que l'encart restait sur l'ancienne fenêtre : il la rapporte désormais lui-même. Les points mineurs sont reportés à L2-100.
+
+*Touché : `coque/Fenetres/`, `coque/Fond/Fond.qml`, `coque/shell.qml`, bible (annexe E), tests `test_fenetres`,
+`test_fond`.*
+
+### D383 · L'orange bascule entre flottante et tuile, le vert agrandit
+
+18 décembre 2026 · L2-42 ; Nicolas a demandé l'orange en bascule fenêtrée/tuilée et le vert au comportement du
+clavier.
+
+- **Le rouge** ferme la fenêtre visée. Dans Paramètres, il garde `fermer()` : la fenêtre se détruit elle-même (D80), une
+  fermeture par le compositeur n'étant pas équivalente. La commande de fermeture du compositeur ne sert qu'à l'encart,
+  pour les fenêtres tierces.
+- **L'orange** n'a plus de sens de « réduire » sous tuilage : Hyprland n'annonce pas la capacité de réduction. Il
+  bascule la fenêtre entre flottante et tuilée (`hl.dsp.window.float`, `action = "toggle"`). Son glyphe dit l'état : une
+  tuile montre « détacher », un coin de cadre d'où sort une flèche ; une flottante montre « tuiler », un cadre partagé
+  en deux. Les tracés de la maquette sont la référence.
+- **Le vert** agrandit la fenêtre comme `SUPER + M` (`hl.dsp.window.fullscreen`, `mode = "maximized"`), et non en plein
+  écran vrai : Nicolas a demandé le même comportement qu'au clavier, et le clavier n'a que l'agrandissement. Une
+  fenêtre agrandie garde ses marges ; l'encart s'y révèle donc encore, et la ramener à sa tuile se fait à la souris.
+- **Une seule source.** Les trois commandes, et la normalisation des adresses, vivent dans
+  `coque/Composants/commandes.js`, que `PastillesFenetre` (Paramètres) et l'état de l'encart partagent ; ce qui
+  rejoint L2-90. Chaque commande vise la fenêtre par son adresse, jamais la fenêtre active. Les deux bascules relisent
+  les fenêtres ensuite, pour que le glyphe suive l'état.
+
+*Touché : `coque/Composants/commandes.js`, `Pastilles.qml`, `PastillesFenetre.qml`, planche des composants, bible
+(annexe E), tests `test_coque_composants`.*
+
+### D384 · Firefox et les applications GTK perdent leurs boutons de fenêtre
+
+18 décembre 2026 · L2-42 ; Nicolas a choisi « plus de croix ».
+
+- **Le constat.** Firefox et les applications GTK dessinent leur propre barre, avec leurs boutons ; sans capacité de
+  réduction annoncée, elles n'en montrent que deux. Repeindre ces boutons en pastilles n'aurait donné que le rouge et
+  le vert, et deux comportements selon l'application.
+- **La décision.** Leurs boutons sont retirés, et l'encart sert partout : un seul geste, trois pastilles. `deploy.py`
+  pose `gtk-decoration-layout=:` dans les `settings.ini` de GTK 3 et 4 qu'il écrit déjà, et règle par `gsettings`
+  `org.gnome.desktop.wm.preferences button-layout` à `:`, lu par Firefox et par les applications sous portail.
+  L'épreuve sur Firefox et zenity, validée par Nicolas, a suffi : le repli prévu par `browser.tabs.inTitlebar` n'a
+  pas servi.
+
+*Touché : `deploy.py`, `tests/test_deploy.py`, carnet.*

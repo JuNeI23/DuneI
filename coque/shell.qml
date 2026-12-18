@@ -7,6 +7,7 @@ import "Autorisation"
 import "Barre"
 import "Capture"
 import "Deconnexion"
+import "Fenetres"
 import "Fond"
 import "Galerie"
 import "Lanceur"
@@ -22,7 +23,8 @@ import "Verrou"
 import "ZoneEtat"
 
 // Coque de session de DuneI — racine chargée par « qs -c dunei » (unité dunei-coque.service).
-// Rôle : pose sur chaque écran le fond d'écran, une barre système et la presqu'île, dans le même Variants (le fond
+// Rôle : pose sur chaque écran le fond d'écran, une barre système, la presqu'île et les calques de l'encart des
+// pastilles de fenêtre (FenetresEcran, nourri du survol du fond par EtatFenetres, L2-42), dans le même Variants (le fond
 // d'abord, pour qu'il soit le plus bas), et, une seule fois hors de Variants, la fenêtre Réseau et l'application
 // Paramètres, construites seulement à leur demande, les notifications de connexion, le serveur de notifications
 // (Centre), précédé de la mémoire de son attente (MemoireAttente), la fenêtre de sa pile, sur l'écran actif, le
@@ -57,6 +59,7 @@ import "ZoneEtat"
 // Erreurs : tokens absents ou invalides → fond, barre et presqu'île transparents, erreur de Theme dans le journal de
 // Quickshell.
 // Dépendances : quickshell ≥ 0.3 (GlobalShortcut de Quickshell.Hyprland), modules Barre (Barre), Fond (Fond),
+// Fenetres (EtatFenetres, FenetresEcran),
 // Galerie (Ouvreuse), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), Pointeur (EtatPointeur,
 // FenetrePointeur), PressePapiers (EtatPressePapiers,
 // FenetrePressePapiers), Raccourcis (EtatRaccourcis, FenetreRaccourcis), Notifications (Centre,
@@ -73,7 +76,12 @@ ShellRoot {
             id: ecran
             required property var modelData
 
-            Fond { modelData: ecran.modelData }
+            Fond {
+                modelData: ecran.modelData
+                onSurvol: (gx, gy) => EtatFenetres.survolFond(gx, gy)
+                onQuitte: EtatFenetres.quitterFond()
+            }
+            FenetresEcran { modelData: ecran.modelData }
             Barre { modelData: ecran.modelData; panneau: panneauNotifications; sourceZone: EtatZone.elements }
             Presquile {
                 id: presquile
@@ -104,6 +112,9 @@ ShellRoot {
     Component.onCompleted: {
         Lanceur.fermer(); Selecteur.annuler(); Deconnexion.annuler(); Autorisation.demarrer(); Verrou.demarrer()
         EtatRaccourcis.fermer(); EtatPressePapiers.fermer(); EtatCapture.annuler(); void EtatPointeur.salve
+        // EtatFenetres écoute les événements de Hyprland dès le démarrage : il relit le mode flottant dont dépend le
+        // glyphe de l'orange des fenêtres de la coque, avant tout survol d'une gouttière.
+        void EtatFenetres.cible
     }
     Connections {
         target: Verrou

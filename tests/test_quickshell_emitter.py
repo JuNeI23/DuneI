@@ -31,7 +31,7 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(list(self.out), [
             "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
             "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
-            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou", "defilement", "pointeur", "maj"])
+            "galerie", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou", "defilement", "pointeur", "maj", "encart"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
 
@@ -128,6 +128,11 @@ class QuickshellEmitterTest(unittest.TestCase):
         ondes en ms, opacité de départ."""
         self.assertEqual(self.out["pointeur"], {"rayonDepart": 8, "rayonFin": 72, "epaisseur": 3, "ondes": 3,
                                                 "decalage": 160, "opacite": 0.9, "rayonReduit": 40})
+
+    def test_jetons_encart(self):
+        """Les cotes de l'encart des pastilles de fenêtre (L2-42) sont émises sous encart, en px logiques : épaisseur d'une
+        zone de révélation, longueurs de ses bandes haute et gauche, marge de la plaque autour des disques."""
+        self.assertEqual(self.out["encart"], {"bande": 8, "haut": 96, "gauche": 48, "marge": 6})
 
     def test_maj(self):
         """Les jetons de l'avis des mises à jour (L2-38) sont émis sous maj : délai en jours avant l'avis ordinaire,

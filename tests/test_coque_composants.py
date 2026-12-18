@@ -655,6 +655,30 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.ipc("inactif", "true")
         self.assertEqual(self.valeur("pastilles").lower().split()[2:8], [neutre] * 3 + ["false"] * 3)
 
+    DETACHER = "M .24 .3 L .24 .76 L .7 .76 M .44 .56 L .76 .24 M .5 .24 L .76 .24 L .76 .5"
+    TUILER = "M .22 .26 L .78 .26 L .78 .74 L .22 .74 Z M .5 .26 L .5 .74"
+
+    def test_pastilles_orange_detacher(self):
+        # Le disque orange montre « détacher » par défaut, le glyphe d'une tuile (L2-42) ; le tiret a disparu.
+        self.demarrer()
+        self.assertEqual(self.valeur("pastillesOrange", "detacher"), self.DETACHER)
+
+    def test_pastilles_orange_tuiler(self):
+        # Posé à « tuiler », le disque orange montre le cadre partagé d'une flottante (L2-42).
+        self.demarrer()
+        self.assertEqual(self.valeur("pastillesOrange", "tuiler"), self.TUILER)
+
+    def test_pastilles_fenetre_commandes(self):
+        # Les trois commandes visent l'adresse de la fenêtre, normalisée en 0x…, jamais la fenêtre active (L2-42) ;
+        # une action inconnue, dont l'ancien « reduire », ne rend rien.
+        self.demarrer()
+        f = 'window = "address:0xabc"'
+        self.assertEqual(self.valeur("pastillesCommande", "fermer"), f"hl.dsp.window.close({{ {f} }})")
+        self.assertEqual(self.valeur("pastillesCommande", "flottant"), f'hl.dsp.window.float({{ {f}, action = "toggle" }})')
+        self.assertEqual(self.valeur("pastillesCommande", "agrandir"),
+                         f'hl.dsp.window.fullscreen({{ {f}, mode = "maximized", action = "toggle" }})')
+        self.assertEqual(self.valeur("pastillesCommande", "reduire"), "")
+
     def lire_jusqua(self, cle: str, attendu: str) -> str:
         """Relit une valeur journalisée jusqu'à ce qu'elle vaille l'attendu, ou que le délai expire.
 

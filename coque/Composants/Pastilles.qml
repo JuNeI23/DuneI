@@ -4,12 +4,14 @@ import QtQuick.Templates as T
 import "../Theme"
 import "etats.js" as Etats
 
-// Pastilles — les trois pastilles de fenêtre de macOS : fermer, réduire, agrandir.
+// Pastilles — les trois pastilles de fenêtre : fermer, détacher ou tuiler, agrandir.
 // Rôle : une rangée de trois disques de density.pastille de diamètre, espacés de space.scale[1] (8), aux couleurs
 // pastilles.error, pastilles.warning et pastilles.success (conception, § 7.10). Ces couleurs forment un petit jeu de
 // tokens propre, identique dans tous les thèmes : comme sur macOS, les pastilles ne suivent pas le moment. Au survol
-// du groupe, chaque disque montre son glyphe dessiné (QtQuick.Shapes) : une croix, un tiret, et les deux flèches
-// d'agrandissement de macOS (deux triangles pleins pointés vers les coins opposés). Les glyphes sont en
+// du groupe, chaque disque montre son glyphe dessiné (QtQuick.Shapes) : une croix ; sur l'orange, le glyphe selon
+// l'état de la fenêtre (orange) : « détacher », un coin de cadre d'où sort une flèche vers le haut à droite, pour une
+// tuile, ou « tuiler », un cadre partagé en deux, pour une flottante (L2-42) ; et les deux flèches d'agrandissement
+// de macOS (deux triangles pleins pointés vers les coins opposés). Les glyphes sont en
 // pastilles.glyph, le surfaceBase de la nuit : le contraste le plus fort sur les trois teintes (4,2:1 sur error, 8,8:1
 // sur warning et 8,6:1 sur success à la teinte 55), au-dessus des 3:1 demandés à un élément graphique. Le disque
 // survolé s'éclaircit et le disque pressé fonce franchement : il prend la variante de survol (pastilles.errorHover,
@@ -21,17 +23,18 @@ import "etats.js" as Etats
 // changement de thème la pose, comme partout. Sous le modificateur inactive hérité,
 // comme une fenêtre inactive de macOS, les trois disques passent au neutre color.borderDefault du thème actif et ne
 // montrent plus de glyphe ; un disque désactivé (reduireActif ou agrandirActif faux) prend ce même neutre, sans glyphe
-// ni réaction. Les pastilles ne sont pas un arrêt de tabulation (focusPolicy Qt.NoFocus) : la fenêtre se ferme, se
-// réduit et s'agrandit aussi au clavier, par Hyprland. Leur rôle sous un gestionnaire en tuiles et leur emplacement se
-// décideront avec la décoration des fenêtres (proposition : fermer la fenêtre, l'envoyer au bureau spécial, la passer
-// en plein écran) ; ce composant n'émet que des signaux.
-// Entrées : reduireActif, agrandirActif, vrais par défaut ; inactif, le modificateur inactive, hérité par défaut
+// ni réaction. Les pastilles ne sont pas un arrêt de tabulation (focusPolicy Qt.NoFocus) : la fenêtre se ferme, bascule
+// et s'agrandit aussi au clavier, par Hyprland. Sous le gestionnaire en tuiles, le rouge ferme la fenêtre, l'orange la
+// bascule entre flottante et tuilée et le vert l'agrandit (L2-42) ; ce composant n'émet que des signaux.
+// Entrées : reduireActif, agrandirActif, vrais par défaut ; orange, le glyphe de l'orange, « detacher » (défaut) ou
+// « tuiler » ; inactif, le modificateur inactive, hérité par défaut
 // (dnInactive) ; forcer, réservée à la planche de contrôle : "hover" montre les glyphes et la variante de survol des
 // trois disques sans geste, "pressed" leur variante pressée ; vide par défaut, et jamais posée par une surface de la
 // coque.
-// Sorties : signaux fermer(), reduire() et agrandir(), émis au clic du disque correspondant ; survol, vrai quand
-// le pointeur est sur le groupe (ou forcé) ; disques, le Repeater des trois disques, lu par les essais : chaque
-// disque expose couleur, la couleur visée, peinte, la couleur peinte (en fondu vers couleur), et trace, son glyphe.
+// Sorties : signaux fermer(), reduire() (la bascule flottante/tuilée) et agrandir(), émis au clic du disque
+// correspondant ; survol, vrai quand le pointeur est sur le groupe (ou forcé) ; disques, le Repeater des trois disques,
+// lu par les essais : chaque disque expose couleur, la couleur visée, peinte, la couleur peinte (en fondu vers
+// couleur), trace, son glyphe, et chemin, le tracé SVG de ce glyphe.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
 // Dépendances : QtQuick.Shapes (moteur CurveRenderer), QtQuick.Templates (AbstractButton : clic, pression),
 // Theme (density, space, pastilles, color.borderDefault, ColorSpring), etats.js (herite) ; HoverHandler, qui suit le
@@ -45,6 +48,11 @@ Row {
     property bool agrandirActif: true
     property bool inactif: Etats.herite(pastilles, "dnInactive", false)
     property string forcer: ""
+    property string orange: "detacher"
+    readonly property var glyphesOrange: ({
+        detacher: "M .24 .3 L .24 .76 L .7 .76 M .44 .56 L .76 .24 M .5 .24 L .76 .24 L .76 .5",
+        tuiler: "M .22 .26 L .78 .26 L .78 .74 L .22 .74 Z M .5 .26 L .5 .74"
+    })
     readonly property bool survol: forcer !== "" || zone.hovered
     readonly property alias disques: disques
 
@@ -60,11 +68,12 @@ Row {
         id: disques
 
         // Chaque disque : sa teinte du thème et son glyphe dans le carré unité (chemin SVG ; plein pour les
-        // flèches d'agrandissement, tracé sinon). Le modèle est fixe : l'activation et le signal se lisent au rang,
-        // pour qu'un changement de reduireActif ne recrée pas les disques.
+        // flèches d'agrandissement, tracé sinon). Le modèle est fixe : l'activation, le signal et le glyphe de
+        // l'orange (trace nulle, lue dans glyphesOrange) se lisent au rang, pour qu'un changement de reduireActif ou
+        // d'orange ne recrée pas les disques.
         model: [
             { teinte: "error", plein: false, trace: "M .3 .3 L .7 .7 M .7 .3 L .3 .7" },
-            { teinte: "warning", plein: false, trace: "M .25 .5 L .75 .5" },
+            { teinte: "warning", plein: false, trace: null },
             { teinte: "success", plein: true, trace: "M .25 .25 L .6 .25 L .25 .6 Z M .75 .75 L .4 .75 L .75 .4 Z" }
         ]
 
@@ -81,6 +90,7 @@ Row {
                 : Theme.pastilles?.[modelData.teinte + (enfonce ? "Pressed" : survole ? "Hover" : "")]) ?? "transparent"
             readonly property color peinte: fondu.value
             readonly property alias trace: trace
+            readonly property string chemin: modelData.trace ?? pastilles.glyphesOrange[pastilles.orange] ?? ""
 
             focusPolicy: Qt.NoFocus
             enabled: [true, pastilles.reduireActif, pastilles.agrandirActif][index]
@@ -115,7 +125,7 @@ Row {
                         strokeWidth: 1 / 10
                         fillColor: disque.modelData.plein ? trace.couleur : "transparent"
                         capStyle: ShapePath.RoundCap
-                        PathSvg { path: disque.modelData.trace }
+                        PathSvg { path: disque.chemin }
                     }
                 }
             }

@@ -354,10 +354,11 @@ halo_reach = 0.75            # portée du halo, en part du côté
 namespaces = ["dunei-barre", "dunei-attention", "dunei-presquile", "dunei-popovers", "dunei-notifications", "dunei-panneau",
               "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
               "dunei-attention-autorisation", "dunei-verrou", "dunei-raccourcis",
-              "dunei-presse-papiers"]   # calques de la coque floutés ; un namespace par client de Scene
+              "dunei-presse-papiers", "dunei-encart"]   # calques de la coque floutés ; un namespace par client de Scene
                                                                   # (L2-80, L2-81) ; le bloc du verrou, pour le verre de sa presqu'île (L2-22) ;
                                                                   # l'encoche de l'aide-mémoire des raccourcis (L2-28) ;
                                                                   # l'encoche gauche de l'historique du presse-papiers (L2-31)
+                                                                  # la plaque des pastilles de fenêtre (L2-42)
 xray = ["dunei-barre"]       # flou du seul fond ; jamais un calque qui porte de l'E3
 fondu = ["dunei-attention", "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
          "dunei-attention-autorisation"]   # calques qui apparaissent et disparaissent en fondu seul, sans le popin de layersIn/layersOut
@@ -646,6 +647,12 @@ delai_jours = 4               # jours écoulés depuis la dernière mise à jour
 sensibles = ["linux", "linux-lts", "linux-zen", "linux-hardened", "linux-firmware*", "amd-ucode", "intel-ucode",
              "glibc", "systemd"]  # motifs (glob) des paquets qui montrent l'avis aussitôt, sans attendre le délai
 terminal = [860, 540]         # largeur et hauteur du terminal flottant de dunei-maj, en px logiques
+
+[encart]                      # encart des pastilles de fenêtre, révélé par la gouttière (L2-42) ; lus sous Theme.encart.*
+bande = 8                     # épaisseur d'une zone de révélation, en px logiques : la gouttière extérieure (gaps_out)
+haut = 96                     # longueur de la bande haute, comptée depuis le coin haut gauche de la fenêtre
+gauche = 48                   # longueur de la bande gauche des flottantes, comptée depuis le même coin
+marge = 6                     # marge de la plaque de verre autour des trois disques
 
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple
