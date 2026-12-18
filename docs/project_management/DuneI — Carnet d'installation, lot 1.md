@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.96. Historique en fin de document.
+Version 1.97. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1567,7 +1567,7 @@ La graisse d'accentuation a été calibrée à l'écran à **550** : 500 était 
 make tokens              # tokens.toml  → generated/
 make motion              # motion.toml  → generated/
 make energie             # energie.toml → generated/
-make shaders             # coque/Theme/materiau.frag → generated/materiau.frag.qsb et son empreinte, si la source a changé
+make shaders             # chaque shader de la coque (materiau.frag, vague.frag) → generated/<nom>.qsb et son empreinte, si la source a changé
 make generes             # tokens, motion, energie et shaders, puis refuse si generated/ diffère de l'index ou contient un fichier hors de git
 make test                # tests unitaires et de non-régression
 make check               # generes + test
@@ -3301,6 +3301,44 @@ nouvelle ouverture de session.
 - [x] Dialogue « Ouvrir » d'une application Qt à widgets : celui de KDE, aux couleurs de DuneI
 - [x] Dolphin ouvert depuis le lanceur : unité de service, variable présente, thème DuneI ; menu contextuel en Source Sans 3
 
+## La transition jour/nuit en vague — L2-86
+
+Le glyphe jour/nuit de la barre et les commandes « Thème jour » et « Thème nuit » du lanceur ne lancent plus
+`dunei-theme` eux-mêmes : ils appellent la vague de la coque (`coque/Vague/`), qui fige chaque écran, lance
+`dunei-theme <moment>`, attend que le service réécrive `~/.local/state/dunei/applique.json` avec ce moment, puis la
+marge de redessin, et révèle l'écran par l'onde (D386, D387). `dunei-theme` lancé d'un terminal bascule comme avant,
+sans vague.
+
+### Ce que l'installation pose
+
+- `generated/vague.frag.qsb`, compilé par `make shaders` depuis `coque/Vague/vague.frag` avec son empreinte, comme le
+  matériau, et copié par `make install` sous `~/.config/dunei/`. La cible, le crochet de pré-validation et le
+  déploiement traitent chaque shader listé dans `SHADERS` du `Makefile`.
+- La table `[vague]` de `motion.toml` : durée, courbe, marge, plafond et géométrie de l'onde, dans `motion.json`.
+- La règle de calque `dunei-vague` (`config/hypr/modules/regles.lua`, `M.vague`) : pas d'animation du compositeur.
+
+### Commandes
+
+```bash
+qs -c dunei ipc call vague bascule      # jour ou nuit, l'autre moment ; aussi : vague jour, vague nuit
+qs -c dunei ipc call vague terminer     # fin immédiate (dunei-capture l'appelle avant toute capture)
+qs -c dunei ipc call vague etat         # {phase, cible, progres, reduit, gels, attendus, prets}
+```
+
+### Si la vague ne se comporte pas comme prévu
+
+- **L'écran reste figé jusqu'à 2 s** : le signal de fin n'est pas venu (service arrêté, teinte refusée). Le journal
+  de la coque porte « signal de fin absent » ; regarder `journalctl --user -u dunei-theme-appliquer.service`.
+- **Aucune onde, bascule sèche** : l'écran porte une fenêtre en plein écran vrai (voulu), ou `etat` montre
+  `attendus` vide. Un shader absent (`vague.frag.qsb` non copié) se règle par `make install`.
+- **Une application change encore après l'onde** : allonger `marge_ms` dans `[vague]`, `make motion`, `make install`.
+
+### Mesures et recette
+
+Sur `caladan`, le 18 décembre 2026 : `applique.json` est réécrit environ 800 ms après l'appui ; le terminal a fini de
+changer de couleur bien avant. La coque reste à 0 % de processeur au repos, calque posé, et monte à environ 14 % d'un
+cœur, moyenné sur 3 s, pendant une vague. Recette à l'écran par Nicolas en attente.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -3321,6 +3359,7 @@ nouvelle ouverture de session.
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
 | 1.95 | 2026-12-18 | Dépôts propres à une machine (L2-98, D380) : `make paquets` active `multilib` sur `caladan` et y installe Steam, Bitwarden et les `lib32-*` ; étapes manuelles de L2-15 et L2-49 retirées ; recette validée, `makepkg` rattaché au paquet `pacman` |
 | 1.96 | 2026-12-18 | Thème d'icônes : les barres GTK et Firefox sans boutons de fenêtre (L2-42, D384) |
+| 1.97 | 2026-12-18 | Section de la transition jour/nuit en vague (L2-86, D386, D387) ; `make shaders` traite chaque shader de la coque |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

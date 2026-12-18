@@ -8177,3 +8177,57 @@ plutôt que de les retirer, et confié le reste à Claude, la feature étant pur
 
 *Touché : `coque/Fenetres/zones.js`, `EtatFenetres.qml`, `CalqueZones.qml`, `CalqueEncart.qml`, la coque d'essai,
 `tests/test_fenetres.py`, backlog, notes de direction.*
+
+### D386 · La bascule jour/nuit se fait par une onde à crête, après la fin des rechargements
+
+18 décembre 2026 · L2-86. Forme choisie par Nicolas sur une maquette animée tournant sur deux vraies captures de son
+écran (`vague-v1`, puis `vague-v2` au rendu réel) ; moment du départ et règle de courbe tranchés par Nicolas.
+
+- **Le principe.** À l'appui sur le glyphe jour/nuit de la barre, ou sur « Thème jour » et « Thème nuit » du lanceur,
+  chaque écran est figé par une capture (`ScreencopyView`) dans un calque Overlay ; le thème bascule dessous ; une onde
+  partie du glyphe efface ensuite l'image figée et révèle l'écran, applications comprises, déjà passé à l'autre moment.
+  Aucun rice relevé ne fait cela : caelestia et DankMaterialShell n'animent que le fond d'écran, Android et macOS ne
+  font qu'un fondu.
+- **La forme.** Onde circulaire depuis le glyphe, à crête gaussienne qui soulève l'image figée et porte une frange à
+  l'accent du thème d'arrivée, en 1 000 ms sur la courbe `cubic-bezier(.54, 0, .34, .99)` de swww, départ lent et
+  arrivée amortie. Le cercle simple et le terminateur planétaire ont été écartés au profit de l'onde, la forme la plus
+  proche du mot « vague ».
+- **Le rendu réel.** Le calque est au-dessus de l'écran : il peut déformer l'image figée, pas l'écran révélé. Derrière
+  le front, l'écran paraît net, sous la frange ; seule l'ancienne image se soulève. Nicolas a validé ce rendu
+  (maquette v2) avant le code.
+- **Le départ attend la fin.** L'onde ne part qu'une fois `applique.json` réécrit par le service de thème avec le
+  moment visé, plus une marge de redessin de 150 ms, avec un plafond de 2 s. Un délai fixe court aurait laissé une
+  application en retard changer de couleur derrière la crête, ce que la vague doit cacher. Le service ne change pas :
+  il écrivait déjà `applique.json` après ses rechargements.
+- **Une courbe à durée fixe, réservée à `spectacle`.** Tout le mouvement de DuneI est fait de ressorts ; Nicolas a
+  préféré ajouter une règle plutôt qu'approcher l'onde par un ressort, qui démarre vite et aurait changé le mouvement
+  jugé sur la maquette. La table `[vague]` de `motion.toml` porte la durée et la courbe ; `generate_motion.py` refuse
+  une courbe linéaire et toute courbe à durée fixe hors de `spectacle`.
+
+*Touché : `motion.toml`, `dunei_motion/`, `coque/Vague/`, `coque/Barre/JourNuit.qml`, `coque/Lanceur/commandes.json`,
+`config/bin/dunei-capture`, `config/hypr/modules/regles.lua`, `Makefile`, `deploy.py`, `.githooks/pre-commit`, bible
+chapitres 2 et 6, fiche et plan de L2-86.*
+
+### D387 · Les règles de conduite de la vague, tranchées par Claude
+
+18 décembre 2026 · L2-86. Décisions prises par Claude dans la fiche, à vérifier par Nicolas à la recette.
+
+- **Saisie.** De l'appui au repos, le calque prend toute la surface et le clavier en exclusivité : aucun clic ni
+  aucune frappe ne tombe, à l'aveugle, sur une application cachée sous l'image figée. Le carré du glyphe jour/nuit
+  reste au pointeur ; Échap termine la vague d'un coup.
+- **Appuis.** Pendant le gel et l'attente, un nouvel appui est ignoré. Pendant l'onde, il l'interrompt (bible : toute
+  animation est interruptible) : l'écran est figé tel qu'il est, onde comprise, puis la bascule inverse repart. Deux
+  emplacements d'image alternent, pour que l'image montrée reste en place jusqu'à l'arrivée de la nouvelle.
+- **Mouvement réduit.** Pas d'onde : l'image figée s'efface par le fondu réduit de 100 ms, après le même signal.
+- **Plein écran.** Un écran dont le bureau affiché porte une fenêtre en plein écran vrai n'a pas de vague, comme
+  l'encart des pastilles (L2-100) ; il bascule sans calque.
+- **Captures.** `dunei-capture` termine la vague avant toute capture, écran entier, zone ou fenêtre.
+- **Calque permanent.** Posé transparent comme celui de la capture, sans animation de Hyprland (règle `dunei-vague`,
+  `no_anim`) : la coque reste à 0 % de processeur au repos ; pendant une vague, environ 14 % d'un cœur sur 3 s.
+- **Mesures.** Le service écrit `applique.json` environ 800 ms après l'appui ; le terminal a fini de changer de
+  couleur bien avant. La marge de 150 ms est gardée ; l'onde part donc environ 1 s après l'appui.
+- **Plusieurs écrans.** Chaque écran part de son propre glyphe, toutes les vagues ensemble ; l'origine est relevée à
+  chaque gel, la rangée de la barre pouvant s'être déplacée.
+- **Famille et teinte** restent hors de la vague : elles glissent par ressort (D268).
+
+*Touché : `coque/Vague/`, `config/bin/dunei-capture`, `config/hypr/modules/regles.lua`, `tests/test_vague.py`.*

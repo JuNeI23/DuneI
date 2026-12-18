@@ -1,6 +1,6 @@
 # Transition jour/nuit en vague — conception (L2-86)
 
-Version 0.2 — 18 décembre 2026.
+Version 0.3 — 18 décembre 2026.
 
 ## Intention
 
@@ -189,9 +189,20 @@ refuse une courbe linéaire et toute courbe hors de `spectacle` ; le chapitre 6 
 - Bible, chapitre 6 : la vague dans `spectacle` ; chapitre 2 : le passage jour/nuit.
 - Backlog L2-86, carnet, notes de direction (prochaine étape).
 
+## Écarts de l'exécution
+
+- Le shader n'échantillonne que l'image figée : derrière le front, l'écran réel paraît net (rendu de la maquette v2,
+  validé par Nicolas avant le code).
+- Sous mouvement réduit, l'onde garde sa phase et dure le fondu réduit ; le calque fait le fondu de l'image.
+- La frange prend `Theme.color.accentStandalone` : Theme remplace ses jetons d'un bloc, et le thème d'arrivée est
+  appliqué quand l'onde part.
+- L'origine du glyphe, avec son côté, est relevée à chaque gel.
+- La marge de 150 ms est gardée après mesure (D387).
+
 ## Historique des versions
 
 | Version | Date | Changement |
 |---|---|---|
 | 0.1 | 2026-12-18 | Première rédaction, après la veille et la maquette v1 (onde à crête, frange à l'accent, 1 000 ms, approche A) |
 | 0.2 | 2026-12-18 | Relecture d'exécutant : glyphe cliquable, clavier, marge mesurée, écrans multiples, courbe hors du modèle à ressorts, frange et signal précisés |
+| 0.3 | 2026-12-18 | Écarts de l'exécution : rendu réel, mouvement réduit, frange, origine relevée au gel, marge mesurée |

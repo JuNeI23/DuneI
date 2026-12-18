@@ -58,6 +58,22 @@
     "duration": 260,
     "easing": "OutCubic"
   },
+  "vague": {
+    "transition": "spectacle",
+    "duree_ms": 1000,
+    "courbe": [
+      0.54,
+      0,
+      0.34,
+      0.99
+    ],
+    "marge_ms": 150,
+    "plafond_ms": 2000,
+    "crete_px": 28,
+    "deplacement_px": 14,
+    "adoucissement_px": 18,
+    "frange": 0.4
+  },
   "transitions": {
     "state": {
       "usage": "Changement d'état sur place : survol, focus, pression, sélection.",
