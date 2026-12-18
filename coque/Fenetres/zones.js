@@ -33,18 +33,27 @@ function contient(r, px, py) {
     return px >= r.x && px < r.x + r.largeur && py >= r.y && py < r.y + r.hauteur
 }
 
-// flottantesVisibles — les flottantes éligibles dont le coin haut gauche n'est couvert par aucune flottante plus
-// récente du même bureau.
+// surCalque — dit si une fenêtre reçoit sa zone sur le calque des zones plutôt que par le fond : une flottante, qui
+// chevauche souvent des tuiles, ou une agrandie (pleinEcran 1), à qui Hyprland envoie le pointeur jusque dans les
+// gouttières de son bureau, que le fond ne voit donc plus.
+// Entrée : fenetre. Sortie : booléen. Erreurs : aucune.
+function surCalque(fenetre) {
+    return fenetre.flottante || fenetre.pleinEcran === 1
+}
+
+// flottantesVisibles — les fenêtres du calque (surCalque) éligibles dont le coin haut gauche n'est couvert par aucune
+// fenêtre du calque plus récente du même bureau.
 // Entrées : fenetres ; ecrans. Sortie : la liste filtrée, de la plus récente à la plus ancienne. Erreurs : aucune.
-// Dépendances : eligible, contient.
+// Dépendances : surCalque, eligible, contient.
 function flottantesVisibles(fenetres, ecrans) {
-    const flottantes = fenetres.filter(f => f.flottante && eligible(f, ecrans)).sort((a, b) => a.historique - b.historique)
+    const flottantes = fenetres.filter(f => surCalque(f) && eligible(f, ecrans)).sort((a, b) => a.historique - b.historique)
     return flottantes.filter(f => !flottantes.some(g => g.historique < f.historique && g.bureau === f.bureau
                                                        && contient(g, f.x, f.y)))
 }
 
-// zonesFlottantes — les zones des flottantes visibles d'un écran, dans les coordonnées locales de cet écran.
-// Entrées : fenetres ; ecran ; jetons. Sortie : [{adresse, x, y, largeur, hauteur}], deux rectangles par flottante.
+// zonesFlottantes — les zones du calque d'un écran (flottantes et agrandies visibles), dans les coordonnées locales de
+// cet écran. Entrées : fenetres ; ecran ; jetons. Sortie : [{adresse, x, y, largeur, hauteur}], deux rectangles par
+// fenêtre.
 // Erreurs : aucune. Dépendances : flottantesVisibles, zones.
 function zonesFlottantes(fenetres, ecran, jetons) {
     // Le moteur JavaScript de QML n'a pas Array.prototype.flatMap : les paires se concatènent par reduce.
@@ -53,11 +62,11 @@ function zonesFlottantes(fenetres, ecran, jetons) {
 }
 
 // cible — la fenêtre dont une zone contient un point global du pointeur.
-// Entrées : fenetres ; ecrans ; gx, gy, le point global ; jetons. Sortie : l'adresse trouvée, les flottantes visibles
-// passant avant les tuiles, ou « » si aucune zone ne contient le point. Erreurs : aucune.
-// Dépendances : flottantesVisibles, eligible, zones, contient.
+// Entrées : fenetres ; ecrans ; gx, gy, le point global ; jetons. Sortie : l'adresse trouvée, les fenêtres du calque
+// visibles passant avant les tuiles, ou « » si aucune zone ne contient le point. Erreurs : aucune.
+// Dépendances : flottantesVisibles, surCalque, eligible, zones, contient.
 function cible(fenetres, ecrans, gx, gy, jetons) {
-    const tuiles = fenetres.filter(f => !f.flottante && eligible(f, ecrans))
+    const tuiles = fenetres.filter(f => !surCalque(f) && eligible(f, ecrans))
     const trouvee = [...flottantesVisibles(fenetres, ecrans), ...tuiles]
         .find(f => zones(f, jetons).some(z => contient(z, gx, gy)))
     return trouvee ? trouvee.adresse : ""

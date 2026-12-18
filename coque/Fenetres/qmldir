@@ -1,1 +1,5 @@
 module Fenetres
+singleton EtatFenetres 1.0 EtatFenetres.qml
+CalqueZones 1.0 CalqueZones.qml
+CalqueEncart 1.0 CalqueEncart.qml
+FenetresEcran 1.0 FenetresEcran.qml

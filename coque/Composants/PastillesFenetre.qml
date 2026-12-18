@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Hyprland
+import "commandes.js" as Commandes
 
 // PastillesFenetre — les pastilles de fenêtre branchées sur une fenêtre Hyprland.
 // Rôle : une Pastilles dont les disques agissent sur la fenêtre d'adresse adresse (L2-42) : rouge, fermer() est émis
@@ -17,8 +18,10 @@ import Quickshell.Hyprland
 // l'expression passée à Hyprland.dispatch ; adresseNormale(a) ; signal fermer(), hérité de Pastilles.
 // Erreurs : aucune ; sans adresse (avant l'annonce de Hyprland, ou sous la plateforme offscreen des essais), les
 // disques orange et vert n'émettent rien et les pastilles restent colorées.
-// Dépendances : Pastilles, Quickshell.Hyprland (Hyprland.toplevels, dispatch, refreshToplevels, rawEvent ;
-// HyprlandToplevel : title, address, activated, lastIpcObject, wayland.appId), API Lua hl.dsp de Hyprland ≥ 0.56.
+// lastIpcObject n'est relu qu'après Hyprland.refreshToplevels : dans la coque, EtatFenetres le demande à chaque
+// changement de mode flottant, ce qui tient le glyphe de l'orange à jour.
+// Dépendances : Pastilles, commandes.js, Quickshell.Hyprland (Hyprland.toplevels, dispatch ; HyprlandToplevel : title,
+// address, activated, lastIpcObject, wayland.appId), API Lua hl.dsp de Hyprland ≥ 0.56.
 Pastilles {
     id: racine
 
@@ -33,14 +36,6 @@ Pastilles {
     onReduire: envoyer("flottant")
     onAgrandir: envoyer("agrandir")
 
-    // onRawEvent — relit les fenêtres quand l'une change de mode flottant : lastIpcObject, d'où flottante est lue,
-    // n'est à jour qu'après refreshToplevels. Entrée : e, l'événement brut de Hyprland. Sortie : aucune.
-    // Erreurs : aucune. Dépendances : Hyprland (rawEvent, refreshToplevels).
-    Connections {
-        target: racine.toplevel ? Hyprland : null
-        function onRawEvent(e) { if (e.name === "changefloatingmode") Hyprland.refreshToplevels() }
-    }
-
     // trouver — fenêtre Hyprland de ce titre et de cette classe ; la fenêtre active l'emporte sur une homonyme.
     // Entrées : toplevels, liste de HyprlandToplevel (ou d'objets de même forme) ; titre ; appId.
     // Sortie : le toplevel trouvé, ou null. Erreurs : aucune ; un toplevel sans poignée Wayland est écarté.
@@ -52,23 +47,17 @@ Pastilles {
 
     // adresseNormale — adresse Hyprland sous sa forme « 0x… », qu'elle arrive avec ou sans préfixe.
     // Entrée : a, l'adresse. Sortie : "0x" suivi des chiffres, ou "" pour une adresse vide. Erreurs : aucune.
-    // Dépendances : aucune.
+    // Dépendances : commandes.js.
     function adresseNormale(a) {
-        return a ? "0x" + a.replace(/^0x/, "") : ""
+        return Commandes.adresseNormale(a)
     }
 
     // commande — expression Lua d'une action sur la fenêtre, à passer à Hyprland.dispatch.
     // Entrée : action, « fermer », « flottant » (bascule flottante/tuilée) ou « agrandir » (bascule de l'agrandissement).
     // Sortie : l'expression hl.dsp.window.*, ou "" sans adresse connue ou pour une action inconnue. Erreurs : aucune.
-    // Dépendances : adresse, adresseNormale.
+    // Dépendances : adresse, commandes.js.
     function commande(action) {
-        if (adresse === "") return ""
-        const fenetre = `window = "address:${adresseNormale(adresse)}"`
-        return {
-            fermer: `hl.dsp.window.close({ ${fenetre} })`,
-            flottant: `hl.dsp.window.float({ ${fenetre}, action = "toggle" })`,
-            agrandir: `hl.dsp.window.fullscreen({ ${fenetre}, mode = "maximized", action = "toggle" })`
-        }[action] ?? ""
+        return Commandes.commande(adresse, action)
     }
 
     // envoyer — passe l'expression d'une action à Hyprland. Entrée : action. Sortie : aucune.

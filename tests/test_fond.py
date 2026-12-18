@@ -673,10 +673,16 @@ class FondStructureTest(unittest.TestCase):
     def test_calque(self):
         for ligne in ('WlrLayershell.namespace: "dunei-fond"', "WlrLayershell.layer: WlrLayer.Background",
                       "WlrLayershell.keyboardFocus: WlrKeyboardFocus.None", "exclusionMode: ExclusionMode.Ignore",
-                      "mask: Region {}", 'color: Theme.bureau?.fond ?? "transparent"',
+                      'color: Theme.bureau?.fond ?? "transparent"',
                       "echelle: surface.devicePixelRatio"):
             with self.subTest(ligne=ligne):
                 self.assertIn(ligne, self.calque)
+
+    def test_survol_rapporte(self):
+        # Masque plein : le fond reçoit le pointeur dans les gouttières et rapporte sa position globale (L2-42).
+        self.assertNotIn("mask:", self.calque)
+        self.assertIn("surface.survol(surface.modelData.x + point.position.x,", self.calque)
+        self.assertIn("onHoveredChanged: if (!hovered) surface.quitte()", self.calque)
 
     def test_ancrage_aux_quatre_bords(self):
         ancrage = re.search(r"anchors\s*\{([^}]*)\}", self.calque).group(1)
