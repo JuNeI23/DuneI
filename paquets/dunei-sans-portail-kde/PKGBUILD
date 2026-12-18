@@ -1,0 +1,16 @@
+# Paquet local de DuneI, construit et posé par make paquets (L2-49).
+# plasma-integration, thème de plateforme KDE des applications Qt, dépend de xdg-desktop-portal-kde, qui tire
+# une soixantaine de paquets de Plasma (kwin, plasma-workspace…) dont DuneI n'a pas l'usage : Hyprland sert déjà
+# ses portails. Ce paquet déclare fournir le portail KDE pour satisfaire la dépendance ; il n'installe aucun
+# fichier. Monter pkgrel suffit pour que make paquets le reconstruise et le repose.
+pkgname=dunei-sans-portail-kde
+pkgver=1
+pkgrel=1
+pkgdesc="DuneI : tient lieu du portail KDE pour plasma-integration, sans tirer Plasma (L2-49)"
+arch=(any)
+provides=(xdg-desktop-portal-kde)
+conflicts=(xdg-desktop-portal-kde)
+
+package() {
+    :
+}

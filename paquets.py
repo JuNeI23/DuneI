@@ -8,6 +8,8 @@ au backlog, des listes choisies par le matériel détecté et des listes propres
 - contrôle et plan : dépôts et noms vérifiés, écart entre le voulu et l'installé en cinq catégories.
 - lecture : paquets.toml est lu et contrôlé (version, dépôts, noms, unicité) ; une seule erreur
   suffit à tout refuser.
+- paquets locaux : un paquet sans code, décrit par un PKGBUILD sous paquets/<nom>/, est construit par makepkg
+  et posé par pacman -U avant tout pacman -S, seulement si sa version installée diffère (L2-49).
 - exécution : installe le manquant, marque, propose de retirer l'excédent, sur confirmation.
 
     python3 paquets.py [--dry-run]
@@ -20,13 +22,16 @@ import os
 import re
 import subprocess
 import sys
+import shutil
+import tempfile
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
 FICHIER = "paquets.toml"                 # Source unique des paquets, à la racine du dépôt.
-VERSION = "0.1.0"                        # Version du format de paquets.toml.
-CLES = {"version", "depots", "groupes", "provisoire", "materiel", "machines"}   # Clés admises au premier niveau.
+VERSION = "0.2.0"                        # Version du format de paquets.toml.
+CLES = {"version", "depots", "groupes", "provisoire", "locaux", "materiel", "machines"}   # Clés admises au premier niveau.
+DOSSIER_LOCAUX = "paquets"               # paquets/<nom>/PKGBUILD décrit chaque paquet local.
 GENRES = ("processeur", "graphique")     # Tables admises sous materiel.
 HOTE = re.compile(r"[A-Za-z0-9-]+")      # Nom d'hôte accepté (D24).
 CARTE = re.compile(r"card\d+")           # Une carte de /sys/class/drm, à l'exclusion de ses connecteurs.
@@ -38,13 +43,14 @@ def lire(repo: Path) -> tuple[dict, list[str]]:
     """Lecture et contrôle de paquets.toml.
 
     Entrée : repo — racine du dépôt.
-    Sortie : (modèle, erreurs). Le modèle est {"depots", "groupes", "provisoire", "materiel":
+    Sortie : (modèle, erreurs). Le modèle est {"depots", "groupes", "provisoire", "locaux", "materiel":
              {"processeur", "graphique"}, "machines"}, les tables matérielles et de machines aplaties
              en dict[str, list[str]] ; il est vide ({}) dès qu'une erreur existe.
     Erreurs : aucune exception ; fichier illisible, version ou dépôts inattendus, clé inconnue au premier
               niveau ou dans materiel, table groupes absente ou vide, nom vide ou qui n'est
               pas une chaîne, nom déclaré deux fois, liste matérielle qui répète un nom commun,
-              provisoire sans élément de backlog deviennent des messages. Dépendances : tomllib, FICHIER, VERSION.
+              provisoire sans élément de backlog, local sans raison ou sans PKGBUILD deviennent des messages.
+              Dépendances : tomllib, FICHIER, VERSION, DOSSIER_LOCAUX.
     """
     try:
         with (repo / FICHIER).open("rb") as fh:
@@ -82,6 +88,7 @@ def lire(repo: Path) -> tuple[dict, list[str]]:
 
     groupes = dict(table("groupes"))
     provisoire = dict(table("provisoire"))
+    locaux = dict(table("locaux"))
     materiel = {k: aplatir(table("materiel", k)) for k in GENRES}
     machines = aplatir(table("machines"))
     for nom, liste in groupes.items():
@@ -89,20 +96,89 @@ def lire(repo: Path) -> tuple[dict, list[str]]:
             err.append(f"{FICHIER} : groupes.{nom} doit être une liste")
     err += [f"{FICHIER} : provisoire.{nom} doit être l'élément du backlog qui remplacera le paquet (chaîne non vide)"
             for nom, item in provisoire.items() if not (isinstance(item, str) and item.strip())]
+    err += [f"{FICHIER} : locaux.{nom} doit dire pourquoi le paquet existe (chaîne non vide)"
+            for nom, raison in locaux.items() if not (isinstance(raison, str) and raison.strip())]
+    err += [f"{FICHIER} : locaux.{nom} sans {DOSSIER_LOCAUX}/{nom}/PKGBUILD"
+            for nom in locaux if not (repo / DOSSIER_LOCAUX / nom / "PKGBUILD").is_file()]
     listes = [liste for liste in (*groupes.values(), *machines.values(),
                                   *(v for m in materiel.values() for v in m.values()))
               if isinstance(liste, list)]
     err += [f"{FICHIER} : « {n} » n'est pas un nom de paquet" for liste in listes for n in liste
             if not (isinstance(n, str) and n.strip())]
     communs = [n for liste in (*groupes.values(), *machines.values()) if isinstance(liste, list)
-               for n in liste] + list(provisoire)
+               for n in liste] + list(provisoire) + list(locaux)
     err += [f"{FICHIER} : « {n} » est déclaré deux fois" for n in sorted({n for n in communs if isinstance(n, str)})
             if communs.count(n) > 1]
     err += [f"{FICHIER} : « {n} » de {genre} répète un paquet commun" for genre, m in materiel.items()
             for liste in m.values() for n in sorted({x for x in liste if isinstance(x, str)} & set(communs))]
-    modele = {"depots": depots, "groupes": groupes, "provisoire": provisoire,
+    modele = {"depots": depots, "groupes": groupes, "provisoire": provisoire, "locaux": locaux,
               "materiel": materiel, "machines": machines}
     return ({} if err else modele), err
+
+
+def version_pkgbuild(chemin: Path) -> str:
+    """Version d'un paquet local, lue dans son PKGBUILD.
+
+    Entrée : chemin — le PKGBUILD.
+    Sortie : "<pkgver>-<pkgrel>", lus dans des affectations simples en début de ligne (pkgver=1).
+    Erreurs : ValueError si pkgver ou pkgrel manque ; OSError si le fichier est illisible. Dépendances : re.
+    """
+    texte = chemin.read_text(encoding="utf-8")
+    valeurs = [re.search(rf"^{cle}=([^\s#]+)", texte, re.M) for cle in ("pkgver", "pkgrel")]
+    if not all(valeurs):
+        raise ValueError(f"{chemin} : pkgver ou pkgrel absent")
+    return "-".join(v.group(1) for v in valeurs)
+
+
+def locaux_a_poser(modele: dict, repo: Path, installees: dict[str, str]) -> list[str]:
+    """Paquets locaux à construire et poser.
+
+    Entrées : modele — sortie de lire ; repo — racine du dépôt ; installees — nom → "ver-rel" installée.
+    Sortie : noms triés dont la version installée manque ou diffère de celle du PKGBUILD.
+    Erreurs : celles de version_pkgbuild. Dépendances : version_pkgbuild, DOSSIER_LOCAUX.
+    """
+    return sorted(n for n in modele["locaux"]
+                  if installees.get(n) != version_pkgbuild(repo / DOSSIER_LOCAUX / n / "PKGBUILD"))
+
+
+def versions_installees(noms: list[str]) -> dict[str, str]:
+    """Versions installées de quelques paquets.
+
+    Entrée : noms — paquets à interroger ; liste vide → {} sans appel.
+    Sortie : nom → "ver-rel" lus par pacman -Q ; un nom absent n'y figure pas (pacman rend alors le code 1).
+    Erreurs : RuntimeError si pacman rend un code supérieur à 1 ; OSError s'il est introuvable.
+    Dépendances : pacman, subprocess.
+    """
+    if not noms:
+        return {}
+    r = subprocess.run(["pacman", "-Q", *noms], capture_output=True, text=True)
+    if r.returncode > 1:
+        raise RuntimeError(f"pacman -Q a échoué (code {r.returncode}) : {r.stderr.strip()}")
+    return dict(ligne.split()[:2] for ligne in r.stdout.splitlines() if len(ligne.split()) >= 2)
+
+
+def construire(repo: Path, nom: str, travail: Path) -> Path:
+    """Construit un paquet local par makepkg, sans sudo.
+
+    Entrées : repo — racine du dépôt ; nom — paquet local ; travail — dossier temporaire, vidé par l'appelant.
+    Sortie : chemin de l'unique *.pkg.tar.zst produit dans travail. PKGDEST et PKGEXT sont imposés pour que
+             la configuration de makepkg de la machine n'envoie pas le paquet ailleurs.
+    Erreurs : RuntimeError si makepkg manque, échoue ou ne produit pas exactement un fichier.
+    Dépendances : makepkg, shutil, subprocess, DOSSIER_LOCAUX.
+    """
+    source = travail / nom
+    shutil.copytree(repo / DOSSIER_LOCAUX / nom, source)
+    env = {**os.environ, "PKGDEST": str(travail), "PKGEXT": ".pkg.tar.zst"}
+    try:
+        code = subprocess.run(["makepkg", "--force", "--nodeps"], cwd=source, env=env).returncode
+    except OSError as e:
+        raise RuntimeError(f"makepkg introuvable ({e}) : installer base-devel") from e
+    if code:
+        raise RuntimeError(f"makepkg a échoué (code {code}) pour {nom}")
+    produits = list(travail.glob("*.pkg.tar.zst"))
+    if len(produits) != 1:
+        raise RuntimeError(f"makepkg a produit {len(produits)} paquets pour {nom}, un seul attendu")
+    return produits[0]
 
 
 def sysroot(env: Mapping[str, str]) -> Path:
@@ -156,13 +232,13 @@ def voulus(modele: dict, hote: str | None, processeurs: set[str], cartes: set[st
     """Paquets voulus sur cette machine.
 
     Entrée : modele — sortie de lire ; hote — nom d'hôte ou None ; processeurs, cartes — sortie de detecter.
-    Sortie : (paquets, avertissements) : groupes communs, paquets provisoires, listes des fabricants
+    Sortie : (paquets, avertissements) : groupes communs, paquets provisoires et locaux, listes des fabricants
              détectés et section de la machine si elle existe.
     Erreurs : aucune exception ; matériel inconnu, carte NVIDIA sans pilote décidé, carte absente, hôte
               absent ou sans section deviennent des avertissements. Dépendances : aucune.
     """
     mat, avert = modele["materiel"], []
-    voulus_ = {p for l in modele["groupes"].values() for p in l} | set(modele["provisoire"])
+    voulus_ = {p for l in modele["groupes"].values() for p in l} | set(modele["provisoire"]) | set(modele["locaux"])
     for genre, trouves in (("processeur", processeurs), ("graphique", cartes)):
         for f in sorted(trouves):
             if f in mat[genre]:
@@ -188,7 +264,8 @@ def controler(modele: dict, depots_configures: list[str], noms_sync: set[str]) -
     Entrée : modele — sortie de lire ; depots_configures — dépôts de pacman-conf ; noms_sync — noms
              connus des dépôts admis (pacman -Sl).
     Sortie : liste d'erreurs, vide si tout va bien. Les noms vérifiés sont tous les noms déclarés : groupes,
-             provisoires, listes matérielles de tous les fabricants et sections de toutes les machines.
+             provisoires, listes matérielles de tous les fabricants et sections de toutes les machines ; les
+             paquets locaux, absents des dépôts par nature, n'y sont pas cherchés.
     Erreurs : aucune exception ; dépôt hors de modele["depots"], noms introuvables, ou base jamais
               synchronisée (noms_sync vide, une seule erreur) deviennent des messages. Dépendances : aucune.
     """
@@ -281,18 +358,22 @@ def main(argv: list[str] | None = None) -> int:
     """Aligne les paquets de la machine sur paquets.toml.
 
     Entrée : argv — arguments, sys.argv[1:] par défaut ; --dry-run affiche le plan et s'arrête.
-    Sortie : 0 en cas de succès ou de --dry-run ; 1 si une vérification échoue (rien n'est modifié) ;
+    Ordre : paquets locaux construits par makepkg et posés par pacman -U, puis manquants par pacman -S,
+            marquages, et retraits sur confirmation. Un nom local ne part jamais dans pacman -S.
+    Sortie : 0 en cas de succès ou de --dry-run ; 1 si une vérification échoue (rien n'est modifié) ou si
+             makepkg échoue (rien n'est posé ensuite) ;
              sinon le code de la commande sudo pacman qui a échoué, sans autre question ensuite ;
              130 sur Ctrl-C. La question de retrait n'est jamais posée si la détection a produit un
              avertissement (matériel ou hôte incomplet) : le retrait est destructeur.
     Erreurs : messages sur la sortie d'erreur, sans trace Python (pacman ou pacman-conf introuvable ou en
               échec compris). Dépendances : lire, sysroot, nom_hote, detecter, voulus, etat, controler,
-              calculer, demander, agir.
+              calculer, versions_installees, locaux_a_poser, construire, demander, agir.
     """
     ap = argparse.ArgumentParser(description="Aligne les paquets sur paquets.toml.")
     ap.add_argument("--dry-run", action="store_true", help="affiche le plan sans rien modifier")
     args = ap.parse_args(argv)
-    modele, erreurs = lire(Path(__file__).resolve().parent)
+    repo = Path(__file__).resolve().parent
+    modele, erreurs = lire(repo)
     if erreurs:
         print("\n".join(f"erreur : {e}" for e in erreurs), file=sys.stderr)
         return 1
@@ -300,7 +381,8 @@ def main(argv: list[str] | None = None) -> int:
     processeurs, cartes = detecter(root)
     try:
         configures, noms, installes, explicites, non_requis, orphelins = etat(modele["depots"])
-    except (RuntimeError, OSError) as e:
+        a_poser = locaux_a_poser(modele, repo, versions_installees(sorted(modele["locaux"])))
+    except (RuntimeError, OSError, ValueError) as e:
         print(f"erreur : {e}", file=sys.stderr)
         return 1
     erreurs = controler(modele, configures, noms)
@@ -309,6 +391,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     veut, avertissements = voulus(modele, nom_hote(root), processeurs, cartes)
     plan = calculer(veut, installes, explicites, non_requis, orphelins)
+    plan["manquants"] = [n for n in plan["manquants"] if n not in modele["locaux"]]
     print(f"matériel : processeur {', '.join(sorted(processeurs)) or 'aucun'}, "
           f"graphique {', '.join(sorted(cartes)) or 'aucun'}")
     if avertissements:
@@ -318,6 +401,7 @@ def main(argv: list[str] | None = None) -> int:
               "excedent_libre": "excédent libre (retirable)", "orphelins": "orphelins (retirables)"}
     for cle, titre in titres.items():
         print(f"{titre} : {len(plan[cle])}" + (f" — {', '.join(plan[cle])}" if plan[cle] else ""))
+    print(f"paquets locaux à poser : {len(a_poser)}" + (f" — {', '.join(a_poser)}" if a_poser else ""))
     if args.dry_run:
         return 0
     retirables = sorted({*plan["excedent_libre"], *plan["orphelins"]})
@@ -325,6 +409,15 @@ def main(argv: list[str] | None = None) -> int:
         print("retraits non proposés : détection incomplète, voir les avertissements ci-dessus")
         retirables = []
     try:
+        for nom in a_poser:
+            with tempfile.TemporaryDirectory() as travail:
+                try:
+                    fichier = construire(repo, nom, Path(travail))
+                except (RuntimeError, OSError) as e:
+                    print(f"erreur : {e}", file=sys.stderr)
+                    return 1
+                if code := agir(["pacman", "-U", "--needed", str(fichier)]):
+                    return code
         for cmd in (["pacman", "-S", "--needed", *plan["manquants"]] if plan["manquants"] else None,
                     ["pacman", "-D", "--asexplicit", *plan["a_expliciter"]] if plan["a_expliciter"] else None):
             if cmd and (code := agir(cmd)):
