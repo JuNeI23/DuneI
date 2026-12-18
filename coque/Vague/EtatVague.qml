@@ -13,12 +13,13 @@ import "vague.js" as Logique
 // duree_ms (en reduced_fade_ms sous mouvement réduit, où les calques font un fondu au lieu de l'onde) ; puis « repos ».
 // Un appui pendant le gel ou l'attente est ignoré ; pendant l'onde, il l'interrompt par un nouveau gel vers le moment
 // opposé (bible : toute animation est interruptible).
-// Entrées : demander(demande), imagePrete(ecran), terminer(), poserOrigine(ecran, x, y) ; ecransAttendus, posé par
+// Entrées : demander(demande), imagePrete(ecran), terminer(), poserOrigine(ecran, x, y, cote) ; ecransAttendus, posé par
 // FenetreVague (écrans qui gèlent) ; commande, la commande du service de thème ; Theme.moment, Theme.motion.vague,
 // Theme.motion.rules.reduced_fade_ms, Theme.mouvementReduit ; applique.json dans DUNEI_ETAT_DIR, sinon
 // $XDG_STATE_HOME/dunei (~/.local/state/dunei par défaut). IPC « vague » : jour, nuit, bascule, terminer, etat.
-// Sorties : phase (« repos », « gel », « attente », « onde »), cible, x, progres (x adouci par la courbe), reduit
-// (mode figé au départ de la vague), gels (nombre de gels, que les calques suivent), origines (écran → {x, y}).
+// Sorties : phase (« repos », « gel », « attente », « onde »), cible, x, progres (x adouci par la courbe), enCours
+// (onde visible, interruption comprise), reduit
+// (mode figé au départ de la vague), gels (nombre de gels, que les calques suivent), origines (écran → {x, y, cote}).
 // Erreurs : aucune levée ; un dunei-theme en échec ou un signal absent sont notés au journal, l'onde part au plafond.
 // Dépendances : quickshell ≥ 0.3 (Quickshell.env, Quickshell.Io : Process, FileView, IpcHandler), Theme, vague.js.
 Singleton {
@@ -28,6 +29,9 @@ Singleton {
     property string cible: ""
     property real x: 0
     readonly property real progres: Logique.adoucir(x, reglages?.courbe ?? [0.5, 0, 0.5, 1])
+    // Vrai pendant l'onde, et pendant le gel qui l'interrompt : l'onde reste figée où elle en était jusqu'à la
+    // nouvelle image, au lieu de rendre l'ancienne image entière.
+    readonly property bool enCours: phase === "onde" || (phase === "gel" && x > 0)
     property bool reduit: false
     property int gels: 0
     property var origines: ({})
@@ -103,10 +107,13 @@ Singleton {
         x = 0
     }
 
-    // poserOrigine — retient le centre du glyphe jour/nuit d'un écran, en pixels logiques de l'écran.
-    // Entrées : ecran, son nom ; ox, oy. Sortie : aucune. Erreurs : aucune. Dépendances : origines.
-    function poserOrigine(ecran, ox, oy) {
-        origines = Object.assign({}, origines, { [ecran]: { x: ox, y: oy } })
+    // poserOrigine — retient le centre et le côté du glyphe jour/nuit d'un écran, en pixels logiques de l'écran.
+    // Entrées : ecran, son nom ; ox, oy, le centre ; cote, le côté du bouton. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : origines.
+    function poserOrigine(ecran, ox, oy, cote) {
+        const o = origines[ecran]
+        if (o && o.x === ox && o.y === oy && o.cote === cote) return
+        origines = Object.assign({}, origines, { [ecran]: { x: ox, y: oy, cote: cote } })
     }
 
     // NumberAnimation onde — progression linéaire de x ; la courbe de la vague s'applique dans progres, d'où une

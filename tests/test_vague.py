@@ -102,6 +102,20 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertFalse(self.appeler("signalAtteint", "{", "nuit"))
         self.assertFalse(self.appeler("signalAtteint", "{}", "nuit"))
 
+    def test_plein_ecran_ecarte(self):
+        """Un écran dont le bureau affiché porte une fenêtre en plein écran vrai (2) n'a pas de vague ; une fenêtre
+        agrandie (1) ou un plein écran sur un autre bureau ne l'écartent pas."""
+        ecrans = [{"nom": "A", "bureau": "1"}, {"nom": "B", "bureau": "2"}, {"nom": "C", "bureau": "3"}]
+        fenetres = [{"bureau": "1", "pleinEcran": 2}, {"bureau": "2", "pleinEcran": 1}, {"bureau": "5", "pleinEcran": 2}]
+        self.assertEqual(self.appeler("ecransSansPleinEcran", ecrans, fenetres), ["B", "C"])
+        self.assertEqual(self.appeler("ecransSansPleinEcran", ecrans, []), ["A", "B", "C"])
+
+    def test_zone_glyphe(self):
+        """La zone laissée au pointeur est le carré du glyphe, centré sur l'origine."""
+        self.assertEqual(self.appeler("zoneGlyphe", {"x": 100, "y": 15, "cote": 30}),
+                         {"x": 85, "y": 0, "largeur": 30, "hauteur": 30})
+        self.assertEqual(self.appeler("zoneGlyphe", None), {"x": 0, "y": 0, "largeur": 0, "hauteur": 0})
+
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
@@ -206,6 +220,7 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         self.appel("bascule")
         e = self.etat()
         self.assertEqual((e["phase"], e["cible"], e["gels"]), ("attente", "nuit", gels + 1))
+        self.assertEqual(e["progres"], 0)
         self.jusqua_phase("repos", 4.0)
         self.assertEqual(self.journal_appels(), ["jour", "nuit"])
 
@@ -225,6 +240,34 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         self.jusqua_phase("onde", 2.0)
         self.appel("terminer")
         self.assertEqual(self.etat()["phase"], "repos")
+
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class FenetreTest(EssaiCoque, unittest.TestCase):
+    """Les calques de la vague se construisent sur l'écran réel, transparents et sans saisie au repos."""
+
+    essai = ROOT / "coque" / "Vague" / "essai" / "fenetre"
+    teintes = (55,)
+
+    def setUp(self):
+        """Pose les jetons et le shader de la vague, puis lance la coque d'essai.
+        Entrées : aucune. Sortie : aucune. Erreurs : échec si elle n'est pas prête. Dépendances : EssaiCoque."""
+        super().setUp()
+        self.installer(55)
+        (self.dir / "vague.frag.qsb").write_bytes((ROOT / "generated" / "vague.frag.qsb").read_bytes())
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def test_calques_construits(self):
+        """Aucun calque indisponible ni erreur QML, et chaque écran sans plein écran est attendu."""
+        time.sleep(0.5)
+        journal = self.journal()
+        self.assertNotIn("indisponible", journal)
+        self.assertNotRegex(journal, r"(TypeError|ReferenceError|is not a type|Cannot assign)")
+        attendus = json.loads(subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "attendus"],
+                                             check=True, capture_output=True, text=True, timeout=DELAI).stdout)
+        self.assertTrue(attendus, journal)
 
 
 if __name__ == "__main__":

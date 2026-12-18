@@ -47,3 +47,20 @@ function signalAtteint(texteApplique, moment) {
         return false
     }
 }
+
+// ecransSansPleinEcran — écrans qui reçoivent la vague : ceux dont le bureau affiché ne porte aucune fenêtre en plein
+// écran vrai (une fenêtre agrandie ne compte pas), comme pour l'encart des pastilles (L2-100).
+// Entrées : ecrans, [{nom, bureau}] ; fenetres, [{bureau, pleinEcran}] (0, 1 agrandie, 2 plein écran vrai), tels que
+// les décrit EtatFenetres. Sortie : les noms retenus, dans l'ordre des écrans. Erreurs : aucune levée.
+// Dépendances : aucune.
+function ecransSansPleinEcran(ecrans, fenetres) {
+    return ecrans.filter(e => !fenetres.some(f => f.pleinEcran === 2 && f.bureau === e.bureau)).map(e => e.nom)
+}
+
+// zoneGlyphe — carré du glyphe jour/nuit, laissé au pointeur pendant la vague pour qu'un nouvel appui l'interrompe.
+// Entrée : origine, {x, y, cote} en pixels logiques de l'écran, ou null. Sortie : {x, y, largeur, hauteur}, vide sans
+// origine. Erreurs : aucune levée. Dépendances : aucune.
+function zoneGlyphe(origine) {
+    if (!origine) return { x: 0, y: 0, largeur: 0, hauteur: 0 }
+    return { x: origine.x - origine.cote / 2, y: origine.y - origine.cote / 2, largeur: origine.cote, hauteur: origine.cote }
+}
