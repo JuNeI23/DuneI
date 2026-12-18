@@ -614,22 +614,24 @@ Surface {
         }
 
         // Les pastilles n'ont pas d'Etat : leurs états se figent par leurs propriétés (forcer, réservée à la planche,
-        // inactif, reduireActif), en une seule ligne. Le vivant affiche le dernier signal émis.
+        // inactif, reduireActif, orange), en une seule ligne : l'orange montre « détacher » pour une tuile et « tuiler »
+        // pour une flottante (L2-42). Le vivant affiche le dernier signal émis.
         Grille {
             titre: "Pastilles de fenêtre"
             etats: ["rest"]
             variantes: [
                 { libelle: "repos" },
-                { libelle: "survol", proprietes: { forcer: "hover" } },
+                { libelle: "survol, tuile", proprietes: { forcer: "hover" } },
+                { libelle: "survol, flottante", proprietes: { forcer: "hover", orange: "tuiler" } },
                 { libelle: "pressé", proprietes: { forcer: "pressed" } },
                 { libelle: "inactive", proprietes: { inactif: true } },
-                { libelle: "réduire désactivé", proprietes: { forcer: "hover", reduireActif: false } }
+                { libelle: "orange désactivé", proprietes: { forcer: "hover", reduireActif: false } }
             ]
             modele: Component { Pastilles {} }
 
             Pastilles {
                 onFermer: signalPastilles.text = "dernier signal : fermer"
-                onReduire: signalPastilles.text = "dernier signal : réduire"
+                onReduire: signalPastilles.text = "dernier signal : bascule flottante"
                 onAgrandir: signalPastilles.text = "dernier signal : agrandir"
             }
             Legende { id: signalPastilles; text: "dernier signal : aucun" }

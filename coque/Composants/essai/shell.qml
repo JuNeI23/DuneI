@@ -169,6 +169,12 @@ ShellRoot {
                 id: pastillesEssai
             }
 
+            PastillesFenetre {
+                id: pastillesFenetreEssai
+                titre: "essai"
+                adresse: "abc"
+            }
+
             Compteur {
                 id: compteurEssai
                 from: 0
@@ -782,6 +788,22 @@ ShellRoot {
         // Dépendances : pastillesEssai.
         function pastillesForcer(valeur: string): void {
             pastillesEssai.forcer = valeur
+        }
+
+        // pastillesOrange — pose le glyphe de l'orange et journalise le tracé du disque orange.
+        // Entrée : valeur, "detacher" ou "tuiler". Sortie : aucune ; « essai : pastillesOrange <tracé> ».
+        // Erreurs : aucune. Dépendances : pastillesEssai (orange, disques).
+        function pastillesOrange(valeur: string): void {
+            pastillesEssai.orange = valeur
+            essai.journal("pastillesOrange", pastillesEssai.disques.itemAt(1).chemin)
+        }
+
+        // pastillesCommande — journalise l'expression qu'une PastillesFenetre d'adresse « abc » enverrait à Hyprland.
+        // Entrée : action, "fermer", "flottant", "agrandir" ou toute autre. Sortie : aucune ;
+        // « essai : pastillesCommande <expression> », vide pour une action inconnue. Erreurs : aucune.
+        // Dépendances : pastillesFenetreEssai (commande).
+        function pastillesCommande(action: string): void {
+            essai.journal("pastillesCommande", pastillesFenetreEssai.commande(action))
         }
 
         // pastillesReduire — active ou désactive la pastille de réduction.
