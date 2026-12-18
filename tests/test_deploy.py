@@ -1555,6 +1555,7 @@ class ThemeTest(unittest.TestCase):
     def test_coque_tokens_plus_copie(self):
         """coque-tokens.json et hyprland-tokens.lua appartiennent au démon : make install ne les copie plus."""
         self.assertNotIn("coque-tokens.json", [nom for nom, _, _ in deploy.COQUE])
+        self.assertIn(("vague.frag.qsb", None, "shaders"), deploy.COQUE)
         self.assertNotIn("hyprland-tokens.lua", deploy.COPIES)
 
     def test_destination_apres_services(self):
