@@ -86,10 +86,15 @@ Singleton {
     }
 
     // relire — remplace la géométrie connue par celle de Hyprland, ou celle du substitut, puis réévalue la cible.
+    // Rôle : une géométrie identique n'est pas réaffectée. refreshMonitors signale chaque écran même inchangé : sans
+    // cette garde, chaque relecture recréerait les zones des flottantes, et Qt renverrait un survol au délégué neuf
+    // sous le pointeur, qui relancerait une relecture (relecture finale, C1).
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : reelles, ecransReels, substitut, reevaluer.
     function relire() {
-        fenetres = substitut ? substitut.fenetres : reelles
-        ecrans = substitut ? substitut.ecrans : ecransReels
+        const f = substitut ? substitut.fenetres : reelles
+        const e = substitut ? substitut.ecrans : ecransReels
+        if (JSON.stringify(f) !== JSON.stringify(fenetres)) fenetres = f
+        if (JSON.stringify(e) !== JSON.stringify(ecrans)) ecrans = e
         reevaluer()
     }
 
@@ -145,11 +150,13 @@ Singleton {
         reevaluer()
     }
 
-    // survolZone — le pointeur entre dans la zone d'une flottante ; l'entrée demande une relecture.
+    // survolZone — le pointeur entre dans la zone d'une flottante ; seule une entrée nouvelle demande une relecture.
     // Entrée : adresse, celle de la flottante. Sortie : aucune. Erreurs : aucune. Dépendances : rafraichir, reevaluer.
     function survolZone(adresse: string): void {
-        zone = adresse
-        rafraichir()
+        if (zone !== adresse) {
+            zone = adresse
+            rafraichir()
+        }
         reevaluer()
     }
 

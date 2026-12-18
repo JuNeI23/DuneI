@@ -8107,6 +8107,7 @@ maquette `l2-42-pastilles-v1.html`.
   bureau et à l'entrée de l'accueil. L'ouverture d'une fenêtre et le changement de fenêtre active relisent la géométrie
   sans cacher : `follow_mouse` donne le focus à l'entrée dans la gouttière et éteindrait l'encart à son apparition.
   Rien n'est retiré pendant un glisser à `SUPER` : Hyprland n'émet rien et tient le pointeur.
+- **La relecture finale.** Elle a fait corriger deux défauts. `refreshMonitors` signale chaque écran même inchangé : chaque relecture recréait les zones des flottantes, Qt renvoyait un survol au délégué neuf sous le pointeur, qui relançait une relecture, en boucle tant que le pointeur restait dans la bande. Une géométrie identique n'est donc plus réaffectée, et seule une entrée nouvelle dans une zone demande une relecture. Ensuite, un délégué de zone détruit sous le pointeur ne rapportait pas la sortie, si bien que la zone périmée l'emportait sur le fond et que l'encart restait sur l'ancienne fenêtre : il la rapporte désormais lui-même. Les points mineurs sont reportés à L2-100.
 
 *Touché : `coque/Fenetres/`, `coque/Fond/Fond.qml`, `coque/shell.qml`, bible (annexe E), tests `test_fenetres`,
 `test_fond`.*

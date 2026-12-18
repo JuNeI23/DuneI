@@ -13,12 +13,24 @@ import "Fenetres/zones.js" as Zones
 // ecrans}> ; miseAJour ; survolFond <gx> <gy> ; quitterFond ; survolZone <adresse> ; quitterZone <adresse> ;
 // survolEncart <true|false> ; agir <action> ; cacher ; evenement <nom> ; etat.
 // Sorties : calcul rend le résultat encodé en JSON, ou « erreur : <message> » si la fonction lève ; etat rend
-// {cible, encart, glyphe, demandes, envois} en JSON.
+// {cible, encart, glyphe, demandes, envois, changements} en JSON ; changements compte les réaffectations de la
+// géométrie connue.
 // Erreurs : nom de fonction inconnu ou JSON invalide (même forme de retour pour calcul).
 // Dépendances : quickshell ≥ 0.3 (Quickshell.Io), Theme, EtatFenetres, zones.js (liens dans essai/Theme,
 // essai/Composants et essai/Fenetres/, car Quickshell ne suit pas les imports hors du dossier de la coque).
 ShellRoot {
+    id: racine
+
+    property int changements: 0
+
     Component.onCompleted: console.log("essai : prêt")
+
+    // onFenetresChanged — compte les réaffectations de la géométrie connue, pour vérifier qu'une relecture identique
+    // n'en fait aucune. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : EtatFenetres.
+    Connections {
+        target: EtatFenetres
+        function onFenetresChanged() { racine.changements++ }
+    }
 
     IpcHandler {
         target: "essai"
@@ -58,14 +70,14 @@ ShellRoot {
         function evenement(nom: string): void { EtatFenetres.evenement(nom) }
 
         // etat — état publié par EtatFenetres. Entrées : aucune. Sortie : JSON {cible, encart (coin de la plaque, local
-        // à l'écran de la fenêtre visée, ou null), glyphe, demandes, envois}. Erreurs : aucune.
+        // à l'écran de la fenêtre visée, ou null), glyphe, demandes, envois, changements}. Erreurs : aucune.
         // Dépendances : EtatFenetres, zones.js (encart, glyphe).
         function etat(): string {
             const f = EtatFenetres.fenetreCible
             const e = f ? EtatFenetres.ecrans.find(e => e.bureau === f.bureau) : null
             return JSON.stringify({ cible: EtatFenetres.cible, encart: f && e ? Zones.encart(f, e, EtatFenetres.jetons) : null,
                                     glyphe: f ? Zones.glyphe(f) : "", demandes: EtatFenetres.demandes,
-                                    envois: EtatFenetres.envois })
+                                    envois: EtatFenetres.envois, changements: racine.changements })
         }
     }
 }

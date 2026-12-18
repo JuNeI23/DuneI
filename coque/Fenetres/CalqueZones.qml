@@ -56,9 +56,16 @@ PanelWindow {
             width: modelData.largeur
             height: modelData.hauteur
 
+            // Component.onDestruction — un délégué détruit sous le pointeur (zone déplacée ou retirée) n'émet aucune
+            // sortie : il la rapporte lui-même, sinon la zone périmée l'emporterait sur le fond ; un délégué neuf sous
+            // le pointeur refait l'entrée. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
+            // Dépendances : EtatFenetres.quitterZone.
+            Component.onDestruction: if (survol.hovered) EtatFenetres.quitterZone(modelData.adresse)
+
             // onHoveredChanged — rapporte l'entrée et la sortie de la zone à EtatFenetres. Entrées : aucune.
             // Sortie : aucune. Erreurs : aucune. Dépendances : EtatFenetres (survolZone, quitterZone).
             HoverHandler {
+                id: survol
                 onHoveredChanged: hovered ? EtatFenetres.survolZone(parent.modelData.adresse)
                                           : EtatFenetres.quitterZone(parent.modelData.adresse)
             }

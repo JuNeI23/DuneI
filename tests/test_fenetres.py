@@ -239,6 +239,29 @@ class EtatFenetresTest(EssaiCoque, unittest.TestCase):
         self.appel("quitterZone", "flo1")
         self.jusqua(lambda: self.etat()["cible"] == "", "encart caché après la sortie de la zone", 1.0)
 
+    def test_zone_relue_a_l_entree_seulement(self):
+        """Un nouveau survol de la même zone ne relance pas de relecture : sinon la relecture recrée les zones, Qt
+        renvoie un survol au délégué neuf, et la boucle tourne tant que le pointeur reste dans la bande."""
+        self.poser([fenetre("flo1", 300, 200, flottante=True)])
+        avant = self.etat()["demandes"]
+        self.appel("survolZone", "flo1")
+        self.appel("survolZone", "flo1")
+        self.assertEqual(self.etat()["demandes"], avant + 1)
+
+    def test_relecture_identique_sans_changement(self):
+        """Une relecture qui rapporte la même géométrie ne réaffecte rien : les zones et leurs délégués restent."""
+        avant = self.etat()["changements"]
+        self.appel("miseAJour")
+        self.assertEqual(self.etat()["changements"], avant)
+        self.poser([fenetre("abc1", 8, 40)])
+        self.assertEqual(self.etat()["changements"], avant + 1)
+
+    def test_zone_detruite_rend_le_survol(self):
+        """Un délégué de zone détruit sous le pointeur rapporte la sortie : sans elle, la zone périmée l'emporterait
+        sur le fond et l'encart resterait sur l'ancienne fenêtre (relecture finale, I1)."""
+        texte = (ROOT / "coque" / "Fenetres" / "CalqueZones.qml").read_text(encoding="utf-8")
+        self.assertIn("Component.onDestruction: if (survol.hovered) EtatFenetres.quitterZone(modelData.adresse)", texte)
+
     def test_accueil_sans_encart(self):
         ecran = {**ECRAN, "bureau": "special:accueil"}
         self.appel("substituer", json.dumps({"fenetres": [self.tuile, self.accueil], "ecrans": [ecran]}))
