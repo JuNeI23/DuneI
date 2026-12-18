@@ -18,6 +18,7 @@ HORS_VERRE: dict[str, str] = {
     "dunei-rideau": "calque opaque d'une configuration Quickshell autonome, qui ne lit pas les jetons : rien à flouter",
     "dunei-capture": "calque transparent posé en permanence, dont le voile est sans flou par exception motivée (il faut voir ce qu'on capture, L2-30, D303)",
     "dunei-pointeur": "calque transparent posé en permanence, qui ne dessine que les ondes du halo du pointeur, sans voile ni verre (L2-36, D375)",
+    "dunei-zones": "calque transparent qui ne dessine rien : son masque d'entrée ne couvre que les bandes de révélation des pastilles de fenêtre (L2-42, D382)",
 }
 
 

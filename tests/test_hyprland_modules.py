@@ -88,6 +88,7 @@ class ModulesTest(unittest.TestCase):
                                                      "layer\tdunei-verre-dunei-verrou\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-raccourcis\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-presse-papiers\tnil\tnil\tnil",
+                                                     "layer\tdunei-verre-dunei-encart\tnil\tnil\tnil",
                                                      "layer\tdunei-fond\tnil\tnil\ttrue",
                                                      "layer\tdunei-verrou\t-100\tnil\ttrue",
                                                      "rule\tsans-agrandissement", "rule\tglisser-xwayland",
