@@ -8001,3 +8001,40 @@ choisie avec lui après essai sur `caladan`. La revue complète, avec Darkly et 
 *Touché : `dunei_theme/emitters/kde.py`, `generate_icones.py`, `config/hypr/modules/env.lua`,
 `config/systemd/user/dunei-coque.service`, `paquets.py`, `paquets.toml`, `paquets/dunei-sans-portail-kde/PKGBUILD`
 (nouveau), `generated/`, tests, fiche et plan (`docs/superpowers/`), backlog, carnet, notes de direction.*
+
+### D380 · Une machine admet ses propres dépôts, et `make paquets` les active
+
+18 décembre 2026 · L2-98 ; Nicolas a choisi que `make paquets` active lui-même le dépôt et confié le reste à Claude, la
+feature étant purement technique.
+
+- **Le constat.** Depuis D314, `multilib` était activé à la main sur `caladan` pour Steam, et `make paquets` refusait la
+  machine dès son premier contrôle : seuls `core` et `extra` étaient admis. Plus rien n'alignait les paquets, et la pose du
+  paquet local de L2-49 s'était faite à la main. Retirer le seul contrôle aurait rangé `steam`, `bitwarden` et les `lib32-*`
+  en excédent retirable.
+- **La déclaration.** La section d'une machine porte désormais une clé facultative `depots`, liste de dépôts admis sur cette
+  seule machine, qui ne peut répéter un dépôt commun ; `paquets.toml` passe au format 0.3.0. `caladan` y déclare
+  `multilib`, `steam`, `bitwarden`, `lib32-mesa` et `lib32-vulkan-radeon`. D314 laissait `paquets.toml` intact parce que
+  l'installation n'était alors qu'une épreuve ; Steam et Bitwarden étant restés, ils sont désormais déclarés.
+- **L'activation.** Un dépôt déclaré et absent de `/etc/pacman.conf` y est activé avant tout autre geste : la section que
+  pacman livre en commentaire est décommentée à sa place, sinon elle est ajoutée en fin de fichier avec la liste de
+  miroirs commune. Le fichier est posé par `sudo install`, puis `sudo pacman -Syu` synchronise et met à jour : un
+  `pacman -Sy` seul, suivi d'une installation, ferait une mise à jour partielle, que Arch ne prend pas en charge. Un dépôt
+  toujours absent après l'activation arrête tout. `--dry-run` annonce le dépôt sans rien écrire. Si ce `-Syu` est
+  interrompu, les bases restent plus neuves que le système : tant que `pacman -Qqu` n'est pas vide, les paquets
+  manquants s'installent par `pacman -Syu --needed` et non par `-S`. Une base jamais téléchargée est signalée comme
+  telle, et non par des noms « introuvables ». Seuls les dépôts propres à la machine s'activent ; leurs noms doivent
+  être distincts, faits de lettres, de chiffres, de `-` et de `_`, et différents de `options`, puisqu'ils s'écrivent
+  tels quels dans un fichier de root. Sur le `pacman.conf`
+  livré par le paquet `pacman`, l'activation produit exactement les deux lignes décommentées à la main par D314.
+- **Le contrôle.** Un dépôt configuré hors des dépôts communs et de ceux de la machine reste refusé, avant toute
+  activation. `pacman -Sl` ne lit que les dépôts admis et configurés ; les noms d'une section de machine ne sont vérifiés
+  que si tous ses dépôts propres le sont, si bien que la section d'une autre machine, ou celle-ci avant l'activation,
+  n'est pas vérifiable. Une machine sans nom d'hôte lisible n'admet que les dépôts communs.
+- **Écarté.** Laisser l'activation à la main, consignée au carnet : moins de code, mais une machine réinstallée n'aurait pas
+  retrouvé Steam par `make paquets`. Retirer un dépôt devenu inutile reste une opération à la main : `make paquets`
+  continue de le refuser et de le dire.
+- **Le relevé.** Sur `caladan`, `python3 paquets.py --dry-run` passe de nouveau : rien à installer, `wl-clipboard` et
+  `xdg-utils` à marquer explicites, et en excédent libre `7zip`, `arduino-ide-bin`, `azahar`, `azahar-debug`, `nano`, `npm`
+  et `qt6ct`, plus 17 orphelins, que Nicolas tranchera.
+
+*Touché : `paquets.py`, `paquets.toml`, `tests/test_paquets.py`, backlog, carnet, notes de direction.*

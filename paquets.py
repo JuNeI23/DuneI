@@ -2,7 +2,8 @@
 """Paquets — aligne les paquets de la machine sur paquets.toml, qui déclare chaque paquet une fois.
 
 paquets.toml est la seule source (L1-02, L1-05) : des groupes communs, des paquets provisoires reliés
-au backlog, des listes choisies par le matériel détecté et des listes propres à une machine.
+au backlog, des listes choisies par le matériel détecté et des listes propres à une machine, qui peut aussi
+admettre des dépôts de plus (L2-98).
 
 - détection : processeur et cartes graphiques sont lus sous une racine, le nom d'hôte dans etc/hostname.
 - contrôle et plan : dépôts et noms vérifiés, écart entre le voulu et l'installé en cinq catégories.
@@ -10,6 +11,8 @@ au backlog, des listes choisies par le matériel détecté et des listes propres
   suffit à tout refuser.
 - paquets locaux : un paquet sans code, décrit par un PKGBUILD sous paquets/<nom>/, est construit par makepkg
   et posé par pacman -U avant tout pacman -S, seulement si sa version installée diffère (L2-49).
+- dépôts d'une machine : un dépôt déclaré pour la machine et absent de /etc/pacman.conf y est activé, puis
+  le système est mis à jour par pacman -Syu, avant tout autre geste (L2-98).
 - exécution : installe le manquant, marque, propose de retirer l'excédent, sur confirmation.
 
     python3 paquets.py [--dry-run]
@@ -29,14 +32,17 @@ from collections.abc import Mapping
 from pathlib import Path
 
 FICHIER = "paquets.toml"                 # Source unique des paquets, à la racine du dépôt.
-VERSION = "0.2.0"                        # Version du format de paquets.toml.
+VERSION = "0.3.0"                        # Version du format de paquets.toml.
 CLES = {"version", "depots", "groupes", "provisoire", "locaux", "materiel", "machines"}   # Clés admises au premier niveau.
 DOSSIER_LOCAUX = "paquets"               # paquets/<nom>/PKGBUILD décrit chaque paquet local.
 GENRES = ("processeur", "graphique")     # Tables admises sous materiel.
 HOTE = re.compile(r"[A-Za-z0-9-]+")      # Nom d'hôte accepté (D24).
+DEPOT = re.compile(r"[A-Za-z0-9_-]+")    # Nom de dépôt d'une machine, écrit tel quel dans pacman.conf.
 CARTE = re.compile(r"card\d+")           # Une carte de /sys/class/drm, à l'exclusion de ses connecteurs.
 PROCESSEURS = {"AuthenticAMD": "amd", "GenuineIntel": "intel"}            # vendor_id de cpuinfo → fabricant.
 CARTES = {"0x1002": "amd", "0x8086": "intel", "0x10de": "nvidia"}         # vendor du pilote DRM → fabricant.
+PACMAN_CONF = "etc/pacman.conf"          # Configuration de pacman, relative à la racine du système.
+MIROIRS = "Include = /etc/pacman.d/mirrorlist"   # Source des miroirs d'un dépôt activé (L2-39).
 
 
 def lire(repo: Path) -> tuple[dict, list[str]]:
@@ -44,13 +50,16 @@ def lire(repo: Path) -> tuple[dict, list[str]]:
 
     Entrée : repo — racine du dépôt.
     Sortie : (modèle, erreurs). Le modèle est {"depots", "groupes", "provisoire", "locaux", "materiel":
-             {"processeur", "graphique"}, "machines"}, les tables matérielles et de machines aplaties
-             en dict[str, list[str]] ; il est vide ({}) dès qu'une erreur existe.
+             {"processeur", "graphique"}, "machines", "depots_machines"}, les tables matérielles et de
+             machines aplaties en dict[str, list[str]], depots_machines ne gardant que les machines qui
+             déclarent des dépôts ; il est vide ({}) dès qu'une erreur existe.
     Erreurs : aucune exception ; fichier illisible, version ou dépôts inattendus, clé inconnue au premier
               niveau ou dans materiel, table groupes absente ou vide, nom vide ou qui n'est
               pas une chaîne, nom déclaré deux fois, liste matérielle qui répète un nom commun,
-              provisoire sans élément de backlog, local sans raison ou sans PKGBUILD deviennent des messages.
-              Dépendances : tomllib, FICHIER, VERSION, DOSSIER_LOCAUX.
+              provisoire sans élément de backlog, local sans raison ou sans PKGBUILD, dépôts de machine qui
+              ne forment pas une liste non vide de noms distincts et valides (DEPOT) ou répètent un dépôt commun
+              deviennent des messages.
+              Dépendances : tomllib, FICHIER, VERSION, DOSSIER_LOCAUX, DEPOT.
     """
     try:
         with (repo / FICHIER).open("rb") as fh:
@@ -91,6 +100,15 @@ def lire(repo: Path) -> tuple[dict, list[str]]:
     locaux = dict(table("locaux"))
     materiel = {k: aplatir(table("materiel", k)) for k in GENRES}
     machines = aplatir(table("machines"))
+    depots_machines = {nom: sec["depots"] for nom, sec in table("machines").items()
+                       if isinstance(sec, dict) and "depots" in sec}
+    for nom, liste in depots_machines.items():
+        if not (isinstance(liste, list) and liste and len(set(liste)) == len(liste)
+                and all(isinstance(d, str) and DEPOT.fullmatch(d) and d != "options" for d in liste)):
+            err.append(f"{FICHIER} : machines.{nom}.depots doit être une liste non vide de noms de dépôts distincts "
+                       "(lettres, chiffres, - et _, « options » exclu)")
+        elif isinstance(depots, list):
+            err += [f"{FICHIER} : machines.{nom}.depots répète le dépôt commun « {d} »" for d in liste if d in depots]
     for nom, liste in groupes.items():
         if not isinstance(liste, list):
             err.append(f"{FICHIER} : groupes.{nom} doit être une liste")
@@ -112,7 +130,7 @@ def lire(repo: Path) -> tuple[dict, list[str]]:
     err += [f"{FICHIER} : « {n} » de {genre} répète un paquet commun" for genre, m in materiel.items()
             for liste in m.values() for n in sorted({x for x in liste if isinstance(x, str)} & set(communs))]
     modele = {"depots": depots, "groupes": groupes, "provisoire": provisoire, "locaux": locaux,
-              "materiel": materiel, "machines": machines}
+              "materiel": materiel, "machines": machines, "depots_machines": depots_machines}
     return ({} if err else modele), err
 
 
@@ -258,26 +276,56 @@ def voulus(modele: dict, hote: str | None, processeurs: set[str], cartes: set[st
     return voulus_, avert
 
 
-def controler(modele: dict, depots_configures: list[str], noms_sync: set[str]) -> list[str]:
+def admis(modele: dict, hote: str | None) -> list[str]:
+    """Dépôts admis sur cette machine.
+
+    Entrée : modele — sortie de lire ; hote — nom d'hôte ou None.
+    Sortie : les dépôts communs, suivis de ceux que la section de la machine déclare (L2-98).
+    Erreurs : aucune. Dépendances : aucune.
+    """
+    return modele["depots"] + modele["depots_machines"].get(hote, [])
+
+
+def activer_depots(texte: str, depots: list[str]) -> str:
+    """Active des dépôts dans le texte de pacman.conf.
+
+    Entrée : texte — contenu de /etc/pacman.conf ; depots — dépôts à activer, absents de la configuration.
+    Sortie : le texte modifié. Une section livrée en commentaire par pacman (« #[multilib] » suivie de sa ligne
+             « #Include ») est décommentée à sa place ; sinon la section est ajoutée en fin de fichier, avec
+             la liste de miroirs commune (MIROIRS).
+    Erreurs : aucune. Dépendances : re, MIROIRS.
+    """
+    for d in depots:
+        texte, n = re.subn(rf"^#\[{re.escape(d)}\]\n#\s*(Include\s*=.*)$", rf"[{d}]\n\1", texte, count=1, flags=re.M)
+        if not n:
+            texte = texte.rstrip("\n") + f"\n\n[{d}]\n{MIROIRS}\n"
+    return texte
+
+
+def controler(modele: dict, hote: str | None, depots_configures: list[str], noms_sync: set[str]) -> list[str]:
     """Contrôle des dépôts configurés et des noms déclarés.
 
-    Entrée : modele — sortie de lire ; depots_configures — dépôts de pacman-conf ; noms_sync — noms
-             connus des dépôts admis (pacman -Sl).
-    Sortie : liste d'erreurs, vide si tout va bien. Les noms vérifiés sont tous les noms déclarés : groupes,
-             provisoires, listes matérielles de tous les fabricants et sections de toutes les machines ; les
-             paquets locaux, absents des dépôts par nature, n'y sont pas cherchés.
-    Erreurs : aucune exception ; dépôt hors de modele["depots"], noms introuvables, ou base jamais
-              synchronisée (noms_sync vide, une seule erreur) deviennent des messages. Dépendances : aucune.
+    Entrée : modele — sortie de lire ; hote — nom d'hôte ou None ; depots_configures — dépôts de pacman-conf ;
+             noms_sync — noms connus des dépôts admis et configurés (pacman -Sl).
+    Sortie : liste d'erreurs, vide si tout va bien. Les noms vérifiés sont les groupes, les provisoires, les
+             listes matérielles de tous les fabricants et les sections des machines dont tous les dépôts propres
+             sont admis ici et configurés : la section d'une autre machine, ou celle-ci avant l'activation de
+             ses dépôts, n'est pas vérifiable. Les paquets locaux, absents des dépôts par nature, n'y sont pas cherchés.
+    Erreurs : aucune exception ; dépôt configuré hors des dépôts admis, noms introuvables, ou base jamais
+              synchronisée (noms_sync vide, une seule erreur) deviennent des messages. Dépendances : admis.
     """
+    ici = admis(modele, hote)
     err = [f"dépôt « {d} » non admis : retirer sa section de /etc/pacman.conf"
-           for d in depots_configures if d not in modele["depots"]]
+           for d in depots_configures if d not in ici]
     if not noms_sync:
         return err + ["base de paquets non synchronisée : lancer sudo pacman -Syu"]
-    listes = [*modele["groupes"].values(), *modele["machines"].values()]
+    lus = set(ici) & set(depots_configures)
+    listes = [*modele["groupes"].values(), *(liste for m, liste in modele["machines"].items()
+                                             if set(modele["depots_machines"].get(m, [])) <= lus)]
     listes += [liste for par_fabricant in modele["materiel"].values() for liste in par_fabricant.values()]
     declares = {nom for liste in listes for nom in liste}
     inconnus = sorted((declares | set(modele["provisoire"])) - noms_sync)
-    return err + ([f"introuvables dans {', '.join(modele['depots'])} : {', '.join(inconnus)} ; "
+    return err + ([f"introuvables dans {', '.join(d for d in ici if d in lus)} : {', '.join(inconnus)} ; "
                     f"corriger ou retirer ces noms dans {FICHIER}"] if inconnus else [])
 
 
@@ -301,11 +349,14 @@ def calculer(voulus: set[str], installes: set[str], explicites: set[str], non_re
 def etat(depots: list[str]) -> tuple[list[str], set[str], set[str], set[str], set[str], set[str]]:
     """État de pacman, seule fonction qui l'interroge.
 
-    Entrée : depots — dépôts admis (modele["depots"]), interrogés par pacman -Sl.
-    Sortie : (dépôts configurés, noms des dépôts admis, installés, explicites, explicites non requis,
-             orphelins), lus par pacman-conf --repo-list, pacman -Sl, -Qq, -Qqe, -Qqett et -Qqdt.
+    Entrée : depots — dépôts admis (sortie de admis) ; seuls ceux qui sont configurés sont interrogés par pacman -Sl.
+    Sortie : (dépôts configurés, noms des dépôts admis et configurés, installés, explicites, explicites non requis,
+             orphelins, paquets en retard sur les bases), lus par pacman-conf --repo-list, pacman -Sl, -Qq, -Qqe,
+             -Qqett, -Qqdt et -Qqu.
     Erreurs : RuntimeError lisible (commande, code, message) si une commande échoue autrement que par le
-              code 1 sans aucune sortie (ni stdout ni stderr), réponse de pacman quand rien ne correspond. Le programme appelant
+              code 1 sans aucune sortie (ni stdout ni stderr), réponse de pacman quand rien ne correspond ;
+              RuntimeError aussi pour un dépôt lu dont pacman -Sl ne rend aucune ligne, base jamais téléchargée
+              (pacman ne fait alors qu'avertir). Le programme appelant
               l'affiche au lieu d'une trace. Dépendances : pacman, pacman-conf, subprocess.
     """
     def lignes(*cmd: str) -> list[str]:
@@ -315,8 +366,13 @@ def etat(depots: list[str]) -> tuple[list[str], set[str], set[str], set[str], se
             raise RuntimeError(f"{' '.join(cmd)} a échoué (code {r.returncode}) : {r.stderr.strip()}")
         return [ligne for ligne in r.stdout.splitlines() if ligne.strip()]
 
-    sync = {ligne.split()[1] for ligne in lignes("pacman", "-Sl", *depots)}
-    return (lignes("pacman-conf", "--repo-list"), sync, *(set(lignes("pacman", o)) for o in ("-Qq", "-Qqe", "-Qqett", "-Qqdt")))
+    configures = lignes("pacman-conf", "--repo-list")
+    lus = [d for d in depots if d in configures]   # pacman -Sl sans dépôt les lirait tous.
+    sl = [ligne.split() for ligne in lignes("pacman", "-Sl", *lus)] if lus else []
+    if vides := [d for d in lus if d not in {l[0] for l in sl}]:
+        raise RuntimeError(f"base de {', '.join(vides)} non synchronisée : lancer sudo pacman -Syu")
+    sync = {l[1] for l in sl}
+    return (configures, sync, *(set(lignes("pacman", o)) for o in ("-Qq", "-Qqe", "-Qqett", "-Qqdt", "-Qqu")))
 
 
 def demander(question: str) -> bool:
@@ -338,7 +394,8 @@ def demander(question: str) -> bool:
 def agir(cmd: list[str]) -> int:
     """Lance une commande qui modifie le système, par sudo.
 
-    Entrée : cmd — pacman et ses arguments, jamais vides de noms (l'appelant ne lance rien pour une liste vide).
+    Entrée : cmd — pacman et ses arguments, jamais vides de noms (l'appelant ne lance rien pour une liste vide),
+             ou install, qui pose la configuration de pacman.
     Sortie : 0 si elle réussit ; sinon son code de sortie (1 si sudo est introuvable), après un message
              sur la sortie d'erreur qui rappelle informant.
     Erreurs : aucune exception. Dépendances : sudo, subprocess.
@@ -358,8 +415,9 @@ def main(argv: list[str] | None = None) -> int:
     """Aligne les paquets de la machine sur paquets.toml.
 
     Entrée : argv — arguments, sys.argv[1:] par défaut ; --dry-run affiche le plan et s'arrête.
-    Ordre : fakeroot s'il manque et qu'un paquet local est à poser, paquets locaux construits par makepkg et
-            posés par pacman -U, puis manquants par pacman -S,
+    Ordre : dépôts de la machine absents de pacman.conf activés, puis pacman -Syu (jamais en --dry-run, qui
+            les annonce seulement), fakeroot s'il manque et qu'un paquet local est à poser, paquets locaux construits par makepkg et
+            posés par pacman -U, puis manquants par pacman -S, ou -Syu si des paquets sont en retard sur les bases,
             marquages, et retraits sur confirmation. Un nom local ne part jamais dans pacman -S.
     Sortie : 0 en cas de succès ou de --dry-run ; 1 si une vérification échoue (rien n'est modifié) ou si
              makepkg échoue (rien n'est posé ensuite) ;
@@ -367,7 +425,9 @@ def main(argv: list[str] | None = None) -> int:
              130 sur Ctrl-C. La question de retrait n'est jamais posée si la détection a produit un
              avertissement (matériel ou hôte incomplet) : le retrait est destructeur.
     Erreurs : messages sur la sortie d'erreur, sans trace Python (pacman ou pacman-conf introuvable ou en
-              échec compris). Dépendances : lire, sysroot, nom_hote, detecter, voulus, etat, controler,
+              échec compris, pacman.conf illisible ou fichier temporaire impossible, dépôt toujours absent après
+              son activation).
+              Dépendances : lire, sysroot, nom_hote, detecter, voulus, admis, activer_depots, etat, controler,
               calculer, versions_installees, locaux_a_poser, construire, demander, agir.
     """
     ap = argparse.ArgumentParser(description="Aligne les paquets sur paquets.toml.")
@@ -379,18 +439,41 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(f"erreur : {e}" for e in erreurs), file=sys.stderr)
         return 1
     root = sysroot(os.environ)
-    processeurs, cartes = detecter(root)
-    try:
-        configures, noms, installes, explicites, non_requis, orphelins = etat(modele["depots"])
-        a_poser = locaux_a_poser(modele, repo, versions_installees(sorted(modele["locaux"])))
-    except (RuntimeError, OSError, ValueError) as e:
-        print(f"erreur : {e}", file=sys.stderr)
-        return 1
-    erreurs = controler(modele, configures, noms)
-    if erreurs:
-        print("\n".join(f"erreur : {e}" for e in erreurs), file=sys.stderr)
-        return 1
-    veut, avertissements = voulus(modele, nom_hote(root), processeurs, cartes)
+    processeurs, cartes, hote = *detecter(root), nom_hote(root)
+    ici, active = admis(modele, hote), False
+    while True:
+        try:
+            configures, noms, installes, explicites, non_requis, orphelins, en_retard = etat(ici)
+            a_poser = locaux_a_poser(modele, repo, versions_installees(sorted(modele["locaux"])))
+        except (RuntimeError, OSError, ValueError) as e:
+            print(f"erreur : {e}", file=sys.stderr)
+            return 1
+        erreurs = controler(modele, hote, configures, noms)
+        a_activer = [d for d in modele["depots_machines"].get(hote, []) if d not in configures]
+        if active and a_activer:
+            erreurs.append(f"dépôt {', '.join(a_activer)} toujours absent de /{PACMAN_CONF} après son activation")
+        if erreurs:
+            print("\n".join(f"erreur : {e}" for e in erreurs), file=sys.stderr)
+            return 1
+        if not a_activer or args.dry_run:
+            break
+        # Un dépôt neuf ne se lit qu'après synchronisation, et pacman -Sy seul laisserait une mise à jour partielle.
+        print(f"dépôt à activer dans /{PACMAN_CONF} : {', '.join(a_activer)}, puis mise à jour complète")
+        conf = root / PACMAN_CONF
+        try:
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".conf") as neuf:
+                neuf.write(activer_depots(conf.read_text(encoding="utf-8"), a_activer))
+                neuf.flush()
+                if code := agir(["install", "-m", "644", neuf.name, str(conf)]) or agir(["pacman", "-Syu"]):
+                    return code
+        except (OSError, ValueError) as e:
+            print(f"erreur : activation impossible, /{PACMAN_CONF} intact ({e})", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            print("interrompu : rien d'autre n'a été modifié", file=sys.stderr)
+            return 130
+        active = True
+    veut, avertissements = voulus(modele, hote, processeurs, cartes)
     plan = calculer(veut, installes, explicites, non_requis, orphelins)
     plan["manquants"] = [n for n in plan["manquants"] if n not in modele["locaux"]]
     print(f"matériel : processeur {', '.join(sorted(processeurs)) or 'aucun'}, "
@@ -403,6 +486,8 @@ def main(argv: list[str] | None = None) -> int:
     for cle, titre in titres.items():
         print(f"{titre} : {len(plan[cle])}" + (f" — {', '.join(plan[cle])}" if plan[cle] else ""))
     print(f"paquets locaux à poser : {len(a_poser)}" + (f" — {', '.join(a_poser)}" if a_poser else ""))
+    if a_activer:
+        print(f"dépôts à activer, puis pacman -Syu : {', '.join(a_activer)} (noms de la machine non vérifiés avant)")
     if args.dry_run:
         return 0
     retirables = sorted({*plan["excedent_libre"], *plan["orphelins"]})
@@ -422,7 +507,8 @@ def main(argv: list[str] | None = None) -> int:
                     return 1
                 if code := agir(["pacman", "-U", "--needed", str(fichier)]):
                     return code
-        for cmd in (["pacman", "-S", "--needed", *plan["manquants"]] if plan["manquants"] else None,
+        # Des bases plus neuves que le système (un -Syu interrompu) feraient d'un -S une mise à jour partielle.
+        for cmd in (["pacman", "-Syu" if en_retard else "-S", "--needed", *plan["manquants"]] if plan["manquants"] else None,
                     ["pacman", "-D", "--asexplicit", *plan["a_expliciter"]] if plan["a_expliciter"] else None):
             if cmd and (code := agir(cmd)):
                 return code

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.26. Historique en fin de document.
+Version 2.27. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **211 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -351,7 +351,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-95 | C | Écrit | Sortie sur plusieurs appareils à la fois — suite de L2-66 (D360) : jouer le même son sur les haut-parleurs et sur un casque, par un puits combiné ; repérage à faire, avec le test des haut-parleurs |
 | L2-96 | C | Écrit | Page Son, suites techniques de la relecture finale de L2-66 (D365, D366) — (a) clé `object.serial` contre le réemploi d'un id PipeWire pendant le gel d'une rangée : une rangée inerte pourrait revivre avec une autre application (`EtatFlux.qml`) ; (b) « Afficher les 1 autres réseaux » de la page Wi-Fi : même défaut que la page Son avant D365, le repli ne doit commencer qu'à partir de deux rangées cachées ; (c) mettre en commun le pli local et le bloc jauge-valeur, dupliqués entre `PageSon.qml` et `RangeeFlux.qml` (qui recopie aussi le chargeur d'image de `Medaillon`) ; (d) noms d'appareils lisibles (« Haut-parleurs », « Micro numérique » au lieu des noms bruts de PipeWire), popover compris, à trancher par Nicolas ; (e) gain du micro interne : le bruit de fond mesuré à −11,8 dBFS RMS et −5,1 dBFS de crête laisse la bande vers 0,85 au repos, à regarder à l'écran avant de décider d'un réglage |
 | L2-97 | B | Écrit | Creux du jour — **fait (D368, D369), recette du jour validée à l'écran le 8 décembre 2026** : le jour, le rôle `control-off` devient `text-primary` translucide (0,16, 0,21, 0,24), piste de l'interrupteur, de la bascule, des onglets, de la jauge, du curseur et de la progression ; champs de saisie, vignette neutre et nuit inchangés ; ressort de couleur prémultiplié ; à la recette, jauges des Paramètres sans plaque (D199 étendu), survol de la jauge sans retard, barre qui fonce au survol. Ligne d'origine : relevé à la recette de L2-66 (D367) : le jour, le fond des contrôles qui se creusent (primitive `field` : `Jauge`, `Onglets`, `Champ`, `Compteur`, `Materiau`) prend le même palier de surface que la carte d'une page de réglages, si bien qu'une jauge ou des onglets posés sur une carte se lisent blanc sur blanc (pages Son et Écran). Piste, à la manière des couleurs « fill » de macOS et de la règle déjà suivie par les filets posés sur le verre (D103) : le fond du creux devient la couleur de `text-primary` à faible opacité, qui fonce ce qu'il y a dessous le jour et l'éclaircit la nuit, quel que soit le support (carte, verre, fenêtre) ; le jour d'abord, la nuit à juger sur une planche avant/après ; tout le système aligné d'un coup |
-| L2-98 | B | Écrit | Dépôts propres à une machine dans `paquets.toml` — `make paquets` refuse `caladan` depuis D314, le dépôt officiel `multilib` y étant activé pour Steam, et rangerait `steam`, `bitwarden` et les `lib32-*` en excédent retirable ; admettre `multilib` pour la seule section de `caladan`, y déclarer ces paquets, et adapter `controler` ; relevé pendant L2-49 (D379) |
+| L2-98 | B | Fait | Dépôts propres à une machine dans `paquets.toml` — `make paquets` refuse `caladan` depuis D314, le dépôt officiel `multilib` y étant activé pour Steam, et rangerait `steam`, `bitwarden` et les `lib32-*` en excédent retirable ; admettre `multilib` pour la seule section de `caladan`, y déclarer ces paquets, et adapter `controler` ; relevé pendant L2-49 (D379) — **fait (D380), recette en attente** : clé `depots` dans la section d'une machine (format 0.3.0), dépôt manquant activé dans `/etc/pacman.conf` puis `pacman -Syu`, Steam, Bitwarden et les `lib32-*` déclarés pour `caladan` |
 
 ### Lot 3 — la bascule
 
@@ -573,6 +573,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.23 | 2026-12-17 | L2-38 fait (D376, D377) : avis des mises à jour prêtes, préchargement réparé ; recette validée à l'écran |
 | 2.24 | 2026-12-17 | L2-39 fait (D378) : tri hebdomadaire des miroirs par `reflector` ; recette validée |
 | 2.26 | 2026-12-18 | L2-49 fait (D379) : thème de plateforme KDE et Breeze pour les applications Qt, paquet local sans portail KDE ; recette validée ; ajout de L2-98, dépôts propres à une machine ; total recompté, 211 éléments |
+| 2.27 | 2026-12-18 | L2-98 fait (D380) : dépôts propres à une machine, `multilib` activé par `make paquets` sur `caladan` ; recette en attente |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

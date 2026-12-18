@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.17. Historique en fin de document.
+Version 2.18. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -852,6 +852,8 @@ Les miroirs de pacman sont triés chaque semaine (L2-39, D378). La liste était 
 
 Les applications Qt parlent désormais la langue de DuneI (L2-49, D379). Dolphin s'ouvrait en Breeze clair quel que soit le thème : aucune session ne posait de thème de plateforme Qt, et KDE ne lit plus `kdeglobals` sans lui. Nicolas a voulu une base réaliste, la même langue sans toucher à la disposition de Dolphin, dont la refonte avec le style Darkly devient L4-28. Après essai sur `caladan`, où `qt6ct` n'a pas tenu, la session pose le thème de plateforme de KDE avec le style Breeze : les applications Qt lisent les couleurs, la police et les icônes que le démon de thème écrit, suivent à chaud le jour, la nuit et la teinte, et ouvrent le dialogue de fichiers de KDE ; la coque, qui dessine tout elle-même, s'en tient à l'écart. Pour ne pas tirer Plasma, un paquet local vide, `dunei-sans-portail-kde`, tient lieu du portail KDE ; `make paquets` sait désormais construire et poser un tel paquet. La recette a fait corriger trois défauts : une taille de police en pixels lue comme des points, un format de police de Qt 5 qui mettait tout le texte en gras, et des icônes restées blanches en jour, faute de la clé qui demande leur recoloration. Elle a aussi montré que `make paquets` refuse `caladan` depuis l'activation de `multilib` pour Steam (D314) ; le paquet local a été posé à la main, et ce cas devient L2-98. Nicolas a validé la recette à l'écran le 18 décembre 2026, Dolphin ouvert depuis le lanceur compris, PR #110. Prochaine étape : L2-98, les dépôts propres à une machine dans `paquets.toml`, pour que `make paquets` serve de nouveau sur `caladan` ; le préchargement au réveil de L2-38 reste à relever au journal.
 
+`make paquets` sert de nouveau sur `caladan` (L2-98, D380). Il refusait la machine depuis l'activation à la main du dépôt `multilib` pour Steam (D314), seuls `core` et `extra` étant admis. Nicolas a voulu que l'outil fasse tout lui-même et confié le reste à Claude, la feature étant purement technique. La section d'une machine, dans `paquets.toml`, peut désormais admettre des dépôts de plus : `caladan` y déclare `multilib`, avec Steam, Bitwarden et les deux paquets graphiques 32 bits. Si le dépôt manque à `/etc/pacman.conf`, `make paquets` l'active avant tout autre geste, en décommentant la section que pacman livre, puis lance une mise à jour complète, une synchronisation seule laissant une mise à jour partielle ; `--dry-run` se contente de l'annoncer. Une autre machine continue de refuser `multilib`. Le premier passage sur `caladan` montre en excédent `7zip`, `arduino-ide-bin`, `azahar`, `nano`, `npm` et `qt6ct`, plus 17 orphelins, que Nicolas tranchera à la recette. Prochaine étape : la recette de L2-98, un `make paquets` sur `caladan` ; le préchargement au réveil de L2-38 reste à relever au journal.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -870,6 +872,7 @@ Les applications Qt parlent désormais la langue de DuneI (L2-49, D379). Dolphin
 | 2.15 | 2026-12-17 | L2-38 fait (D376, D377) : avis des mises à jour prêtes, préchargement réparé ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.16 | 2026-12-17 | L2-39 fait (D378) : tri hebdomadaire des miroirs par `reflector` ; recette validée, PR #109 ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.17 | 2026-12-18 | L2-49 fait (D379) : thème de plateforme KDE et Breeze pour les applications Qt ; recette validée, PR #110 ; prochaine étape : L2-98, dépôts propres à une machine |
+| 2.18 | 2026-12-18 | L2-98 fait (D380) : dépôts propres à une machine, `make paquets` de nouveau utilisable sur `caladan` ; recette en attente |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

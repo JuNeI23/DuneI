@@ -15,7 +15,7 @@ import paquets
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL = "dunei-sans-portail-kde"
-BASE = 'version = "0.2.0"\ndepots = ["core", "extra"]\n'
+BASE = 'version = "0.3.0"\ndepots = ["core", "extra"]\n'
 
 
 class LireTest(unittest.TestCase):
@@ -36,6 +36,8 @@ class LireTest(unittest.TestCase):
         self.assertEqual(modele["materiel"]["graphique"]["intel"], ["vulkan-intel", "intel-media-driver"])
         self.assertEqual(modele["materiel"]["graphique"]["nvidia"], [])
         self.assertNotIn("amd-ucode", modele["machines"]["caladan"])
+        self.assertEqual(modele["depots_machines"], {"caladan": ["multilib"]})
+        self.assertTrue({"steam", "bitwarden", "lib32-mesa"} <= set(modele["machines"]["caladan"]))
         self.assertNotIn("rust", [p for l in modele["groupes"].values() for p in l])
 
     def test_modele_minimal(self):
@@ -45,6 +47,21 @@ class LireTest(unittest.TestCase):
         self.assertEqual(modele["machines"], {"hote": ["alsa-utils"]})
         self.assertEqual(modele["provisoire"], {})
         self.assertEqual(modele["materiel"], {"processeur": {}, "graphique": {}})
+        self.assertEqual(modele["depots_machines"], {})
+
+    def test_depots_de_machine(self):
+        modele, err = self.lire('[groupes]\nsocle = ["base"]\n[machines.hote]\ndepots = ["multilib"]\npaquets = ["steam"]\n')
+        self.assertEqual(err, [])
+        self.assertEqual(modele["depots_machines"], {"hote": ["multilib"]})
+        self.assertEqual(modele["machines"], {"hote": ["steam"]})
+
+    def test_depots_de_machine_invalides(self):
+        for valeur, motif in (('[]', "liste non vide"), ('"multilib"', "liste non vide"), ('[""]', "liste non vide"),
+                              ('["extra"]', "répète le dépôt commun « extra »"), ('["multilib", "multilib"]', "distincts"),
+                              ('["options"]', "distincts"), ('["a]\\n[b"]', "distincts")):
+            with self.subTest(valeur=valeur):
+                _, err = self.lire(f'[groupes]\nsocle = ["base"]\n[machines.hote]\ndepots = {valeur}\npaquets = []\n')
+                self.assertTrue(any(motif in e and "machines.hote.depots" in e for e in err), err)
 
     def test_section_de_premier_niveau_inconnue(self):
         modele, err = self.lire('[groupe]\nsocle = ["base"]\n[groupes]\nsocle = ["base"]\n')
@@ -98,7 +115,7 @@ class LireTest(unittest.TestCase):
 
     def test_depots_invalides(self):
         for valeur in ('[]', '["core", ""]', '"core"', '["core", 3]'):
-            _, err = self.lire("", entete=f'version = "0.2.0"\ndepots = {valeur}\n')
+            _, err = self.lire("", entete=f'version = "0.3.0"\ndepots = {valeur}\n')
             self.assertTrue(any("depots" in e for e in err), valeur)
 
     def test_provisoire_sans_backlog(self):
@@ -245,34 +262,78 @@ class ControleTest(unittest.TestCase):
     def setUp(self):
         self.m = {"depots": ["core", "extra"], "groupes": {"base": ["vim"]}, "provisoire": {"wofi": "L2-16"},
                   "materiel": {"processeur": {"amd": ["amd-ucode"]}, "graphique": {"intel": ["vulkan-intel"]}},
-                  "machines": {"caladan": ["steam"]}}
-        self.tous = {"vim", "wofi", "amd-ucode", "vulkan-intel", "steam"}
+                  "machines": {"caladan": ["steam"], "arrakis": ["fprintd"]},
+                  "depots_machines": {"caladan": ["multilib"]}}
+        self.tous = {"vim", "wofi", "amd-ucode", "vulkan-intel", "steam", "fprintd"}
 
     def test_depot_tiers(self):
-        err = paquets.controler(self.m, ["core", "extra", "chaotic-aur"], self.tous)
+        err = paquets.controler(self.m, "caladan", ["core", "extra", "chaotic-aur"], self.tous)
         self.assertEqual(len(err), 1)
         self.assertIn("chaotic-aur", err[0])
 
     def test_nom_introuvable(self):
-        err = paquets.controler(self.m, ["core"], self.tous - {"vim"})
+        err = paquets.controler(self.m, "caladan", ["core"], self.tous - {"vim"})
         self.assertEqual(len(err), 1)
         self.assertIn("vim", err[0])
         self.assertIn("paquets.toml", err[0])
 
     def test_liste_materielle_absente_de_la_machine(self):
-        err = paquets.controler(self.m, ["core"], self.tous - {"vulkan-intel"})
+        err = paquets.controler(self.m, "caladan", ["core"], self.tous - {"vulkan-intel"})
         self.assertTrue(any("vulkan-intel" in e for e in err))
 
     def test_base_vide(self):
-        err = paquets.controler(self.m, ["core"], set())
+        err = paquets.controler(self.m, "caladan", ["core"], set())
         self.assertEqual(len(err), 1)
         self.assertIn("non synchronisée", err[0])
 
     def test_controler_ignore_locaux(self):
-        self.assertEqual(paquets.controler({**self.m, "locaux": {LOCAL: "x"}}, ["core"], self.tous), [])
+        self.assertEqual(paquets.controler({**self.m, "locaux": {LOCAL: "x"}}, "caladan", ["core"], self.tous), [])
 
     def test_tout_va_bien(self):
-        self.assertEqual(paquets.controler(self.m, ["core", "extra"], self.tous), [])
+        self.assertEqual(paquets.controler(self.m, "caladan", ["core", "extra"], self.tous - {"steam"}), [])
+
+    def test_depot_de_machine_admis_ici_seulement(self):
+        self.assertEqual(paquets.controler(self.m, "caladan", ["core", "extra", "multilib"], self.tous), [])
+        for hote in ("arrakis", None):
+            err = paquets.controler(self.m, hote, ["core", "extra", "multilib"], self.tous)
+            self.assertEqual(len(err), 1)
+            self.assertIn("multilib", err[0])
+
+    def test_section_verifiee_une_fois_son_depot_configure(self):
+        self.assertEqual(paquets.controler(self.m, "caladan", ["core", "extra"], self.tous - {"steam"}), [])
+        err = paquets.controler(self.m, "caladan", ["core", "extra", "multilib"], self.tous - {"steam"})
+        self.assertIn("introuvables dans core, extra, multilib : steam", err[0])
+
+    def test_section_d_une_autre_machine_ignoree(self):
+        err = paquets.controler(self.m, "arrakis", ["core", "extra"], self.tous - {"steam"})
+        self.assertEqual(err, [])
+        self.assertTrue(paquets.controler(self.m, "arrakis", ["core", "extra"], self.tous - {"fprintd"}))
+
+    def test_admis(self):
+        self.assertEqual(paquets.admis(self.m, "caladan"), ["core", "extra", "multilib"])
+        self.assertEqual(paquets.admis(self.m, None), ["core", "extra"])
+
+
+class ActiverTest(unittest.TestCase):
+    def test_decommente_la_section_livree(self):
+        texte = "[extra]\nInclude = /etc/pacman.d/mirrorlist\n\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n\n# fin\n"
+        self.assertEqual(paquets.activer_depots(texte, ["multilib"]),
+                         "[extra]\nInclude = /etc/pacman.d/mirrorlist\n\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n\n# fin\n")
+
+    def test_ajoute_en_fin_sinon(self):
+        texte = "[extra]\nInclude = /etc/pacman.d/mirrorlist\n#[multilib-testing]\n#Include = x\n"
+        self.assertEqual(paquets.activer_depots(texte, ["multilib"]),
+                         texte + f"\n[multilib]\n{paquets.MIROIRS}\n")
+
+    def test_resultat_relu_par_pacman_conf(self):
+        if not shutil.which("pacman-conf"):
+            self.skipTest("pacman-conf absent")
+        with tempfile.TemporaryDirectory() as d:
+            conf = Path(d) / "pacman.conf"
+            conf.write_text(paquets.activer_depots("[options]\nArchitecture = auto\n[core]\nServer = file:///x\n#[multilib]\n#Include = /dev/null\n",
+                                                   ["multilib", "dunei"]), encoding="utf-8")
+            r = subprocess.run(["pacman-conf", "-c", str(conf), "--repo-list"], capture_output=True, text=True)
+            self.assertEqual(r.stdout.split(), ["core", "multilib", "dunei"])
 
 
 class CalculTest(unittest.TestCase):
@@ -302,12 +363,24 @@ class EtatTest(unittest.TestCase):
 
     def test_lecture_et_code_1_vide(self):
         r = {"pacman-conf": (0, "core\nextra\n", ""), "-Sl": (0, "core vim 9 \nextra git 2 [installed]\n", ""),
-             "-Qq": (0, "vim\ngit\n", ""), "-Qqe": (0, "vim\n", ""), "-Qqett": (1, "", ""), "-Qqdt": (1, "", "")}
-        self.assertEqual(self.etat(r), (["core", "extra"], {"vim", "git"}, {"vim", "git"}, {"vim"}, set(), set()))
+             "-Qq": (0, "vim\ngit\n", ""), "-Qqe": (0, "vim\n", ""), "-Qqett": (1, "", ""), "-Qqdt": (1, "", ""), "-Qqu": (1, "", "")}
+        self.assertEqual(self.etat(r), (["core", "extra"], {"vim", "git"}, {"vim", "git"}, {"vim"}, set(), set(), set()))
 
-    def test_sl_recoit_les_depots(self):
-        self.etat({}, depots=("core", "extra", "multilib"))
+    def test_sl_recoit_les_depots_configures(self):
+        sl = (0, "core a 1\nextra b 1\nmultilib c 1\n", "")
+        self.etat({"pacman-conf": (0, "core\nextra\nmultilib\n", ""), "-Sl": sl}, depots=("core", "extra", "multilib"))
         self.assertIn(["pacman", "-Sl", "core", "extra", "multilib"], self.appels)
+        self.etat({"pacman-conf": (0, "core\nextra\n", ""), "-Sl": sl}, depots=("core", "extra", "multilib"))
+        self.assertIn(["pacman", "-Sl", "core", "extra"], self.appels)
+
+    def test_base_d_un_depot_jamais_telechargee(self):
+        with self.assertRaises(RuntimeError) as c:
+            self.etat({"pacman-conf": (0, "core\nmultilib\n", ""), "-Sl": (0, "core a 1\n", "")}, depots=("core", "multilib"))
+        self.assertIn("base de multilib non synchronisée", str(c.exception))
+
+    def test_aucun_depot_lu_sans_sl(self):
+        self.assertEqual(self.etat({}, depots=("core",))[1], set())
+        self.assertFalse(any(c[:2] == ["pacman", "-Sl"] for c in self.appels))
 
     def test_code_1_avec_stderr_est_une_erreur(self):
         with self.assertRaises(RuntimeError) as c:
@@ -321,19 +394,22 @@ class EtatTest(unittest.TestCase):
 
 
 # Faux outils : seuls ils figurent dans le PATH des tests, le vrai sudo et le vrai pacman ne sont jamais
-# appelés. pacman répond aux requêtes (-Sl, -Qq…) d'après l'environnement ; sudo consigne dans $FAKE_LOG
-# puis rend $FAKE_SUDO_CODE (0 par défaut) sans rien exécuter.
+# appelés. pacman répond aux requêtes (-Sl, -Qq…) d'après l'environnement ; pacman-conf ajoute multilib quand
+# la configuration de la fausse racine l'active ; sudo consigne dans $FAKE_LOG puis rend $FAKE_SUDO_CODE
+# (0 par défaut) sans rien exécuter, sauf install, qu'il exécute dans la fausse racine.
 FAKES = {
-    "pacman-conf": '#!/bin/sh\nprintf \'%s\\n\' $FAKE_DEPOTS\n',
-    "pacman": ('#!/bin/sh\ncase "$1" in\n-Sl) for n in $FAKE_SYNC; do echo "extra $n 1-1"; done ;;\n'
+    "pacman-conf": ('#!/bin/sh\nprintf \'%s\\n\' $FAKE_DEPOTS\n'
+                    '/usr/bin/grep -qx "\\[multilib\\]" "$DUNEI_SYSROOT/etc/pacman.conf" 2>/dev/null && echo multilib\nexit 0\n'),
+    "pacman": ('#!/bin/sh\ncase "$1" in\n-Sl) shift; for r in "$@"; do echo "$r .$r 1-1"; done\n    for n in $FAKE_SYNC; do echo "extra $n 1-1"; done ;;\n'
                '-Qq) [ -z "$FAKE_QQ_CODE" ] || { echo "base verrouillée" >&2; exit $FAKE_QQ_CODE; }\n   printf \'%s\\n\' $FAKE_QQ ;;\n-Q) [ -n "$FAKE_Q" ] && { echo "$FAKE_Q"; exit 0; }; echo "error: package was not found" >&2; exit 1 ;;\n-Qqe) printf \'%s\\n\' $FAKE_QQE ;;\n'
-               '-Qqett) printf \'%s\\n\' $FAKE_QQETT ;;\n-Qqdt) printf \'%s\\n\' $FAKE_QQDT ;;\n'
+               '-Qqett) printf \'%s\\n\' $FAKE_QQETT ;;\n-Qqdt) printf \'%s\\n\' $FAKE_QQDT ;;\n-Qqu) printf \'%s\\n\' $FAKE_QQU ;;\n'
                '*) echo "pacman $*" >> "$FAKE_LOG"; exit 9 ;;\nesac\n'),
     "fakeroot": '#!/bin/sh\nexit 0\n',
     "makepkg": ('#!/bin/sh\necho "makepkg $*" >> "$FAKE_LOG"\n[ -z "$FAKE_MAKEPKG_CODE" ] || exit $FAKE_MAKEPKG_CODE\n'
                 ': > "$PKGDEST/dunei-sans-portail-kde-1-1-any.pkg.tar.zst"\n'),
     "sudo": ('#!/bin/sh\necho "sudo $*" >> "$FAKE_LOG"\n'
-             'case "$*" in *"$FAKE_SUDO_FAIL_ON"*) exit ${FAKE_SUDO_CODE:-0} ;; esac\nexit 0\n'),
+             'case "$*" in *"$FAKE_SUDO_FAIL_ON"*) [ -z "$FAKE_SUDO_CODE" ] || exit $FAKE_SUDO_CODE ;; esac\n'
+             '[ "$1" = install ] && [ -z "$FAKE_INSTALL_INERTE" ] && { shift; exec /usr/bin/install "$@"; }\nexit 0\n'),
 }
 
 
@@ -362,8 +438,8 @@ class MainTest(unittest.TestCase):
                                   *(v for m in self.modele["materiel"].values() for v in m.values()))
                   for n in liste} | set(self.modele["provisoire"])
         self.env = {"PATH": str(bin_), "DUNEI_SYSROOT": str(root), "FAKE_LOG": str(self.log),
-                    "FAKE_DEPOTS": "core extra", "FAKE_SYNC": " ".join(sorted(toutes)), "FAKE_QQ": "",
-                    "FAKE_QQE": "", "FAKE_QQETT": "", "FAKE_QQDT": "",
+                    "FAKE_DEPOTS": "core extra multilib", "FAKE_SYNC": " ".join(sorted(toutes)), "FAKE_QQ": "",
+                    "FAKE_QQE": "", "FAKE_QQETT": "", "FAKE_QQDT": "", "FAKE_QQU": "",
                     "FAKE_Q": f"{LOCAL} 1-1"}
         # Garde-fou : ni sudo ni pacman ne se résolvent hors des faux outils.
         for nom in ("sudo", "pacman"):
@@ -558,7 +634,7 @@ class MainTest(unittest.TestCase):
     def test_detection_incomplete_ne_propose_aucun_retrait(self):
         (self.tmp / "root/etc/hostname").unlink()
         noms = " ".join(sorted(self.veut)) + " zzz"
-        code, out, _, questions, journal = self.lancer(tty=True, reponses=["o", "o"], FAKE_QQ=noms,
+        code, out, _, questions, journal = self.lancer(tty=True, reponses=["o", "o"], FAKE_DEPOTS="core extra", FAKE_QQ=noms,
                                                        FAKE_QQE=noms, FAKE_QQETT="zzz")
         self.assertEqual(code, 0)
         self.assertFalse([q for q in questions if "Retirer" in q])
@@ -569,13 +645,72 @@ class MainTest(unittest.TestCase):
     def test_detection_incomplete_garde_la_question_asdeps(self):
         (self.tmp / "root/etc/hostname").unlink()
         noms = " ".join(sorted(self.veut)) + " yyy"
-        _, _, _, questions, journal = self.lancer(tty=True, reponses=["o"], FAKE_QQ=noms, FAKE_QQE=noms)
+        _, _, _, questions, journal = self.lancer(tty=True, reponses=["o"], FAKE_DEPOTS="core extra", FAKE_QQ=noms, FAKE_QQE=noms)
         self.assertEqual(len(questions), 1)
         self.assertIn("yyy", journal)
 
     def test_sans_avertissement_aucune_ligne_vide(self):
         _, out, _, _, _ = self.lancer("--dry-run")
         self.assertNotIn("\n\n", out)
+
+    def sans_multilib(self, conf="#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n"):
+        """Fausse racine dont pacman.conf ne configure pas multilib ; rend son chemin."""
+        chemin = Path(self.env["DUNEI_SYSROOT"]) / "etc/pacman.conf"
+        chemin.write_text("[core]\nInclude = /etc/pacman.d/mirrorlist\n" + conf, encoding="utf-8")
+        return chemin
+
+    def test_dry_run_annonce_le_depot_sans_l_activer(self):
+        chemin = self.sans_multilib()
+        avant = chemin.read_text(encoding="utf-8")
+        code, out, _, _, journal = self.lancer("--dry-run", FAKE_DEPOTS="core extra")
+        self.assertEqual(code, 0)
+        self.assertIn("dépôts à activer, puis pacman -Syu : multilib", out)
+        self.assertEqual((journal, chemin.read_text(encoding="utf-8")), ("", avant))
+
+    def test_active_le_depot_puis_met_a_jour_avant_tout(self):
+        chemin = self.sans_multilib()
+        code, _, _, _, journal = self.lancer(**self.installe(FAKE_DEPOTS="core extra"))
+        self.assertEqual(code, 0)
+        self.assertIn("[multilib]\nInclude = /etc/pacman.d/mirrorlist", chemin.read_text(encoding="utf-8"))
+        lignes = journal.splitlines()
+        self.assertTrue(lignes[0].startswith("sudo install -m 644 ") and lignes[0].endswith(f" {chemin}"))
+        self.assertEqual(lignes[1], "sudo pacman -Syu")
+
+    def test_depot_toujours_absent_arrete_tout(self):
+        self.sans_multilib()
+        code, _, err, _, journal = self.lancer(FAKE_DEPOTS="core extra", FAKE_INSTALL_INERTE="1")
+        self.assertEqual(code, 1)
+        self.assertIn("multilib toujours absent", err)
+        self.assertNotIn("-S --needed", journal)
+
+    def test_echec_de_l_activation_arrete_tout(self):
+        self.sans_multilib()
+        code, _, _, _, journal = self.lancer(FAKE_DEPOTS="core extra", FAKE_SUDO_FAIL_ON="install", FAKE_SUDO_CODE="3")
+        self.assertEqual(code, 3)
+        self.assertNotIn("sudo pacman", journal)
+
+    def test_depot_tiers_refuse_avant_l_activation(self):
+        self.sans_multilib()
+        code, _, err, _, journal = self.lancer(FAKE_DEPOTS="core extra chaotic-aur")
+        self.assertEqual((code, journal), (1, ""))
+        self.assertIn("chaotic-aur", err)
+
+    def test_pacman_conf_illisible_rend_1_sans_trace(self):
+        code, _, err, _, journal = self.lancer(FAKE_DEPOTS="core extra")
+        self.assertEqual((code, journal), (1, ""))
+        self.assertIn("activation impossible", err)
+
+    def test_echec_de_la_mise_a_jour_arrete_tout(self):
+        self.sans_multilib()
+        code, _, _, _, journal = self.lancer(FAKE_DEPOTS="core extra", FAKE_SUDO_FAIL_ON="-Syu", FAKE_SUDO_CODE="1")
+        self.assertEqual(code, 1)
+        self.assertEqual([l.split()[1] for l in journal.splitlines()], ["install", "pacman"])
+
+    def test_bases_en_avance_installent_par_syu(self):
+        code, _, _, _, journal = self.lancer(FAKE_QQU="mesa")
+        self.assertEqual(code, 0)
+        self.assertIn("sudo pacman -Syu --needed ", journal)
+        self.assertNotIn("sudo pacman -S --needed", journal)
 
     def test_ctrl_c_rend_130(self):
         noms = " ".join(sorted(self.veut)) + " zzz"

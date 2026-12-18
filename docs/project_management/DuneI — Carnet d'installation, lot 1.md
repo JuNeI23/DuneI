@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.94. Historique en fin de document.
+Version 1.95. Historique en fin de document.
 
 Socle amorçable.
 
@@ -175,8 +175,8 @@ n'aurait qu'un ancien `hyprland.conf`, que Hyprland ignorerait au profit du poin
 sauvegarder `~/.config/hypr` (`cp -a ~/.config/hypr ~/hypr.sauvegarde`), puis en retirer tout fichier homonyme d'un
 fichier posé par DuneI (`hyprland.lua`, `hyprland.conf`, `hypridle.conf`, `hyprlock.conf`, `scripts/`) : `make install`
 refuse ce qu'il n'a pas posé, et la configuration primitive ferait tourner ses programmes de démarrage à côté de la
-coque. Commenter aussi tout dépôt autre que `core` et `extra` dans `/etc/pacman.conf`, après avoir vérifié qu'aucun
-paquet n'en vient (`pacman -Sl multilib | grep installed`). `python3 paquets.py --dry-run` et
+coque. Commenter aussi tout dépôt autre que `core`, `extra` et ceux que la section de la machine déclare dans
+`paquets.toml` (L2-98), après avoir vérifié qu'aucun paquet n'en vient (`pacman -Sl multilib | grep installed`). `python3 paquets.py --dry-run` et
 `python3 deploy.py --dry-run` montrent ensuite le plan sans rien modifier.
 
 Le mécanisme (D24) : `config/hypr/modules/machine.lua` lit `/etc/hostname` au démarrage de Hyprland — l'API `hl` n'expose pas le nom d'hôte, mais la bibliothèque standard de Lua est chargée — et charge `machines/<nom>.lua` en dernier, pour qu'il l'emporte sur tout ce qui précède. Le nom n'est accepté que s'il ne contient que des lettres, des chiffres et des tirets : un point ou une barre oblique casserait la résolution du module. Une machine sans fichier, ou au nom refusé, applique les seules règles communes. Une erreur dans un fichier machine existant n'est **pas** avalée : elle remonte dans Hyprland, comme toute erreur de configuration. `make install` lie `config/hypr/machines` sous `~/.config/hypr/machines`, comme `modules`.
@@ -279,6 +279,14 @@ l'excédent et pose deux questions, réponse « non » par défaut : marquer l'e
 retirer l'excédent libre et les orphelins. Hors terminal interactif, la réponse est toujours « non ».
 `python3 paquets.py --dry-run` affiche le plan sans rien modifier (`make paquets --dry-run` ne convient pas :
 `make` prendrait l'option pour lui).
+
+**Dépôts propres à une machine (L2-98, D380).** Seuls `core` et `extra` sont admis partout. La section d'une machine
+peut en admettre d'autres par sa clé `depots` : `caladan` déclare `multilib`, avec Steam, Bitwarden et les `lib32-*`.
+Si un tel dépôt manque à `/etc/pacman.conf`, `make paquets` l'active avant tout autre geste : il décommente la section
+que pacman livre en commentaire (`#[multilib]` et sa ligne `#Include`), ou l'ajoute en fin de fichier avec la liste
+de miroirs, la pose par `sudo install`, puis lance `sudo pacman -Syu`, une synchronisation seule laissant une mise à
+jour partielle. `--dry-run` annonce le dépôt sans l'activer, et les noms de la section ne sont vérifiés qu'une fois
+le dépôt configuré. Un dépôt déclaré pour une autre machine, ou étranger à `paquets.toml`, reste refusé.
 
 Sur une installation neuve, `pacman` pose lui-même deux questions pendant l'installation : le fournisseur
 de `qt6-multimedia-backend` (« 1) qt6-multimedia-ffmpeg 2) qt6-multimedia-gstreamer », Entrée choisit le
@@ -2912,11 +2920,9 @@ La coque tient le veilleur StatusNotifierItem et montre dans la barre les icône
 menu (D306 à D314). Aucun paquet ne s'ajoute à `paquets.toml` ; l'épreuve et la recette se font sur Steam et Bitwarden, installés
 sur `caladan`.
 
-- **Dépôt `multilib`.** Steam est un paquet 32 bits : décommenter dans `/etc/pacman.conf` les deux lignes `[multilib]` et
-  `Include = /etc/pacman.d/mirrorlist`, puis `sudo pacman -Syu`. (Sur une machine à la configuration primitive, voir la mise en
-  garde sur les dépôts plus haut, à l'installation d'`arrakis-core`.)
-- **Paquets.** `sudo pacman -S --needed bitwarden steam lib32-vulkan-radeon lib32-mesa`. Les deux paquets `lib32-` suivent le pilote
-  graphique de `caladan` (AMD) ; une autre machine prend ceux de son pilote.
+- **Dépôt `multilib` et paquets.** Depuis L2-98 (D380), la section `caladan` de `paquets.toml` déclare le dépôt `multilib`,
+  `steam`, `bitwarden`, `lib32-mesa` et `lib32-vulkan-radeon` : `make paquets` active le dépôt puis installe le tout. Les
+  deux paquets `lib32-` suivent le pilote graphique de `caladan` (AMD) ; une autre machine déclare ceux de son pilote.
 - **Bitwarden.** L'icône de la zone d'état n'existe que si l'option « Enable tray icon » est cochée (App settings, all accounts) ;
   elle est désactivée par défaut. Sans elle, Bitwarden ne publie rien et la rangée reste vide.
 - **Règle d'ordre de démarrage.** Toute application lancée automatiquement à l'ouverture de session doit l'être **après** la
@@ -3263,9 +3269,8 @@ tirer une soixantaine de paquets de Plasma.
 - **La pose.** `make paquets` construit le paquet local par `makepkg` (sans sudo) depuis
   `paquets/dunei-sans-portail-kde/PKGBUILD`, le pose par `sudo pacman -U`, puis installe le reste par `pacman -S`. Il ne
   le reconstruit que si la version installée diffère de celle du `PKGBUILD` : monter `pkgrel` suffit à le reposer.
-  `makepkg` vient de `base-devel`. Tant que `make paquets` refuse `caladan` à cause de `multilib` (L2-98), la pose se fait
-  à la main : `cd paquets/dunei-sans-portail-kde && makepkg --force`, puis `sudo pacman -U` du fichier produit, et
-  `sudo pacman -S --needed plasma-integration breeze`. Sans le paquet local, `pacman -S plasma-integration` proposerait
+  `makepkg` vient de `base-devel`. Pendant L2-49, `make paquets` refusait `caladan` à cause de `multilib`, et la pose
+  s'est faite à la main ; L2-98 l'a rendu de nouveau utilisable. Sans le paquet local, `pacman -S plasma-integration` proposerait
   d'installer le vrai portail KDE : refuser.
 - **La session.** `env.lua` pose `QT_QPA_PLATFORMTHEME=kde` pour les clients que Hyprland lance ; elle ne vaut qu'après
   une nouvelle ouverture de session. `dunei-coque.service` la retire (`UnsetEnvironment`) : `qs` ne doit pas la porter,
@@ -3309,6 +3314,7 @@ nouvelle ouverture de session.
 | 1.86 | 2026-12-06 | Banc imbriqué du flou des surfaces surgissantes (L2-58, D352) : Hyprland imbriqué réduit au verre et au mouvement de DuneI, sortie sans tête, fond rayé, film grim, mesure de netteté et sa limite (aucune cadence) |
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
+| 1.95 | 2026-12-18 | Dépôts propres à une machine (L2-98, D380) : `make paquets` active `multilib` sur `caladan` et y installe Steam, Bitwarden et les `lib32-*` ; étapes manuelles de L2-15 et L2-49 retirées |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
