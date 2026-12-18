@@ -15,6 +15,7 @@ Courbe 1.0 Courbe.qml
 Curseur 1.0 Curseur.qml
 Depliable 1.0 Depliable.qml
 Deroulant 1.0 Deroulant.qml
+DialogueModal 1.0 DialogueModal.qml
 Etat 1.0 Etat.qml
 GroupeClavier 1.0 GroupeClavier.qml
 Icone 1.0 Icone.qml

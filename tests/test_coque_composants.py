@@ -2915,3 +2915,75 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(QS, "Quickshell requis")
+class DialogueModalTest(EssaiCoque, unittest.TestCase):
+    """Lance la coque d'essai du dialogue modal, fenêtre ouverte sur la plateforme offscreen (L2-102).
+
+    La fenêtre d'essai, plus petite que l'écran virtuel, porte un Bouton « avant » focalisé et un DialogueModal ; les
+    touches, synthétisées dans la coque, n'atteignent pas le bureau.
+    """
+
+    essai = ROOT / "coque" / "Composants" / "essai" / "dialogue"
+    teintes = (55,)
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+
+    valeur = CoqueComposantsTest.valeur
+    demarrer = CoqueClavierTest.demarrer
+
+    def ouvrir(self) -> None:
+        """Ouvre le dialogue et attend la fin de son apparition.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec du test si l'opacité n'atteint pas 1 dans le délai.
+        Dépendances : ipc, valeur.
+        """
+        self.ipc("ouvrir")
+        fin = time.monotonic() + DELAI
+        while json.loads(self.valeur("etat"))["opacite"] < 1 and time.monotonic() < fin:
+            time.sleep(0.05)
+
+    def test_voile_sur_la_fenetre_seulement(self):
+        # Bible : un dialogue modal ne voile que sa fenêtre parente, pas l'écran.
+        self.demarrer()
+        self.ouvrir()
+        e = json.loads(self.valeur("etat"))
+        self.assertEqual(e["voile"], e["fenetre"])
+        self.assertNotEqual(e["voile"], e["ecran"])
+
+    def test_echap_neutre(self):
+        self.demarrer()
+        self.ouvrir()
+        self.ipc("touche", "echap")
+        time.sleep(0.2)
+        e = json.loads(self.valeur("etat"))
+        self.assertEqual((e["neutres"], e["principaux"], e["ouvert"]), (1, 0, False))
+
+    def test_entree_principal(self):
+        self.demarrer()
+        self.ouvrir()
+        self.ipc("touche", "entree")
+        time.sleep(0.2)
+        e = json.loads(self.valeur("etat"))
+        self.assertEqual((e["neutres"], e["principaux"], e["ouvert"]), (0, 1, False))
+
+    def test_focus_rendu(self):
+        # À l'ouverture, le focus va au bouton principal ; à la fermeture, il revient au bouton « avant ».
+        self.demarrer()
+        self.assertEqual(json.loads(self.valeur("etat"))["focus"], "avant")
+        self.ouvrir()
+        self.assertEqual(json.loads(self.valeur("etat"))["focus"], "principal")
+        self.ipc("touche", "echap")
+        time.sleep(0.2)
+        self.assertEqual(json.loads(self.valeur("etat"))["focus"], "avant")
+
+    def test_anime(self):
+        # Apparition au ressort overlay : une opacité intermédiaire est relevée pendant l'ouverture.
+        self.demarrer()
+        self.ipc("ouvrir")
+        vues = []
+        fin = time.monotonic() + DELAI
+        while (not vues or vues[-1] < 1) and time.monotonic() < fin:
+            vues.append(json.loads(self.valeur("etat"))["opacite"])
+        self.assertTrue(any(0 < v < 1 for v in vues), vues)
+        self.assertEqual(vues[-1], 1)
