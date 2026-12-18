@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.97. Historique en fin de document.
+Version 1.98. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3338,7 +3338,10 @@ qs -c dunei ipc call vague etat         # {phase, cible, progres, reduit, gels, 
 
 Sur `caladan`, le 18 décembre 2026 : `applique.json` est réécrit environ 800 ms après l'appui ; le terminal a fini de
 changer de couleur bien avant. La coque reste à 0 % de processeur au repos, calque posé, et monte à environ 14 % d'un
-cœur, moyenné sur 3 s, pendant une vague. Recette à l'écran par Nicolas en attente.
+cœur, moyenné sur 3 s, pendant une vague. Firefox, qui suit `color-scheme` par le portail, ne se redessine qu'environ
+0,9 s après `applique.json` : la marge de redessin (`marge_ms` de `motion.toml`) vaut donc 1 100 ms, et l'onde part
+environ 2 s après l'appui, la crête respirant autour du glyphe pendant l'attente. Recette validée à l'écran par Nicolas
+le 18 décembre 2026.
 
 ## Historique des versions
 
@@ -3361,6 +3364,7 @@ cœur, moyenné sur 3 s, pendant une vague. Recette à l'écran par Nicolas en a
 | 1.95 | 2026-12-18 | Dépôts propres à une machine (L2-98, D380) : `make paquets` active `multilib` sur `caladan` et y installe Steam, Bitwarden et les `lib32-*` ; étapes manuelles de L2-15 et L2-49 retirées ; recette validée, `makepkg` rattaché au paquet `pacman` |
 | 1.96 | 2026-12-18 | Thème d'icônes : les barres GTK et Firefox sans boutons de fenêtre (L2-42, D384) |
 | 1.97 | 2026-12-18 | Section de la transition jour/nuit en vague (L2-86, D386, D387) ; `make shaders` traite chaque shader de la coque |
+| 1.98 | 2026-12-18 | Transition jour/nuit en vague : marge portée à 1 100 ms pour Firefox, recette validée (L2-86) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
