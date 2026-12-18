@@ -134,7 +134,7 @@ symmetric  = true                 # Aller et retour sont le même déplacement.
 transition       = "spectacle"
 duree_ms         = 1000                    # Durée de l'onde, du glyphe au coin le plus lointain.
 courbe           = [0.54, 0, 0.34, 0.99]   # Bézier cubique (x1, y1, x2, y2).
-marge_ms         = 150                     # Attente après applique.json, le temps que les applications se redessinent.
+marge_ms         = 1100                    # Attente après applique.json : Firefox se redessine ≈ 0,9 s après (mesure L2-86).
 plafond_ms       = 2000                    # Attente au plus du signal de fin ; au-delà, l'onde part quand même.
 gel_ms           = 500                     # Attente au plus des images figées ; au-delà, bascule avec les écrans prêts.
 # Pendant le chargement, une crête se forme autour du glyphe et respire, sans rien révéler (maquette vague-v3,

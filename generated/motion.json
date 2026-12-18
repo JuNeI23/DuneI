@@ -67,7 +67,7 @@
       0.34,
       0.99
     ],
-    "marge_ms": 150,
+    "marge_ms": 1100,
     "plafond_ms": 2000,
     "gel_ms": 500,
     "anneau_px": 34,

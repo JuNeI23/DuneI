@@ -8230,7 +8230,11 @@ chapitres 2 et 6, fiche et plan de L2-86.*
 - **Calque permanent.** Posé transparent comme celui de la capture, sans animation de Hyprland (règle `dunei-vague`,
   `no_anim`) : la coque reste à 0 % de processeur au repos ; pendant une vague, environ 14 % d'un cœur sur 3 s.
 - **Mesures.** Le service écrit `applique.json` environ 800 ms après l'appui ; le terminal a fini de changer de
-  couleur bien avant. La marge de 150 ms est gardée ; l'onde part donc environ 1 s après l'appui.
+  couleur bien avant. Firefox, lui, ne se redessine qu'environ 0,9 s après ce signal : il suit le réglage
+  `color-scheme` par le portail, sans signal de fin propre (mesure sur caladan, barre d'outils relevée par grim).
+  La marge, d'abord de 150 ms, passe donc à 1 100 ms à la recette : Nicolas préfère une attente animée plus longue à un
+  Firefox qui bascule d'un coup derrière l'onde, le changement de moment étant rare. L'attente d'un écran stable est
+  écartée : une vidéo ou une animation ne le laisse jamais stable. L'onde part environ 2 s après l'appui.
 - **Plusieurs écrans.** Chaque écran part de son propre glyphe, toutes les vagues ensemble ; l'origine est relevée à
   chaque gel, la rangée de la barre pouvant s'être déplacée.
 - **Famille et teinte** restent hors de la vague : elles glissent par ressort (D268).
