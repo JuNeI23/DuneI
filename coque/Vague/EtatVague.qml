@@ -1,0 +1,163 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../Theme"
+import "vague.js" as Logique
+
+// EtatVague — état unique de la transition jour/nuit en vague (L2-86) : phases, moment visé, progression et IPC.
+// Rôle : à une demande de bascule, mène quatre phases. « gel » : chaque calque de la vague fige son écran et signale
+// son image (imagePrete) ; « attente » : une fois toutes les images reçues, lance dunei-theme vers le moment visé et
+// attend qu'applique.json, écrit par le service de thème à la fin de ses rechargements, porte ce moment, puis la marge
+// de redessin, avec un plafond au-delà duquel l'onde part quand même ; « onde » : la progression x va de 0 à 1 en
+// duree_ms (en reduced_fade_ms sous mouvement réduit, où les calques font un fondu au lieu de l'onde) ; puis « repos ».
+// Un appui pendant le gel ou l'attente est ignoré ; pendant l'onde, il l'interrompt par un nouveau gel vers le moment
+// opposé (bible : toute animation est interruptible).
+// Entrées : demander(demande), imagePrete(ecran), terminer(), poserOrigine(ecran, x, y) ; ecransAttendus, posé par
+// FenetreVague (écrans qui gèlent) ; commande, la commande du service de thème ; Theme.moment, Theme.motion.vague,
+// Theme.motion.rules.reduced_fade_ms, Theme.mouvementReduit ; applique.json dans DUNEI_ETAT_DIR, sinon
+// $XDG_STATE_HOME/dunei (~/.local/state/dunei par défaut). IPC « vague » : jour, nuit, bascule, terminer, etat.
+// Sorties : phase (« repos », « gel », « attente », « onde »), cible, x, progres (x adouci par la courbe), reduit
+// (mode figé au départ de la vague), gels (nombre de gels, que les calques suivent), origines (écran → {x, y}).
+// Erreurs : aucune levée ; un dunei-theme en échec ou un signal absent sont notés au journal, l'onde part au plafond.
+// Dépendances : quickshell ≥ 0.3 (Quickshell.env, Quickshell.Io : Process, FileView, IpcHandler), Theme, vague.js.
+Singleton {
+    id: racine
+
+    property string phase: "repos"
+    property string cible: ""
+    property real x: 0
+    readonly property real progres: Logique.adoucir(x, reglages?.courbe ?? [0.5, 0, 0.5, 1])
+    property bool reduit: false
+    property int gels: 0
+    property var origines: ({})
+    property var ecransAttendus: []
+    property var _prets: []
+    property var commande: ["dunei-theme"]
+    readonly property var reglages: Theme.motion?.vague ?? null
+    readonly property string chemin: (Quickshell.env("DUNEI_ETAT_DIR")
+        || (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dunei") + "/applique.json"
+
+    // demander — demande une bascule animée. Entrée : demande, « jour », « nuit » ou « bascule ». Sortie : aucune.
+    // Erreurs : aucune ; sans effet pendant le gel ou l'attente, ou si le moment visé est déjà en place.
+    // Dépendances : Logique.cibleDe, basculer.
+    function demander(demande) {
+        if (phase === "gel" || phase === "attente") return
+        const c = Logique.cibleDe(Theme.moment, demande)
+        if (!c) return
+        onde.stop()
+        cible = c
+        reduit = Theme.mouvementReduit
+        _prets = []
+        phase = "gel"
+        gels++
+        if (ecransAttendus.length === 0) basculer()
+    }
+
+    // imagePrete — un calque a reçu l'image figée de son écran. Entrée : ecran, le nom de l'écran. Sortie : aucune.
+    // Erreurs : aucune ; ignorée hors du gel. Dépendances : basculer.
+    function imagePrete(ecran) {
+        if (phase !== "gel") return
+        if (!_prets.includes(ecran)) _prets = [..._prets, ecran]
+        if (ecransAttendus.every(e => _prets.includes(e))) basculer()
+    }
+
+    // basculer — toutes les images sont figées : lance le service de thème et attend son signal de fin.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : processus, plafond, applique.
+    function basculer() {
+        phase = "attente"
+        x = 0
+        processus.command = commande.concat([cible])
+        processus.running = true
+        plafond.interval = reglages?.plafond_ms ?? 2000
+        plafond.restart()
+        applique.reload()
+    }
+
+    // verifier — passe à la marge de redessin dès qu'applique.json porte le moment visé. Entrées : aucune.
+    // Sortie : aucune. Erreurs : aucune. Dépendances : Logique.signalAtteint, applique, marge, plafond.
+    function verifier() {
+        if (phase !== "attente" || marge.running || !Logique.signalAtteint(applique.text(), cible)) return
+        plafond.stop()
+        marge.interval = reglages?.marge_ms ?? 150
+        marge.restart()
+    }
+
+    // lancerOnde — fait partir l'onde (ou le fondu sous mouvement réduit). Entrées : aucune. Sortie : aucune.
+    // Erreurs : aucune. Dépendances : onde, reglages, Theme.motion.
+    function lancerOnde() {
+        marge.stop()
+        plafond.stop()
+        phase = "onde"
+        onde.duration = reduit ? (Theme.motion?.rules?.reduced_fade_ms ?? 100) : (reglages?.duree_ms ?? 1000)
+        onde.restart()
+    }
+
+    // terminer — fin immédiate : l'image figée disparaît d'un coup (Échap, capture d'écran). Un gel en cours est
+    // annulé sans bascule. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : onde, marge, plafond.
+    function terminer() {
+        onde.stop()
+        marge.stop()
+        plafond.stop()
+        phase = "repos"
+        x = 0
+    }
+
+    // poserOrigine — retient le centre du glyphe jour/nuit d'un écran, en pixels logiques de l'écran.
+    // Entrées : ecran, son nom ; ox, oy. Sortie : aucune. Erreurs : aucune. Dépendances : origines.
+    function poserOrigine(ecran, ox, oy) {
+        origines = Object.assign({}, origines, { [ecran]: { x: ox, y: oy } })
+    }
+
+    // NumberAnimation onde — progression linéaire de x ; la courbe de la vague s'applique dans progres, d'où une
+    // animation visible jamais linéaire. À la fin, retour au repos.
+    property NumberAnimation onde: NumberAnimation {
+        target: racine
+        property: "x"
+        from: 0
+        to: 1
+        onFinished: racine.terminer()
+    }
+
+    property Process processus: Process {
+        onExited: (code) => { if (code !== 0) console.warn("EtatVague : " + racine.commande.join(" ") + " a échoué (" + code + ")") }
+    }
+
+    property FileView applique: FileView {
+        path: racine.chemin
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: racine.verifier()
+    }
+
+    property Timer marge: Timer { onTriggered: racine.lancerOnde() }
+
+    property Timer plafond: Timer {
+        onTriggered: {
+            console.warn("EtatVague : signal de fin absent après " + interval + " ms, l'onde part quand même")
+            racine.lancerOnde()
+        }
+    }
+
+    IpcHandler {
+        target: "vague"
+
+        // jour, nuit, bascule — demandent une bascule animée. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
+        // Dépendances : racine.demander.
+        function jour(): void { racine.demander("jour") }
+        function nuit(): void { racine.demander("nuit") }
+        function bascule(): void { racine.demander("bascule") }
+
+        // terminer — fin immédiate de la vague (appelée par dunei-capture avant une capture). Entrées : aucune.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : racine.terminer.
+        function terminer(): void { racine.terminer() }
+
+        // etat — état courant, pour les essais. Entrées : aucune. Sortie : JSON {phase, cible, progres, reduit, gels}.
+        // Erreurs : aucune. Dépendances : racine.
+        function etat(): string {
+            return JSON.stringify({ phase: racine.phase, cible: racine.cible, progres: racine.progres,
+                                    reduit: racine.reduit, gels: racine.gels })
+        }
+    }
+}

@@ -1,0 +1,2 @@
+module Vague
+singleton EtatVague 1.0 EtatVague.qml

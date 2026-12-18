@@ -1,19 +1,32 @@
 """Tests de la transition jour/nuit en vague (L2-86) : logique pure, état et calque de la coque.
 
 Rôle : éprouve cibleDe, rayonFinal, adoucir et signalAtteint dans un vrai Quickshell, par l'IPC de la coque d'essai
-coque/Vague/essai/logique.
+coque/Vague/essai/logique ; les phases d'EtatVague (coque/Vague/essai/etat), dunei-theme remplacé par un faux script.
 Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
 Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque).
 """
 import json
 import math
 import os
+import stat
 import subprocess
+import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 
 COURBE = [0.54, 0, 0.34, 0.99]
+# Faux dunei-theme : note son argument, écrit theme.json comme la vraie commande, puis, après FAUX_DELAI secondes,
+# applique.json comme le service à la fin de ses rechargements, sauf si FAUX_SANS_SIGNAL vaut 1.
+FAUX_THEME = """#!/bin/sh
+echo "$1" >> "$FAUX_JOURNAL"
+printf '{"famille": "dominante", "moment": "%s"}\\n' "$1" > "$DUNEI_TOKENS_DIR/.theme.tmp"
+mv "$DUNEI_TOKENS_DIR/.theme.tmp" "$DUNEI_TOKENS_DIR/theme.json"
+[ "$FAUX_SANS_SIGNAL" = 1 ] && exit 0
+sleep "${FAUX_DELAI:-0.3}"
+printf '{"theme": {"famille": "dominante", "moment": "%s"}}\\n' "$1" > "$DUNEI_ETAT_DIR/.applique.tmp"
+mv "$DUNEI_ETAT_DIR/.applique.tmp" "$DUNEI_ETAT_DIR/applique.json"
+"""
 
 
 def bezier(x: float, courbe: list) -> float:
@@ -88,6 +101,130 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertFalse(self.appeler("signalAtteint", applique, "jour"))
         self.assertFalse(self.appeler("signalAtteint", "{", "nuit"))
         self.assertFalse(self.appeler("signalAtteint", "{}", "nuit"))
+
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class EtatTest(EssaiCoque, unittest.TestCase):
+    """Les phases d'EtatVague, sans calque : gel, attente du signal, onde, repos ; plafond, appuis, interruption."""
+
+    essai = ROOT / "coque" / "Vague" / "essai" / "etat"
+    teintes = (55,)
+    groupe = True
+
+    def setUp(self):
+        """Pose les jetons, le thème de nuit et le faux dunei-theme, sans lancer la coque (demarrer la lance).
+
+        Entrées : aucune. Sortie : aucune ; self.appels est le journal du faux dunei-theme. Erreurs : OSError.
+        Dépendances : EssaiCoque, FAUX_THEME.
+        """
+        super().setUp()
+        self.installer(55)
+        self.choisir("dominante", "nuit")
+        faux = self.dir.parent / "bin"
+        faux.mkdir()
+        (faux / "dunei-theme").write_text(FAUX_THEME)
+        (faux / "dunei-theme").chmod(stat.S_IRWXU)
+        self.appels = self.dir.parent / "appels"
+        self.environnement = {"QT_QPA_PLATFORM": "offscreen", "PATH": f"{faux}:{os.environ['PATH']}",
+                              "FAUX_JOURNAL": str(self.appels)}
+
+    def demarrer(self, **variables) -> None:
+        """Lance la coque d'essai avec des variables de plus pour le faux binaire, et attend qu'elle soit prête.
+        Entrées : variables, ajoutées à l'environnement. Sortie : aucune. Erreurs : échec si elle n'est pas prête.
+        Dépendances : lancer, attendre."""
+        self.environnement = {**self.environnement, **variables}
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def appel(self, fonction: str) -> str:
+        """Appelle une fonction de l'IPC « vague ». Entrée : fonction. Sortie : la sortie de qs, sans blancs.
+        Erreurs : CalledProcessError si l'IPC échoue. Dépendances : qs."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "vague", fonction], check=True,
+                              capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État courant de la vague. Sortie : {phase, cible, progres, reduit, gels}. Erreurs : voir appel."""
+        return json.loads(self.appel("etat"))
+
+    def journal_appels(self) -> list:
+        """Moments reçus par le faux dunei-theme, un par ligne. Sortie : la liste. Erreurs : aucune."""
+        return self.appels.read_text().splitlines() if self.appels.exists() else []
+
+    def jusqua_phase(self, phase: str, delai: float = DELAI) -> float:
+        """Attend une phase et rend le temps écoulé. Entrées : phase ; delai, en secondes. Sortie : secondes.
+        Erreurs : échec au délai, avec le journal de la coque. Dépendances : etat, journal."""
+        debut = time.monotonic()
+        while self.etat()["phase"] != phase:
+            if time.monotonic() - debut > delai:
+                self.fail(f"phase {phase} jamais atteinte : {self.etat()}\n{self.journal()}")
+            time.sleep(0.02)
+        return time.monotonic() - debut
+
+    def test_meme_moment(self):
+        """En pleine nuit, « nuit » ne fige rien et ne lance pas le service."""
+        self.demarrer()
+        self.appel("nuit")
+        time.sleep(0.3)
+        self.assertEqual(self.etat()["phase"], "repos")
+        self.assertEqual(self.journal_appels(), [])
+
+    def test_deroule(self):
+        """Bascule : attente du signal, onde vers le jour, puis repos ; le service est appelé une fois, vers le jour."""
+        self.demarrer()
+        self.appel("bascule")
+        self.assertEqual(self.etat()["phase"], "attente")
+        self.assertEqual(self.etat()["cible"], "jour")
+        self.jusqua_phase("onde", 2.0)
+        self.jusqua_phase("repos", 2.0)
+        self.assertEqual(self.journal_appels(), ["jour"])
+
+    def test_plafond(self):
+        """Sans signal de fin, l'onde part au plafond de 2 s, et l'écart est noté au journal."""
+        self.demarrer(FAUX_SANS_SIGNAL="1")
+        self.appel("bascule")
+        attente = self.jusqua_phase("onde", 4.0)
+        self.assertGreater(attente, 1.8)
+        self.assertLess(attente, 2.5)
+        self.assertIn("signal de fin absent", self.journal())
+
+    def test_appui_pendant_attente_ignore(self):
+        """Deux appuis rapprochés ne lancent le service qu'une fois."""
+        self.demarrer()
+        self.appel("bascule")
+        time.sleep(0.05)
+        self.appel("bascule")
+        self.jusqua_phase("repos", 4.0)
+        self.assertEqual(self.journal_appels(), ["jour"])
+
+    def test_interruption(self):
+        """Un appui pendant l'onde l'interrompt : nouveau gel vers le moment opposé."""
+        self.demarrer()
+        self.appel("bascule")
+        self.jusqua_phase("onde", 2.0)
+        gels = self.etat()["gels"]
+        self.appel("bascule")
+        e = self.etat()
+        self.assertEqual((e["phase"], e["cible"], e["gels"]), ("attente", "nuit", gels + 1))
+        self.jusqua_phase("repos", 4.0)
+        self.assertEqual(self.journal_appels(), ["jour", "nuit"])
+
+    def test_reduit(self):
+        """Sous mouvement réduit, la vague garde ses phases mais l'onde ne dure que le fondu réduit."""
+        (self.dir / "mouvement.json").write_text('{"reduit": true}')
+        self.demarrer()
+        self.appel("bascule")
+        self.jusqua_phase("onde", 2.0)
+        self.assertTrue(self.etat()["reduit"])
+        self.assertLess(self.jusqua_phase("repos", 1.0), 0.4)
+
+    def test_terminer(self):
+        """terminer ramène aussitôt au repos, en pleine onde."""
+        self.demarrer()
+        self.appel("bascule")
+        self.jusqua_phase("onde", 2.0)
+        self.appel("terminer")
+        self.assertEqual(self.etat()["phase"], "repos")
 
 
 if __name__ == "__main__":
