@@ -259,12 +259,13 @@ class CoqueTest(unittest.TestCase):
     """Vérifie, sans Quickshell, que la coque de session porte le module : ses calques et son IPC dès le démarrage."""
 
     def test_coque_publie_l_ipc(self):
-        # La coque de session importe le module, pose ses calques après ceux de la capture et réveille EtatPointeur à
+        # La coque de session importe le module, pose ses calques après ceux de la capture (et de la vague, que le halo
+        # domine) et réveille EtatPointeur à
         # son démarrage : sans cette référence, le singleton ne naîtrait qu'avec le premier calque, et l'IPC
         # « pointeur » que Hyprland appelle manquerait tant qu'aucun écran n'est présent.
         coque = re.sub(r"//.*", "", (ROOT / "coque/shell.qml").read_text(encoding="utf-8"))
         self.assertIn('import "Pointeur"', coque)
-        self.assertRegex(coque, r"FenetreCapture \{\}\s*FenetrePointeur \{\}")
+        self.assertRegex(coque, r"FenetreCapture \{\}\s*(FenetreVague \{\}\s*)?FenetrePointeur \{\}")
         demarrage = re.search(r"\n    Component\.onCompleted:\s*\{([^}]*)\}", coque)
         self.assertIsNotNone(demarrage)
         self.assertRegex(demarrage.group(1), r"\bEtatPointeur\.")

@@ -91,6 +91,7 @@ class ModulesTest(unittest.TestCase):
                                                      "layer\tdunei-verre-dunei-encart\tnil\tnil\tnil",
                                                      "layer\tdunei-fond\tnil\tnil\ttrue",
                                                      "layer\tdunei-verrou\t-100\tnil\ttrue",
+                                                     "layer\tdunei-vague\tnil\tnil\ttrue",
                                                      "rule\tsans-agrandissement", "rule\tglisser-xwayland",
                                                      "rule\tfenetre-parametres", "rule\tfenetre-maj",
                                                      # Paramètres et le terminal des mises à jour, eux seuls, reprennent
