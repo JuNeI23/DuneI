@@ -32,6 +32,41 @@ class ErrorsTest(unittest.TestCase):
     def test_real_source_is_valid(self):
         self.assertEqual(errors(raw()), [])
 
+    def test_vague_complete(self):
+        """La table de la vague (L2-86) est présente et conforme : 1 000 ms validées sur la maquette."""
+        self.assertEqual(errors(raw()), [])
+        self.assertEqual(raw()["vague"]["duree_ms"], 1000)
+
+    def test_vague_cle_manquante(self):
+        r = raw(); del r["vague"]["plafond_ms"]
+        self.check(r, "vague", "plafond_ms")
+
+    def test_vague_courbe_lineaire(self):
+        """Aucune animation linéaire : une courbe dont les points de contrôle sont sur la diagonale est refusée."""
+        r = raw(); r["vague"]["courbe"] = [0.25, 0.25, 0.75, 0.75]
+        self.check(r, "vague", "linéaire")
+
+    def test_vague_courbe_hors_bornes(self):
+        r = raw(); r["vague"]["courbe"] = [1.2, 0, 0.3, 1]
+        self.check(r, "vague", "courbe")
+
+    def test_vague_courbe_mal_formee(self):
+        r = raw(); r["vague"]["courbe"] = [0.5, 0, 1]
+        self.check(r, "vague", "courbe")
+
+    def test_vague_hors_spectacle(self):
+        """La courbe à durée fixe est réservée aux moments sans contenu (bible, chapitre 6)."""
+        r = raw(); r["vague"]["transition"] = "state"
+        self.check(r, "vague", "spectacle")
+
+    def test_vague_valeurs_positives(self):
+        for k in ("duree_ms", "marge_ms", "plafond_ms", "gel_ms", "anneau_px", "formation_ms", "respiration_ms", "crete_px", "deplacement_px", "adoucissement_px"):
+            with self.subTest(cle=k):
+                r = raw(); r["vague"][k] = 0
+                self.check(r, "vague", k)
+        r = raw(); r["vague"]["frange"] = 1.5
+        self.check(r, "vague", "frange")
+
     def test_unknown_version(self):
         r = raw(); r["version"] = "0.2.0"
         self.check(r, "version", "0.2.0")

@@ -683,6 +683,9 @@ class SourcesTest(EssaiCoque, unittest.TestCase):
         for i in ("redemarrer", "eteindre", "quitter"):
             self.assertEqual((cmds[i]["ipc"], cmds[i]["commande"]), (["deconnexion", "ouvrir", i], None))
             self.assertNotIn("confirmer", cmds[i])
+        # Les thèmes jour et nuit passent par la vague (L2-86), qui fige l'écran avant de lancer dunei-theme.
+        for i, moment in (("theme-jour", "jour"), ("theme-nuit", "nuit")):
+            self.assertEqual((cmds[i]["ipc"], cmds[i]["commande"]), (["vague", moment], None))
         # « Quitter Hyprland » porte le logo de Hyprland et se trouve par ses quatre mots-clés (recette 1 de L2-23).
         self.assertEqual((cmds["quitter"]["libelle"], cmds["quitter"]["icone"], cmds["quitter"]["motsCles"]),
                          ("Quitter Hyprland", "hyprland", ["quitter", "hyprland", "session", "logout"]))

@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import "Autorisation"
 import "Barre"
 import "Capture"
+import "Vague"
 import "Deconnexion"
 import "Fenetres"
 import "Fond"
@@ -53,14 +54,17 @@ import "ZoneEtat"
 // ses calques (FenetreCapture), un par écran, posés transparents et traversés par les clics hors d'une capture ; la
 // localisation du pointeur (IPC « pointeur », appelée par Hyprland quand Ctrl gauche est tenu seul, L2-36), singleton
 // EtatPointeur du module Pointeur réveillé de même, et ses calques (FenetrePointeur), un par écran, posés
-// transparents et toujours traversés par les clics et les touches. Le
+// transparents et toujours traversés par les clics et les touches ; la transition jour/nuit en vague (IPC « vague »,
+// appelée par le glyphe jour/nuit de la barre et le lanceur, L2-86), singleton EtatVague du module Vague, et ses
+// calques (FenetreVague), un par écran, posés transparents et traversés par les clics hors d'une vague. Le
 // raccourci global du sélecteur vit dans la coque de session et non dans le singleton : le protocole des raccourcis
 // globaux de Hyprland refuse deux clients sur la même paire appid:nom, et une coque d'essai qui charge le singleton ferait tomber l'une des deux.
 // Erreurs : tokens absents ou invalides → fond, barre et presqu'île transparents, erreur de Theme dans le journal de
 // Quickshell.
 // Dépendances : quickshell ≥ 0.3 (GlobalShortcut de Quickshell.Hyprland), modules Barre (Barre), Fond (Fond),
 // Fenetres (EtatFenetres, FenetresEcran),
-// Galerie (Ouvreuse), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), Pointeur (EtatPointeur,
+// Galerie (Ouvreuse), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), Vague (EtatVague,
+// FenetreVague), Pointeur (EtatPointeur,
 // FenetrePointeur), PressePapiers (EtatPressePapiers,
 // FenetrePressePapiers), Raccourcis (EtatRaccourcis, FenetreRaccourcis), Notifications (Centre,
 // FenetreNotifications, FenetrePanneau, MemoireAttente), Parametres (FenetreParametres), Presquile (Presquile, Annonceur, AnnonceurAlerte,
@@ -145,5 +149,6 @@ ShellRoot {
     FenetreRaccourcis {}
     FenetrePressePapiers {}
     FenetreCapture {}
+    FenetreVague {}
     FenetrePointeur {}
 }

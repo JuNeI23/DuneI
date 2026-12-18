@@ -29,6 +29,12 @@ M.verrou = {
     { name = "dunei-verrou", match = { namespace = "^dunei-verrou$" }, order = -100, no_anim = true },
 }
 
+-- Règle de calque de la vague jour/nuit (L2-86), de comportement : le calque, posé en permanence, n'est jamais animé
+-- par le compositeur, la coque porte seule l'onde ; il n'a pas de flou, l'image figée couvre l'écran.
+M.vague = {
+    { name = "dunei-vague", match = { namespace = "^dunei-vague$" }, no_anim = true },
+}
+
 -- sortie : style de sortie commun aux fenêtres, lu dans le mouvement généré (animation windowsOut).
 -- Entrée : aucune. Sortie : le style (chaîne), nil si le mouvement ne le déclare pas. Erreurs : aucune.
 -- Dépendances : generated.motion.
@@ -38,7 +44,7 @@ function M.sortie()
     end
 end
 
--- apply : déclare les règles de fenêtre générées, les règles de calque (verre), celles du verrou (M.verrou), puis les règles de comportement.
+-- apply : déclare les règles de fenêtre générées, les règles de calque (verre), celles du verrou (M.verrou) et de la vague (M.vague), puis les règles de comportement.
 -- Une fois la fenêtre Paramètres ou le terminal des mises à jour ouvert, son style d'animation redevient celui de la sortie commune : une règle
 -- de fenêtre ne distingue pas l'entrée de la sortie, et une sortie par le bas ferait croire à une fenêtre réduite
 -- (D173). Elle entre donc par le bas, puis disparaît sur place, au centre.
@@ -50,6 +56,7 @@ function M.apply()
     for _, rule in ipairs(generated) do hl.window_rule(rule) end
     for _, rule in ipairs(layers) do hl.layer_rule(rule) end
     for _, rule in ipairs(M.verrou) do hl.layer_rule(rule) end
+    for _, rule in ipairs(M.vague) do hl.layer_rule(rule) end
     for _, rule in ipairs(M.behaviour) do hl.window_rule(rule) end
     hl.on("window.open", function(w)
         if (w.class == "org.quickshell" and w.title == "Paramètres") or w.class == "dunei-maj" then

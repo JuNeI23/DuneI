@@ -1,0 +1,4 @@
+module Vague
+singleton EtatVague 1.0 EtatVague.qml
+FenetreVague 1.0 FenetreVague.qml
+CalqueVague 1.0 CalqueVague.qml

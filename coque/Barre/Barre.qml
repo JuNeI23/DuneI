@@ -145,7 +145,7 @@ PanelWindow {
                 id: batterie
                 onOuvertChanged: popoverEnergie.ouvert = ouvert
             }
-            JourNuit { id: jourNuit }
+            JourNuit { id: jourNuit; ecran: barre.screen?.name ?? "" }
             Reseau {
                 id: reseau
                 onOuvertChanged: popoverReseau.ouvert = ouvert

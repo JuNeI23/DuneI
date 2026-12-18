@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.77. Historique en fin de document.
+Document normatif. Version 0.78. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -121,6 +121,15 @@ Cinq règles rendent cette extraction robuste, quelle que soit l'image fournie :
 Le thème généré est mis en cache, indexé par empreinte de l'image.
 
 Tous les paramètres de l'extraction (seuil de quasi-neutre, pas de quantification, pénalité des extrêmes…) vivent dans la section `[extraction]` de `tokens.toml`. L'extracteur sort une teinte et un état : **une image achromatique est signalée, jamais tranchée** — la teinte de repli est proposée et le choix revient à l'utilisateur, via le panneau de thème (`extract_hue.py --json`, code de retour 3).
+
+### Le passage entre le jour et la nuit
+
+**Il se fait d'un seul geste, sur tout l'écran** (D386). L'appui fige chaque écran et le thème bascule dessous ;
+pendant le chargement, la crête se forme en anneau autour du glyphe jour/nuit et respire, pour que l'appui ait une
+réponse immédiate ; puis l'onde part de cet anneau et efface l'image figée une fois toutes les applications rechargées : aucune ne change de
+couleur sous les yeux. La crête soulève l'ancienne image et porte une frange à l'accent du thème d'arrivée ; derrière
+le front, l'écran paraît net. Sous mouvement réduit, l'image s'efface par un fondu de 100 ms. Les changements de
+famille et de teinte glissent par ressort, sans vague (D268).
 
 ### Le panneau de thème
 
@@ -279,7 +288,7 @@ Ils agissent ensemble ; isolément, aucun ne fait grand-chose.
 | `overlay` | Entrée d'une surface de couche 3 |
 | `window` | Ouverture et fermeture de fenêtre |
 | `reflow` | Réagencement du tuilage |
-| `spectacle` | Moments sans contenu ; le verrouillage, de la chute du bloc à sa remontée, par un seul dessinateur, sans couture entre les deux (D236) ; les ondes du halo du pointeur (D375) |
+| `spectacle` | Moments sans contenu ; le verrouillage, de la chute du bloc à sa remontée, par un seul dessinateur, sans couture entre les deux (D236) ; les ondes du halo du pointeur (D375) ; la vague jour/nuit (D386) |
 | `navigate` | Changement de bureau : la vue glisse d'un bureau à l'autre ; glissement de la bande de la galerie. Ressort posé, environ 0,35 s, sans rebond (D130) |
 
 ### Trois règles transversales
@@ -295,6 +304,9 @@ Ils agissent ensemble ; isolément, aucun ne fait grand-chose.
 - **`reflow` et `navigate` sont symétriques** — rien n'entre, rien ne sort : l'espace se redistribue, ou la vue se déplace.
 - Le décalage de `reveal` est plafonné à cinq éléments. Au-delà, le dernier arrive trop tard et le système paraît lent.
 - **Aucune animation linéaire, nulle part.**
+- **Une seule courbe à durée fixe, et seulement pour `spectacle`** (D386). Tout le reste est ressort. La vague jour/nuit
+  suit 1 000 ms sur `cubic-bezier(.54, 0, .34, .99)`, départ lent et arrivée amortie, table `[vague]` de `motion.toml` ;
+  `generate_motion.py` refuse une courbe linéaire et toute courbe à durée fixe hors de `spectacle`.
 
 ### Fenêtres
 
@@ -1015,6 +1027,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | --- | --- | --- |
 | 0.76 | 2026-12-17 | Annexe E, barre système : l'avis des mises à jour, avant la cloche, à la pastille de la cloche, et son terminal flottant (L2-38, D376) |
 | 0.77 | 2026-12-18 | Annexe E : rôles des pastilles de fenêtre (orange en bascule flottante/tuilée à glyphe d'état, vert en agrandissement) et nouveau composant « Encart des pastilles », révélé par la gouttière (L2-42, D381 à D383) |
+| 0.78 | 2026-12-18 | Chapitre 2 : le passage jour/nuit en vague ; chapitre 6 : la vague dans `spectacle`, seule courbe à durée fixe permise (L2-86, D386) |
 | 0.75 | 2026-12-14 | Localiser le pointeur (L2-36) : ligne « Halo du pointeur » de la couche 3, overlay contextuel au ressort `spectacle`, calque `dunei-pointeur`, ondes à l'accent sur liseré, anneau unique en mouvement réduit ; chapitre 6, le registre `spectacle` nomme les ondes du halo (D375) |
 | 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus, table des niveaux comprise ; chapitre 7, le modificateur `inactive` n'est plus le seul repère, l'ancienne phrase contraire retirée ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |
 | 0.73 | 2026-12-13 | Motif de l'application Paramètres : la barre latérale défile à la molette, lissée comme la page (D373) |

@@ -7,7 +7,7 @@ import json
 
 def emit(model: dict) -> str:
     """Ressorts d'entrée, de sortie et réduit, avec leurs grandeurs indicatives, puis délais, périodes
-    pose de l'indicateur d'activité, réglages du mouvement des popovers et molette lissée.
+    pose de l'indicateur d'activité, réglages du mouvement des popovers, molette lissée et vague jour/nuit.
 
     JSON n'a pas de commentaires : l'avertissement « généré » est la clé `_generated`, placée en tête.
     Entrée : model — sortie de model.resolve.
@@ -22,6 +22,7 @@ def emit(model: dict) -> str:
         "spinner": model["spinner"],
         "popover": model["popover"],
         "wheel": model["wheel"],
+        "vague": model["vague"],
         "transitions": model["transitions"],
         "reduced": model["reduced"],
     }

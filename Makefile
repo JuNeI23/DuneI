@@ -2,8 +2,8 @@
 #   make tokens   tokens.toml → generated/
 #   make motion   motion.toml → generated/
 #   make energie  energie.toml → generated/hypridle.conf, generated/energie.lua, generated/energie.json
-#   make shaders  coque/Theme/materiau.frag → generated/materiau.frag.qsb (qsb de qt6-shadertools) et son empreinte
-#                 generated/materiau.frag.sha256 ; ne recompile que si la source ne répond plus à l'empreinte, car les
+#   make shaders  chaque source de SHADERS → generated/<nom>.qsb (qsb de qt6-shadertools) et son empreinte
+#                 generated/<nom>.sha256 ; ne recompile que si la source ne répond plus à l'empreinte, car les
 #                 octets du .qsb changent avec la version de qsb (D85)
 #   make icones   icones/correspondances.toml + SVG Phosphor versionnés → generated/icons/DuneI (index.theme et variantes
 #                 symbolic, normale et pleine) ; jamais de réseau
@@ -23,6 +23,7 @@ PY := python3
 GOLDEN_HUES := 0 55 200 265
 # qsb est hors du PATH : appelé par son chemin.
 QSB := /usr/lib/qt6/bin/qsb
+SHADERS := coque/Theme/materiau.frag coque/Vague/vague.frag
 
 .PHONY: tokens motion energie icones shaders phosphor paquets chiffrement phrase test generes check golden install
 
@@ -39,9 +40,9 @@ icones:
 	$(PY) generate_icones.py --out generated
 
 shaders:
-	@[ -f generated/materiau.frag.qsb ] && sha256sum --status -c generated/materiau.frag.sha256 2>/dev/null || { \
-	$(QSB) --qt6 -o generated/materiau.frag.qsb coque/Theme/materiau.frag && \
-	sha256sum coque/Theme/materiau.frag > generated/materiau.frag.sha256; }
+	@for f in $(SHADERS); do n=generated/$$(basename $$f); \
+	[ -f $$n.qsb ] && sha256sum --status -c $$n.sha256 2>/dev/null || { \
+	$(QSB) --qt6 -o $$n.qsb $$f && sha256sum $$f > $$n.sha256; } || exit 1; done
 
 phosphor:
 	$(PY) phosphor.py

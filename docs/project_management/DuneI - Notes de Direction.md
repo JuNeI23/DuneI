@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.20. Historique en fin de document.
+Version 2.22. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -858,6 +858,8 @@ Les fenêtres portent désormais les pastilles de DuneI (L2-42, D381 à D384). S
 
 Les suites mineures de l'encart des pastilles sont soldées (L2-100, D385), avant la transition jour/nuit en vague que Nicolas a choisie pour la suite. Une flottante plus récente qui couvrait une partie de la bande d'une plus ancienne y perdait quelques pixels de pointeur : la bande est désormais découpée, et sa partie libre garde son rôle, comme Nicolas l'a voulu. L'encart ne se cache plus au moindre événement de Hyprland, mais seulement quand la fenêtre visée est fermée, déplacée, basculée, mise en plein écran, ou quand son bureau cesse d'être affiché ; un changement de bureau sur l'autre écran le laisse en place. Un essai dans un Hyprland imbriqué a montré que sous un plein écran vrai le calque Top ne reçoit plus le pointeur : rien n'était volé, mais tout le bureau est écarté, par sûreté. Enfin, les valeurs de repli recopiées des jetons ont disparu au profit d'un repli neutre. Nicolas a validé la recette à l'écran le 18 décembre 2026, PR #113. Prochaine étape : la transition jour/nuit en vague (L2-86).
 
+Le passage entre le jour et la nuit se fait désormais d'un seul geste, par une vague (L2-86, D386, D387). Jusqu'ici, la coque glissait ses couleurs mais les applications suivaient en désordre, l'une après l'autre, pendant près d'une seconde. À l'appui sur le glyphe jour/nuit, ou sur « Thème jour » et « Thème nuit » du lanceur, chaque écran est figé, le thème bascule à l'abri dessous, puis une onde partie du glyphe révèle l'écran déjà passé à l'autre moment, sa crête soulevant l'ancienne image sous une frange à l'accent. Nicolas a choisi cette onde après une veille, aucun rice ne figeant l'écran pour basculer le thème, et sur deux maquettes animées tournant sur de vraies captures de son écran ; il a voulu que l'onde attende la fin des rechargements, environ 0,8 s, plutôt que de partir aussitôt, et qu'une règle nouvelle de la bible permette à `spectacle` une courbe à durée fixe, 1 000 ms sur la courbe de swww. Claude a tranché la conduite : saisie et clavier pris pendant la vague sauf le glyphe, qui l'interrompt, fondu sous mouvement réduit, écrans en plein écran écartés, capture d'écran qui termine la vague. La coque reste à 0 % de processeur au repos. À la recette, Firefox basculait d'un coup derrière l'onde : il ne se redessine qu'environ 0,9 s après le signal de fin. La marge passe donc à 1 100 ms, la crête respirant autour du glyphe pendant l'attente, et Nicolas a validé la vague à l'écran le 18 décembre 2026. Prochaine étape : à choisir par Nicolas dans le backlog.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -879,6 +881,8 @@ Les suites mineures de l'encart des pastilles sont soldées (L2-100, D385), avan
 | 2.18 | 2026-12-18 | L2-98 fait (D380) : dépôts propres à une machine, `make paquets` de nouveau utilisable sur `caladan` ; recette validée |
 | 2.19 | 2026-12-18 | L2-42 fait (D381 à D384) : encart des pastilles révélé par la gouttière ; recette validée à l'écran ; relevé du préchargement de L2-38 ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.20 | 2026-12-18 | L2-100 fait (D385), recette validée à l'écran ; prochaine étape : L2-86 |
+| 2.21 | 2026-12-18 | L2-86 fait (D386, D387) : transition jour/nuit en vague ; prochaine étape : recette de L2-86 |
+| 2.22 | 2026-12-18 | L2-86 : recette validée à l'écran, marge portée à 1 100 ms pour Firefox ; prochaine étape à choisir par Nicolas |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

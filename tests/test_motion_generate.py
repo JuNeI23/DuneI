@@ -28,6 +28,9 @@ class GenerateTest(unittest.TestCase):
             self.assertEqual((data["delays"], data["periods"]), ({"tooltip": 500, "scan": 6000, "copied": 1500, "stable": 5000, "dismiss": 1500, "liste": 30, "alerte": 4000, "selecteur": 150, "garde": 1000, "gardeFrappe": 400, "autorise": 800, "verrouAttente": 1500, "verrouRelais": 50, "verrouRelaisMax": 250, "verrouChampRepos": 8000, "verrouMessage": 3000, "verrouPam": 10000, "verrouReprise": 3000, "verrouSecousse": 420, "verrouRefus": 900, "verrouRetrait": 200, "empreinteRelance": 1000, "empreinteBlocage": 60000, "defilement": 800, "encart": 250}, {"spinner": 1200}))
             # La pose de repos et la courbe de l'indicateur d'activité viennent du mouvement, non du QML.
             self.assertEqual(data["spinner"], {"rest_scale": 0.6, "rest_opacity": 0.35, "easing": "InOutSine"})
+            self.assertEqual(data["vague"], {"transition": "spectacle", "duree_ms": 1000, "courbe": [0.54, 0, 0.34, 0.99],
+                                             "marge_ms": 1100, "plafond_ms": 2000, "gel_ms": 500, "anneau_px": 34, "formation_ms": 180, "respiration_ms": 1100, "crete_px": 28, "deplacement_px": 14,
+                                             "adoucissement_px": 18, "frange": 0.4})
             # Les trois valeurs du mouvement des popovers sont émises telles quelles.
             self.assertEqual(data["popover"], {"icon_travel_px": 3, "rest_threshold_px": 0.5, "passage_content_at": 0.65})
             # Le pas, la durée et la courbe de la molette lissée sont émis tels quels.
