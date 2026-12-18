@@ -29,7 +29,7 @@ class GenerateTest(unittest.TestCase):
             # La pose de repos et la courbe de l'indicateur d'activité viennent du mouvement, non du QML.
             self.assertEqual(data["spinner"], {"rest_scale": 0.6, "rest_opacity": 0.35, "easing": "InOutSine"})
             self.assertEqual(data["vague"], {"transition": "spectacle", "duree_ms": 1000, "courbe": [0.54, 0, 0.34, 0.99],
-                                             "marge_ms": 150, "plafond_ms": 2000, "crete_px": 28, "deplacement_px": 14,
+                                             "marge_ms": 150, "plafond_ms": 2000, "gel_ms": 500, "crete_px": 28, "deplacement_px": 14,
                                              "adoucissement_px": 18, "frange": 0.4})
             # Les trois valeurs du mouvement des popovers sont émises telles quelles.
             self.assertEqual(data["popover"], {"icon_travel_px": 3, "rest_threshold_px": 0.5, "passage_content_at": 0.65})

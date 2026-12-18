@@ -233,6 +233,44 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         self.assertTrue(self.etat()["reduit"])
         self.assertLess(self.jusqua_phase("repos", 1.0), 0.4)
 
+    def simuler(self, fonction: str, *args) -> None:
+        """Appelle l'IPC « essai » de la coque d'essai. Entrées : fonction, args. Sortie : aucune.
+        Erreurs : CalledProcessError si l'IPC échoue. Dépendances : qs."""
+        subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", fonction, *args], check=True,
+                       capture_output=True, text=True, timeout=DELAI)
+
+    def test_gel_plafonne(self):
+        """Un écran attendu qui ne fournit jamais son image ne bloque pas le gel : au plafond du gel, la bascule part
+        avec les écrans prêts, l'écart est noté, et la saisie n'est plus retenue pour lui."""
+        self.demarrer()
+        self.simuler("attendre", '{"ecrans": ["A", "FANTOME"]}')
+        self.appel("bascule")
+        self.simuler("image", "A")
+        self.assertEqual(self.etat()["phase"], "gel")
+        attente = self.jusqua_phase("attente", 2.0)
+        self.assertLess(attente, 1.0)
+        self.assertEqual(self.etat()["attendus"], ["A"])
+        self.assertIn("image absente", self.journal())
+        self.jusqua_phase("repos", 4.0)
+        self.assertEqual(self.journal_appels(), ["jour"])
+
+    def test_liste_figee_a_la_demande(self):
+        """La liste des écrans attendus est figée à l'appui : un écran qui apparaît pendant le gel n'est pas attendu."""
+        self.demarrer()
+        self.simuler("attendre", '{"ecrans": ["A"]}')
+        self.appel("bascule")
+        self.simuler("attendre", '{"ecrans": ["A", "B"]}')
+        self.simuler("image", "A")
+        self.assertEqual(self.etat()["phase"], "attente")
+
+    def test_signal_perime(self):
+        """Un applique.json déjà au moment visé, resté d'un tour précédent, ne fait pas partir l'onde : seule une
+        réécriture après la bascule compte."""
+        (self.dir / "applique.json").write_text('{"empreinte": "ancienne", "theme": {"moment": "jour"}}')
+        self.demarrer(FAUX_DELAI="0.8")
+        self.appel("bascule")
+        self.assertGreater(self.jusqua_phase("onde", 3.0), 0.7)
+
     def test_terminer(self):
         """terminer ramène aussitôt au repos, en pleine onde."""
         self.demarrer()

@@ -16,7 +16,7 @@ import "vague.js" as Logique
 // toute la surface en saisie, sauf le carré du glyphe jour/nuit (nouvel appui), et le clavier en exclusivité : Échap
 // termine la vague, les autres touches sont absorbées.
 // Entrées : modelData, l'écran (Quickshell.screens, par Variants) ; EtatVague (phase, gels, progres, enCours, reduit,
-// ecransAttendus, origines) ; Theme.motion.vague, Theme.color.accentStandalone (le thème d'arrivée, déjà appliqué
+// attendus, la liste figée à l'appui, origines) ; Theme.motion.vague, Theme.color.accentStandalone (le thème d'arrivée, déjà appliqué
 // quand l'onde part), Theme.fichier.
 // Sorties : aucune ; imagePrete et terminer passent à EtatVague. Erreurs : aucune levée.
 // Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell, ScreencopyView), EtatVague, Theme, vague.js,
@@ -26,12 +26,15 @@ PanelWindow {
 
     required property var modelData
     readonly property string nom: modelData?.name ?? ""
-    readonly property bool concerne: EtatVague.ecransAttendus.includes(nom)
+    readonly property bool concerne: EtatVague.attendus.includes(nom)
     readonly property bool actif: concerne && EtatVague.phase !== "repos"
     readonly property var reglages: Theme.motion?.vague ?? null
     // Emplacement de l'image montrée (0 ou 1, -1 aucune) et de celle qu'on attend.
     property int montre: -1
     property int attendu: -1
+    // Emplacement d'une image neuve reçue, pas encore montrée : pendant une interruption, l'ancienne image reste
+    // jusqu'à la bascule, pour qu'aucun écran ne montre l'onde figée sur une image qui la contient déjà.
+    property int recu: -1
     property bool vueA: false
     property bool vueB: false
 
@@ -63,16 +66,25 @@ PanelWindow {
         if (attendu === 0) { vueA = false; vueA = true } else { vueB = false; vueB = true }
     }
 
-    // recue — une image figée est arrivée : elle devient l'image montrée, l'autre emplacement est libéré.
-    // Entrée : i, l'emplacement. Sortie : aucune. Erreurs : aucune ; une image d'un gel dépassé est ignorée.
-    // Dépendances : EtatVague.imagePrete.
+    // recue — une image figée est arrivée : elle est retenue, montrée aussitôt s'il n'y en avait aucune, sinon à la
+    // bascule (adopter). Entrée : i, l'emplacement. Sortie : aucune. Erreurs : aucune ; une image d'un gel dépassé
+    // est ignorée. Dépendances : adopter, EtatVague.imagePrete.
     function recue(i) {
         if (i !== attendu) return
-        montre = i
-        attendu = -1
-        if (i === 0) vueB = false
-        else vueA = false
+        recu = i
+        if (montre < 0) adopter()
         EtatVague.imagePrete(nom)
+    }
+
+    // adopter — l'image reçue devient l'image montrée, l'autre emplacement est libéré. Entrées : aucune.
+    // Sortie : aucune. Erreurs : aucune ; sans image reçue, rien ne change. Dépendances : recu, montre, vueA, vueB.
+    function adopter() {
+        if (recu < 0) return
+        montre = recu
+        attendu = -1
+        recu = -1
+        if (montre === 0) vueB = false
+        else vueA = false
     }
 
     Connections {
@@ -80,12 +92,14 @@ PanelWindow {
         // onGelsChanged — une demande de bascule : figer cet écran. Entrées : aucune. Sortie : aucune.
         // Erreurs : aucune. Dépendances : calque.geler.
         function onGelsChanged() { calque.geler() }
-        // onPhaseChanged — retour au repos : les images sont libérées. Entrées : aucune. Sortie : aucune.
-        // Erreurs : aucune. Dépendances : montre, attendu, vueA, vueB.
+        // onPhaseChanged — à la bascule, l'image neuve est montrée ; au repos, les images sont libérées.
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : adopter, montre, attendu, recu, vueA, vueB.
         function onPhaseChanged() {
+            if (EtatVague.phase === "attente") return calque.adopter()
             if (EtatVague.phase !== "repos") return
             calque.montre = -1
             calque.attendu = -1
+            calque.recu = -1
             calque.vueA = false
             calque.vueB = false
         }

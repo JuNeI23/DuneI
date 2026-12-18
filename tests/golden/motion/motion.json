@@ -69,6 +69,7 @@
     ],
     "marge_ms": 150,
     "plafond_ms": 2000,
+    "gel_ms": 500,
     "crete_px": 28,
     "deplacement_px": 14,
     "adoucissement_px": 18,

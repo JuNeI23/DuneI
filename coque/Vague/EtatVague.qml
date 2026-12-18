@@ -14,7 +14,7 @@ import "vague.js" as Logique
 // Un appui pendant le gel ou l'attente est ignoré ; pendant l'onde, il l'interrompt par un nouveau gel vers le moment
 // opposé (bible : toute animation est interruptible).
 // Entrées : demander(demande), imagePrete(ecran), terminer(), poserOrigine(ecran, x, y, cote) ; ecransAttendus, posé par
-// FenetreVague (écrans qui gèlent) ; commande, la commande du service de thème ; Theme.moment, Theme.motion.vague,
+// FenetreVague (écrans qui gèleraient), figé dans attendus à chaque appui, avec un plafond de gel (gel_ms) ; commande, la commande du service de thème ; Theme.moment, Theme.motion.vague,
 // Theme.motion.rules.reduced_fade_ms, Theme.mouvementReduit ; applique.json dans DUNEI_ETAT_DIR, sinon
 // $XDG_STATE_HOME/dunei (~/.local/state/dunei par défaut). IPC « vague » : jour, nuit, bascule, terminer, etat.
 // Sorties : phase (« repos », « gel », « attente », « onde »), cible, x, progres (x adouci par la courbe), enCours
@@ -36,7 +36,12 @@ Singleton {
     property int gels: 0
     property var origines: ({})
     property var ecransAttendus: []
+    // Écrans attendus, figés à l'appui : un écran branché, débranché ou passé en plein écran pendant la vague ne
+    // change plus ce qu'on attend ni ce que les calques montrent.
+    property var attendus: []
     property var _prets: []
+    // Contenu d'applique.json au moment de la bascule : seul un fichier réécrit depuis vaut signal de fin.
+    property string _avant: ""
     property var commande: ["dunei-theme"]
     readonly property var reglages: Theme.motion?.vague ?? null
     readonly property string chemin: (Quickshell.env("DUNEI_ETAT_DIR")
@@ -53,9 +58,12 @@ Singleton {
         cible = c
         reduit = Theme.mouvementReduit
         _prets = []
+        attendus = ecransAttendus.slice()
         phase = "gel"
         gels++
-        if (ecransAttendus.length === 0) basculer()
+        if (attendus.length === 0) return basculer()
+        gel.interval = reglages?.gel_ms ?? 500
+        gel.restart()
     }
 
     // imagePrete — un calque a reçu l'image figée de son écran. Entrée : ecran, le nom de l'écran. Sortie : aucune.
@@ -63,12 +71,14 @@ Singleton {
     function imagePrete(ecran) {
         if (phase !== "gel") return
         if (!_prets.includes(ecran)) _prets = [..._prets, ecran]
-        if (ecransAttendus.every(e => _prets.includes(e))) basculer()
+        if (attendus.every(e => _prets.includes(e))) basculer()
     }
 
     // basculer — toutes les images sont figées : lance le service de thème et attend son signal de fin.
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : processus, plafond, applique.
     function basculer() {
+        gel.stop()
+        _avant = applique.text()
         phase = "attente"
         x = 0
         processus.command = commande.concat([cible])
@@ -81,7 +91,8 @@ Singleton {
     // verifier — passe à la marge de redessin dès qu'applique.json porte le moment visé. Entrées : aucune.
     // Sortie : aucune. Erreurs : aucune. Dépendances : Logique.signalAtteint, applique, marge, plafond.
     function verifier() {
-        if (phase !== "attente" || marge.running || !Logique.signalAtteint(applique.text(), cible)) return
+        const texte = applique.text()
+        if (phase !== "attente" || marge.running || texte === _avant || !Logique.signalAtteint(texte, cible)) return
         plafond.stop()
         marge.interval = reglages?.marge_ms ?? 150
         marge.restart()
@@ -100,6 +111,7 @@ Singleton {
     // terminer — fin immédiate : l'image figée disparaît d'un coup (Échap, capture d'écran). Un gel en cours est
     // annulé sans bascule. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : onde, marge, plafond.
     function terminer() {
+        gel.stop()
         onde.stop()
         marge.stop()
         plafond.stop()
@@ -140,6 +152,17 @@ Singleton {
 
     property Timer marge: Timer { onTriggered: racine.lancerOnde() }
 
+    // Timer gel — une image figée qui n'arrive pas (écran débranché, capture refusée) ne retient pas la saisie : au
+    // plafond du gel, la bascule part avec les seuls écrans prêts, et l'écart est noté.
+    property Timer gel: Timer {
+        onTriggered: {
+            console.warn("EtatVague : image absente pour " + racine.attendus.filter(e => !racine._prets.includes(e)).join(", ")
+                         + " après " + interval + " ms, bascule avec les écrans prêts")
+            racine.attendus = racine._prets.slice()
+            racine.basculer()
+        }
+    }
+
     property Timer plafond: Timer {
         onTriggered: {
             console.warn("EtatVague : signal de fin absent après " + interval + " ms, l'onde part quand même")
@@ -157,15 +180,16 @@ Singleton {
         function bascule(): void { racine.demander("bascule") }
 
         // terminer — fin immédiate de la vague (appelée par dunei-capture avant une capture). Entrées : aucune.
-        // Sortie : aucune. Erreurs : aucune. Dépendances : racine.terminer.
-        function terminer(): void { racine.terminer() }
+        // Sortie : vrai si une vague était en cours (l'appelant laisse alors une image se présenter sans elle).
+        // Erreurs : aucune. Dépendances : racine.terminer.
+        function terminer(): bool { const enCours = racine.phase !== "repos"; racine.terminer(); return enCours }
 
         // etat — état courant, pour les essais. Entrées : aucune. Sortie : JSON {phase, cible, progres, reduit, gels,
         // attendus, prets}.
         // Erreurs : aucune. Dépendances : racine.
         function etat(): string {
             return JSON.stringify({ phase: racine.phase, cible: racine.cible, progres: racine.progres,
-                                    reduit: racine.reduit, gels: racine.gels, attendus: racine.ecransAttendus,
+                                    reduit: racine.reduit, gels: racine.gels, attendus: racine.attendus,
                                     prets: racine._prets })
         }
     }

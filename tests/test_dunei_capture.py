@@ -13,7 +13,7 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent.parent / "config" / "bin" / "dunei-capture"
 
 # Faux outils : chaque appel est consigné dans $FAKE_LOG ; notify-send imprime $FAKE_ACTION (l'action choisie) ;
-# qs sort avec $FAKE_QS_CODE (0 par défaut), après $FAKE_QS_ATTENTE secondes si elle est définie (coque figée) ; date rend $FAKE_DATE si elle est définie, sinon la vraie date.
+# qs sort avec $FAKE_QS_CODE (0 par défaut) et répond $FAKE_VAGUE (false par défaut) à « vague terminer », après $FAKE_QS_ATTENTE secondes si elle est définie (coque figée) ; date rend $FAKE_DATE si elle est définie, sinon la vraie date.
 HYPRCTL = ('[{"name":"DP-1","focused":false},{"name":"HDMI-A-1","focused":true}]')
 FAKES = {
     "grim": '#!/bin/sh\necho "grim $*" >> "$FAKE_LOG"\nfor dernier; do :; done\n: > "$dernier"\n',
@@ -22,6 +22,7 @@ FAKES = {
     "notify-send": '#!/bin/sh\necho "notify-send $*" >> "$FAKE_LOG"\n[ -z "${FAKE_ACTION:-}" ] || echo "$FAKE_ACTION"\n',
     "xdg-open": '#!/bin/sh\necho "xdg-open $*" >> "$FAKE_LOG"\n',
     "qs": '#!/bin/sh\necho "qs $*" >> "$FAKE_LOG"\n[ -z "${FAKE_QS_ATTENTE:-}" ] || exec sleep "$FAKE_QS_ATTENTE"\n'
+          'case "$*" in *"vague terminer"*) echo "${FAKE_VAGUE:-false}" ;; esac\n'
           'exit "${FAKE_QS_CODE:-0}"\n',
     "date": '#!/bin/sh\nif [ -n "${FAKE_DATE:-}" ]; then echo "$FAKE_DATE"; else exec /usr/bin/date "$@"; fi\n',
 }
@@ -133,6 +134,19 @@ class DuneiCaptureTest(unittest.TestCase):
         appels = self.calls()
         self.assertLess(appels.index("qs -c dunei ipc call vague terminer"), appels.index("qs -c dunei ipc call capture zone"))
         self.assertFalse([c for c in self.calls() if c.startswith("grim")])
+
+    def test_vague_en_cours_attend_une_image(self):
+        """Une vague en cours, terminée avant la capture, laisse 50 ms à la coque pour présenter une image sans elle ;
+        sans vague, rien n'attend."""
+        def duree(**env) -> float:
+            """Plus courte de trois exécutions de « zone », en secondes, pour écarter le bruit de la machine."""
+            mesures = []
+            for _ in range(3):
+                debut = time.monotonic()
+                self.run_script("zone", **env)
+                mesures.append(time.monotonic() - debut)
+            return min(mesures)
+        self.assertGreater(duree(FAKE_VAGUE="true") - duree(), 0.04)
 
     def test_ecran_sans_coque(self):
         """Sans coque pour éteindre le halo du pointeur, l'écran est capturé quand même."""

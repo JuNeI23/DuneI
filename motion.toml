@@ -136,6 +136,7 @@ duree_ms         = 1000                    # Durée de l'onde, du glyphe au coin
 courbe           = [0.54, 0, 0.34, 0.99]   # Bézier cubique (x1, y1, x2, y2).
 marge_ms         = 150                     # Attente après applique.json, le temps que les applications se redessinent.
 plafond_ms       = 2000                    # Attente au plus du signal de fin ; au-delà, l'onde part quand même.
+gel_ms           = 500                     # Attente au plus des images figées ; au-delà, bascule avec les écrans prêts.
 crete_px         = 28                      # Demi-largeur de la crête gaussienne.
 deplacement_px   = 14                      # Soulèvement de l'image figée au sommet de la crête, vers l'origine.
 adoucissement_px = 18                      # Fondu entre l'image figée et l'écran réel, de part et d'autre du front.

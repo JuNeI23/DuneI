@@ -86,9 +86,10 @@ ecran() {
 eteindre_halo() { if timeout 0.5 qs -c dunei ipc call pointeur eteindre > /dev/null 2>&1; then sleep 0.05; fi; }
 
 # eteindre_vague : termine d'un coup la transition jour/nuit en vague de la coque (L2-86), pour que son image figée
-# ne s'imprime pas dans la capture. Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans coque, ou si elle ne
-# répond pas en une demi-seconde, la capture part sans attendre. Dépendances : timeout, qs.
-eteindre_vague() { timeout 0.5 qs -c dunei ipc call vague terminer > /dev/null 2>&1 || true; }
+# ne s'imprime pas dans la capture ; si une vague était en cours, laisse 50 ms à la coque pour présenter une image sans
+# elle. Entrées : aucune. Sortie : aucune. Erreurs : aucune ; sans coque, ou si elle ne répond pas en une
+# demi-seconde, la capture part sans attendre. Dépendances : timeout, qs, sleep.
+eteindre_vague() { if [ "$(timeout 0.5 qs -c dunei ipc call vague terminer 2> /dev/null)" = true ]; then sleep 0.05; fi; }
 
 # coque : demande à la coque d'ouvrir son calque de sélection, ou se rabat sur l'écran entier.
 # Entrées : $1, la variante (zone ou fenetre). Sortie : aucune. Erreurs : aucune ; l'échec de qs, ou une coque figée
