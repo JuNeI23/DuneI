@@ -37,7 +37,8 @@
     "autorise": 800,
     "empreinteRelance": 1000,
     "empreinteBlocage": 60000,
-    "defilement": 800
+    "defilement": 800,
+    "encart": 250
   },
   "periods": {
     "spinner": 1200

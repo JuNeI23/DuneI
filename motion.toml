@@ -52,6 +52,8 @@ autorise = 800                    # Tenue d'« Autorisé » dans l'île repliée
 empreinteRelance = 1000           # Relance de l'empreinte du verrou après une erreur de PAM : lecteur réclamé, absent (L2-37).
 empreinteBlocage = 60000          # Relance de l'empreinte du verrou quand faillock bloque le compte, sans doigt lu (L2-37).
 defilement = 800                  # Inactivité après laquelle la barre de défilement s'efface (L2-33).
+encart = 250                      # Grâce avant l'effacement de l'encart des pastilles de fenêtre, une fois que le pointeur
+                                  # a quitté sa zone et sa plaque : le passage de l'une à l'autre ne le cache pas (L2-42).
 
 [periods]                         # Durée d'un cycle des mouvements continus, en millisecondes.
 spinner = 1200                    # Un cycle de la vague des trois grains de l'indicateur d'activité.
