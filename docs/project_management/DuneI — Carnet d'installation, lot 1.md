@@ -3270,7 +3270,8 @@ tirer une soixantaine de paquets de Plasma.
 - **La session.** `env.lua` pose `QT_QPA_PLATFORMTHEME=kde` pour les clients que Hyprland lance ; elle ne vaut qu'après
   une nouvelle ouverture de session. `dunei-coque.service` la retire (`UnsetEnvironment`) : `qs` ne doit pas la porter,
   ce que `tr '\0' '\n' < /proc/$(systemctl --user show dunei-coque -p MainPID --value)/environ | grep QT_QPA` vérifie (aucune
-  sortie attendue).
+  sortie attendue). Les applications que la coque lance passent donc par `uwsm app` en service
+  (`UWSM_APP_UNIT_TYPE=service`, posé dans la même unité) : elles reçoivent l'environnement de la session, variable comprise.
 - **Ce que les applications lisent.** `~/.config/kdeglobals`, écrit par le démon de thème (L2-26) : couleurs, police en
   points (9,75 pour 13 px) au format de Qt 6, style `Breeze`, thème d'icônes `DuneI`. Le thème d'icônes porte
   `FollowsColorScheme=true` : ses icônes, et celles qu'il hérite de `breeze-dark`, sont recolorées selon la palette.
@@ -3288,6 +3289,7 @@ nouvelle ouverture de session.
 - [x] Bascule vers le jour puis vers la nuit, Dolphin ouvert : couleurs et icônes suivent sans relance
 - [x] Changement de teinte (`dunei-theme teinte 200`) : l'accent de Dolphin suit sans relance
 - [x] Dialogue « Ouvrir » d'une application Qt à widgets : celui de KDE, aux couleurs de DuneI
+- [x] Dolphin ouvert depuis le lanceur : unité de service, variable présente, thème DuneI ; menu contextuel en Source Sans 3
 
 ## Historique des versions
 

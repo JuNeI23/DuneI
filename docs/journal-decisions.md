@@ -7984,9 +7984,15 @@ choisie avec lui après essai sur `caladan`. La revue complète, avec Darkly et 
   de Qt 5, et tout le texte de Dolphin passait en gras : elle suit désormais le format à seize champs qu'écrit KDE. Le
   thème d'icônes DuneI hérite de `breeze-dark`, dont les icônes blanches restaient blanches en jour : son `index.theme`
   porte `FollowsColorScheme=true`, et le thème KDE les recolore selon la palette, à chaud.
+- **La relecture finale.** Elle a relevé que les applications lancées par la coque, en scope par `uwsm app`, héritaient
+  de l'absence de la variable : la coque les lance désormais en service (`UWSM_APP_UNIT_TYPE=service`), qui reçoit
+  l'environnement de la session. `kdeglobals` écrit aussi `menuFont`, `toolBarFont` et `smallestReadableFont`, que KDE
+  mettait sinon en Noto Sans ; sur une machine neuve, `make paquets` pose `fakeroot` avant `makepkg`, et le `PKGBUILD` se
+  passe de `strip` et de `debug`. Restent connus : un `pkgver` entre guillemets ou un `epoch` feraient reconstruire le
+  paquet local à chaque passage, sans le réinstaller.
 - **Le relevé.** Sur `caladan`, le 18 décembre 2026 : Dolphin aux couleurs de DuneI en nuit et en jour, bascule et
   changement de teinte suivis sans relance, icônes comprises, dialogue « Ouvrir » de KDE, texte de la taille de
-  Paramètres, coque sans la variable. Le texte de Dolphin paraît un peu plus épais que celui de la coque, par la
+  Paramètres, coque sans la variable, Dolphin ouvert depuis le lanceur thématisé lui aussi. Le texte de Dolphin paraît un peu plus épais que celui de la coque, par la
   différence de rendu entre les widgets et Qt Quick. Nicolas a validé la recette.
 - **Laissé.** `make paquets` refuse `caladan` depuis D314, le dépôt `multilib` y étant activé pour Steam : le paquet
   local a été posé à la main cette fois, et le cas devient un élément du backlog. Les pictogrammes de dossiers restent
