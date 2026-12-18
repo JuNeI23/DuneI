@@ -79,6 +79,57 @@ class EssaiFenetres(EssaiCoque, unittest.TestCase):
         zones = self.calcul("zonesFlottantes", [ancienne, recente], ECRAN, JETONS)
         self.assertEqual({z["adresse"] for z in zones}, {"recente"})
 
+    def test_bande_decoupee_par_une_flottante_recente(self):
+        """Une flottante plus récente qui couvre une partie de la bande haute d'une plus ancienne, sans couvrir son coin,
+        n'y laisse que la partie libre : la fenêtre de devant garde tous ses pixels (L2-100 a)."""
+        ancienne = fenetre("ancienne", 300, 200, flottante=True, historique=1)
+        recente = fenetre("recente", 350, 100, flottante=True, historique=0)
+        zones = [z for z in self.calcul("zonesFlottantes", [ancienne, recente], ECRAN, JETONS)
+                 if z["adresse"] == "ancienne"]
+        self.assertEqual(zones, [{"adresse": "ancienne", "x": 300, "y": 192, "largeur": 50, "hauteur": 8},
+                                 {"adresse": "ancienne", "x": 292, "y": 200, "largeur": 8, "hauteur": 48}])
+        self.assertEqual(self.calcul("cible", [ancienne, recente], [ECRAN], 320, 195, JETONS), "ancienne")
+        self.assertEqual(self.calcul("cible", [ancienne, recente], [ECRAN], 360, 195, JETONS), "")
+
+    def test_soustraire(self):
+        bande = {"x": 0, "y": 0, "largeur": 96, "hauteur": 8}
+        self.assertEqual(self.calcul("soustraire", bande, {"x": 40, "y": -10, "largeur": 10, "hauteur": 30}),
+                         [{"x": 0, "y": 0, "largeur": 40, "hauteur": 8}, {"x": 50, "y": 0, "largeur": 46, "hauteur": 8}])
+        self.assertEqual(self.calcul("soustraire", bande, {"x": 200, "y": 0, "largeur": 10, "hauteur": 8}), [bande])
+        self.assertEqual(self.calcul("soustraire", bande, {"x": -1, "y": -1, "largeur": 100, "hauteur": 10}), [])
+
+    def test_plein_ecran_ecarte_le_bureau(self):
+        """Sous un plein écran vrai, aucune fenêtre du bureau ne garde de zone : le calque Top n'y reçoit plus le
+        pointeur (éprouvé dans un Hyprland imbriqué), et ses bandes ne décriraient que des fenêtres cachées (L2-100 c)."""
+        plein = fenetre("plein", 0, 0, 1536, 960, pleinEcran=2)
+        flottante = fenetre("flo", 300, 200, flottante=True, historique=1)
+        ailleurs = fenetre("ailleurs", 300, 200, flottante=True, bureau="2")
+        second = {**ECRAN, "nom": "HDMI-A-1", "x": 1536, "bureau": "2"}
+        fenetres = [plein, flottante, ailleurs]
+        self.assertIs(self.calcul("eligible", flottante, [ECRAN], fenetres), False)
+        self.assertEqual(self.calcul("zonesFlottantes", fenetres, ECRAN, JETONS), [])
+        self.assertIs(self.calcul("eligible", ailleurs, [ECRAN, second], fenetres), True)
+
+    def test_cache(self):
+        """Un événement ne cache l'encart que s'il touche la fenêtre visée, son bureau ou son écran (L2-100 b)."""
+        visee = fenetre("abc1", 8, 36)
+        voisine = fenetre("def2", 800, 36)
+        autre = fenetre("ghi3", 1544, 36, bureau="2")
+        second = {**ECRAN, "nom": "HDMI-A-1", "x": 1536, "bureau": "2"}
+        fenetres, ecrans = [visee, voisine, autre], [ECRAN, second]
+        for nom, donnees, actif, attendu in (
+                ("closewindow", "abc1", "", True), ("closewindow", "0xabc1", "", True),
+                ("closewindow", "def2", "", False),
+                ("movewindowv2", "abc1,2,2", "", True), ("movewindowv2", "def2,2,2", "", False),
+                ("changefloatingmode", "abc1,1", "", True), ("changefloatingmode", "def2,1", "", False),
+                ("fullscreen", "1", "def2", True), ("fullscreen", "1", "ghi3", False), ("fullscreen", "1", "", True),
+                ("activespecialv2", "-98,special:accueil,eDP-1", "", True),
+                ("activespecialv2", "-98,special:accueil,HDMI-A-1", "", False),
+                ("workspacev2", "3,3", "", False), ("openwindow", "jkl4,1,kitty,", "", False)):
+            with self.subTest(f"{nom} {donnees} {actif}"):
+                self.assertIs(self.calcul("cache", nom, donnees, "abc1", fenetres, ecrans, actif), attendu)
+        self.assertIs(self.calcul("cache", "workspacev2", "3,3", "disparue", fenetres, ecrans, ""), True)
+
     def test_agrandie_sur_le_calque(self):
         # Hyprland envoie le pointeur à une fenêtre agrandie jusque dans les gouttières : sa zone passe sur le calque.
         agrandie = fenetre("agr", 8, 36, pleinEcran=1)
@@ -203,10 +254,41 @@ class EtatFenetresTest(EssaiCoque, unittest.TestCase):
         self.appel("survolFond", "50", "30")
         self.assertEqual(self.etat()["cible"], "abc1")
         demandes = self.etat()["demandes"]
-        self.appel("evenement", "workspacev2")
+        self.appel("evenement", "closewindow", "zzz9")
         etat = self.etat()
-        self.assertEqual(etat["cible"], "")
+        self.assertEqual(etat["cible"], "abc1")
         self.assertGreater(etat["demandes"], demandes)
+        self.appel("evenement", "closewindow", "abc1")
+        self.assertEqual(self.etat()["cible"], "")
+
+    def test_changement_de_bureau(self):
+        """Un changement de bureau ne cache l'encart qu'une fois la relecture faite, et seulement si le bureau de la
+        fenêtre visée n'est plus affiché : celui de l'autre écran le laisse en place (L2-100 b)."""
+        second = {**ECRAN, "nom": "HDMI-A-1", "x": 1536, "bureau": "2"}
+        self.appel("substituer", json.dumps({"fenetres": [self.tuile], "ecrans": [ECRAN, second]}))
+        self.appel("miseAJour")
+        self.appel("survolFond", "50", "30")
+        self.appel("evenement", "workspacev2", "3,3")
+        self.appel("substituer", json.dumps({"fenetres": [self.tuile], "ecrans": [ECRAN, {**second, "bureau": "3"}]}))
+        self.appel("miseAJour")
+        self.assertEqual(self.etat()["cible"], "abc1")
+        self.appel("evenement", "workspacev2", "4,4")
+        self.appel("substituer", json.dumps({"fenetres": [self.tuile], "ecrans": [{**ECRAN, "bureau": "4"}, second]}))
+        self.appel("miseAJour")
+        self.assertEqual(self.etat()["cible"], "")
+
+    def test_plein_ecran_de_la_fenetre_active(self):
+        self.appel("evenement", "activewindowv2", "abc1")
+        self.appel("survolFond", "50", "30")
+        self.appel("evenement", "fullscreen", "1")
+        self.assertEqual(self.etat()["cible"], "")
+
+    def test_jetons_sans_valeurs_recopiees(self):
+        """Les jetons manquants donnent un repli neutre, sans recopie de tokens.toml ni de motion.toml (L2-100 d)."""
+        texte = (ROOT / "coque" / "Fenetres" / "EtatFenetres.qml").read_text(encoding="utf-8")
+        for recopie in ("bande: 8", "haut: 96", "?? 250", "?? 12"):
+            with self.subTest(recopie):
+                self.assertNotIn(recopie, texte)
 
     def test_fermeture_cache_l_encart(self):
         self.appel("survolFond", "50", "30")
