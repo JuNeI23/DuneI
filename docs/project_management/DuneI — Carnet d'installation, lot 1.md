@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 1.95. Historique en fin de document.
+Version 1.96. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2190,6 +2190,11 @@ Rien à lancer à la main : `make install` régénère le thème (`make icones`)
   `~/.config/gtk-4.0/settings.ini`, marqués comme écrits par DuneI ; et `gsettings set org.gnome.desktop.interface
   icon-theme DuneI`. Un `settings.ini` déjà écrit par Nicolas ou par une application est refusé avec un message, jamais
   écrasé. Les cinq coques portent `//@ pragma IconTheme DuneI`.
+- **Les barres sans boutons (L2-42, D384).** Les mêmes `settings.ini` portent `gtk-decoration-layout=:`, et
+  `gsettings set org.gnome.desktop.wm.preferences button-layout ':'` est posé s'il diffère : Firefox et les applications
+  GTK, y compris sous portail, ne dessinent plus aucun bouton de fenêtre. Les pastilles de l'encart de la coque les
+  remplacent. Pour retrouver les boutons, `gsettings reset org.gnome.desktop.wm.preferences button-layout` et retirer la
+  ligne des `settings.ini` ; `make install` les reposerait.
 - **D'où viennent les icônes.** `icones/correspondances.toml` (groupes `[barre]`, `[reseau]`, `[bluetooth]` et `[audio]`) fait correspondre 74 noms
   freedesktop à des icônes Phosphor ; `generate_icones.py` lit les SVG versionnés sous `icones/phosphor/{bold,fill}/`
   et écrit chaque nom en `-symbolic` et `-fill-symbolic`. Nom du thème et héritage (`Adwaita,breeze-dark,hicolor`)
@@ -3315,6 +3320,7 @@ nouvelle ouverture de session.
 | 1.87 | 2026-12-06 | Suites du mouvement (L2-59) : `dunei-mouvement` et `dunei-theme` écrivent en 0644 ; Hyprland lit `mouvement.json` malgré d'autres clés (D357) |
 | 1.89 | 2026-12-08 | Page Son de Paramètres (L2-66, D360 à D366) : ouverture, contenu, niveau, absence d'écoute page fermée, dépannage, tests et épreuves du 7 décembre |
 | 1.95 | 2026-12-18 | Dépôts propres à une machine (L2-98, D380) : `make paquets` active `multilib` sur `caladan` et y installe Steam, Bitwarden et les `lib32-*` ; étapes manuelles de L2-15 et L2-49 retirées ; recette validée, `makepkg` rattaché au paquet `pacman` |
+| 1.96 | 2026-12-18 | Thème d'icônes : les barres GTK et Firefox sans boutons de fenêtre (L2-42, D384) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
