@@ -41,6 +41,12 @@ require("modules.verrouillage").apply()
 -- Fragment de la machine courante, machines/<nom-d-hôte>.lua, chargé en dernier pour l'emporter.
 require("modules.machine").load()
 
+-- Agencement des écrans de l'ensemble branché, réglé dans les Paramètres et lu dans ~/.local/state/dunei/ecrans.lua
+-- (L2-102). Chargé après le fragment machine, dont il l'emporte, et avant le couvercle, qui l'emporte sur lui.
+local agencement = require("modules.agencement")
+agencement.apply()
+
 -- Couvercle : écran interne désactivé couvercle fermé si un autre écran est actif. Chargé après le
--- fragment machine, dont la règle d'écran est ainsi rétablie par un simple rechargement (L1-09).
-require("modules.couvercle").apply()
+-- fragment machine, dont la règle d'écran est ainsi rétablie par un simple rechargement (L1-09). À chaque écran
+-- ajouté ou retiré, l'agencement est réévalué d'abord.
+require("modules.couvercle").apply(agencement.evaluer)

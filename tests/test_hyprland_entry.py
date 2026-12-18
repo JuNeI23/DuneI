@@ -37,6 +37,7 @@ hl = {
 }
 require("modules.machine").file = HOST
 require("modules.couvercle").etat = "echo 'b false'"
+require("modules.agencement").fichier = "/nonexistent/ecrans.lua"
 if not pcall(dofile, ENTRY) then note("erreur") end
 print(table.concat(events, ","), animations)
 """
@@ -107,7 +108,8 @@ class EntryTest(unittest.TestCase):
 class AgnosticTest(unittest.TestCase):
     """La configuration commune ne nomme aucun matériel (règle 5) : les sorties vivent dans machines/."""
 
-    PATTERN = re.compile(r"\b(?:e?DP|HDMI-[A-Z]|DVI-[A-Z]|VGA)-\d|desc:")
+    # Un sélecteur « desc: » composé à l'exécution (modules/agencement.lua) ne nomme rien : seul « desc:<nom> » est refusé.
+    PATTERN = re.compile(r"\b(?:e?DP|HDMI-[A-Z]|DVI-[A-Z]|VGA)-\d|desc:\w")
 
     def test_no_output_named(self):
         files = [ROOT / "config" / "hypr" / "hyprland.lua",
