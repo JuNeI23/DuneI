@@ -11,6 +11,10 @@ import Quickshell
 Scope {
     property bool fenetree: true
 
+    // Composant du calque, gardé ici : Variants ne le possède pas, et le ramasse-miettes de JavaScript détruirait
+    // un composant tenu par une seule variable locale ; l'écran branché suivant ferait alors planter Quickshell.
+    property var composant: null
+
     // Sans modèle ni vrai délégué jusqu'à la fin de la création : un délégué vide évite l'avertissement de Variants.
     Variants { id: calques; delegate: Component { QtObject {} } }
 
@@ -21,6 +25,7 @@ Scope {
         if (!fenetree) return
         const c = Qt.createComponent("CalquePointeur.qml")
         if (c.status !== Component.Ready) return console.warn("pointeur : calque indisponible : " + c.errorString())
+        composant = c
         calques.delegate = c
         calques.model = Qt.binding(() => Quickshell.screens)
     }

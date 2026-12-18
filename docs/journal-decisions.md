@@ -8245,3 +8245,23 @@ chapitres 2 et 6, fiche et plan de L2-86.*
   bascule, sans double crête. `dunei-capture` laisse 50 ms à la coque quand il a terminé une vague en cours.
 
 *Touché : `coque/Vague/`, `config/bin/dunei-capture`, `config/hypr/modules/regles.lua`, `tests/test_vague.py`.*
+
+### D388 · Un composant créé pour un Variants est gardé par une propriété
+
+18 décembre 2026 · recette de L1-09 avec écran externe. À la réouverture du capot, puis au réveil avec l'écran externe
+branché, Quickshell a planté dans `Variants::updateVariants`, sur `QQmlEngine::contextForObject` d'un délégué détruit.
+La vague, le halo du pointeur et la capture créent leur calque par écran depuis un composant de `Qt.createComponent`,
+tenu par une seule variable locale : `Variants` ne le possède pas, et le ramasse-miettes de JavaScript finit par le
+détruire. Le prochain écran ajouté, interne rallumé ou externe revenu, fait alors planter la coque, qui redémarre.
+
+- **Décision.** Le composant est aussi gardé par une propriété `composant` du porteur, comme un minuteur l'est déjà
+  dans un `Overlay` ; un essai de la coque refuse tout délégué posé depuis une variable sans propriété qui le garde.
+- **Preuve.** Dans un Hyprland imbriqué, deux coques minimales, après un passage forcé du ramasse-miettes et l'ajout
+  d'une sortie sans tête : celle qui ne garde que la variable plante, celle qui garde la propriété survit et crée ses
+  deux instances.
+- **Raison.** Le défaut est entré avec le halo (L2-36, 14 décembre 2026) ; aucune recette n'avait branché d'écran
+  depuis. La symbolisation de la trace s'est faite avec le paquet de débogage que `make paquets` construit à côté de
+  Quickshell.
+
+*Touché : `coque/Pointeur/FenetrePointeur.qml`, `coque/Vague/FenetreVague.qml`, `coque/Capture/FenetreCapture.qml`,
+`tests/test_coque_qml.py`.*
