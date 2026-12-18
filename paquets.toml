@@ -1,9 +1,9 @@
 # paquets.toml — paquets de DuneI, déclarés une fois (L1-02, L1-05).
 # Tout paquet s'ajoute ici, avec sa raison, et jamais par un `pacman -S` seul : `make paquets` retire
 # ou signale ce qui n'est pas déclaré. Un nom n'apparaît qu'une fois hors des listes matérielles.
-version = "0.2.0"
+version = "0.3.0"
 
-depots = ["core", "extra"]   # dépôts admis ; tout autre dépôt configuré est refusé (L1-05)
+depots = ["core", "extra"]   # dépôts admis partout ; une machine en ajoute dans sa section (L2-98), tout autre est refusé (L1-05)
 
 # Démarrer, se connecter, se mettre à jour, construire DuneI.
 [groupes]
@@ -127,10 +127,16 @@ paquets = ["vulkan-intel", "intel-media-driver"]   # Vulkan et décodage vidéo 
 [materiel.graphique.nvidia]         # 0x10de : aucun pilote décidé
 paquets = []
 
-# Facultatif, choisi par /etc/hostname (D24).
+# Facultatif, choisi par /etc/hostname (D24). « depots », facultatif, admet sur cette seule machine des
+# dépôts officiels de plus ; make paquets les active dans /etc/pacman.conf s'ils y manquent (L2-98).
 [machines.caladan]
+depots = ["multilib"]   # paquets 32 bits que Steam exige (D314)
 paquets = [
-    "sof-firmware",   # audio de la carte mère
-    "alsa-utils",     # réglage du son (D38)
-    "fprintd",        # lecteur d'empreintes (L2-37)
+    "sof-firmware",          # audio de la carte mère
+    "alsa-utils",            # réglage du son (D38)
+    "fprintd",               # lecteur d'empreintes (L2-37)
+    "steam",                 # jeux ; vit dans la zone d'état (D314)
+    "bitwarden",             # coffre de mots de passe ; vit dans la zone d'état (D314)
+    "lib32-mesa",            # OpenGL 32 bits pour Steam (multilib)
+    "lib32-vulkan-radeon",   # Vulkan 32 bits pour Steam, carte AMD (multilib)
 ]
