@@ -65,7 +65,7 @@ ce plan ; la fiche fait foi pour tout ce qui est visible.
 
 ---
 
-### Tâche 1 : épreuves préalables sur le banc imbriqué
+### Task 1 : épreuves préalables sur le banc imbriqué
 
 Aucune ligne de produit : quatre questions tranchées sur un Hyprland imbriqué (mémoire « banc-imbrique » : deux
 sorties `hyprctl output create headless`), réponses écrites dans la fiche (v0.3, section « Épreuves »).
@@ -86,7 +86,7 @@ sorties `hyprctl output create headless`), réponses écrites dans la fiche (v0.
 - [ ] **Étape 5 : consigner et committer.** Section « Épreuves (18 décembre 2026) » de la fiche, une ligne par
   réponse ; ligne 0.3 de l'historique. `git commit -m "Fiche agencement : épreuves du banc (L2-102)"`.
 
-### Tâche 2 : bibliothèque `ecrans.js`
+### Task 2 : bibliothèque `ecrans.js`
 
 **Fichiers :**
 - Créer : `coque/Ecrans/ecrans.js` (`.pragma library`), `coque/Ecrans/qmldir`, `coque/Ecrans/essai/shell.qml` et le
@@ -192,7 +192,7 @@ en tête du module de test ; `DEUX` est un vrai relevé de `hyprctl monitors all
 - [ ] **Étape 5 : committer.** `git add coque/Ecrans tests/test_ecrans.py && git commit -m "Écrans : bibliothèque
   d'agencement, aimantation, échelles et fichier d'état (L2-102)"`.
 
-### Tâche 3 : module Hyprland `agencement.lua`
+### Task 3 : module Hyprland `agencement.lua`
 
 **Fichiers :**
 - Créer : `config/hypr/modules/agencement.lua`, `tests/test_hyprland_agencement.py` (patron :
@@ -241,7 +241,7 @@ en tête du module de test ; `DEUX` est un vrai relevé de `hyprctl monitors all
   rechargement, puis l'agencement revient.
 - [ ] **Étape 6 : committer.** `git commit -m "Hyprland : module d'agencement par ensemble d'écrans (L2-102)"`.
 
-### Tâche 4 : singleton `EtatEcrans`
+### Task 4 : singleton `EtatEcrans`
 
 **Fichiers :**
 - Créer : `coque/Ecrans/EtatEcrans.qml` (singleton, inscrit au `qmldir`).
@@ -288,7 +288,7 @@ en tête du module de test ; `DEUX` est un vrai relevé de `hyprctl monitors all
 - [ ] **Étape 4 : lancer, constater le succès.**
 - [ ] **Étape 5 : committer.** `git commit -m "Écrans : état, essai à 15 s et retour par rechargement (L2-102)"`.
 
-### Tâche 5 : composant `DialogueModal`
+### Task 5 : composant `DialogueModal`
 
 **Fichiers :**
 - Créer : `coque/Composants/DialogueModal.qml` ; essai dans le dossier d'essai des composants existant.
@@ -309,7 +309,7 @@ fermeture ; apparition et disparition au ressort de la bible (`overlay`).
 - [ ] **Étape 4 : lancer, constater le succès.**
 - [ ] **Étape 5 : committer.** `git commit -m "Composants : dialogue modal sur sa fenêtre parente (L2-102)"`.
 
-### Tâche 6 : plan des écrans `PlanEcrans`
+### Task 6 : plan des écrans `PlanEcrans`
 
 **Fichiers :**
 - Créer : `coque/Ecrans/PlanEcrans.qml`.
@@ -338,7 +338,7 @@ Le plan n'applique rien lui-même.
   adresse) à côté de `ecran-v1.html` ouverte dans le Firefox isolé ; écarts corrigés avant de passer à la suite.
 - [ ] **Étape 6 : committer.** `git commit -m "Écrans : plan à l'échelle et glisser-déposer (L2-102)"`.
 
-### Tâche 7 : page Écran, recherche et Identifier
+### Task 7 : page Écran, recherche et Identifier
 
 **Fichiers :**
 - Modifier : `coque/Luminosite/PageEcran.qml`, `coque/Parametres/Registre.qml` (index de la page `ecran`),
@@ -374,7 +374,7 @@ L'interrupteur Allumé est inactif et porte son infobulle dans les deux cas de l
 - [ ] **Étape 5 : capture contre maquette** de la page entière, un puis deux écrans, dialogue ouvert.
 - [ ] **Étape 6 : committer.** `git commit -m "Paramètres : disposition et réglages des écrans (L2-102)"`.
 
-### Tâche 8 : suite complète, recette et documentation
+### Task 8 : suite complète, recette et documentation
 
 **Fichiers :** bible (composant Plan des écrans, ligne Dialogue modal précisée), carnet (section des écrans :
 agencement, fichier d'état, module, minuteur), backlog (L2-102 fait), notes de direction (état et prochaine étape au

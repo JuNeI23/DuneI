@@ -1,6 +1,6 @@
 # Agencement des écrans — conception (L2-102)
 
-Version 0.2 — 18 décembre 2026.
+Version 0.3 — 18 décembre 2026.
 
 ## Intention
 
@@ -224,6 +224,30 @@ return {
   en tests unitaires JavaScript, page en coque d'essai ; recensement des règles et modules (`test_hyprland_entry`).
 - Les cotes du plan et des vignettes, en jetons ; le recadrage animé du plan.
 
+## Épreuves (18 décembre 2026)
+
+Relevées sur un Hyprland 0.57.2 imbriqué à deux sorties sans tête, et dans ses sources
+(`src/config/shared/monitor/MonitorRuleManager.cpp`, `src/output/Monitor.cpp`, étiquette v0.57.2).
+
+- **Préséance des règles.** Hyprland parcourt ses règles d'écran de la dernière à la première et prend la première
+  qui correspond, qu'elle vise un port ou une description : la règle `desc:` du module, déclarée après le fichier
+  machine, l'emporte sur sa règle `eDP-1`. Une règle nouvelle remplace celle qui porte exactement le même sélecteur et
+  passe en fin de liste : la règle du couvercle (`eDP-1`, désactivé) remplace celle du fichier machine et vient après
+  celle du module, donc elle l'emporte. Les sorties sans tête n'ont pas de description : ce point n'a pas pu
+  s'éprouver sur le banc, la source en fait foi.
+- **Sélecteur `desc:` par préfixe.** `desc:X` vaut pour tout écran dont la description commence par `X`. Deux écrans
+  de même description ne peuvent donc pas se distinguer par `desc:` : pour eux seuls, le module vise le port, comme
+  la clé de l'ensemble.
+- **Écrans désactivés.** `hl.get_monitors()` ne rend que les écrans actifs ; `hl.get_monitors({ all = true })` rend
+  aussi les écrans désactivés, avec le champ `enabled` à faux. Les champs `disabled` et `description` n'existent pas
+  sous ces noms pour un écran désactivé sur le banc (`description` est vide pour une sortie sans tête, présente pour
+  un vrai écran). Le module lit `hl.get_monitors({ all = true })` et `enabled`.
+- **`eval` et `require`.** `hyprctl eval` s'exécute dans l'état Lua de la configuration : `require` y rend la même
+  table que celle des modules chargés. La coque peut donc appeler `require("modules.agencement").appliquer(...)`.
+- **Rechargement.** `hyprctl reload` efface les règles posées par `eval` (échelle, extinction) et recrée l'état Lua
+  entier : variables globales et `package.loaded` repartent à zéro, puis `hyprland.lua` repasse. L'état du module
+  (`emis`, clé courante) repart donc vide après chaque rechargement, sans risque de boucle.
+
 ## Documentation
 
 Bible (composant du plan, dialogue modal de Paramètres), carnet (agencement, fichier d'état, `modules/agencement.lua`,
@@ -235,3 +259,4 @@ dans la section des écrans), backlog L2-102, notes de direction, journal (déci
 | --- | --- | --- |
 | 0.1 | 2026-12-18 | Première version : approche A, maquette v1 validée, confirmation par dialogue, agencement par ensemble d'écrans |
 | 0.2 | 2026-12-18 | Relecture d'exécutant : essai et état confirmé, essai interrompu, changement d'ensemble par rechargement, écran interne capot fermé |
+| 0.3 | 2026-12-18 | Épreuves du banc et des sources : préséance des règles, `desc:` par préfixe, écrans désactivés, `eval` et `require`, rechargement |
