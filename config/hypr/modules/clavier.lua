@@ -41,7 +41,8 @@ M.ACTIONS = {
         local v = SENS[e.direction]
         return hl.dsp.window.resize({ x = v[1] * c.pas, y = v[2] * c.pas, relative = true })
     end,
-    bureau         = function(e) return hl.dsp.focus({ workspace = e.bureau }) end,
+    -- Le bureau vient sur l'écran sous le pointeur, échangé avec l'autre écran s'il y est affiché (L2-101).
+    bureau         = function(e) return hl.dsp.focus({ workspace = e.bureau, on_current_monitor = true }) end,
     envoyer        = function(e) return hl.dsp.window.move({ workspace = e.bureau, follow = false }) end,
     special        = function(_, c) return hl.dsp.workspace.toggle_special(c.special) end,
     ranger         = function(_, c) return hl.dsp.window.move({ workspace = "special:" .. c.special, follow = false }) end,

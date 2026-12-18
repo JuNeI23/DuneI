@@ -235,7 +235,7 @@ class PresquileIpc(EssaiCoque):
         return json.loads(self.appeler(*commande))
 
 
-FOCUS3 = "hl.dsp.focus({ workspace = 3 })"
+FOCUS3 = "hl.dsp.focus({ workspace = 3, on_current_monitor = true })"
 
 
 class BureauxTest(PresquileIpc, unittest.TestCase):
