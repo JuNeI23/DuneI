@@ -266,10 +266,8 @@ class ElementBarreTest(ElementBarreBase, unittest.TestCase):
         self.appeler("regler", "network-wireless-signal-good", "")
         repos = self.decalage()
         self.assertEqual(float(self.appeler("ressortCouleur")), transitions["state"]["in"]["stiffness"])
-        self.appeler("ouvrirElement", True)
-        self.assertEqual(float(self.appeler("ressortCouleur")), transitions["overlay"]["in"]["stiffness"])
-        self.appeler("ouvrirElement", False)
-        self.assertEqual(float(self.appeler("ressortCouleur")), transitions["overlay"]["in"]["stiffness"])
+        for ouvert in (True, False):
+            self.assertEqual(float(self.appeler("ouvrirElement", ouvert)), transitions["overlay"]["in"]["stiffness"])
         self.jusqua_decalage(repos)
         fin = time.monotonic() + DELAI
         while float(self.appeler("ressortCouleur")) != transitions["state"]["in"]["stiffness"]:

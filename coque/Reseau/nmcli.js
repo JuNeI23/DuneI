@@ -338,7 +338,8 @@ function filtrer(nom, filtre) {
 // Sortie : {joint, miens, autres, reste} ; joint, la rangée Wi-Fi active ou null ; miens, les profils Wi-Fi à
 // portée sauf le joint, chacun une copie de sa rangée augmentée de portee (vrai), force et security (celles du
 // réseau présent), par signal décroissant et jamais tronqués ; autres, les réseaux à portée sans profil, par signal
-// décroissant, tronqués à max(0, limite - miens.length) ; reste, les réseaux sans profil suivants. Un nom vide
+// décroissant, tronqués à max(0, limite - miens.length), sauf si un seul dépasse : il est montré, la rangée
+// « Afficher… » ne prenant pas la place d'une seule rangée (L2-96) ; reste, les réseaux sans profil suivants. Un nom vide
 // (réseau caché) est écarté, et un nom vu plusieurs fois ne garde que sa plus forte occurrence.
 // Erreurs : aucune. Dépendances : aucune.
 function repartir(rangees, presents, limite) {
@@ -349,7 +350,8 @@ function repartir(rangees, presents, limite) {
     const profil = p => wifi.find(r => r.nom === p.name)
     const miens = forts.filter(profil)
         .map(p => Object.assign({}, profil(p), {portee: true, force: p.signalStrength, security: p.security}))
-    const inconnus = forts.filter(p => !profil(p)), place = Math.max(0, limite - miens.length)
+    const inconnus = forts.filter(p => !profil(p)), libres = Math.max(0, limite - miens.length)
+    const place = inconnus.length === libres + 1 ? inconnus.length : libres
     return {joint, miens, autres: inconnus.slice(0, place), reste: inconnus.slice(place)}
 }
 

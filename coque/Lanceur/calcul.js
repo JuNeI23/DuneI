@@ -8,14 +8,17 @@
 
 // aEnvoyer — dit si une saisie mérite d'être soumise à qalc.
 // Entrée : saisie, chaîne. Sortie : vrai si elle contient un chiffre et commence (espaces écartés) par un chiffre,
-// une parenthèse, un signe, un séparateur décimal ou une monnaie (€ $ £). Sans chiffre, qalc invente des résultats
+// une parenthèse, un signe, un séparateur décimal, une racine, une monnaie (€ $ £) ou une fonction connue et son argument. Sans chiffre, qalc invente des résultats
 // (« kitty » donne « 0 t² ») ; un nom d'application (« python3 », « 7zip ») ou une commande de qalc (« exit 1 »,
 // qui le tuerait) ne part jamais : un mot unique à lettres, sans espace ni opérateur (« 7zip »), est un nom, pas un
 // calcul.
-// Erreurs : aucune. Dépendances : aucune.
+// Au-delà de LONGUEUR_MAX, un texte collé n'est pas un calcul, et son analyse ralentirait la frappe.
+// Erreurs : aucune. Dépendances : LONGUEUR_MAX, FONCTION, Unites.FONCTIONS.
+const LONGUEUR_MAX = 300
+const FONCTION = new RegExp("^(?:" + Unites.FONCTIONS.map(f => f[0]).join("|") + ")\\s*[\\d(.,]", "i")
 function aEnvoyer(saisie) {
     const s = (saisie || "").trim()
-    return /\d/.test(s) && /^[\d(\-+.,€$£]/.test(s) && !/^[^\s+\-*\/^%()×÷]*[a-z][^\s+\-*\/^%()×÷]*$/i.test(s)
+    return s.length <= LONGUEUR_MAX && /\d/.test(s) && (/^[\d(\-+.,€$£√]/.test(s) || FONCTION.test(s)) && !/^[^\s+\-*\/^%()×÷]*[a-z][^\s+\-*\/^%()×÷]*$/i.test(s)
 }
 
 // normaliser — ramène un mot à la forme des noms du vocabulaire.
@@ -103,10 +106,24 @@ function elementDe(mot, avant, apres) {
     if (nom === "x" && !/^\s*[\d.,(]/.test(apres)) return undefined
     if (parmi(Unites.OPERATEURS, nom)) return { genre: "op", texte: parmi(Unites.OPERATEURS, nom) }
     if (parmi(Unites.CONSTANTES, mot)) return { genre: "constante", texte: parmi(Unites.CONSTANTES, mot) }
+    if (parmi(Unites.ECHELLES, singulier(nom))) return { genre: "constante", texte: parmi(Unites.ECHELLES, singulier(nom)) }
     if (parmi(Unites.BASES, nom)) return { genre: "base", texte: parmi(Unites.BASES, nom) }
-    if (parmi(Unites.FONCTIONS, nom)) return { genre: "fonction", texte: nom, effet: parmi(Unites.FONCTIONS, nom) }
-    const n = Unites.EXPOSANTS.find(e => e[0] === singulier(nom))
-    return n && avant && avant.genre === "unite" ? exposant(n[1]) : undefined
+    if (parmi(Unites.FONCTIONS, nom)) {
+        const f = Unites.FONCTIONS.find(l => l[0] === nom)
+        return { genre: "fonction", texte: f[2] || nom, effet: f[1] }
+    }
+    return exposantDe(mot, avant)
+}
+
+// exposantDe — reconnaît une puissance écrite en mots. Entrées : mot, en un ou deux mots ; avant, l'élément qui précède
+// ou undefined. Sortie : l'élément, ou undefined ; « carré » et « cube » ne suivent qu'une unité, « au carré » et « au
+// cube » aussi un nombre ou une parenthèse. Erreurs : aucune. Dépendances : Unites, normaliser, singulier, exposant.
+function exposantDe(mot, avant) {
+    const nom = singulier(normaliser(mot))
+    const n = Unites.EXPOSANTS.find(e => e[0] === nom)
+    const base = avant && (avant.genre === "unite"
+        || (nom.startsWith("au ") && (avant.genre === "nombre" || (avant.genre === "op" && avant.texte === ")"))))
+    return n && base ? exposant(n[1]) : undefined
 }
 
 // exposant — fabrique l'élément d'une puissance collée à une unité. Entrée : n. Sortie : l'élément. Erreurs : aucune.
@@ -159,7 +176,7 @@ function decouper(saisie) {
                 const u = candidat === "in" && avant && avant.genre === "unite" ? undefined
                     : uniteDe(compose ? candidat.replace(/[-'’]/g, " ") : candidat)
                 e = u ? { genre: "unite", texte: u.texte, grandeur: u.grandeur, mot: candidat }
-                    : compose ? undefined : elementDe(candidat, avant, reste.slice(candidat.length))
+                    : compose ? exposantDe(candidat, avant) : elementDe(candidat, avant, reste.slice(candidat.length))
                 if (e) break
             }
         } else {
@@ -180,7 +197,8 @@ function decouper(saisie) {
 // grouper — pose les parenthèses qui font lire à qalc ce que analyser comprend.
 // Entrée : elements. Sortie : une liste où « 1/2 m » est « (1/2) m », où « √9 » est « sqrt(9) », et où une quantité
 // composée (« 90 km/h ») ou mêlée (« 2 h 30 min ») est entre parenthèses après « * », « / » ou « - » : qalc grouperait
-// selon les espaces. Erreurs : aucune. Dépendances : aucune.
+// selon les espaces. « sin 30 ° » devient « sin(30 °) » si rien ne suit qui rendrait l'argument douteux (« sin 2 pi » reste
+// muet), et « 1 5/8 in » devient « (1+5/8) in ». Erreurs : aucune. Dépendances : aucune.
 function grouper(elements) {
     const sortie = []
     // est — dit si un élément est un opérateur donné. Entrées : e, élément ou undefined ; textes. Sortie : booléen.
@@ -200,6 +218,24 @@ function grouper(elements) {
         const avant = elements[i - 1]
         if (genre(i) === "nombre" && avant && avant.mot === "√") {
             parentheser([Object.assign({}, elements[i], { espace: false })])
+            continue
+        }
+        if (genre(i) === "nombre" && avant && avant.genre === "fonction") {
+            const angle = genre(i + 1) === "unite" && "A" in elements[i + 1].grandeur ? 1 : 0
+            const suivant = elements[i + 1 + angle]
+            if (!suivant || est(suivant, "+", "-", "*", "/", "×", "÷", ")")) {
+                parentheser([Object.assign({}, elements[i], { espace: false }), ...elements.slice(i + 1, i + 1 + angle)])
+                i += angle
+                continue
+            }
+        }
+        if (genre(i) === "nombre" && genre(i + 1) === "nombre" && est(elements[i + 2], "/") && genre(i + 3) === "nombre"
+            && !elements[i + 2].espace && !elements[i + 3].espace && genre(i + 4) === "unite" && !est(avant, "^")
+            && [0, 1, 3].every(k => /^\d+$/.test(elements[i + k].texte))
+            && Number(elements[i + 1].texte) < Number(elements[i + 3].texte)) {
+            sortie.push({ genre: "nombre", espace: elements[i].espace, texte: "(" + elements[i].texte + "+"
+                          + elements[i + 1].texte + "/" + elements[i + 3].texte + ")" })
+            i += 3
             continue
         }
         if (genre(i) === "nombre" && est(elements[i + 1], "/") && genre(i + 2) === "nombre" && genre(i + 3) === "unite"
@@ -358,7 +394,8 @@ function assembler(elements) { return elements.map(e => (e.espace ? " " : "") + 
 // l'autre côté de la conversion est en Fahrenheit ou en Kelvin.
 // Erreurs : aucune. Dépendances : decouper, grouper, analyser, assembler, pareilles, Unites.DUREES.
 function traduire(saisie) {
-    const elements = decouper((saisie || "").replace(/\s*=\s*$/, ""))
+    // Forme composée (NFC) : un accent saisi à part de sa lettre est lu comme les autres.
+    const elements = decouper((saisie || "").normalize("NFC").replace(/\s*=\s*$/, ""))
     if (!elements) return ""
     const coupe = elements.findIndex(e => e.genre === "conversion")
     const source = grouper(coupe < 0 ? elements : elements.slice(0, coupe))
@@ -372,8 +409,10 @@ function traduire(saisie) {
         if (coupe < 0) return assembler(source)
         if (cible.length === 1 && cible[0].genre === "base")
             return Object.keys(dim).length ? "" : assembler(source) + " to " + cible[0].texte
+        // Un arc rend un nombre de radians, que qalc sait convertir en angle (« atan(1) en ° »).
+        const arc = !Object.keys(dim).length && source.some(e => e.effet === "angle")
         if (cible.some(e => !["unite", "exposant"].includes(e.genre) && !["*", "/", "×", "÷", "^"].includes(e.texte))
-            || !cible.some(e => e.genre === "unite") || !pareilles(dim, analyser(cible).dim)) return ""
+            || !cible.some(e => e.genre === "unite") || !pareilles(arc ? { A: 1 } : dim, analyser(cible).dim)) return ""
         const texte = assembler(cible)
         return assembler(source) + " to " + (Unites.DUREES.includes(texte) ? "" : "-") + texte
     } catch (e) {

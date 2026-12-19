@@ -20,7 +20,7 @@ import "Selecteur"
 // Le pointeur réel de Nicolas est retiré de chaque fenêtre du sélecteur (masque d'entrée vide) : seuls les points de
 // l'IPC pointeur atteignent le cadre.
 // Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR (jetons, thème et relevé d'usage de l'essai) ; IPC « essai » : pret,
-// ouvrir, injecter, vignette, cadre, titre, pointeur, evenement. Sorties : « essai : prêt » au démarrage ; « essai :
+// ouvrir, injecter, vignette, cadre, titre, pointeur, retraitEtranger, deuxGestes. Sorties : « essai : prêt » au démarrage ; « essai :
 // exécuté <genre> <cible> » à chaque action ; « essai : montré après <n> ms » quand le sélecteur se montre, n mesuré
 // depuis l'appel à « essai ouvrir » ; « essai : calque retiré » quand Hyprland retire le calque du sélecteur
 // (closelayer de Selecteur.espace), pour que les essais vérifient qu'une action ne part qu'après ce retrait.
@@ -99,13 +99,13 @@ ShellRoot {
         // {capturee, mipmap, texture, capture}, texture et capture en [largeur, hauteur] (taille de la texture de la
         // source d'effet, taille native de la capture), estompe (l'estompe voulue) et echelle (l'échelle animée de la
         // vignette) ; « null » sans fenêtre ou sans vignette à ce rang. Erreurs : aucune.
-        // Dépendances : Selecteur.fenetre (cadre.vignettes), VignetteFenetre (capturee, image, vue, estompe, transform).
+        // Dépendances : Selecteur.fenetre (cadre.vignettes), VignetteFenetre (capturee, image, vue, estompe, echelle).
         function vignette(i: int): string {
             const v = Selecteur.fenetre?.cadre?.vignettes.itemAt(i) ?? null
             return v ? JSON.stringify({ capturee: v.capturee, mipmap: v.image.mipmap,
                 texture: [v.image.textureSize.width, v.image.textureSize.height],
                 capture: [v.vue.sourceSize.width, v.vue.sourceSize.height],
-                estompe: v.estompe, echelle: v.transform[1].xScale }) : "null"
+                estompe: v.estompe, echelle: v.echelle }) : "null"
         }
 
         // cadre — état du cadre du sélecteur ouvert. Entrées : aucune. Sortie : JSON {plaque, surface, ombre (vrai si
@@ -139,14 +139,25 @@ ShellRoot {
             return "ok"
         }
 
-        // evenement — simule un événement brut de Hyprland reçu par la scène du sélecteur. Entrées : nom, le nom de
-        // l'événement ; donnee, sa donnée. Sortie : « ok », ou « sans scène » si la fenêtre n'appartient pas à une
-        // Scene. Erreurs : aucune. Dépendances : Selecteur.fenetre.scene (surEvenement).
-        function evenement(nom: string, donnee: string): string {
+        // retraitEtranger — relâche SUPER puis simule aussitôt le retrait d'un autre calque d'attention. Tout tient dans
+        // un seul appel, pour que le retrait du vrai calque ne puisse pas s'y glisser. Entrées : aucune. Sortie : « true »
+        // si l'action attend toujours, « false » sinon, ou « sans scène ». Erreurs : aucune.
+        // Dépendances : Selecteur (touche, differee, fenetre.scene.surEvenement).
+        function retraitEtranger(): string {
             const s = Selecteur.fenetre?.scene
             if (!s) return "sans scène"
-            s.surEvenement(nom, donnee)
-            return "ok"
+            Selecteur.touche("ReleaseSuper", false)
+            s.surEvenement("closelayer", "dunei-attention")
+            return String(Selecteur.differee !== null)
+        }
+
+        // deuxGestes — valide le geste en cours et en commence un autre avant le retrait du calque, dans un seul appel.
+        // Entrées : aucune. Sortie : adresse de la fenêtre choisie par le second geste. Erreurs : aucune.
+        // Dépendances : Selecteur (touche, avancer, choisie).
+        function deuxGestes(): string {
+            Selecteur.touche("ReleaseSuper", false)
+            Selecteur.avancer(1)
+            return Selecteur.choisie?.adresse ?? ""
         }
     }
 

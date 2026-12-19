@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.02. Historique en fin de document.
+Version 2.03. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3365,6 +3365,18 @@ côté le plus proche d'un autre écran, et l'agencement vaut aussitôt. « Iden
   `hyprctl reload` ; `systemctl --user list-timers` la montre pendant un essai.
 - **Vérifier** : `qs -c dunei ipc call ecrans etat`.
 
+## Le nettoyage de fin du lot 2 — D394 à D396
+
+Aucun paquet ni réglage neuf. `calcul.js`, `audio.js`, `selecteur.js` et `nmcli.js` sont des bibliothèques que Quickshell ne relit pas
+à chaud : redémarrer `dunei-coque.service` après la mise à jour.
+
+Recette à l'écran :
+
+- [ ] Lanceur : « sqrt 9 », « 100 ch en kW », « 1 5/8 in en cm », « log(100) » répondent 3, 73,549875 kW, 4,1275 cm et 2
+- [ ] `SUPER + Tab` deux fois très vite : retour à la fenêtre de départ
+- [ ] Page Son et popover du son : « Haut-parleurs », « Micro numérique », « Écran HDMI 1 » au lieu des noms de puces
+- [ ] Page Son : la bande du micro interne au repos, à juger (bruit de fond élevé)
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -3391,6 +3403,7 @@ côté le plus proche d'un autre écran, et l'agencement vaut aussitôt. « Iden
 | 2.00 | 2026-12-18 | Écrans : navigation à deux écrans, le bureau vient sur l'écran sous le pointeur (L2-101, D389) |
 | 2.01 | 2026-12-19 | Agencement des écrans : page Écran, fichier d'état, module Hyprland et minuteur de retour (L2-102, D390, D391) |
 | 2.02 | 2026-12-19 | Agencement des écrans : copie d'un fichier d'état illisible pour la coque, écran visé par son port si sa description commence celle d'un autre (L2-103, D393) |
+| 2.03 | 2026-12-19 | Nettoyage de fin du lot 2 : recette à l'écran (D394 à D396) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

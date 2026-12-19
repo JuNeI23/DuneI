@@ -58,6 +58,8 @@ Singleton {
     property var executeur: null
     property bool fenetree: true
     property var source: null
+    // Adresse de la fenêtre que le geste précédent amenait encore quand celui-ci a commencé, « » sinon (voir avancer).
+    property string attendue: ""
     readonly property var choisie: liste[index] ?? null
     readonly property var largeurs: liste.map(f => {
         const t = taille(f)
@@ -94,11 +96,14 @@ Singleton {
     // avancer — SUPER + Tab : ouvre le sélecteur fermé, sinon déplace la sélection en boucle. Entrée : pas, +1 pour
     // avancer, -1 pour reculer. Sortie : aucune. Erreurs : aucune ; fermé et avec moins de deux fenêtres retenues, rien.
     // Dépendances : liste, index, ouvert, releve, source, Hyprland.refreshToplevels (relève la taille des fenêtres, dont
-    // dépend la largeur des vignettes, sans attendre : la liaison de largeurs suit), Logique (fenetres, avancer).
+    // dépend la largeur des vignettes, sans attendre : la liaison de largeurs suit), Logique (fenetres, enTete, avancer).
+    // Un geste commencé pendant le fondu du précédent annule son action en attente (Scene) : la fenêtre qu'elle amenait
+    // compte alors comme active, en tête de liste, et deux gestes rapides reviennent à la fenêtre de départ (L2-79).
     function avancer(pas: int) {
         if (ouvert) { index = Logique.avancer(index, liste.length, pas); return }
         if (!source) Hyprland.refreshToplevels()
-        const l = Logique.fenetres(releve())
+        attendue = scene.differee?.cible ?? ""
+        const l = Logique.enTete(Logique.fenetres(releve()), attendue)
         if (l.length < 2) return
         liste = l
         index = Logique.avancer(0, l.length, pas)
@@ -119,9 +124,13 @@ Singleton {
         else ouvert = false
     }
 
-    // annuler — ferme le sélecteur sans rien amener (Échap, clic sur le voile). Entrées : aucune. Sortie : aucune.
-    // Erreurs : aucune. Dépendances : ouvert.
-    function annuler() { ouvert = false }
+    // annuler — ferme le sélecteur sans rien amener de ce geste (Échap) ; la fenêtre du geste précédent, s'il a été
+    // interrompu par celui-ci (attendue), est amenée. Entrées : aucune. Sortie : aucune. Erreurs : aucune ; fermé, rien.
+    // Dépendances : ouvert, attendue, liste, scene.executer.
+    function annuler() {
+        if (ouvert && liste.some(f => f.adresse === attendue)) scene.executer({ genre: "amener", cible: attendue })
+        else ouvert = false
+    }
 
     // touche — entrée clavier unique du sélecteur, appelée par le cadre et par l'IPC des essais.
     // Entrées : nom, « ReleaseSuper » (relâchement de SUPER), « Backtab » (Maj + Tab), « Tab », « Escape » ou le nom

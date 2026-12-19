@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.26. Historique en fin de document.
+Version 2.27. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -868,6 +868,8 @@ L'agencement des écrans est écrit (L2-102, D390 à D392). Dans Paramètres, la
 
 Les deux suites mineures de l'agencement des écrans sont faites (L2-103, D393). Un fichier d'état retouché à la main n'est plus perdu : la coque le relit avant d'écrire et copie ce qu'elle ne sait pas lire. Deux écrans dont la description de l'un commence celle de l'autre ne reçoivent plus la même règle. Prochaine étape : à choisir par Nicolas dans le backlog.
 
+Nicolas a choisi de finir le lot 2 avant d'ouvrir le lot 3, dont les portails (L3-01 à L3-04) seront la première feature. Le tri du 19 décembre 2026 (D396) sort du lot huit éléments de confort ou qui dépendent du lot 3. Le nettoyage technique est écrit : le calcul du lanceur comprend davantage de français (D394), deux `SUPER + Tab` rapides reviennent à la fenêtre de départ, les appareils audio internes ont un nom lisible et les tests instables sont corrigés (D395, D396). La recette à l'écran est en attente. Prochaine étape : cette recette, puis L2-70, la croix de fermeture des notifications ; viendront ensuite L2-52 (popover thème et luminosité), L2-43 (curseurs), L2-72 (émojis) et la recette de sortie du lot 2, qui posera l'étiquette `lot2`.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -895,6 +897,7 @@ Les deux suites mineures de l'agencement des écrans sont faites (L2-103, D393).
 | 2.24 | 2026-12-18 | L2-101 fait (D389), navigation à deux écrans validée ; prochaine étape : L2-102, agencement des écrans |
 | 2.25 | 2026-12-19 | L2-102 fait (D390 à D392), agencement des écrans validé ; prochaine étape à choisir par Nicolas |
 | 2.26 | 2026-12-19 | L2-103 fait (D393), suites de l'agencement des écrans ; prochaine étape à choisir par Nicolas |
+| 2.27 | 2026-12-19 | Clôture du lot 2 : tri et nettoyage technique (D394 à D396) ; prochaine étape : recette, puis L2-70 |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

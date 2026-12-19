@@ -33,7 +33,8 @@ import "bluetooth.js" as Bt
 Singleton {
     id: etat
 
-    readonly property var adaptateur: Bluetooth.defaultAdapter
+    // Remplacé par un adaptateur factice dans les essais, pour qu'aucun scénario ne touche la vraie radio (L2-78).
+    property var adaptateur: Bluetooth.defaultAdapter
     readonly property bool disponible: adaptateur !== null
     readonly property bool allume: adaptateur?.enabled ?? false
     property bool recherche: false

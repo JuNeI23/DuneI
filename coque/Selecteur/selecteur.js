@@ -14,6 +14,12 @@ function fenetres(toplevels) {
     return toplevels.filter(f => ["1", "2", "3", "4"].includes(String(f.bureau))).sort((a, b) => a.historique - b.historique)
 }
 
+// enTete — place une fenêtre en tête de la liste. Entrées : liste, tableau de fenêtres ; adresse. Sortie : nouveau
+// tableau, dans le même ordre si l'adresse n'y est pas. Erreurs : aucune. Dépendances : aucune.
+function enTete(liste, adresse) {
+    return liste.filter(f => f.adresse === adresse).concat(liste.filter(f => f.adresse !== adresse))
+}
+
 // avancer — déplace la sélection en boucle.
 // Entrées : index, position actuelle ; n, nombre de fenêtres (strictement positif) ; pas, déplacement, négatif pour
 // reculer. Sortie : le nouvel index, dans [0, n[ ; 0 si n n'est pas strictement positif (liste vide), au lieu de NaN

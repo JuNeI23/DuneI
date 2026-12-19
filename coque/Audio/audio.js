@@ -24,10 +24,18 @@ function pourcent(v) {
     return Math.max(0, Math.min(100, Math.round(v * 100) || 0))
 }
 
-// libelle — nom affiché d'un nœud.
-// Entrée : n, nœud PipeWire. Sortie : description, à défaut surnom, à défaut nom, à défaut chaîne vide.
+// libelle — nom affiché d'un nœud. Les appareils internes (bus PCI) que le profil UCM nomme par leur rôle prennent un
+// nom français court, la description d'ALSA n'étant que le nom de la puce ; les autres gardent leur description (L2-96).
+// Entrée : n, nœud PipeWire. Sortie : « Haut-parleurs », « Casque », « Écran HDMI <n> », « Micro numérique » ou « Micro
+// du casque » ; sinon description, à défaut surnom, à défaut nom, à défaut chaîne vide.
 // Erreurs : aucune pour un nœud défini.
 function libelle(n) {
+    const role = /^alsa_(output|input)\.pci-.*__(Speaker|Headphones|Headset|HDMI\d+|Mic\d*)__/.exec(n.name || "")
+    if (role && role[1] === "output" && role[2] === "Speaker") return "Haut-parleurs"
+    if (role && role[1] === "output" && role[2].startsWith("HDMI")) return "Écran HDMI " + role[2].slice(4)
+    if (role && role[1] === "output" && role[2].startsWith("Head")) return "Casque"
+    if (role && /digital microphone/i.test(n.description || "")) return "Micro numérique"
+    if (role && /stereo microphone|headset/i.test(n.description || "")) return "Micro du casque"
     return n.description || n.nickname || n.name || ""
 }
 
@@ -86,6 +94,14 @@ function annonce(genre, sortie, entree, muetSortie, muetEntree, butee = "") {
 // après une annonce de sortie. Erreurs : aucune.
 function fusionner(genre, derniereSortieMs, maintenant) {
     return genre === "entree" && maintenant - derniereSortieMs < 1000
+}
+
+// cleFlux — clé d'un flux dans la liste des applications. PipeWire réemploie l'id d'un nœud disparu, jamais son numéro
+// de série : la clé en est tirée, pour qu'une rangée gardée inerte ne revive pas avec une autre application (L2-96).
+// Entrée : n, nœud PipeWire. Sortie : « s » suivi de object.serial, à défaut l'id, en chaîne. Erreurs : aucune.
+function cleFlux(n) {
+    const serie = n.properties?.["object.serial"]
+    return serie ? "s" + serie : String(n.id)
 }
 
 // estFluxLecture — dit si un nœud PipeWire est le flux de lecture d'une application.

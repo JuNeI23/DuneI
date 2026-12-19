@@ -203,7 +203,7 @@ def inscrire():
     True pour réessayer. Erreurs : GLib.Error absorbée si le veilleur manque encore. Dépendances : bus."""
     try:
         bus.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher",
-                      "RegisterStatusNotifierItem", GLib.Variant("(s)", (nom_bus,)), None, 0, -1, None)
+                      "RegisterStatusNotifierItem", GLib.Variant("(s)", (nom_bus,)), None, 0, 2000, None)   # borné : machine chargée, on réessaie
         print("inscrit", nom_bus, flush=True)
         return False
     except GLib.Error as e:

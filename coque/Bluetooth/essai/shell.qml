@@ -14,7 +14,18 @@ import Quickshell.Bluetooth
 // suit pas les imports hors du dossier de la coque).
 ShellRoot {
     id: racine
-    Component.onCompleted: console.log("bluetooth : prêt")
+    Component.onCompleted: {
+        EtatBluetooth.adaptateur = fauxAdaptateur
+        console.log("bluetooth : prêt")
+    }
+
+    // Adaptateur factice, allumé et sans appareil : les scénarios ne lancent jamais de recherche sur la vraie radio.
+    QtObject {
+        id: fauxAdaptateur
+        property bool enabled: true
+        property bool discovering: false
+        readonly property var devices: ({ values: [] })
+    }
 
     // Appareil factice pour les scénarios du singleton : ses appels sont relevés dans appels.
     component FauxAppareil: QtObject {

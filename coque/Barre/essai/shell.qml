@@ -411,8 +411,10 @@ ShellRoot {
         function regler(icone: string, texte: string): void { element.icone = icone; element.texte = texte }
 
         // ouvrirElement — ouvre ou ferme l'ElementBarre d'essai, comme le fait son popover.
-        // Entrée : valeur. Sortie : aucune. Erreurs : aucune. Dépendances : element.
-        function ouvrirElement(valeur: bool): void { element.ouvert = valeur }
+        // Entrée : valeur. Sortie : la raideur du ressort de couleur juste après, lue dans le même appel : une lecture
+        // séparée arrivait parfois après la remontée de l'icône, machine chargée (L2-78). Erreurs : aucune.
+        // Dépendances : element, ressortCouleur.
+        function ouvrirElement(valeur: bool): string { element.ouvert = valeur; return ressortCouleur() }
 
         // decalageElement — ordonnée de la rangée de l'ElementBarre d'essai dans l'élément, transformation comprise :
         // la différence entre ouvert et fermé est la descente de l'icône.

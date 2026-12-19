@@ -61,11 +61,13 @@ const UNITES = [
 
     ["J", "M L2 T-2", "J", "joule", "si"],
     ["Wh", "M L2 T-2", "Wh", "wattheure|watt heure", "si"],
+    ["kWh", "M L2 T-2", "kwh|KWh|KWH", "", ""],
     ["cal", "M L2 T-2", "cal", "calorie", "si"],
     ["eV", "M L2 T-2", "eV", "electronvolt", "si"],
 
     ["W", "M L2 T-3", "W", "watt", "si"],
     ["hp", "M L2 T-3", "hp", "horsepower", ""],
+    ["PS", "M L2 T-3", "ch", "cheval|chevaux", ""],
 
     ["Pa", "M L-1 T-2", "Pa", "pascal", "si"],
     ["bar", "M L-1 T-2", "bar", "bar", ""],
@@ -89,7 +91,7 @@ const UNITES = [
     ["$", "E", "$", "", "k"],
     ["£", "E", "£", "", "k"],
     ["EUR", "E", "", "eur|euro", ""],
-    ["USD", "E", "", "usd|dollar", ""],
+    ["USD", "E", "", "usd|dollar|dollar americain", ""],
     ["GBP", "E", "", "gbp|livre sterling", ""],
     ["CHF", "E", "", "chf|franc suisse", ""],
     ["JPY", "E", "¥", "jpy|yen", ""],
@@ -129,17 +131,21 @@ const PREFIXES = { "": [], si: PETITS.concat(GRANDS), k: GRANDS, bi: GRANDS.conc
 // Constantes : mot saisi, à la casse près (« 5 E » n'est pas 5 e), nom qalc.
 const CONSTANTES = [["pi", "pi"], ["Pi", "pi"], ["π", "pi"], ["e", "e"]]
 
+// Grands nombres écrits en mots : mot au singulier, valeur en syntaxe qalc.
+const ECHELLES = [["million", "(10^6)"], ["milliard", "(10^9)"]]
+
 // Bases de numération admises comme cible d'une conversion : mot saisi, nom qalc.
 const BASES = [["hex", "hex"], ["hexa", "hex"], ["hexadecimal", "hex"], ["bin", "bin"], ["binaire", "bin"],
                ["oct", "oct"], ["octal", "oct"]]
 
-// Fonctions à un argument. « racine » divise la grandeur par deux, « garde » la conserve, « nombre » exige un nombre
-// ou un angle et rend un nombre.
+// Fonctions à un argument : mot saisi, effet, nom qalc s'il diffère. « racine » divise la grandeur par deux, « garde » la
+// conserve, « nombre » exige un nombre ou un angle et rend un nombre, « angle » de même, son résultat pouvant se
+// convertir en degrés. « log » est décimal, comme en français et sur une calculatrice ; celui de qalc est népérien (D394).
 const FONCTIONS = [
     ["sqrt", "racine"], ["abs", "garde"], ["round", "nombre"], ["floor", "nombre"], ["ceil", "nombre"],
-    ["sin", "nombre"], ["cos", "nombre"], ["tan", "nombre"], ["asin", "nombre"], ["acos", "nombre"], ["atan", "nombre"],
+    ["sin", "nombre"], ["cos", "nombre"], ["tan", "nombre"], ["asin", "angle"], ["acos", "angle"], ["atan", "angle"],
     ["ln", "nombre"],
-    ["log", "nombre"], ["log2", "nombre"], ["log10", "nombre"], ["exp", "nombre"],
+    ["log", "nombre", "log10"], ["log2", "nombre"], ["log10", "nombre"], ["exp", "nombre"],
 ]
 
 // Mots qui valent un opérateur, et mots qui introduisent une conversion (« in » après une unité, sinon c'est le pouce).
@@ -147,7 +153,7 @@ const OPERATEURS = [["x", "×"], ["fois", "×"], ["par", "/"], ["plus", "+"], ["
 const CONVERSIONS = ["en", "vers", "to", "in"]
 
 // Exposants écrits en mots.
-const EXPOSANTS = [["carre", 2], ["cube", 3]]
+const EXPOSANTS = [["carre", 2], ["carree", 2], ["au carre", 2], ["cube", 3], ["au cube", 3]]
 
 // Noms qalc des durées dont une conversion garde la forme composée (« 1 h + 40 min »), sans unité unique forcée.
 const DUREES = ["h", "min", "s", "d"]

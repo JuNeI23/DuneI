@@ -272,7 +272,8 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         """
         for s, attendu in (("12*7,5", True), ("kitty", False), ("fire", False), ("10 km en miles", True),
                            ("python3", False), ("7zip", False), ("exit 1", False), ("quit 1", False), (" (2+3)*4", True),
-                           ("€5 en $", True)):
+                           ("€5 en $", True), ("1+" * 150 + "1", False), ("sqrt 9", True),
+                           ("log(100)", True), ("log2", False), ("login 1", False), ("√9", True)):
             self.assertEqual(self.appeler("aEnvoyer", s), attendu, s)
 
     def test_traduire(self):
@@ -303,7 +304,14 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
                 ("3 + 4 =", "3 + 4"), ("5 k€ en $", "5 k€ to -$"), ("100 ¥ en €", "100 JPY to -€"),
                 ("255 en hex", "255 to hex"), ("2 √9", "2 sqrt(9)"), ("2**10", "2^10"), ("12 V / 4 ohms", "12 V / 4 ohm"),
                 ("10 km in miles", "10 km to -mi"), ("10 in in cm", "10 in to -cm"), ("5 Mo en Ko", "5 MB to -kB"),
-                ("360 degrés / 2 K", "360 deg / 2 K")):
+                ("360 degrés / 2 K", "360 deg / 2 K"),
+                ("100 ch en kW", "100 PS to -kW"), ("90 chevaux en kW", "90 PS to -kW"), ("5 kwh en MJ", "5 kWh to -MJ"),
+                ("3 millions de", ""), ("2 millions * 3", "2 (10^6) * 3"), ("5 cm au carré en m²", "5 cm^2 to -m^2"),
+                ("3 surfaces carrées", ""), ("5 au carré", "5^2"), ("(2+3) au cube", "(2+3)^3"),
+                ("20 dollars américains en €", "20 USD to -€"), ("sqrt 9", "sqrt(9)"), ("sin 30 ° + 1", "sin(30 deg) + 1"),
+                ("sin 2 pi", ""), ("log(100)", "log10(100)"), ("4 atan(1) en °", "4 atan(1) to -deg"), ("3 en °", ""),
+                ("1 5/8 in en cm", "(1+5/8) in to -cm"), ("1 5/8", ""),
+                ("20 me\u0300tres carre\u0301s en cm²", "20 m^2 to -cm^2")):
             with self.subTest(saisie=saisie):
                 self.assertEqual(self.appeler("traduire", saisie), attendu)
 
@@ -362,8 +370,8 @@ FACTEURS = {
     "K": {"°C": 1, "°F": 1, "K": 1},
     "rad": {"deg": 0.017453292519943, "rad": 1, "gon": 0.015707963267949, "turn": 6.2831853071796},
     "Hz": {"Hz": 1}, "N": {"N": 1},
-    "J": {"J": 1, "Wh": 3600, "cal": 4.184, "eV": 1.602176634e-19},
-    "W": {"W": 1, "hp": 745.69987158227},
+    "J": {"J": 1, "Wh": 3600, "kWh": 3.6e6, "cal": 4.184, "eV": 1.602176634e-19},
+    "W": {"W": 1, "hp": 745.69987158227, "PS": 735.49875},
     "Pa": {"Pa": 1, "bar": 1e5, "mbar": 100, "kbar": 1e8, "atm": 101325, "psi": 6894.757293168, "mmHg": 133.322387415},
     "A": {"A": 1}, "A*s": {"Ah": 3600}, "V": {"V": 1}, "ohm": {"ohm": 1},
     "B": {"B": 1, "bit": 0.125, "kB": 1000}, "B/s": {"bit/s": 0.125},
@@ -437,7 +445,9 @@ class CalculTest(EssaiCoque, unittest.TestCase):
                                 ("120 km / 90 km/h en min", "80 min"), ("12 V / 4 ohms", "3 A"), ("2 √9", "6"),
                                 ("100 km / 2 h 30 min en km/h", "40 km/h"), ("10 h - 2 h 30 min", "7 h + 30 min"),
                                 ("10 in in cm", "25,4 cm"), ("3 * 5 €", "€15"), ("20 € + 10 %", "€22"),
-                                ("3 * 5 $", "$15")):
+                                ("3 * 5 $", "$15"), ("2 millions * 3", "6000000"), ("100 ch en kW", "73,549875 kW"),
+                                ("sqrt 9", "3"), ("log(100)", "2"), ("1 5/8 in en cm", "4,1275 cm"),
+                                ("sin 30 ° + 1", "1,5"), ("5 au carré", "25")):
             with self.subTest(saisie=saisie):
                 self.assertEqual(self.valeur_apres(saisie), attendu)
         valeur = self.valeur_apres("10 km en miles")

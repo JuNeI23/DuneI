@@ -8344,3 +8344,43 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
   d'un autre valait pour les deux. Cet écran est visé par son port tant que l'autre est branché ; sa clé ne change pas.
 
 *Touché : `coque/Ecrans/EtatEcrans.qml`, `coque/Ecrans/ecrans.js`, `config/hypr/modules/agencement.lua`.*
+
+### D394 · Le calcul du lanceur lit `log` comme le logarithme décimal et comprend davantage de français
+
+19 décembre 2026 · L2-84, décision de Claude, à vérifier par Nicolas à la recette.
+
+- **`log`.** qalc y voit le logarithme népérien ; en français et sur une calculatrice, c'est le décimal. `ln` reste le népérien.
+- **Vocabulaire.** Chevaux (le cheval métrique, 735,5 W ; « hp » reste l'anglais), « kwh », million et milliard, « carrée », « au
+  carré », « au cube », dollars américains, fractions mêlées (« 1 5/8 in »), accents décomposés.
+- **Fonctions.** « sqrt 9 » et « sin 30 ° » se passent de parenthèses quand la suite ne laisse aucun doute ; « sin 2 pi » reste
+  muet. Une saisie peut commencer par une fonction connue. Un arc se convertit en degrés (« atan(1) en ° »).
+- **Longueur.** Au-delà de 300 caractères, rien n'est analysé : un texte collé ralentissait la frappe.
+
+*Touché : `coque/Lanceur/calcul.js`, `coque/Lanceur/unites.js`, `tests/test_lanceur.py`.*
+
+### D395 · Un geste commencé pendant le fondu du précédent le tient pour acquis ; les appareils internes ont un nom court
+
+19 décembre 2026 · L2-79 et L2-96, décisions de Claude, à vérifier par Nicolas à la recette.
+
+- **Sélecteur de fenêtres.** La scène abandonne l'action en attente quand elle est rouverte (D204). Pour `SUPER + Tab`, la fenêtre
+  choisie au geste précédent était perdue : elle passe maintenant en tête de la liste, comme si elle était déjà active, et Échap
+  l'amène. La règle de D204 ne change pas pour les autres scènes.
+- **Noms d'appareils.** PipeWire donne le nom de la puce (« Ryzen HD Audio Controller Speaker »). Un appareil interne nommé par son
+  rôle devient « Haut-parleurs », « Casque », « Écran HDMI 1 », « Micro numérique » ou « Micro du casque ». Bluetooth et USB gardent
+  leur nom.
+- **Clé des flux.** PipeWire réemploie les identifiants : la liste des applications suit `object.serial`.
+- **Wi-Fi.** Une seule rangée n'est plus jamais cachée derrière « Afficher… », comme à la page Son (D365).
+
+*Touché : `coque/Selecteur/`, `coque/Audio/audio.js`, `coque/Audio/EtatFlux.qml`, `coque/Reseau/nmcli.js`, tests.*
+
+### D396 · Le lot 2 se ferme avant d'ouvrir le lot 3, après un tri de ses vingt lignes restantes
+
+19 décembre 2026. Choix de Nicolas, sur un tri proposé par Claude.
+
+- **À faire avant l'étiquette `lot2`.** Nettoyage technique, puis L2-70, L2-52, L2-43, L2-72 et la recette de sortie.
+- **Sortis du lot.** Vers le lot 3 : L2-51, L2-64, L2-71, L2-93. Après la 1.0 : L2-92, L2-94, L2-95. En veille : L2-99 et L2-90 (a).
+- **Sans objet.** L2-75 et L2-76 : la plaque d'accent qu'elles corrigeaient est grise depuis L2-32.
+- **Tests instables.** Ils ont été rejoués sous une charge forcée avant d'être corrigés : cinq des sept ne se reproduisaient plus.
+  Les deux autres ont été traités à la cause, sans allonger d'attente fixe.
+
+*Touché : backlog, notes de direction, carnet, `tests/`, coques d'essai de la barre, du Bluetooth et du sélecteur.*

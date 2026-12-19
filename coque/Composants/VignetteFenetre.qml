@@ -45,6 +45,8 @@ Item {
     // Vrai tant que le pointeur est sur la vignette, que survolActif soulève celle-ci ou non (le sélecteur s'en sert).
     readonly property bool survolee: pointeur.hovered
     readonly property var toplevel: Hyprland.toplevels.values.find(t => t.address === adresse) ?? null
+    // Échelle affichée, ressorts compris ; lue par les essais.
+    readonly property real echelle: grandeur.value + (Theme.vignette?.survol ?? 0) * survol.value
     readonly property bool capturee: vue.hasContent
     readonly property alias vue: vue
     readonly property alias image: image
@@ -55,8 +57,8 @@ Item {
         Translate { y: -(Theme.space?.scale[0] ?? 0) * survol.value },
         Scale {
             origin { x: vignette.width / 2; y: vignette.height / 2 }
-            xScale: grandeur.value + (Theme.vignette?.survol ?? 0) * survol.value
-            yScale: xScale
+            xScale: vignette.echelle
+            yScale: vignette.echelle
         }
     ]
     Ressort { id: apparition; transition: "reveal"; nature: "fondu"; cible: vue.hasContent ? 1 : 0 }

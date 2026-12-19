@@ -734,6 +734,16 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.assertNotIn(" ERROR ", self.journal())
         self.assertNotIn(" WARN ", self.journal())
 
+    def test_choix_supprime(self):
+        # theme.json supprimé pendant l'exécution : le thème par défaut revient, sans erreur au journal (D83, L2-44).
+        self.installer(55)
+        self.choisir("dominante", "jour")
+        self.lancer(self.dir)
+        self.attendre("essai : thème dominante/jour")
+        (self.dir / "theme.json").unlink()
+        self.attendre("essai : thème thematisee/nuit")
+        self.assertNotIn(" ERROR ", self.journal())
+
     def test_choix_inconnu(self):
         # Point de vigilance 1 : un nom inconnu donne le défaut et un seul avertissement, jamais d'erreur ; la
         # relecture des tokens (make install) ne le répète pas.
