@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.03. Historique en fin de document.
+Version 2.04. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3377,6 +3377,26 @@ Recette à l'écran, validée par Nicolas le 19 décembre 2026 :
 - [x] Page Son et popover du son : « Haut-parleurs », « Micro numérique », « Écran HDMI 1 » au lieu des noms de puces
 - [x] Page Son : la bande du micro interne au repos, à juger (bruit de fond élevé)
 
+## La page Apparence — L2-52
+
+Module `coque/Apparence/` : `PageApparence`, `VignetteTheme`, `ImageFond`, le singleton `EtatApparence` et `BasculeCommande`, un
+réglage à deux états tenu par un fichier qu'une commande écrit. La page n'écrit rien elle-même.
+
+| Réglage | Commande | Fichier suivi |
+| --- | --- | --- |
+| Jour, Nuit | la vague, puis `dunei-theme jour` ou `nuit` | `theme.json` |
+| Nuit thématisée | `dunei-theme famille thematisee` ou `dominante` | `theme.json` |
+| Choisir… | `qs ipc -c dunei call galerie basculer`, puis `dunei-fond` | `bureau.json` |
+| Réduire les animations | `dunei-mouvement reduit` ou `normal` | `mouvement.json` |
+
+`theme.json` garde la famille voulue pour la nuit, même pendant le jour (D398) ; `dunei-theme` sans argument affiche le couple
+appliqué. `bureau.json` porte la taille de l'image (`taille`) : si la page ne la montre pas, choisir de nouveau le fond l'écrit.
+L'icône est neuve : après `make install`, redémarrer la coque, dont le cache garde l'ancienne résolution. Essais :
+`make test T="parametres dunei_theme dunei_fond"`.
+
+Recette : choisir Jour puis Nuit par les vignettes ; le jour, changer « Nuit thématisée », puis revenir à la nuit par la barre ;
+ouvrir la galerie et changer de fond, page ouverte ; réduire puis rétablir les animations ; parcourir la page au clavier.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -3404,6 +3424,7 @@ Recette à l'écran, validée par Nicolas le 19 décembre 2026 :
 | 2.01 | 2026-12-19 | Agencement des écrans : page Écran, fichier d'état, module Hyprland et minuteur de retour (L2-102, D390, D391) |
 | 2.02 | 2026-12-19 | Agencement des écrans : copie d'un fichier d'état illisible pour la coque, écran visé par son port si sa description commence celle d'un autre (L2-103, D393) |
 | 2.03 | 2026-12-19 | Nettoyage de fin du lot 2 : recette à l'écran (D394 à D396) |
+| 2.04 | 2026-12-19 | La page Apparence (L2-52) : module, commandes et fichiers suivis, recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

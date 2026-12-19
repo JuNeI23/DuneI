@@ -8397,3 +8397,36 @@ d'attendre son échéance, que le survol suspend.
 - **Un seul composant.** `CroixEcart` sert la carte et la ligne du panneau. Les cartes restent hors du clavier (D334).
 
 *Touché : `coque/Notifications/` (`CroixEcart`, `Carte`, `LigneAttente`, `CorpsNotification`, `Pile`), essais, tests, bible.*
+
+### D398 · La nuit choisie est retenue pendant le jour
+
+19 décembre 2026 · L2-52. Passer de la nuit thématisée au jour faisait oublier la famille : `dunei-theme` écrivait dans
+`theme.json` le couple déjà replié sur la dominante (D102), et le retour à la nuit donnait la nuit neutre.
+
+- **Décision.** `theme.json` garde la famille voulue, même quand le moment ne l'offre pas, et chaque lecteur la replie :
+  `dunei-theme` à l'affichage, `Theme.qml` (`famille`, à côté de la nouvelle `familleVoulue`), le service de thème et
+  `dunei-verrou`. Le bouton de la barre, la page et le terminal rendent donc toujours la nuit choisie. D102 est révisée sur ce
+  seul point.
+- **`dunei-verrou`.** Sa lecture abrégée retombait sur le thème par défaut, donc sur la nuit, pour un couple retiré. Le cas devenait
+  courant : le rideau aurait été sombre en plein jour. Il replie maintenant comme les autres.
+- **Écarté.** Une clé de plus dans `theme.json` (deux valeurs à tenir d'accord) et une mémoire dans la coque (le terminal aurait
+  continué d'oublier).
+
+*Touché : `config/bin/dunei-theme`, `config/hypr/scripts/dunei-verrou`, `coque/Theme/Theme.qml`, tests.*
+
+### D399 · Une page « Apparence » remplace le popover du thème, et les pages d'un groupe ont des teintes voisines
+
+19 décembre 2026 · L2-52, choix de Nicolas sur maquette.
+
+- **Pas de popover.** Nicolas n'en veut plus. Le bouton jour/nuit de la barre garde sa bascule en un clic, et la luminosité reste
+  dans la page « Écran » ; D296, qui l'annonçait dans ce popover, est révisée.
+- **La page.** Groupe « Système », après Écran : le thème, le fond d'écran et le mouvement réduit. Le thème se choisit par deux
+  vignettes, Jour et Nuit, et un interrupteur « Nuit thématisée », préféré à trois vignettes. Le choix du moment joue la vague, depuis
+  le bouton de la barre. Le choix de la teinte attend le panneau de thème (L4-11).
+- **Teintes voisines.** Règle de Nicolas, suivie jusqu'ici sans être écrite : les pages d'un même groupe ont des teintes voisines sur
+  le cercle. Elle s'ajoute à D362. Apparence reçoit une septième teinte, à −90° de l'accent, à 30° de celle d'Écran : Système se lit
+  de l'orange au mauve, Réseau du jaune au cyan. Une icône neutre et l'orange partagé avec Notifications sont écartés.
+- **Taille de l'image.** `dunei-fond` l'écrit dans `bureau.json`. Un fond posé avant ce changement n'affiche pas la sienne jusqu'au
+  prochain choix.
+
+*Touché : `coque/Apparence/`, `coque/Parametres/Registre.qml`, `config/bin/dunei-fond`, `tokens.toml`, `icones/`, bible, tests.*
