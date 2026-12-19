@@ -6,13 +6,13 @@ import "../Theme"
 // Rôle : bible, « Dialogue modal » (E3, overlay + surface + field + interactive) et « Deux familles d'overlay » : un
 // overlay d'attention qui ne voile que sa fenêtre parente, jamais l'écran. Déclaré n'importe où dans la fenêtre, il se
 // pose sur l'élément racine de celle-ci (fenetre), la couvre d'un voile render.scrim qui absorbe le pointeur, et
-// centre une carte Surface surfaceRaised (e3) au rayon radius.panel : titre, texte, contenu libre (visuel) et deux
-// Bouton alignés à droite, le neutre puis le principal. Échap émet neutre, Entrée émet principal, quel que soit le
+// centre une carte Surface surfaceRaised (e3) au rayon radius.panel, centrée comme la maquette : contenu libre (visuel),
+// titre, texte et deux Bouton, le neutre puis le principal. Échap émet neutre, Entrée émet principal, quel que soit le
 // bouton focalisé ; la tabulation reste prisonnière des deux boutons. À l'ouverture, le focus va au bouton principal ;
 // à la fermeture, il revient à l'élément qui l'avait avant. Voile et carte apparaissent et disparaissent au ressort
 // de la transition overlay, en fondu (presence), la carte grandissant de 96 % à 100 %.
 // Entrées : ouvert, vrai pour montrer le dialogue ; titre ; texte ; libelleNeutre et libellePrincipal, textes des
-//           boutons ; visuel (propriété par défaut), éléments posés entre le texte et les boutons ; fenetre, élément
+//           boutons ; visuel (propriété par défaut), éléments posés au-dessus du titre ; fenetre, élément
 //           racine de la fenêtre qui le porte, déduit à la construction s'il n'est pas donné.
 // Sorties : signaux neutre() et principal() — l'appelant décide de fermer (ouvert = false) ; presence, valeur
 //           du ressort d'apparition (0 à 1) ; voile, boutonNeutre et boutonPrincipal, lus par les essais.
@@ -102,16 +102,35 @@ Item {
             anchors { fill: parent; margins: carte.marge }
             spacing: Theme.space?.scale[2] ?? 0
 
-            Texte { text: dialogue.titre; echelon: 3; moyen: true; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Texte { text: dialogue.texte; visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Item {
                 id: contenu
-                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: childrenRect.width
                 implicitHeight: childrenRect.height
                 visible: children.length > 0
             }
+            ColumnLayout {
+                spacing: Theme.space?.scale[0] ?? 0
+                Texte {
+                    Layout.fillWidth: true
+                    text: dialogue.titre
+                    echelon: 3
+                    moyen: true
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                Texte {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: dialogue.texte
+                    tabulaire: true
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignHCenter
+                    color: Theme.color?.textSecondary ?? "transparent"
+                }
+            }
             RowLayout {
-                Layout.alignment: Qt.AlignRight
+                Layout.alignment: Qt.AlignHCenter
                 spacing: Theme.space?.scale[1] ?? 0
 
                 Bouton {

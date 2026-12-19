@@ -15,7 +15,8 @@ import "../Theme"
 // Quand le thème traite les contrôles blancs (controls.offTrack, au jour), la piste prend le remplissage translucide
 // color.controlOff (L2-97), sur lequel le segment coché, blanc, cerné et ombré, se détache (Onglet).
 // Entrées : les Onglet déclarés comme enfants ; currentIndex et le reste de l'API de T.TabBar.
-// Sorties : currentIndex, l'onglet coché ; retrait, retrait des segments dans la piste ; largeurSegment,
+// Sorties : currentIndex, l'onglet coché ; signal activated(index), émis quand l'utilisateur choisit un segment, au clic
+// ou aux flèches, jamais quand le code change currentIndex, comme Deroulant.activated ; retrait, retrait des segments dans la piste ; largeurSegment,
 // largeur commune des segments.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles et la piste transparente.
 // Dépendances : QtQuick.Templates (TabBar, qui donne à chaque segment la largeur de la rangée partagée en parts
@@ -23,6 +24,8 @@ import "../Theme"
 // enfants.
 T.TabBar {
     id: barre
+
+    signal activated(int index)
 
     readonly property real retrait: Theme.density?.segmentInset ?? 0
     readonly property real largeurSegment: Math.max(0, ...Array.from(contentChildren, o => o.implicitWidth))

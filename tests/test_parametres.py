@@ -13,6 +13,7 @@ import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
+from tests.test_ecrans import DEUX, FAUX
 from tests.test_luminosite import FAUX_BUSCTL, vers_brut
 
 ESSAI = ROOT / "coque" / "Parametres" / "essai"
@@ -162,9 +163,15 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
                          [["notifications", "ne-pas-deranger"], ["notifications", "son"], ["notifications", "retirees"]])
         self.assertTrue(all(e["page"] == "notifications" and e["libelle"] and e["motsCles"] and e["exige"] == ""
                             for e in notifications["index"]))
-        # La page Écran (L2-29) vit dans le module Luminosite et déclare la luminosité et le clavier.
+        # La page Écran (L2-29) vit dans le module Luminosite et déclare la disposition et les réglages des écrans
+        # (L2-102), la luminosité et le clavier ; la disposition et Identifier exigent plusieurs écrans.
         self.assertTrue(ecran["composant"].endswith("/Luminosite/PageEcran.qml"), ecran["composant"])
-        self.assertEqual([e["chemin"] for e in ecran["index"]], [["ecran", "luminosite"], ["ecran", "clavier"]])
+        self.assertEqual([(e["chemin"][1], e["libelle"], e["exige"]) for e in ecran["index"]], [
+            ("disposition", "Disposition", "ecrans-plusieurs"), ("identifier", "Identifier", "ecrans-plusieurs"),
+            ("resolution", "Résolution", ""), ("frequence", "Fréquence", ""), ("echelle", "Échelle", ""),
+            ("rotation", "Rotation", ""), ("luminosite", "Luminosité", "ecran"),
+            ("clavier", "Rétroéclairage du clavier", "clavier")])
+        self.assertTrue(all(e["page"] == "ecran" and e["chemin"][0] == "ecran" and e["motsCles"] for e in ecran["index"]))
 
     def test_registre_son(self):
         # La page Son (L2-66) vit dans le module Audio, dans le groupe « Système » entre Notifications et Écran, à la
@@ -616,3 +623,189 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.ipc("essai", "touche", "echap")
         e = self.jusqua(lambda e: e["niveau"] == 0 and not e["glisse"], "retour à la page mère")
         self.assertEqual((e["retour"], e["defilement"]["y"]), ("", 2 * self.pas))
+
+
+# Relevé de caladan avec les modèles, dont la page tire les noms.
+ECRANS = [dict(DEUX[0], model="0x403D"), dict(DEUX[1], model="TERRA 6422W")]
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class PageEcranTest(EssaiCoque, unittest.TestCase):
+    """Disposition et réglages des écrans sur la page Écran (L2-102), dans la coque d'essai des Paramètres, avec les faux
+    outils de test_ecrans : aucun réglage n'atteint Hyprland ni systemd."""
+
+    essai = ESSAI / "fenetre"
+    teintes = (55,)
+    groupe = True
+    environnement = CoquilleTest.environnement
+
+    ipc = CoquilleTest.ipc
+    etat = CoquilleTest.etat
+    jusqua = CoquilleTest.jusqua
+    ouvrir = CoquilleTest.ouvrir
+
+    def preparer(self, moniteurs: list = ECRANS, capot: bool = False) -> None:
+        """Pose les faux outils et le relevé, lance la coque et ouvre la page Écran.
+
+        Entrées : moniteurs, le relevé de Hyprland ; capot, vrai pour un couvercle fermé. Sortie : aucune.
+        Erreurs : échec au délai. Dépendances : FAUX, ouvrir, attente.
+        """
+        self.installer(55)
+        for nom, texte in FAUX.items():
+            (self.dir / nom).write_text(texte, encoding="utf-8")
+            (self.dir / nom).chmod(0o755)
+        self.relever(moniteurs)
+        if capot:
+            (self.dir / "capot").write_text("b true\n", encoding="utf-8")
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+        self.ouvrir("ecran")
+        self.jusqua(lambda e: "ecran" in e["chargees"], "page Écran construite")
+        self.attente(lambda p: p["noms"] == [m["name"] for m in moniteurs] and p["capot"] == capot, "écrans lus")
+
+    def tearDown(self):
+        # Aucune erreur de liaison ni de type ne doit paraître au journal du banc.
+        journal = self.journal() if self.proc else ""
+        super().tearDown()
+        for motif in ("TypeError", "ReferenceError", "is not a type", "Unable to assign", "Binding loop"):
+            self.assertNotIn(motif, journal)
+
+    def relever(self, moniteurs: list) -> None:
+        """Écrit le relevé rendu par le faux hyprctl. Entrée : moniteurs. Sortie : aucune. Erreurs : OSError."""
+        (self.dir / "monitors.json").write_text(json.dumps(moniteurs), encoding="utf-8")
+
+    def page(self) -> dict:
+        """État des sections des écrans (fonction ecrans du banc), décodé. Dépendances : ipc."""
+        return json.loads(self.ipc("essai", "ecrans"))
+
+    def attente(self, condition, message: str) -> dict:
+        """Attend qu'une condition sur l'état de la page devienne vraie. Entrées : condition, fonction(page) → bool ;
+        message. Sortie : l'état qui la vérifie. Erreurs : échec au délai. Dépendances : page."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            p = self.page()
+            if condition(p):
+                return p
+            time.sleep(0.05)
+        self.fail(f"{message}\n{p}\n{self.journal()}")
+
+    def appels(self) -> str:
+        """Commandes notées par les faux outils. Sortie : le texte, vide sans appel. Erreurs : aucune."""
+        chemin = self.dir / "appels"
+        return chemin.read_text(encoding="utf-8") if chemin.exists() else ""
+
+    def test_un_ecran_sans_disposition(self):
+        self.preparer(ECRANS[:1])
+        p = self.page()
+        self.assertEqual((p["phrase"], p["titre"]), ("Écran intégré · 1920 × 1200", "Affichage"))
+        self.assertEqual((p["disposition"], p["allume"]["visible"]), (False, False))
+        self.assertEqual((p["resolutions"][p["resolution"]], p["frequences"][p["frequence"]]), ("1920 × 1200 (native)", "60 Hz"))
+        for terme in ("disposition", "identifier"):
+            self.ipc("essai", "saisir", terme)
+            self.assertEqual(self.etat()["resultats"], [], terme)
+
+    def test_deux_ecrans_phrase(self):
+        self.preparer()
+        p = self.page()
+        self.assertEqual(p["phrase"], "2 écrans · Écran intégré et TERRA 6422W")
+        self.assertEqual((p["disposition"], p["titre"], p["allume"]["visible"]), (True, "Écran intégré", True))
+        self.ipc("essai", "choisirEcran", "HDMI-A-1")
+        p = self.attente(lambda p: p["titre"] == "TERRA 6422W", "écran choisi")
+        self.assertEqual((p["resolutions"][p["resolution"]], p["frequences"][p["frequence"]]), ("1680 × 1050 (native)", "59,95 Hz"))
+
+    def test_recherche_atteint_rotation(self):
+        self.preparer()
+        for terme, libelle, ancre in (("rotation", "Rotation", "rotation"), ("disposition", "Disposition", "disposition"),
+                                      ("identifier", "Identifier", "identifier")):
+            self.ipc("essai", "saisir", terme)
+            self.assertEqual(self.etat()["resultats"], [{"libelle": libelle, "origine": "Écran"}])
+            self.ipc("essai", "activer", "0")
+            self.jusqua(lambda e: e["evidence"] == ancre, f"{ancre} mise en évidence")
+
+    def test_echelles_filtrees_dans_la_page(self):
+        # 1920 × 1200 ne se divise pas par 1,75 ; 1680 × 1050 accepte les cinq échelles.
+        self.preparer()
+        p = self.page()
+        self.assertEqual((p["echelles"], p["echelle"]), (["100 %", "125 %", "150 %", "200 %"], 1))
+        self.assertEqual((p["rotations"], p["rotation"]), (["0°", "90°", "180°", "270°"], 0))
+        self.assertEqual(p["marques"], [["125 %"], ["0°"]])
+        self.ipc("essai", "choisirEcran", "HDMI-A-1")
+        p = self.attente(lambda p: len(p["echelles"]) == 5, "échelles du TERRA")
+        self.assertEqual((p["echelles"], p["echelle"]), (["100 %", "125 %", "150 %", "175 %", "200 %"], 0))
+        self.attente(lambda p: p["marques"] == [["100 %"], ["0°"]], "segments cochés du TERRA")
+        time.sleep(0.3)  # changer d'écran choisi n'est pas un réglage
+        self.assertNotIn("eval", self.appels())
+
+    def test_regler_ouvre_le_dialogue(self):
+        self.preparer()
+        self.ipc("essai", "reglerEcran", "echelle", "2")
+        p = self.attente(lambda p: p["dialogue"]["presence"] == 1, "dialogue ouvert")
+        self.assertEqual(p["dialogue"]["titre"], "Garder ce réglage ?")
+        self.assertRegex(p["dialogue"]["texte"], r"^Échelle : 150 %\. L'ancien réglage revient dans 1\d s\.$")
+        self.assertEqual(p["dialogue"]["voile"], p["dialogue"]["fenetre"])
+        self.assertIn("echelle = 1.5", self.appels())
+        self.assertLess(self.page()["dialogue"]["part"], 1)  # l'anneau se vide
+        self.ipc("essai", "touche", "entree")
+        self.attente(lambda p: not p["dialogue"]["ouvert"], "dialogue fermé")
+        self.jusqua(lambda e: (self.dir / "etat" / "ecrans.lua").exists(), "réglage écrit")
+
+    def test_chaque_reglage_se_transmet(self):
+        self.preparer()
+        self.ipc("essai", "choisirEcran", "HDMI-A-1")
+        self.attente(lambda p: len(p["echelles"]) == 5, "écran choisi")
+        for controle, rang, attendu in (("resolution", "1", 'mode = "1280x1024@75.03"'), ("rotation", "3", "rotation = 3"),
+                                        ("allume", "0", "allume = false")):
+            self.ipc("essai", "reglerEcran", controle, rang)
+            self.jusqua(lambda e: attendu in self.appels(), attendu)
+            self.ipc("essai", "touche", "echap")
+            self.attente(lambda p: not p["dialogue"]["ouvert"], "dialogue fermé")
+
+    def test_frequence_de_la_resolution(self):
+        self.preparer([ECRANS[0], dict(ECRANS[1], width=1280, height=1024, refreshRate=75.025)])
+        self.ipc("essai", "choisirEcran", "HDMI-A-1")
+        p = self.attente(lambda p: len(p["frequences"]) == 2, "fréquences")
+        self.assertEqual((p["frequences"], p["frequence"]), (["75,03 Hz", "60,02 Hz"], 0))
+        self.ipc("essai", "reglerEcran", "frequence", "1")
+        self.jusqua(lambda e: 'mode = "1280x1024@60.02"' in self.appels(), "fréquence transmise")
+
+    def test_fleche_regle(self):
+        # Au clavier, une flèche sur un contrôle segmenté règle comme un clic.
+        self.preparer()
+        self.ipc("essai", "reglerEcran", "flecheRotation", "0")
+        self.jusqua(lambda e: "rotation = 1" in self.appels(), "rotation transmise")
+
+    def test_echap_retablit(self):
+        # Échap rétablit l'ancien réglage, ferme le dialogue et non la fenêtre, et les contrôles reviennent au réel.
+        self.preparer()
+        self.ipc("essai", "reglerEcran", "echelle", "2")
+        self.attente(lambda p: p["dialogue"]["presence"] == 1 and "echelle = 1.5" in self.appels(), "essai")
+        self.ipc("essai", "touche", "echap")
+        self.attente(lambda p: not p["dialogue"]["ouvert"], "dialogue fermé")
+        self.jusqua(lambda e: "\nhyprctl reload" in self.appels(), "ancien réglage rétabli")
+        self.attente(lambda p: p["echelle"] == 1 and p["marques"][0] == ["125 %"], "échelle réelle montrée")
+        self.assertTrue(self.etat()["fenetre"])
+        self.assertFalse((self.dir / "etat" / "ecrans.lua").exists())
+
+    def test_reglage_refuse_revient(self):
+        # Hyprland refuse l'application : le contrôle ne reste pas sur la valeur refusée.
+        self.preparer()
+        (self.dir / "echec").write_text("", encoding="utf-8")
+        self.ipc("essai", "reglerEcran", "rotation", "1")
+        self.jusqua(lambda e: "eval" in self.appels(), "application demandée")
+        self.attente(lambda p: p["rotation"] == 0 and p["marques"] == [["125 %"], ["0°"]], "rotation réelle montrée")
+
+    def test_dernier_allume_inactif(self):
+        self.preparer([ECRANS[0], dict(ECRANS[1], disabled=True)])
+        a = self.page()["allume"]
+        self.assertEqual((a["coche"], a["actif"], a["bulle"]), (True, False, "Le dernier écran allumé ne peut pas être éteint"))
+        self.assertEqual(self.page()["phrase"], "Écran intégré · 1920 × 1200")
+        self.ipc("essai", "choisirEcran", "HDMI-A-1")  # l'écran éteint se rallume, mais ne se règle pas
+        p = self.attente(lambda p: p["titre"] == "TERRA 6422W", "écran éteint choisi")
+        self.assertEqual((p["allume"]["coche"], p["allume"]["actif"], p["allume"]["bulle"], p["reglable"]), (False, True, "", False))
+
+    def test_capot_ferme_inactif(self):
+        self.preparer([dict(ECRANS[0], disabled=True), ECRANS[1]], capot=True)
+        self.assertEqual(self.page()["titre"], "TERRA 6422W")  # le premier écran allumé est choisi
+        self.ipc("essai", "choisirEcran", "eDP-1")
+        a = self.attente(lambda p: p["titre"] == "Écran intégré", "écran interne choisi")["allume"]
+        self.assertEqual((a["coche"], a["actif"], a["bulle"]), (False, False, "Capot fermé"))

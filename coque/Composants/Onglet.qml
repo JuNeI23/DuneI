@@ -43,6 +43,8 @@ T.TabButton {
     focusPolicy: !barre || checked || !barre.currentItem?.enabled ? Qt.TabFocus : Qt.NoFocus
     Keys.onLeftPressed: voisin(-1)
     Keys.onRightPressed: voisin(1)
+    // Un clic est un choix de l'utilisateur : une barre Onglets l'annonce (activated).
+    onClicked: barre?.activated?.(T.TabBar.index)
 
     // voisin — coche l'onglet voisin dans la barre et lui donne un focus clavier, puis y pose le curseur, même quand le
     // pointeur l'avait emmené ailleurs dans la vue et que l'onglet coché reste le même (aux extrémités).
@@ -51,7 +53,9 @@ T.TabButton {
     // Dépendances : barre (T.TabBar : setCurrentIndex, currentIndex, count, currentItem), Etat (suivre).
     function voisin(pas: int): void {
         if (!barre) return
-        barre.setCurrentIndex(Math.max(0, Math.min(barre.count - 1, barre.currentIndex + pas)))
+        const avant = barre.currentIndex
+        barre.setCurrentIndex(Math.max(0, Math.min(barre.count - 1, avant + pas)))
+        if (barre.currentIndex !== avant) barre.activated?.(barre.currentIndex)
         barre.currentItem.forceActiveFocus(Qt.TabFocusReason)
         barre.currentItem.etat.suivre(true)
     }

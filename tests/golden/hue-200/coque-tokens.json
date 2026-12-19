@@ -2001,6 +2001,11 @@
     "echelleMax": 0.11,
     "ecart": 3,
     "eteint": 0.4,
-    "anneau": 2
+    "anneau": 2,
+    "minuteur": 34,
+    "minuteurTrait": 3,
+    "numero": 96,
+    "numeroCarte": 160,
+    "identifierMs": 2500
   }
 }

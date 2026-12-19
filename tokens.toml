@@ -661,6 +661,11 @@ echelle_max = 0.11            # échelle maximale du plan, en px de la zone par 
 ecart = 3                     # écart visible entre deux vignettes attenantes, en px logiques
 eteint = 0.4                  # opacité de la vignette d'un écran éteint
 anneau = 2                    # épaisseur de l'anneau de l'écran choisi, en px logiques
+minuteur = 34                 # diamètre de l'anneau du compte à rebours, dans le dialogue de confirmation
+minuteur_trait = 3            # épaisseur de cet anneau
+numero = 96                   # taille du numéro qu'« Identifier » affiche sur chaque écran, en px logiques
+numero_carte = 160            # côté de la carte qui porte ce numéro
+identifier_ms = 2500          # durée d'affichage des numéros, en ms
 
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple

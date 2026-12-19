@@ -16,7 +16,8 @@ import "Ecrans"
 // synthétisés par le TestEvent de QtTest, ou à l'écran si DUNEI_ESSAI_PLAN vaut 1, pour une capture ; sinon, la coque
 // n'ouvre aucune fenêtre.
 // Entrées : DUNEI_TOKENS_DIR, DUNEI_ESSAI_PLAN ; commandes IPC ci-dessous. Sorties : résultats IPC ; journal « ecrans :
-// prêt », « ecrans : identification <numéros en JSON> » et « essai : plan prêt ».
+// prêt », « ecrans : identification <numéros en JSON> », « essai : jetons lus », « essai : plan prêt » et, par
+// CalqueTemoin, « essai : calque <écran> <numéro> » puis « essai : calque retiré <écran> ».
 // Erreurs : voir appeler. Dépendances : quickshell ≥ 0.3 (Quickshell.Io, FloatingWindow), QtTest, ecrans.js, module
 // Ecrans (liens essai/ecrans.js, essai/Ecrans, essai/Composants, essai/Parametres et essai/Theme, car Quickshell ne suit pas les imports hors du
 // dossier de la coque).
@@ -57,6 +58,14 @@ ShellRoot {
         // (« configreloaded », « monitoradded »…). Sortie : aucune. Erreurs : aucune. Dépendances : EtatEcrans.
         function simuler(nom: string): void { EtatEcrans.surEvenement(nom, "") }
     }
+
+    // Calques d'Identifier, remplacés par des témoins qui n'écrivent qu'au journal : rien ne paraît à l'écran.
+    FenetreIdentifier {
+        calque: Qt.resolvedUrl("CalqueTemoin.qml")
+        ecrans: EtatEcrans.ecrans.map(e => ({ name: e.nom }))
+    }
+    readonly property bool jetons: Theme.ready
+    onJetonsChanged: if (jetons) console.info("essai : jetons lus")
 
     LazyLoader {
         id: chargeur

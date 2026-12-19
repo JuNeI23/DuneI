@@ -136,9 +136,11 @@ class QuickshellEmitterTest(unittest.TestCase):
 
     def test_jetons_ecrans(self):
         """Les cotes du plan des écrans (L2-102) sont émises sous ecrans : hauteur de la zone, part qu'y tient l'ensemble,
-        échelle maximale, écart entre deux vignettes, opacité d'un écran éteint, épaisseur de l'anneau du choix."""
+        échelle maximale, écart entre deux vignettes, opacité d'un écran éteint, épaisseur de l'anneau du choix ;
+        puis l'anneau du compte à rebours et le numéro d'« Identifier », sa carte et sa durée."""
         self.assertEqual(self.out["ecrans"], {"hauteur": 250, "part": [0.78, 0.72], "echelleMax": 0.11, "ecart": 3,
-                                              "eteint": 0.4, "anneau": 2})
+                                              "eteint": 0.4, "anneau": 2, "minuteur": 34, "minuteurTrait": 3,
+                                              "numero": 96, "numeroCarte": 160, "identifierMs": 2500})
 
     def test_maj(self):
         """Les jetons de l'avis des mises à jour (L2-38) sont émis sous maj : délai en jours avant l'avis ordinaire,

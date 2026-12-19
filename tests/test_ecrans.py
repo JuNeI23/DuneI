@@ -116,6 +116,19 @@ class EcransJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(len(ecrans[1]["modes"]), 4)  # le doublon 1280x720@60 est retiré
         self.assertEqual(self.appeler("cleEnsemble", ecrans), f"{PORTABLE}|{TERRA}")
 
+    def test_resolutions_et_frequences(self):
+        """Choix offerts par la page : résolutions sans doublon, dans l'ordre du relevé ; fréquences de la résolution en
+        service ; un mode en service absent de la liste y est ajouté ; une fréquence s'écrit à la virgule."""
+        terra = self.appeler("sorties", json.dumps(DEUX))[1]
+        self.assertEqual(self.appeler("resolutions", terra), [{"l": 1680, "h": 1050}, {"l": 1280, "h": 1024}, {"l": 1280, "h": 720}])
+        self.assertEqual(self.appeler("frequences", terra), [59.95])
+        terra["mode"] = {"l": 1280, "h": 1024, "f": 60.02}
+        self.assertEqual(self.appeler("frequences", terra), [75.03, 60.02])
+        terra["mode"] = {"l": 800, "h": 600, "f": 56}
+        self.assertEqual(self.appeler("resolutions", terra)[-1], {"l": 800, "h": 600})
+        self.assertEqual(self.appeler("frequences", terra), [56])
+        self.assertEqual([self.appeler("hertz", f) for f in (60, 59.95)], ["60", "59,95"])
+
     def test_cle_descriptions_jumelles(self):
         ecrans = self.appeler("sorties", json.dumps(JUMEAUX))
         self.assertEqual([e["cle"] for e in ecrans], ["Dell U2414H (DP-1)", "Dell U2414H (DP-2)"])
@@ -448,6 +461,19 @@ class EtatEcransTest(EssaiCoque, unittest.TestCase):
         self.preparer()
         self.ipc("identifier")
         self.attendre('ecrans : identification {"eDP-1":1,"HDMI-A-1":2}')
+
+    def test_identifier_un_calque_par_ecran(self):
+        """Identifier pose sur chaque écran un calque qui porte le numéro de sa vignette, puis les retire. Les calques
+        sont ici des témoins, qui ne paraissent pas à l'écran."""
+        self.installer(55)
+        self.preparer()
+        self.attendre("essai : jetons lus")
+        self.ipc("identifier")
+        self.attendre("essai : calque eDP-1 1")
+        self.attendre("essai : calque HDMI-A-1 2")
+        self.attendre("essai : calque retiré eDP-1")
+        self.attendre("essai : calque retiré HDMI-A-1")
+        self.assertEqual(self.journal().count("essai : calque eDP-1"), 1)
 
 
 if __name__ == "__main__":

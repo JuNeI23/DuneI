@@ -67,6 +67,27 @@ function libelle(e, interne) {
     return e.interne ? interne : e.modele && !/^0x/i.test(e.modele) ? e.modele : e.nom
 }
 
+// resolutions — résolutions offertes par un écran, sans doublon, dans l'ordre du relevé : la première est la native. Celle
+// en service y est ajoutée si le relevé ne la donne pas. Entrée : e, un écran. Sortie : [{ l, h }]. Erreurs : aucune.
+// Dépendances : aucune.
+function resolutions(e) {
+    return e.modes.concat([e.mode]).filter(function (m, i, t) {
+        return t.findIndex(function (o) { return o.l === m.l && o.h === m.h }) === i
+    }).map(function (m) { return { l: m.l, h: m.h } })
+}
+
+// frequences — fréquences offertes par un écran à sa résolution en service, sans doublon, dans l'ordre du relevé ; celle
+// en service y est ajoutée si le relevé ne la donne pas. Entrée : e, un écran. Sortie : liste de Hz. Erreurs : aucune.
+// Dépendances : aucune.
+function frequences(e) {
+    return e.modes.concat([e.mode]).filter(function (m) { return m.l === e.mode.l && m.h === e.mode.h })
+        .map(function (m) { return m.f }).filter(function (f, i, t) { return t.indexOf(f) === i })
+}
+
+// hertz — fréquence écrite à la française : entière quand elle l'est, sinon à la virgule. Entrée : f, en Hz.
+// Sortie : « 60 » ou « 59,95 ». Erreurs : aucune. Dépendances : aucune.
+function hertz(f) { return String(f).replace(".", ",") }
+
 // tailleLogique — taille d'un écran en pixels logiques. Entrée : e, un écran. Sortie : { l, h }, arrondis, échangés
 // pour une rotation de 90° ou 270°. Erreurs : aucune. Dépendances : aucune.
 function tailleLogique(e) {

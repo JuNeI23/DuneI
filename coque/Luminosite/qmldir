@@ -1,2 +1,3 @@
 module Luminosite
 singleton EtatLuminosite 1.0 EtatLuminosite.qml
+ReglagesEcran 1.0 ReglagesEcran.qml

@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "ecrans.js" as Ecrans
 import "../Parametres"
+import "../Theme"
 
 // EtatEcrans — état et réglage des écrans de la machine (L2-102).
 // Rôle : lit les écrans par « hyprctl monitors all -j », l'état du couvercle auprès de logind et le fichier d'état
@@ -18,11 +19,11 @@ import "../Parametres"
 // changement d'ensemble, clôt l'essai sans rien écrire. Déclare la condition « ecrans-plusieurs » à EtatParametres.
 // Entrées : hyprctl, systemdRun, systemctl, lecteurCapot (commandes, remplacées par les essais) ; fichier, chemin du
 // fichier d'état ; IPC « ecrans » ci-dessous ; événements bruts de Hyprland.
-// Sorties : ecrans, cle, fichierLu, confirme, essai, restant, capotFerme, resume ; signaux relu() après chaque
+// Sorties : ecrans, cle, fichierLu, confirme, essai, restant, capotFerme, resume, numeros, identifie ; signaux relu() après chaque
 // lecture et identification(numeros) ; journal « ecrans : relu ».
 // Erreurs : un outil qui échoue interrompt la suite en cours avec une ligne au journal ; un minuteur refusé
 // n'applique rien. Dépendances : quickshell ≥ 0.3 (Quickshell.Io : Process, FileView ; Quickshell.Hyprland : Hyprland),
-// ecrans.js, EtatParametres, hyprctl, systemd-run, systemctl, busctl.
+// ecrans.js, EtatParametres, Theme (durées d'Identifier), hyprctl, systemd-run, systemctl, busctl.
 Singleton {
     id: racine
 
@@ -49,6 +50,10 @@ Singleton {
     // Agencement appliqué pendant l'essai, et clé de l'ensemble essayé.
     property var propose: null
     property string cleEssai: ""
+    // Numéros montrés sur les écrans par « Identifier », { <sortie>: <numéro> }, vide le reste du temps ; identifie, vrai
+    // tant qu'ils s'affichent, faux pendant leur effacement.
+    property var numeros: ({})
+    property bool identifie: false
 
     signal relu()
     signal identification(var numeros)
@@ -131,7 +136,7 @@ Singleton {
             e.mode = { l: +m[1], h: +m[2], f: +m[3] }
             const permises = Ecrans.echellesPermises(e.mode.l, e.mode.h)
             if (permises.length && permises.indexOf(e.echelle) < 0) e.echelle = Ecrans.echelleProche(e.echelle, permises)
-            resume = qsTr("Résolution : %1 × %2, %3 Hz").arg(e.mode.l).arg(e.mode.h).arg(e.mode.f)
+            resume = qsTr("Résolution : %1 × %2, %3 Hz").arg(e.mode.l).arg(e.mode.h).arg(Ecrans.hertz(e.mode.f))
         } else if (champ === "echelle") {
             e.echelle = valeur
             resume = qsTr("Échelle : %1 %").arg(Math.round(valeur * 100))
@@ -189,13 +194,17 @@ Singleton {
         if (arreter !== false) enfiler([{ commande: systemctl.concat(["--user", "stop", unite + ".timer"]) }])
     }
 
-    // identifier — demande d'afficher sur chaque écran le numéro de sa vignette.
-    // Entrées : aucune. Sortie : signal identification({ nom de sortie: numéro }), numéros dans l'ordre de ecrans.
-    // Erreurs : aucune. Dépendances : ecrans.
+    // identifier — affiche sur chaque écran le numéro de sa vignette, pendant ecrans.identifier_ms ; un nouvel appel
+    // relance l'affichage. Entrées : aucune. Sortie : numeros et identifie ; signal identification({ nom de sortie:
+    // numéro }), numéros dans l'ordre de ecrans. Erreurs : aucune. Dépendances : ecrans, affichage, effacement.
     function identifier() {
-        const numeros = {}
-        ecrans.forEach((e, i) => { numeros[e.nom] = i + 1 })
-        identification(numeros)
+        const n = {}
+        ecrans.forEach((e, i) => { n[e.nom] = i + 1 })
+        effacement.stop()
+        numeros = n
+        identifie = true
+        affichage.restart()
+        identification(n)
     }
 
     // surEvenement — suit les événements bruts de Hyprland. Entrées : nom, data. Sortie : aucune. Un rechargement clôt
@@ -278,6 +287,18 @@ Singleton {
         interval: 1000
         repeat: true
         onTriggered: if (--racine.restant <= 0) racine.fermerEssai(false)
+    }
+
+    // Affichage des numéros, puis leur effacement au ressort, au terme duquel les calques sont retirés.
+    Timer {
+        id: affichage
+        interval: Theme.ecrans?.identifierMs ?? 0
+        onTriggered: { racine.identifie = false; effacement.restart() }
+    }
+    Timer {
+        id: effacement
+        interval: Theme.motion?.transitions?.overlay?.out?.settle_ms ?? 0
+        onTriggered: racine.numeros = ({})
     }
 
     Connections {
