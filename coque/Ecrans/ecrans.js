@@ -5,7 +5,7 @@
 // logiques, les échelles permises, l'aimantation d'un écran lâché sur le plan et le recollage après un changement de
 // taille, puis met en forme l'agencement et le fichier d'état Lua (~/.local/state/dunei/ecrans.lua) que lit
 // config/hypr/modules/agencement.lua. Aucune fonction ne touche au système ni ne mute ses entrées.
-// Un écran est { nom, description, cle, modes: [{ l, h, f }], mode: { l, h, f }, x, y, echelle, rotation, allume,
+// Un écran est { nom, description, modele, cle, modes: [{ l, h, f }], mode: { l, h, f }, x, y, echelle, rotation, allume,
 // interne } : l et h en pixels, f en Hz au centième, x et y en pixels logiques, rotation la transform 0 à 3 de Hyprland.
 // Un agencement est { [cle]: { mode: "LxH@F", x, y, echelle, rotation, allume } }.
 // Dépendances : aucune.
@@ -29,7 +29,8 @@ function copier(v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)) 
 // sorties — écrans d'un relevé de Hyprland.
 // Entrée : json, la sortie de « hyprctl monitors all -j ». Sortie : liste d'écrans, triée par x puis y, modes sans
 // doublon, clé calculée (description, ou nom de sortie sans description ; « <description> (<sortie>) » quand deux
-// écrans partagent une description). Erreurs : SyntaxError si le JSON est invalide. Dépendances : centieme.
+// écrans partagent une description). Un écran éteint relevé sans taille prend son premier mode, et sans échelle, 100 %.
+// Erreurs : SyntaxError si le JSON est invalide. Dépendances : centieme.
 function sorties(json) {
     var brut = JSON.parse(json)
     var ecrans = brut.map(function (m) {
@@ -40,8 +41,10 @@ function sorties(json) {
             vus[t] = true
             modes.push({ l: +r[1], h: +r[2], f: centieme(+r[3]) })
         })
-        return { nom: m.name, description: m.description || "", cle: m.description || m.name, modes: modes,
-                 mode: { l: m.width, h: m.height, f: centieme(m.refreshRate) }, x: m.x, y: m.y, echelle: m.scale,
+        var mode = m.width && m.height || !modes.length ? { l: m.width, h: m.height, f: centieme(m.refreshRate) }
+                                                        : copier(modes[0])
+        return { nom: m.name, description: m.description || "", modele: m.model || "", cle: m.description || m.name,
+                 modes: modes, mode: mode, x: m.x, y: m.y, echelle: m.scale > 0 ? m.scale : 1,
                  rotation: m.transform % 4, allume: !m.disabled, interne: INTERNE.test(m.name) }
     })
     ecrans.forEach(function (e) {
@@ -55,6 +58,13 @@ function sorties(json) {
 // jointes par « | ». Erreurs : aucune. Dépendances : aucune.
 function cleEnsemble(ecrans) {
     return ecrans.map(function (e) { return e.cle }).sort().join("|")
+}
+
+// libelle — nom lisible d'un écran. Entrées : e, un écran ; interne, le nom donné à la dalle intégrée. Sortie : interne,
+// le modèle d'un écran externe, ou sa sortie quand le modèle manque ou n'est qu'un code hexadécimal.
+// Erreurs : aucune. Dépendances : aucune.
+function libelle(e, interne) {
+    return e.interne ? interne : e.modele && !/^0x/i.test(e.modele) ? e.modele : e.nom
 }
 
 // tailleLogique — taille d'un écran en pixels logiques. Entrée : e, un écran. Sortie : { l, h }, arrondis, échangés
@@ -83,6 +93,38 @@ function echelleProche(echelle, permises) {
 function rectangle(e) {
     var t = tailleLogique(e)
     return { x: e.x, y: e.y, l: t.l, h: t.h }
+}
+
+// placer — rectangles des écrans sur le plan : les écrans allumés à leur place, les éteints rangés à droite de
+// l'ensemble, détachés d'une MARGE et calés en haut, puisqu'ils ne comptent pas dans l'agencement et qu'un écran
+// rallumé revient de ce côté. Entrée : ecrans. Sortie : { <nom>: { x, y, l, h } }, en pixels logiques.
+// Erreurs : aucune. Dépendances : rectangle, MARGE.
+function placer(ecrans) {
+    var r = {}, allumes = ecrans.filter(function (e) { return e.allume }).map(function (e) { return r[e.nom] = rectangle(e) })
+    var droite = allumes.length ? Math.max.apply(null, allumes.map(function (o) { return o.x + o.l })) + MARGE : 0
+    var haut = allumes.length ? Math.min.apply(null, allumes.map(function (o) { return o.y })) : 0
+    ecrans.forEach(function (e) {
+        if (e.allume) return
+        var t = tailleLogique(e)
+        r[e.nom] = { x: droite, y: haut, l: t.l, h: t.h }
+        droite += t.l + MARGE
+    })
+    return r
+}
+
+// cadrer — échelle et décalage qui centrent des rectangles dans une zone.
+// Entrées : rects, la sortie de placer ; largeur et hauteur de la zone ; part, [largeur, hauteur], la part de la zone
+// que l'ensemble tient au plus ; maximum, l'échelle à ne pas dépasser. Sortie : { k, ox, oy } : un point logique x
+// se pose en ox + x * k. Erreurs : aucune ; sans rectangle ou dans une zone nulle, { k: 0, ox: 0, oy: 0 }.
+// Dépendances : aucune.
+function cadrer(rects, largeur, hauteur, part, maximum) {
+    var l = Object.keys(rects).map(function (n) { return rects[n] })
+    if (!l.length || largeur <= 0 || hauteur <= 0) return { k: 0, ox: 0, oy: 0 }
+    var x = Math.min.apply(null, l.map(function (o) { return o.x })), y = Math.min.apply(null, l.map(function (o) { return o.y }))
+    var w = Math.max.apply(null, l.map(function (o) { return o.x + o.l })) - x
+    var h = Math.max.apply(null, l.map(function (o) { return o.y + o.h })) - y
+    var k = Math.min(largeur * part[0] / w, hauteur * part[1] / h, maximum)
+    return { k: k, ox: (largeur - w * k) / 2 - x * k, oy: (hauteur - h * k) / 2 - y * k }
 }
 
 // recouvrent — dit si deux rectangles ont une aire commune. Entrées : a, b. Sortie : booléen. Erreurs : aucune.

@@ -1,2 +1,3 @@
 module Ecrans
 singleton EtatEcrans 1.0 EtatEcrans.qml
+PlanEcrans 1.0 PlanEcrans.qml

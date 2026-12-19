@@ -120,6 +120,34 @@ class EcransJsTest(EssaiCoque, unittest.TestCase):
         ecrans = self.appeler("sorties", json.dumps(JUMEAUX))
         self.assertEqual([e["cle"] for e in ecrans], ["Dell U2414H (DP-1)", "Dell U2414H (DP-2)"])
 
+    def test_libelle_modele_ou_sortie(self):
+        """Nom lisible : l'écran interne prend le nom donné, un externe son modèle, ou sa sortie si le modèle manque ou
+        n'est qu'un code hexadécimal."""
+        ecrans = self.appeler("sorties", json.dumps([dict(DEUX[0], model="0x403D"), dict(DEUX[1], model="TERRA 6422W")]))
+        self.assertEqual([self.appeler("libelle", e, "Écran intégré") for e in ecrans], ["Écran intégré", "TERRA 6422W"])
+        for modele in ("", "0x403D"):
+            self.assertEqual(self.appeler("libelle", ecran(800, 600, 1, 0, nom="DP-3", modele=modele), "I"), "DP-3")
+
+    def test_eteint_sans_mode_prend_le_premier(self):
+        """Un écran éteint relevé sans taille ni échelle garde une taille lisible : son premier mode, à 100 %."""
+        e = self.appeler("sorties", json.dumps([dict(DEUX[1], width=0, height=0, refreshRate=0, scale=0, disabled=True)]))[0]
+        self.assertEqual((e["mode"], e["echelle"]), ({"l": 1680, "h": 1050, "f": 59.95}, 1))
+
+    def test_placer_eteint_a_droite(self):
+        """Sur le plan, un écran éteint se range à droite des écrans allumés, où il reviendra, sans les recouvrir."""
+        plan = copie(PLAN)
+        plan[0]["allume"] = False
+        plan[1]["x"] = 0
+        r = self.appeler("placer", plan)
+        self.assertEqual(r["HDMI-A-1"], {"x": 0, "y": 0, "l": 1680, "h": 1050})
+        self.assertEqual(r["eDP-1"], {"x": 1680 + 64, "y": 0, "l": 1536, "h": 960})
+
+    def test_cadrer(self):
+        """Le cadrage tient l'ensemble dans la part donnée de la zone, centré, sans dépasser l'échelle maximale."""
+        rects = {"a": {"x": -100, "y": 0, "l": 1000, "h": 500}}
+        self.assertEqual(self.appeler("cadrer", rects, 500, 250, [0.8, 0.8], 1), {"k": 0.4, "ox": 90, "oy": 25})
+        self.assertEqual(self.appeler("cadrer", rects, 500, 250, [0.8, 0.8], 0.1), {"k": 0.1, "ox": 210, "oy": 100})
+
     def test_taille_logique(self):
         self.assertEqual(self.appeler("tailleLogique", ecran(1920, 1200, 1.25, 0)), {"l": 1536, "h": 960})
         self.assertEqual(self.appeler("tailleLogique", ecran(1920, 1200, 1.25, 1)), {"l": 960, "h": 1536})
@@ -223,7 +251,8 @@ class EcransJsTest(EssaiCoque, unittest.TestCase):
 # <dossier>/monitors.json pour « monitors all -j » ; busctl rend <dossier>/capot (« b false » sans lui).
 FAUX = {
     "hyprctl": '#!/bin/sh\nd=$(dirname "$0")\nprintf "hyprctl %s\\n" "$*" >> "$d/appels"\n'
-               '[ "$1" = monitors ] && cat "$d/monitors.json"\nexit 0\n',
+               '[ "$1" = monitors ] && cat "$d/monitors.json"\n'
+               '[ "$1" = eval ] && [ -e "$d/echec" ] && exit 1\nexit 0\n',
     "systemd-run": '#!/bin/sh\nd=$(dirname "$0")\nprintf "systemd-run %s\\n" "$*" >> "$d/appels"\n'
                    '[ -e "$d/refus" ] && exit 1\nexit 0\n',
     "systemctl": '#!/bin/sh\nd=$(dirname "$0")\nprintf "systemctl %s\\n" "$*" >> "$d/appels"\nexit 0\n',
@@ -325,6 +354,15 @@ class EtatEcransTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((ens[TERRA]["x"], ens[PORTABLE]["x"]), (0, 1680))
         self.assertEqual(sorted(p.name for p in self.fichier.parent.iterdir()), ["ecrans.lua"])  # aucun temporaire
 
+    def test_echec_relit(self):
+        """Un déplacement que Hyprland refuse n'écrit rien et fait relire les écrans, pour que le plan revienne au réel."""
+        self.preparer()
+        (self.dir / "echec").write_text("", encoding="utf-8")
+        avant = self.journal().count("ecrans : relu")
+        self.ipc("deplacer", "HDMI-A-1", -1700, 0)
+        self.jusqua(lambda: self.journal().count("ecrans : relu") > avant, "aucune relecture après l'échec")
+        self.assertFalse(self.fichier.exists())
+
     def test_minuteur_arme_avant_eval(self):
         self.preparer()
         self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
@@ -414,3 +452,115 @@ class EtatEcransTest(EssaiCoque, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(QS, "Quickshell requis")
+class PlanEcransTest(EssaiCoque, unittest.TestCase):
+    """Éprouve le plan des écrans dans une fenêtre offscreen : échelle commune, glisser-déposer à la souris
+    synthétisée, écran éteint, capot fermé, une seule marque du curseur."""
+
+    essai = ESSAI
+    teintes = (55,)
+    groupe = True
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+
+    jusqua = EtatEcransTest.jusqua
+
+    def preparer(self, moniteurs: list = DEUX, capot: bool = False) -> None:
+        """Pose les tokens, les faux outils et le relevé, puis attend la fenêtre du plan.
+
+        Entrées : moniteurs, le relevé ; capot, vrai pour un couvercle fermé. Sortie : aucune.
+        Erreurs : échec si le plan ne paraît pas. Dépendances : installer, EtatEcransTest.preparer, plan.
+        """
+        self.installer(55)
+        EtatEcransTest.preparer(self, moniteurs, capot)
+        self.attendre("essai : plan prêt")
+        self.jusqua(lambda: len(self.plan()["vignettes"]) == len(moniteurs), "vignettes absentes")
+        self.repos()
+
+    def geste(self, fonction: str, *args) -> str:
+        """Appelle une fonction IPC de la fenêtre du plan. Entrées : fonction ; args, convertis en chaînes. Sortie : la
+        sortie standard. Erreurs : CalledProcessError. Dépendances : qs."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "plan", fonction, *map(str, args)],
+                              check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def plan(self) -> dict:
+        """État du plan : choisi, cadre, depots, vignettes par nom. Sortie : dictionnaire. Dépendances : geste."""
+        return json.loads(self.geste("etat"))
+
+    def repos(self) -> dict:
+        """Attend que plus aucune vignette ne bouge. Sortie : l'état du plan. Erreurs : échec au délai."""
+        self.jusqua(lambda: not self.plan()["mouvement"], "le plan bouge encore")
+        return self.plan()
+
+    def test_echelle_commune(self):
+        self.preparer()
+        p = self.plan()
+        a, b, k, ecart = p["vignettes"]["eDP-1"], p["vignettes"]["HDMI-A-1"], p["cadre"]["k"], self.vue(55)["ecrans"]["ecart"]
+        for v, (l, h) in ((a, (1536, 960)), (b, (1680, 1050))):
+            self.assertAlmostEqual(v["l"] + ecart, l * k, delta=0.01)
+            self.assertAlmostEqual(v["h"] + ecart, h * k, delta=0.01)
+        self.assertAlmostEqual(b["x"] - a["x"], 1536 * k, delta=0.01)
+        self.assertEqual((a["numero"], b["numero"]), (1, 2))
+        self.assertEqual(p["hauteur"], 250)
+
+    def test_glisser_emet_deposer(self):
+        self.preparer()
+        k = self.plan()["cadre"]["k"]
+        avant = self.plan()["vignettes"]["HDMI-A-1"]
+        self.geste("saisir", "HDMI-A-1")
+        self.geste("glisser", 40, 90)
+        tenue = self.plan()["vignettes"]["HDMI-A-1"]
+        self.assertAlmostEqual(tenue["x"] - avant["x"], 40, delta=0.01)  # suit le pointeur, sans ressort
+        self.assertAlmostEqual(tenue["y"] - avant["y"], 90, delta=0.01)
+        self.assertGreater(tenue["z"], self.plan()["vignettes"]["eDP-1"]["z"])
+        self.assertEqual(self.plan()["depots"], [])
+        self.geste("lacher")
+        p = self.plan()
+        (nom, x, y), = p["depots"]
+        self.assertEqual(nom, "HDMI-A-1")
+        self.assertAlmostEqual(x, 1536 + 40 / k, delta=1)
+        self.assertAlmostEqual(y, 90 / k, delta=1)
+        self.assertEqual(p["choisi"], "HDMI-A-1")
+        # Le plan se recadre et se pose sur l'agencement aimanté : attenantes, l'une à côté ou sous l'autre.
+        fin = self.repos()
+        v, w, ecart = fin["vignettes"]["eDP-1"], fin["vignettes"]["HDMI-A-1"], self.vue(55)["ecrans"]["ecart"]
+        self.assertTrue(abs(v["x"] + v["l"] + ecart - w["x"]) < 0.1 or abs(v["y"] + v["h"] + ecart - w["y"]) < 0.1, fin)
+
+    def test_clic_choisit_sans_deposer(self):
+        self.preparer()
+        self.geste("saisir", "eDP-1")
+        self.geste("lacher")
+        self.assertEqual((self.plan()["choisi"], self.plan()["depots"]), ("eDP-1", []))
+
+    def test_eteint_pali(self):
+        self.preparer([DEUX[0], dict(DEUX[1], disabled=True)])
+        v = self.plan()["vignettes"]
+        self.assertAlmostEqual(v["HDMI-A-1"]["opacite"], 0.4, delta=0.001)
+        self.assertEqual(v["eDP-1"]["opacite"], 1)
+        self.assertEqual(v["HDMI-A-1"]["legende"], "Éteint")
+        self.geste("saisir", "HDMI-A-1")  # un écran éteint se choisit, mais ne se déplace pas
+        self.geste("glisser", 40, 40)
+        self.geste("lacher")
+        p = self.plan()
+        self.assertEqual((p["choisi"], p["depots"], p["vignettes"]["HDMI-A-1"]["x"]), ("HDMI-A-1", [], v["HDMI-A-1"]["x"]))
+
+    def test_capot_ferme_libelle(self):
+        self.preparer([dict(DEUX[0], disabled=True), DEUX[1]], capot=True)
+        v = self.plan()["vignettes"]
+        self.assertEqual(v["eDP-1"]["legende"], "Capot fermé")
+        self.assertAlmostEqual(v["eDP-1"]["opacite"], 0.4, delta=0.001)
+        self.assertEqual(v["HDMI-A-1"]["legende"], "1680 × 1050")
+
+    def test_un_seul_lisere(self):
+        self.preparer()
+        marques = lambda: [n for n, v in self.plan()["vignettes"].items() if v["curseur"]]
+        self.assertEqual(marques(), [])
+        self.geste("survoler", "eDP-1")
+        self.assertEqual(marques(), ["eDP-1"])
+        self.geste("focaliser", "HDMI-A-1")  # le clavier prend le curseur à la souris
+        self.assertEqual(marques(), ["HDMI-A-1"])
+        self.geste("espace")
+        self.assertEqual(self.plan()["choisi"], "HDMI-A-1")
+        self.geste("survoler", "eDP-1")
+        self.assertEqual(marques(), ["eDP-1"])

@@ -238,7 +238,8 @@ Singleton {
     }
 
     // terminer — clôt l'étape en cours. Entrées : reussi, son issue ; sortie, le texte rendu. Sortie : aucune. Une étape
-    // requise qui échoue vide la suite et appelle son echec s'il existe. Erreurs : aucune. Dépendances : suivante.
+    // requise qui échoue vide la suite, appelle son echec s'il existe et, sauf si c'était une lecture, fait relire les
+    // écrans, pour que la page montre ce qui est vraiment appliqué. Erreurs : aucune. Dépendances : suivante, relire.
     function terminer(reussi, sortie) {
         const e = _file.shift()
         if (reussi && e.lire) e.lire(sortie)
@@ -246,6 +247,7 @@ Singleton {
             console.warn("ecrans : échec de « " + (e.commande || ["écriture"]).join(" ") + " », suite abandonnée")
             _file = []
             if (e.echec) e.echec(false)
+            if (!e.lire) relire()
         }
         Qt.callLater(suivante)
     }
