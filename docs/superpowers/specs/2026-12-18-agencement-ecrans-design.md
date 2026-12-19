@@ -1,6 +1,6 @@
 # Agencement des écrans — conception (L2-102)
 
-Version 0.3 — 18 décembre 2026.
+Version 1.0 — 19 décembre 2026.
 
 ## Intention
 
@@ -260,3 +260,4 @@ dans la section des écrans), backlog L2-102, notes de direction, journal (déci
 | 0.1 | 2026-12-18 | Première version : approche A, maquette v1 validée, confirmation par dialogue, agencement par ensemble d'écrans |
 | 0.2 | 2026-12-18 | Relecture d'exécutant : essai et état confirmé, essai interrompu, changement d'ensemble par rechargement, écran interne capot fermé |
 | 0.3 | 2026-12-18 | Épreuves du banc et des sources : préséance des règles, `desc:` par préfixe, écrans désactivés, `eval` et `require`, rechargement |
+| 1.0 | 2026-12-19 | Livrée, recette validée. Écarts : minuteur précis à 100 ms et retour par la coque à l'échéance, couvercle lu par le module au moment d'appliquer, écran interne compté capot fermé, seconde lecture à 200 ms (D390, D391) |

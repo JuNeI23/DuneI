@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.78. Historique en fin de document.
+Document normatif. Version 0.79. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -996,7 +996,9 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | --- | --- | --- | --- | --- |
 | Fenêtre flottante | E1 | `surface` | `window` | Une ombre, celle de toutes les fenêtres (`window.shadow`) : portée 16, décalage 4, noir à 36 % quand elle est active, à 8 % sinon (D374). Seul dépassement autorisé du système |
 | Fenêtre de réglages | E1 | `surface` + `row` + `interactive` | `window` | Barre latérale à onglets sur un plateau détaché, page à cartes, sous-page « ‹ onglet » fermée par Échap ; angle `radius.window`, plateau et cartes `radius.panel` (D104, D105) |
-| Dialogue modal | E3 | `overlay` + `surface` + `field` + `interactive` | `overlay` | Attention : voile **sur sa fenêtre parente seulement**, pas sur l'écran |
+| Dialogue modal | E3 | `overlay` + `surface` + `field` + `interactive` | `overlay` | Attention : voile **sur sa fenêtre parente seulement**, pas sur l'écran. Centré, visuel éventuel au-dessus du titre, deux boutons : neutre et principal. Entrée vaut le principal, sans répétition de touche, Échap le neutre ; un clic sur le voile ne ferme pas (D391) |
+| Plan des écrans | E2 | `field` + `surface` + `interactive` | `reveal` | Page Écran des Paramètres : vignettes numérotées à une échelle commune, dans un creux ; la vignette tenue suit le pointeur sans ressort, puis se pose au ressort contre le côté le plus proche ; un écran éteint est rangé à droite, détaché. Cotes au jeton `ecrans.*` (D390) |
+| Numéro d'écran | E3 | `overlay` | `overlay` | Calque `dunei-identifier`, centré sur chaque écran 2,5 s : une carte opaque et le numéro de la vignette ; ni voile, ni flou, ni clavier, les clics le traversent (D390) |
 | Palette flottante | E3 | `surface` + `interactive` | `window` | Contextuel : ombre seule, pas de voile |
 | Média plein écran | E0 | `surface` | `spectacle` | Tous effets désactivés : rayon 0, aucune ombre. Neutre colorimétrique pur |
 | Panneau de thème | E1 | `surface` + `interactive` + `row` | `window` | Deux contrôles seulement : teinte et chroma. Aperçu à chaud. Écrit dans la surcharge |
@@ -1028,6 +1030,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.76 | 2026-12-17 | Annexe E, barre système : l'avis des mises à jour, avant la cloche, à la pastille de la cloche, et son terminal flottant (L2-38, D376) |
 | 0.77 | 2026-12-18 | Annexe E : rôles des pastilles de fenêtre (orange en bascule flottante/tuilée à glyphe d'état, vert en agrandissement) et nouveau composant « Encart des pastilles », révélé par la gouttière (L2-42, D381 à D383) |
 | 0.78 | 2026-12-18 | Chapitre 2 : le passage jour/nuit en vague ; chapitre 6 : la vague dans `spectacle`, seule courbe à durée fixe permise (L2-86, D386) |
+| 0.79 | 2026-12-19 | Annexe E : Dialogue modal précisé, Plan des écrans et Numéro d'écran ajoutés (L2-102, D390, D391) |
 | 0.75 | 2026-12-14 | Localiser le pointeur (L2-36) : ligne « Halo du pointeur » de la couche 3, overlay contextuel au ressort `spectacle`, calque `dunei-pointeur`, ondes à l'accent sur liseré, anneau unique en mouvement réduit ; chapitre 6, le registre `spectacle` nomme les ondes du halo (D375) |
 | 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus, table des niveaux comprise ; chapitre 7, le modificateur `inactive` n'est plus le seul repère, l'ancienne phrase contraire retirée ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |
 | 0.73 | 2026-12-13 | Motif de l'application Paramètres : la barre latérale défile à la molette, lissée comme la page (D373) |
