@@ -252,7 +252,8 @@
             "#ae96f1",
             "#e983a4",
             "#7abc6b",
-            "#36c29b"
+            "#36c29b",
+            "#adae42"
           ]
         },
         "states": {
@@ -769,7 +770,8 @@
             "#ae96f1",
             "#e983a4",
             "#7abc6b",
-            "#36c29b"
+            "#36c29b",
+            "#adae42"
           ]
         },
         "states": {
@@ -1284,7 +1286,8 @@
             "#6a51a4",
             "#9c3e60",
             "#357426",
-            "#00755a"
+            "#00755a",
+            "#686800"
           ]
         },
         "states": {
@@ -2007,5 +2010,20 @@
     "numero": 96,
     "numeroCarte": 160,
     "identifierMs": 2500
+  },
+  "apparence": {
+    "ratio": 1.6,
+    "anneau": 2,
+    "retrait": 2,
+    "fenetre": [
+      0.16,
+      0.24
+    ],
+    "colonne": 0.34,
+    "trait": 4,
+    "carte": 15,
+    "discret": 0.35,
+    "fondLargeur": 160,
+    "decodage": 480
   }
 }

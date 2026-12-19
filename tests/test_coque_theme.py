@@ -769,6 +769,8 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.journal().count("Theme : thème thematisee/jour retiré ; dominante/jour appliqué"), 1,
                          self.journal())
         self.assertNotIn("inconnu", self.journal())
+        # La famille voulue reste connue pendant le jour (L2-52).
+        self.assertIn("essai : famille voulue thematisee", self.journal())
 
     def test_choix_vide(self):
         # Point de vigilance 1 : un theme.json vide vaut le défaut, signalé une fois, sans erreur.

@@ -155,11 +155,11 @@ class ModelTest(unittest.TestCase):
         self.assertTrue(all(c.c == 0 for c in m["ramp"]))
         self.assertEqual(m["accent"], self.models[55]["accent"])
 
-    def test_sixieme_teinte(self):
-        """La palette catégorielle porte six teintes (L2-66) : les cinq premières sont inchangées, la sixième, décalée de
+    def test_palette_des_pages(self):
+        """La palette catégorielle porte sept teintes (L2-66, L2-52) : les cinq premières sont inchangées, la sixième, décalée de
         -30 degrés, vaut #ee857e la nuit et #a03f3c le jour (famille dominante, teinte 55)."""
-        attendu = {"nuit": ["#e69052", "#c1a637", "#66be7b", "#01bbda", "#e783ac", "#ee857e"],
-                   "jour": ["#974c00", "#766200", "#137738", "#006f83", "#9a3e67", "#a03f3c"]}
+        attendu = {"nuit": ["#e69052", "#c1a637", "#66be7b", "#01bbda", "#e783ac", "#ee857e", "#d18ad5"],
+                   "jour": ["#974c00", "#766200", "#137738", "#006f83", "#9a3e67", "#a03f3c", "#87458b"]}
         for moment, hexes in attendu.items():
             with self.subTest(moment=moment):
                 cat = resolve(theme_data(self.data, "dominante", moment), 55)["categorical"]

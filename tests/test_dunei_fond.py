@@ -75,6 +75,7 @@ class DuneiFondTest(unittest.TestCase):
         self.assertEqual((res.returncode, res.stdout), (0, f"{img}\n"))
         sortie = self.sortie_json()
         self.assertEqual((sortie["origine"], sortie["image"]), ("fond", str(img)))
+        self.assertEqual(sortie["taille"], [1000, 1000])
         self.assertRegex(sortie["fond"], r"^#[0-9a-f]{6}$")
 
     def test_bande_mesuree(self):
@@ -114,6 +115,7 @@ class DuneiFondTest(unittest.TestCase):
         img.save(chemin, exif=exif, quality=100)
         self.lance(str(chemin))
         self.assertGreaterEqual(luminance(self.sortie_json()["fond"]), SEUIL)
+        self.assertEqual(self.sortie_json()["taille"], [500, 1000])
 
     def test_png_transparent(self):
         for mode in ("RGBA", "LA", "P"):
