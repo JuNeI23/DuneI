@@ -168,6 +168,10 @@ ShellRoot {
         // Erreurs : TypeError au journal si aucune entrée ne tient la notification. Dépendances : entree.
         function survoler(id: int, v: bool): void { essai.entree(id).survolee = v }
 
+        // ecarter — clic sur la croix de la carte. Entrée : id. Sortie : aucune. Erreurs : TypeError au journal si aucune
+        // entrée ne tient la notification. Dépendances : entree, Pile.ecarter.
+        function ecarter(id: int): void { pile.ecarter(essai.entree(id)) }
+
         // cliquer, oublier — clic sur la carte, oubli après sa sortie. Entrée : id. Sortie : aucune.
         // Erreurs : TypeError au journal si aucune entrée ne tient la notification.
         // Dépendances : entree, Pile.cliquer, Pile.oublier.

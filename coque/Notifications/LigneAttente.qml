@@ -116,28 +116,13 @@ Item {
         onAction: a => ligne.attente.agir(ligne.attendue, a)
     }
 
-    // Bouton d'écart, à la place de l'heure tant que la ligne est survolée : gris, puis à l'accent autonome quand le
-    // pointeur est sur lui. La couleur rejoint sa cible au ressort des états (transition « state »).
-    Icone {
+    // Bouton d'écart, à la place de l'heure tant que la ligne est survolée.
+    CroixEcart {
         id: croix
-
-        readonly property bool survolee: survolCroix.hovered
-
         anchors.right: parent.right
         anchors.rightMargin: ligne.retrait
         y: ligne.retrait
-        visible: opacity > 0
-        opacity: ecartable.value
-        taille: Theme.icons?.sizes.dense ?? 0
-        nom: "edit-clear"
-        couleur: encreCroix.value
-
-        ColorSpring {
-            id: encreCroix
-            target: croix.survolee ? Theme.color?.accentStandalone ?? "transparent"
-                : Theme.color?.textSecondary ?? "transparent"
-        }
-        HoverHandler { id: survolCroix }
-        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: ligne.attente.ecarter(ligne.attendue) }
+        presence: ecartable.value
+        onEcartee: ligne.attente.ecarter(ligne.attendue)
     }
 }

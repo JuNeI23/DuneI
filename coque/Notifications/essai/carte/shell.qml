@@ -1,5 +1,6 @@
 //@ pragma IconTheme DuneI
 import QtQuick
+import QtTest
 import Quickshell
 import Quickshell.Io
 import "Theme"
@@ -29,6 +30,10 @@ ShellRoot {
 
     Component { id: fabrique; FausseNotification {} }
 
+    // Appels reçus par la notification factice, dans l'ordre.
+    property var journal: []
+    Connections { target: essai.notification; function onAppel(texte) { essai.journal = essai.journal.concat([texte]) } }
+
     Component.onCompleted: {
         pile.recevoir(notification)
         console.info("essai : prêt")
@@ -41,6 +46,7 @@ ShellRoot {
 
         // Écartée de l'origine, où se tient le pointeur virtuel de la plateforme offscreen : il la survolerait.
         Carte { id: carte; x: 40; y: 40; entree: pile.affichees[0] ?? null; pile: pile }
+        TestEvent { id: souris }
     }
 
     IpcHandler {
@@ -78,6 +84,27 @@ ShellRoot {
         function actionsCouleurs(): string {
             return JSON.stringify(carte.boutonsRendus().map(b => ({sous: b.etat.sousCurseur, fond: String(b.background.color), role: b.etat.role})))
         }
+
+        // croix — JSON de la croix d'écart : {opacite, heure (opacité de l'heure), survolee, couleur}. Entrées : aucune.
+        // Sortie : texte. Erreurs : aucune. Dépendances : carte (croix, opaciteHeure).
+        function croix(): string {
+            const c = carte.croix
+            return JSON.stringify({opacite: c.opacity, heure: carte.opaciteHeure, survolee: c.survolee,
+                                   couleur: String(c.couleur)})
+        }
+
+        // pointer — amène le pointeur simulé au centre de la croix ; cliquer — y clique. Entrées : aucune. Sortie : aucune.
+        // Erreurs : aucune. Dépendances : souris (TestEvent), carte.croix.
+        function pointer(): void {
+            souris.mouseMove(carte.croix, carte.croix.width / 2, carte.croix.height / 2, -1, Qt.NoButton, Qt.NoModifier)
+        }
+        function cliquer(): void {
+            souris.mouseClick(carte.croix, carte.croix.width / 2, carte.croix.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+        }
+
+        // appels — appels reçus par la notification factice, séparés par des virgules. Entrées : aucune. Sortie : texte.
+        // Erreurs : aucune. Dépendances : journal.
+        function appels(): string { return essai.journal.join(",") }
 
         // etat — « source=…;titre=<couleur>;actions=<n>;libelles=a|b;rendus=a|b;visibles=…;mouvement=…;largeur=…;hauteur=…;
         // lignesCorps=…;app=…;heure=HH:mm ». Entrées : aucune. Sortie : texte. Erreurs : aucune.
