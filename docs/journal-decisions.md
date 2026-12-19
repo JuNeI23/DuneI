@@ -8384,3 +8384,16 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
   Les deux autres ont été traités à la cause, sans allonger d'attente fixe.
 
 *Touché : backlog, notes de direction, carnet, `tests/`, coques d'essai de la barre, du Bluetooth et du sélecteur.*
+
+### D397 · La croix d'une carte efface la notification pour de bon
+
+19 décembre 2026 · L2-70, choix de Nicolas. Depuis D189, un clic sur une carte ouvre l'application ; s'en débarrasser demandait
+d'attendre son échéance, que le survol suspend.
+
+- **Le geste.** Au survol, une croix prend en fondu la place de l'heure, en haut à droite. Grise, elle passe à l'accent sous le
+  pointeur seul (D333). Sa zone sensible déborde le glyphe de 4 px de chaque côté, au panneau aussi.
+- **Effacée, pas rangée.** La notification ne passe pas au panneau, même si l'échéance l'y aurait gardée : c'est le sens de la croix
+  du panneau, et une même croix ne doit pas en avoir deux. Pour la garder, il suffit de laisser partir la carte.
+- **Un seul composant.** `CroixEcart` sert la carte et la ligne du panneau. Les cartes restent hors du clavier (D334).
+
+*Touché : `coque/Notifications/` (`CroixEcart`, `Carte`, `LigneAttente`, `CorpsNotification`, `Pile`), essais, tests, bible.*
