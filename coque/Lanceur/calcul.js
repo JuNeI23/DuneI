@@ -197,8 +197,8 @@ function decouper(saisie) {
 // grouper — pose les parenthèses qui font lire à qalc ce que analyser comprend.
 // Entrée : elements. Sortie : une liste où « 1/2 m » est « (1/2) m », où « √9 » est « sqrt(9) », et où une quantité
 // composée (« 90 km/h ») ou mêlée (« 2 h 30 min ») est entre parenthèses après « * », « / » ou « - » : qalc grouperait
-// selon les espaces. « sin 30 ° » devient « sin(30 °) » si rien ne suit qui rendrait l'argument douteux (« sin 2 pi » reste
-// muet), et « 1 5/8 in » devient « (1+5/8) in ». Erreurs : aucune. Dépendances : aucune.
+// selon les espaces. « sin 30 ° » devient « sin(30 °) » si rien ne suit qui rendrait l'argument douteux (« sin 2 pi » et
+// « sqrt 1/4 » restent muets), et « 1 5/8 in » devient « (1+5/8) in ». Erreurs : aucune. Dépendances : aucune.
 function grouper(elements) {
     const sortie = []
     // est — dit si un élément est un opérateur donné. Entrées : e, élément ou undefined ; textes. Sortie : booléen.
@@ -223,7 +223,7 @@ function grouper(elements) {
         if (genre(i) === "nombre" && avant && avant.genre === "fonction") {
             const angle = genre(i + 1) === "unite" && "A" in elements[i + 1].grandeur ? 1 : 0
             const suivant = elements[i + 1 + angle]
-            if (!suivant || est(suivant, "+", "-", "*", "/", "×", "÷", ")")) {
+            if (!suivant || est(suivant, "+", "-", "*", "×", ")")) {
                 parentheser([Object.assign({}, elements[i], { espace: false }), ...elements.slice(i + 1, i + 1 + angle)])
                 i += angle
                 continue

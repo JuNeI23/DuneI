@@ -8352,8 +8352,8 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
 - **`log`.** qalc y voit le logarithme népérien ; en français et sur une calculatrice, c'est le décimal. `ln` reste le népérien.
 - **Vocabulaire.** Chevaux (le cheval métrique, 735,5 W ; « hp » reste l'anglais), « kwh », million et milliard, « carrée », « au
   carré », « au cube », dollars américains, fractions mêlées (« 1 5/8 in »), accents décomposés.
-- **Fonctions.** « sqrt 9 » et « sin 30 ° » se passent de parenthèses quand la suite ne laisse aucun doute ; « sin 2 pi » reste
-  muet. Une saisie peut commencer par une fonction connue. Un arc se convertit en degrés (« atan(1) en ° »).
+- **Fonctions.** « sqrt 9 » et « sin 30 ° » se passent de parenthèses quand la suite ne laisse aucun doute ; « sin 2 pi » et
+  « sqrt 1/4 » restent muets. Une saisie peut commencer par une fonction connue. Un arc se convertit en degrés (« atan(1) en ° »).
 - **Longueur.** Au-delà de 300 caractères, rien n'est analysé : un texte collé ralentissait la frappe.
 
 *Touché : `coque/Lanceur/calcul.js`, `coque/Lanceur/unites.js`, `tests/test_lanceur.py`.*

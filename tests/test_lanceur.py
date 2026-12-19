@@ -309,7 +309,7 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
                 ("3 millions de", ""), ("2 millions * 3", "2 (10^6) * 3"), ("5 cm au carré en m²", "5 cm^2 to -m^2"),
                 ("3 surfaces carrées", ""), ("5 au carré", "5^2"), ("(2+3) au cube", "(2+3)^3"),
                 ("20 dollars américains en €", "20 USD to -€"), ("sqrt 9", "sqrt(9)"), ("sin 30 ° + 1", "sin(30 deg) + 1"),
-                ("sin 2 pi", ""), ("log(100)", "log10(100)"), ("4 atan(1) en °", "4 atan(1) to -deg"), ("3 en °", ""),
+                ("sin 2 pi", ""), ("sqrt 1/4", ""), ("log(100)", "log10(100)"), ("4 atan(1) en °", "4 atan(1) to -deg"), ("3 en °", ""),
                 ("1 5/8 in en cm", "(1+5/8) in to -cm"), ("1 5/8", ""),
                 ("20 me\u0300tres carre\u0301s en cm²", "20 m^2 to -cm^2")):
             with self.subTest(saisie=saisie):
