@@ -138,11 +138,22 @@ class NmcliTest(EssaiCoque, unittest.TestCase):
         # Le réseau joint n'entre ni dans les listes ni dans le compte des cinq ; le filaire actif n'est pas le joint.
         rangees = self.profils("Maison", "A") + [{"nom": "Câble", "uuid": "d", "wifi": False, "actif": True}]
         rangees[0]["actif"] = True
-        r = self.appeler("repartir", rangees, self.portee(Maison=0.9, A=0.4, **self.inconnus(5)), 5)
+        r = self.appeler("repartir", rangees, self.portee(Maison=0.9, A=0.4, **self.inconnus(6)), 5)
         self.assertEqual(r["joint"]["uuid"], "u-Maison")
         self.assertEqual([m["nom"] for m in r["miens"]], ["A"])
-        self.assertEqual([p["name"] for p in r["autres"]], ["i5", "i4", "i3", "i2"])
+        self.assertEqual([p["name"] for p in r["autres"]], ["i6", "i5", "i4", "i3"])
+        self.assertEqual([p["name"] for p in r["reste"]], ["i2", "i1"])
+
+    def test_jamais_une_seule_rangee_cachee(self):
+        # Un seul réseau au-delà de la limite est montré, au lieu de « Afficher les 1 autres réseaux » (L2-96).
+        # La répartition elle-même garde la limite stricte : le popover, sans « Afficher… », s'y tient.
+        r = self.appeler("repartir", self.profils("A"), self.portee(A=0.4, **self.inconnus(5)), 5)
         self.assertEqual([p["name"] for p in r["reste"]], ["i1"])
+        r = self.appeler("sansUnique", r)
+        self.assertEqual([p["name"] for p in r["autres"]], ["i5", "i4", "i3", "i2", "i1"])
+        self.assertEqual(r["reste"], [])
+        deux = self.appeler("repartir", [], self.portee(**self.inconnus(7)), 5)
+        self.assertEqual(self.appeler("sansUnique", deux), deux)
 
     def test_doublons_et_noms_vides(self):
         # Un nom vu deux fois (deux bandes) garde sa plus forte occurrence ; un réseau caché (nom vide) est écarté.

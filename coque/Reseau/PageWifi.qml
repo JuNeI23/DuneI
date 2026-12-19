@@ -80,7 +80,8 @@ Item {
         .reduce((m, p) => Object.assign(m, {[p.uuid]: "yes"}), Object.assign({}, factures))
     readonly property var rangees: Nmcli.profilsFenetre(etat.profils ?? [], (etat.reseaux ?? []).map(r => r.name),
                                                         facturation, !!etat.facture)
-    readonly property var listes: Nmcli.repartir(rangees, allume ? jonction.presents : [], Theme.reglages?.networksShown ?? 0)
+    readonly property var listes: Nmcli.sansUnique(Nmcli.repartir(rangees, allume ? jonction.presents : [],
+                                                                  Theme.reglages?.networksShown ?? 0))
     readonly property var joint: allume ? listes.joint : null
     readonly property var infos: {
         const m = {}

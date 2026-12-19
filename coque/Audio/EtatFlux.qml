@@ -28,12 +28,12 @@ import "audio.js" as Audio
 // Entrées : noeuds, tableau de nœuds (ceux de Pipewire.nodes par défaut ; l'essai y passe des nœuds factices qui
 // portent id, name, isStream, isSink, audio, ready et properties) ; lier, vrai par défaut : faux, les candidats ne
 // sont pas liés (nœuds factices) ; fige, vrai tant que le pointeur survole la carte.
-// Sorties : modele, ListModel de lignes {cle (id du nœud, en chaîne), inerte, part, nom, aide, image, initiale (vrai
+// Sorties : modele, ListModel de lignes {cle (numéro de série du nœud, audio.js cleFlux), inerte, part, nom, aide, image, initiale (vrai
 // pour une ligne insérée pendant la fenêtre d'ouverture)} ; nombre, compte des lignes ni « part » ni « inerte » ;
 // fonctions noeud et retirer.
 // Erreurs : aucune ; tant que les jetons ne sont pas lus, la liste ne change pas.
 // Dépendances : Quickshell (Scope, DesktopEntries), Quickshell.Services.Pipewire (Pipewire, PwObjectTracker),
-// Theme.son.presence, Applications.icone, audio.js (estFluxLecture, fluxMasque, nomFlux, aideFlux, iconeFlux,
+// Theme.son.presence, Applications.icone, audio.js (cleFlux, estFluxLecture, fluxMasque, nomFlux, aideFlux, iconeFlux,
 // rechercheFlux, presents, ordonnerFlux).
 Scope {
     id: etat
@@ -83,7 +83,7 @@ Scope {
     function trier() {
         if (_delai === undefined) return
         const maintenant = Date.now(), ouverture = maintenant - _ouverture < _delai, vus = {}
-        for (const n of _lisibles) vus[String(n.id)] = n
+        for (const n of _lisibles) vus[Audio.cleFlux(n)] = n
         for (const c in vus) if (!(c in _arrivees)) _arrivees[c] = ouverture ? maintenant - _delai : maintenant
         for (const c in _arrivees) if (!(c in vus)) delete _arrivees[c]
         const presents = Audio.presents(_arrivees, maintenant, _delai)
@@ -123,9 +123,9 @@ Scope {
                     || "application-x-executable")}
     }
 
-    // noeud — nœud d'une ligne, pour la jauge de sa rangée. Entrée : cle, id du nœud en chaîne. Sortie : le candidat
-    // de cet id, ou null quand le flux est parti. Erreurs : aucune. Dépendances : _candidats.
-    function noeud(cle) { return _candidats.find(n => String(n.id) === cle) ?? null }
+    // noeud — nœud d'une ligne, pour la jauge de sa rangée. Entrée : cle (audio.js, cleFlux). Sortie : le candidat
+    // de cette clé, ou null quand le flux est parti. Erreurs : aucune. Dépendances : _candidats.
+    function noeud(cle) { return _candidats.find(n => Audio.cleFlux(n) === cle) ?? null }
 
     // retirer — ôte du modèle la ligne d'un flux parti, une fois sa rangée repliée.
     // Entrée : cle. Sortie : aucune. Erreurs : aucune ; une clé absente, ou dont la ligne n'est pas « part » (flux

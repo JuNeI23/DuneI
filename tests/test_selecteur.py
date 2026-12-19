@@ -451,8 +451,8 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
     def test_retrait_du_lanceur_ignore(self):
         """Vérifie que le calque du sélecteur porte son propre namespace (dunei-attention-selecteur) et que le retrait
         d'un calque dunei-attention (le lanceur en fondu) ne fait pas partir l'action en attente (L2-79 d) ; le retrait
-        du calque du sélecteur la fait partir ensuite. L'événement du lanceur est simulé par l'IPC evenement, qui
-        appelle Scene.surEvenement comme le ferait Hyprland.rawEvent.
+        du calque du sélecteur la fait partir ensuite. L'événement du lanceur est simulé par l'IPC
+        retraitEtranger, dans l'appel même qui relâche SUPER : le vrai retrait ne peut pas le devancer (L2-79).
 
         Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : ouvrir, attendre, hyprctl, touche,
         appel, etat, journal.
@@ -461,10 +461,20 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.attendre("essai : montré après")
         calques = subprocess.run(["hyprctl", "layers", "-j"], capture_output=True, text=True, timeout=DELAI).stdout
         self.assertIn('"namespace": "dunei-attention-selecteur"', calques)
-        self.touche("ReleaseSuper", False)
-        self.assertEqual(self.appel("essai", "evenement", "closelayer", "dunei-attention"), "ok")
-        self.assertTrue(self.etat()["differee"])
-        self.assertNotIn("essai : exécuté", self.journal())
+        self.assertEqual(self.appel("essai", "retraitEtranger"), "true")
+        self.attendre("essai : exécuté amener 0xb2")
+
+    def test_deux_gestes_rapides(self):
+        """Vérifie qu'un second geste commencé pendant le fondu du premier tient la fenêtre du premier pour active : il
+        choisit la fenêtre de départ, et l'annuler amène celle du premier (L2-79 a).
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : ouvrir, attendre, appel, etat.
+        """
+        self.ouvrir()
+        self.attendre("essai : montré après")
+        self.assertEqual(self.appel("essai", "deuxGestes"), "0xb1")
+        self.assertEqual(self.etat()["adresses"], ["0xb2", "0xb1", "0xb3", "0xb4"])
+        self.selecteur("annuler")
         self.attendre("essai : exécuté amener 0xb2")
 
     def test_vignette_mipmap(self):
@@ -496,7 +506,7 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         """
         self.appel("essai", "ouvrir")
         self.attendre("essai : montré après")
-        v = self.jusqua(lambda: self.vignette(0), "première vignette")
+        self.jusqua(lambda: self.vignette(0), "première vignette")
         time.sleep(0.5)
         self.assertFalse(self.vignette(0)["capturee"])
         self.assertNotIn(" WARN ", self.journal())

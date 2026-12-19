@@ -77,6 +77,18 @@ class AudioJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(na({"name": "alsa_input.pci-0000_33_00.6.HiFi__Mic2__source",
                              "description": "Ryzen HD Audio Controller Stereo Microphone"}, True), "Prise casque")
 
+    def test_libelle(self):
+        # Les appareils internes prennent un nom court, les autres gardent la description de PipeWire (L2-96).
+        pci = "alsa_{}.pci-0000_33_00.6.HiFi__{}__{}"
+        for nom, description, attendu in (
+                (pci.format("output", "Speaker", "sink"), "Ryzen HD Audio Controller Speaker", "Haut-parleurs"),
+                (pci.format("output", "Headphones", "sink"), "Ryzen HD Audio Controller Headphones", "Casque"),
+                (pci.format("output", "HDMI3", "sink"), "Radeon HDMI / DisplayPort 3 Output", "Écran HDMI 3"),
+                (pci.format("input", "Mic1", "source"), "Ryzen HD Audio Controller Digital Microphone", "Micro numérique"),
+                (pci.format("input", "Mic2", "source"), "Ryzen HD Audio Controller Stereo Microphone", "Micro du casque"),
+                ("bluez_output.4C_87", "Bose NC 700", "Bose NC 700"), ("alsa_output.usb-X__Speaker__sink", "DAC", "DAC")):
+            self.assertEqual(json.loads(self.appeler("libelle", {"name": nom, "description": description})), attendu)
+
     def test_annonce_micro(self):
         a = json.loads(self.appeler("annonce", "micro", None, None, False, True))
         self.assertEqual(a, {"genre": "micro", "appareil": "", "texte": "Micro coupé", "coupe": True})
@@ -640,6 +652,18 @@ class EtatFluxTest(EssaiCoque, unittest.TestCase):
         self.ipc("retirer", cle)
         self.attendre_etat(lambda e: e["lignes"] == [])
         self.assertEqual(self.compter("retrait", cle), 1)
+
+    def test_id_reemploye_pendant_le_gel(self):
+        # PipeWire redonne l'id 165 à une autre application pendant le gel : la rangée inerte ne revit pas (L2-96).
+        cle = self.ajouter(165, {"application.name": "Firefox", "object.serial": "900"})
+        self.attendre_etat(lambda e: e["nombre"] == 1)
+        self.ipc("figer", "true")
+        self.ipc("enlever", cle)
+        self.attendre_etat(lambda e: e["nombre"] == 0)
+        self.ajouter(165, {"application.name": "Steam", "object.serial": "901"})
+        e = self.attendre_etat(lambda e: e["nombre"] == 1)
+        self.assertEqual([(l["cle"], l["inerte"], l["nom"]) for l in e["lignes"]],
+                         [("s900", True, "Firefox"), ("s901", False, "Steam")])
 
     def test_flux_lu_tardivement(self):
         cle = self.ajouter(170, None, ready=False)

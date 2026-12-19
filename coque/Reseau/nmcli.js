@@ -353,6 +353,14 @@ function repartir(rangees, presents, limite) {
     return {joint, miens, autres: inconnus.slice(0, place), reste: inconnus.slice(place)}
 }
 
+// sansUnique — montre le réseau de reste quand il est seul : « Afficher les 1 autres réseaux » prendrait la place de la
+// rangée qu'elle cache (L2-96). Réservé à la page Wi-Fi ; le popover, sans « Afficher… », garde sa limite stricte.
+// Entrée : listes, la sortie de repartir. Sortie : la même forme. Erreurs : aucune. Dépendances : aucune.
+function sansUnique(listes) {
+    return listes.reste.length === 1
+        ? Object.assign({}, listes, {autres: listes.autres.concat(listes.reste), reste: []}) : listes
+}
+
 // partager — répartition des réseaux entre les trois listes de la page Wi-Fi.
 // Entrées : rangees, les rangées de profilsFenetre ; presents, les réseaux à portée {name, signalStrength,
 // connected, known, security} (WifiNetwork ou factices) ; filtre, la saisie de la recherche (vide : rien n'est écarté).
