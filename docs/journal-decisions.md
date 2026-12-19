@@ -8369,7 +8369,7 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
   rôle devient « Haut-parleurs », « Casque », « Écran HDMI 1 », « Micro numérique » ou « Micro du casque ». Bluetooth et USB gardent
   leur nom.
 - **Clé des flux.** PipeWire réemploie les identifiants : la liste des applications suit `object.serial`.
-- **Wi-Fi.** Une seule rangée n'est plus jamais cachée derrière « Afficher… », comme à la page Son (D365).
+- **Wi-Fi.** Une seule rangée n'est plus jamais cachée derrière « Afficher… », comme à la page Son (D365) ; le popover garde cinq lignes strictes.
 
 *Touché : `coque/Selecteur/`, `coque/Audio/audio.js`, `coque/Audio/EtatFlux.qml`, `coque/Reseau/nmcli.js`, tests.*
 
