@@ -19,15 +19,17 @@ Scope {
     // Valeur demandée et pas encore lue, ou null ; valeur de la commande en cours ; son code, -1 tant qu'il est inconnu.
     property var _demande: null
     property bool _lancee: false
+    // Vrai du lancement jusqu'à clore, qui suit la sortie d'un tour : une demande en attente n'y est pas abandonnée.
+    property bool _occupe: false
     property int _code: -1
 
-    onReelChanged: if (reel === _demande || !processus.running) _demande = null
+    onReelChanged: if (reel === _demande || !_occupe) _demande = null
 
     // poser — demande une valeur. Entrée : v, la valeur voulue. Sortie : aucune. Erreurs : voir clore.
     // Dépendances : lancer.
     function poser(v) {
         _demande = v
-        if (!processus.running) lancer()
+        if (!_occupe) lancer()
     }
 
     // lancer — lance la commande de la valeur demandée. Entrées : aucune. Sortie : aucune. Erreurs : voir clore.
@@ -35,6 +37,7 @@ Scope {
     function lancer() {
         _lancee = _demande
         _code = -1
+        _occupe = true
         processus.command = commande(_lancee)
         processus.running = true
     }
@@ -43,6 +46,7 @@ Scope {
     // Entrées : aucune. Sortie : aucune. Erreurs : un échec est noté au journal. Dépendances : lancer.
     function clore() {
         if (processus.running) return
+        _occupe = false
         if (_code !== 0) console.warn("Apparence : " + processus.command.join(" ") + " a échoué (" + _code + ")")
         if (_demande !== null && _demande !== _lancee) lancer()
         else if (_code !== 0) _demande = null

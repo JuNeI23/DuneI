@@ -4,7 +4,7 @@ Oct 12, 2026 · @Nicolas
 
 Version 2.38. Historique en fin de document.
 
-La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **214 éléments** répartis en **cinq lots**, sur six chantiers.
+La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **215 éléments** répartis en **cinq lots**, sur six chantiers.
 
 Ce document dit ce qui est attendu, dans quel ordre, et à quelle condition c'est terminé. Il ne dit pas à quoi ça ressemble — c'est le rôle de la bible de design. En cas de contradiction : la bible l'emporte sur l'apparence, ce document l'emporte sur le périmètre.
 
@@ -357,6 +357,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-101 | B | Fait | Navigation à deux écrans — **fait (D389), recette validée à l'écran le 18 décembre 2026** : `SUPER + n`, `SUPER` + molette, le clic et la molette sur la presqu'île changent le bureau de l'écran sous le pointeur, échangé avec l'autre écran s'il l'affiche ; capot fermé, l'écran externe affiche aussitôt le bureau de l'écran interne ; recopie écartée |
 | L2-102 | B | Fait | Agencement des écrans — **fait (D390 à D392), recette validée à l'écran le 19 décembre 2026** : avancé de L3-10 ; page Écran des Paramètres avec un plan où l'on fait glisser les écrans, « Identifier », et par écran l'allumage, la résolution, la fréquence, l'échelle et la rotation ; agencement retenu par ensemble d'écrans branchés ; réglage essayé 15 s sous un minuteur de systemd |
 | L2-103 | C | Fait | Agencement des écrans, suites mineures de la relecture finale de L2-102 — **fait (D393)** : (a) le fichier d'état est relu avant chaque écriture, et copié en `ecrans.lua.copie` quand la coque ne sait pas le lire ; (b) un écran dont la description commence celle d'un autre écran branché est visé par son port |
+| L2-104 | B | Écrit | Course du verrou à l'échéance d'hyprlock — `test_sans_onlocklocked_relais_a_l_echeance` échoue environ une fois sur quarante, sur `main` comme sur la branche de L2-52 : à l'échéance de 2,5 s sans `onLockLocked`, `dunei-verrou` passe parfois par la voie « verrou non pris » (`kill -KILL`) au lieu du relais à la coque qui tient (`kill -TERM`) ; chercher la cause dans le script avant de toucher au test |
 
 ### Lot 3 — la bascule
 
@@ -589,7 +590,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.35 | 2026-12-19 | L2-103 fait (D393) : suites mineures de l'agencement des écrans ; 214 éléments |
 | 2.36 | 2026-12-19 | Clôture du lot 2 ouverte (D394 à D396) : L2-44, L2-78, L2-79, L2-84 et L2-96 soldés, L2-75 et L2-76 sans objet, huit éléments sortis du lot ; 214 éléments |
 | 2.37 | 2026-12-19 | L2-70 fait (D397), recette à l'écran en attente ; 214 éléments |
-| 2.38 | 2026-12-19 | L2-52 fait (D398, D399), en page des Paramètres et non plus en popover ; L5-09 en grande partie fait |
+| 2.38 | 2026-12-19 | L2-52 fait (D398, D399), en page des Paramètres et non plus en popover ; L5-09 en grande partie fait ; ajout de L2-104, course du verrou ; 215 éléments |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

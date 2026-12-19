@@ -432,20 +432,20 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertNotEqual(p["teinte"], e["curseur"]["neutre"])
         # Le pointeur sorti de la liste, la plaque revient, neutre, à la page courante, et non à la dernière survolée.
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 4, "plaque rendue à la page courante")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 5, "plaque rendue à la page courante")
         self.assertEqual((e["curseur"]["pages"]["dedans"], e["curseur"]["pages"]["teinte"]),
                          (False, e["curseur"]["neutre"]))
         # Au clavier, la flèche ouvre la page voisine, qui porte la plaque d'accent.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "wifi", "page suivie au clavier")
-        self.assertEqual((e["curseur"]["pages"]["courant"], e["curseur"]["pages"]["dedans"]), (3, True))
+        self.assertEqual((e["curseur"]["pages"]["courant"], e["curseur"]["pages"]["dedans"]), (4, True))
         # Après le clavier, le survol déplace encore le curseur seul : il n'ouvre aucune page.
         self.ipc("essai", "survoler", "0")
         e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 0, "plaque sur l'entrée survolée")
         time.sleep(0.2)
         self.assertEqual(self.etat()["page"], "wifi")
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "plaque rendue à la page courante")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 4, "plaque rendue à la page courante")
         self.assertEqual((e["page"], e["curseur"]["pages"]["dedans"]), ("wifi", False))
 
     def test_resultat_retenu_porte_le_curseur(self):
