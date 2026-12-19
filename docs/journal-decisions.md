@@ -8330,3 +8330,17 @@ paraissait coché. `Onglets.poser` et `Onglets.cocher` les créent et les cochen
 Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fenêtre.
 
 *Touché : `coque/Composants/Onglets.qml`, `coque/Luminosite/PageEcran.qml`, `tests/test_outils.py`.*
+
+### D393 · Une retouche à la main du fichier des écrans n'est jamais perdue en silence
+
+19 décembre 2026 · L2-103, suites de la relecture de L2-102.
+
+- **Fichier d'état.** La coque lit moins de Lua que Hyprland : un commentaire lui suffit pour ne plus reconnaître le
+  fichier, qu'elle remplaçait alors par un neuf. Elle copie maintenant ce texte en `ecrans.lua.copie` avant d'écrire ; si
+  la copie échoue, elle n'écrit pas et Hyprland recharge l'agencement enregistré. Une seule copie est gardée, la dernière.
+- **Relecture avant l'écriture.** Les tests ont montré un défaut voisin : une retouche lisible, faite après la dernière
+  lecture de la coque, était perdue aussi. Le fichier est donc relu au moment d'écrire.
+- **Descriptions emboîtées.** Hyprland compare `desc:` par préfixe : la règle d'un écran dont la description commence celle
+  d'un autre valait pour les deux. Cet écran est visé par son port tant que l'autre est branché ; sa clé ne change pas.
+
+*Touché : `coque/Ecrans/EtatEcrans.qml`, `coque/Ecrans/ecrans.js`, `config/hypr/modules/agencement.lua`.*

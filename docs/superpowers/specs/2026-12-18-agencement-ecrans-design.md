@@ -236,8 +236,9 @@ Relevées sur un Hyprland 0.57.2 imbriqué à deux sorties sans tête, et dans s
   celle du module, donc elle l'emporte. Les sorties sans tête n'ont pas de description : ce point n'a pas pu
   s'éprouver sur le banc, la source en fait foi.
 - **Sélecteur `desc:` par préfixe.** `desc:X` vaut pour tout écran dont la description commence par `X`. Deux écrans
-  de même description ne peuvent donc pas se distinguer par `desc:` : pour eux seuls, le module vise le port, comme
-  la clé de l'ensemble.
+  de même description ne peuvent donc pas se distinguer par `desc:` : pour eux, le module vise le port, comme
+  la clé de l'ensemble. Il le vise aussi pour un écran dont la description commence celle d'un autre écran branché ; la
+  clé garde alors la description (D393).
 - **Écrans désactivés.** `hl.get_monitors()` ne rend que les écrans actifs ; `hl.get_monitors({ all = true })` rend
   aussi les écrans désactivés, avec le champ `enabled` à faux. Les champs `disabled` et `description` n'existent pas
   sous ces noms pour un écran désactivé sur le banc (`description` est vide pour une sortie sans tête, présente pour
@@ -261,3 +262,4 @@ dans la section des écrans), backlog L2-102, notes de direction, journal (déci
 | 0.2 | 2026-12-18 | Relecture d'exécutant : essai et état confirmé, essai interrompu, changement d'ensemble par rechargement, écran interne capot fermé |
 | 0.3 | 2026-12-18 | Épreuves du banc et des sources : préséance des règles, `desc:` par préfixe, écrans désactivés, `eval` et `require`, rechargement |
 | 1.0 | 2026-12-19 | Livrée, recette validée. Écarts : minuteur précis à 100 ms et retour par la coque à l'échéance, couvercle lu par le module au moment d'appliquer, écran interne compté capot fermé, seconde lecture à 200 ms (D390, D391) |
+| 1.1 | 2026-12-19 | Suites de la relecture (L2-103, D393) : port pour une description qui en commence une autre, fichier d'état relu avant l'écriture et copié s'il est illisible |

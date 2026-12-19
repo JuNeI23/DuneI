@@ -58,8 +58,9 @@ Singleton {
     signal relu()
     signal identification(var numeros)
 
-    // Suite d'étapes en attente : { commande, requis, lire, echec } ou { ecrire, requis, echec } ; la première est en
-    // cours. Une étape qui porte un numéro d'essai est sautée si cet essai n'est plus le présent.
+    // Suite d'étapes en attente : { commande, requis, lire, echec, si } ou { ecrire, requis, echec } ; la première est en
+    // cours. ecrire rend le texte au moment d'écrire ; une étape dont la fonction si rend faux est sautée. Une étape qui
+    // porte un numéro d'essai est sautée si cet essai n'est plus le présent.
     property var _file: []
     property int _essai: 0
     property bool _occupe: false
@@ -84,11 +85,20 @@ Singleton {
             console.warn("ecrans : relevé illisible : " + e.message)
             return
         }
-        vue.reload()
-        fichierLu = Ecrans.depuisLua(vue.text())
+        lireFichier()
         if (essai && cle !== cleEssai) fermerEssai()
         console.log("ecrans : relu")
         relu()
+    }
+
+    // lireFichier — relit le fichier d'état. Entrées : aucune. Sortie : vrai si le fichier porte un texte que la coque ne
+    // reconnaît pas, et que l'écriture suivante perdrait ; fichierLu est posé. Erreurs : aucune.
+    // Dépendances : vue, Ecrans.depuisLua, Ecrans.reconnu.
+    function lireFichier() {
+        vue.reload()
+        const texte = vue.text()
+        fichierLu = Ecrans.depuisLua(texte)
+        return texte.trim() !== "" && !Ecrans.reconnu(fichierLu)
     }
 
     // ecran — écran de la liste par son nom de sortie. Entrée : nom. Sortie : l'écran, ou undefined.
@@ -103,12 +113,15 @@ Singleton {
     }
 
     // ecrireFichier — étapes d'écriture du fichier d'état avec l'agencement de l'ensemble courant.
-    // Entrée : ag, l'agencement. Sortie : liste d'étapes. Erreurs : écriture impossible → Hyprland recharge l'agencement
-    // enregistré, pour que l'écran ne montre pas un réglage perdu. Dépendances : Ecrans.fusionner, Ecrans.versLua,
-    // recharger.
+    // Entrée : ag, l'agencement. Sortie : liste d'étapes. Le fichier est relu juste avant, pour garder une retouche faite à
+    // la main ; un texte que la coque ne reconnaît pas est d'abord copié en « <fichier>.copie ». Erreurs : copie ou écriture
+    // impossible → rien n'est écrit et Hyprland recharge l'agencement enregistré, pour que l'écran ne montre pas un réglage
+    // perdu. Dépendances : lireFichier, Ecrans.fusionner, Ecrans.versLua, recharger, cp.
     function ecrireFichier(ag) {
+        const ensemble = cle
         return [{ commande: ["mkdir", "-p", fichier.replace(/\/[^/]*$/, "")], requis: true, echec: recharger },
-                { ecrire: Ecrans.versLua(Ecrans.fusionner(fichierLu, cle, ag)), requis: true, echec: recharger }]
+                { commande: ["cp", "-T", fichier, fichier + ".copie"], si: lireFichier, requis: true, echec: recharger },
+                { ecrire: () => Ecrans.versLua(Ecrans.fusionner(fichierLu, ensemble, ag)), requis: true, echec: recharger }]
     }
 
     // deplacer — pose un écran lâché sur le plan, aimanté au côté le plus proche. Hors essai, l'agencement s'applique
@@ -264,10 +277,11 @@ Singleton {
         _occupe = true
         const e = _file[0]
         if (e.essai !== undefined && e.essai !== _essai) { _file.shift(); return suivante() }
+        if (e.si && !e.si()) { _file.shift(); return suivante() }
         if (e.fin) { e.fin(); return terminer(true) }
         if (e.ecrire !== undefined) {
             vue.path = fichier
-            return vue.setText(e.ecrire)
+            return vue.setText(e.ecrire())
         }
         execution.command = e.commande
         execution.running = true

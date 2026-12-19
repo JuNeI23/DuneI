@@ -141,6 +141,18 @@ class AgencementTest(unittest.TestCase):
         self.assertEqual(sorted(out), [["monitor", "DP-1", "1680x1050@60", "0x0", "1", "0"],
                                        ["monitor", "DP-2", "1680x1050@60", "1680x0", "1", "1"]])
 
+    def test_description_prefixe_par_port(self):
+        # « desc:Dell U2414H » vaudrait aussi pour « Dell U2414H ABC » : l'écran au nom court est visé par son port.
+        # L'écran au nom long n'a pas d'entrée : il garde la règle du dépôt.
+        fichier = ('return { version = 1, ensembles = { ["Dell U2414H|Dell U2414H ABC"] = { ["Dell U2414H"] = '
+                   '{ mode = "1680x1050@60", x = 0, y = 0, echelle = 1, rotation = 0, allume = true },%s } } }')
+        ecrans = 'MONITORS = { { "DP-1", "Dell U2414H" }, { "DP-2", "Dell U2414H ABC" } }\nM.apply()\n'
+        court = ["monitor", "DP-1", "1680x1050@60", "0x0", "1", "0"]
+        self.assertEqual(self.lines(ecrans, fichier % ""), [court])
+        long = '["Dell U2414H ABC"] = { mode = "1680x1050@60", x = 1680, y = 0, echelle = 1, rotation = 1, allume = true }'
+        self.assertEqual(sorted(self.lines(ecrans, fichier % long)),
+                         [court, ["monitor", "desc:Dell U2414H ABC", "1680x1050@60", "1680x0", "1", "1"]])
+
     def test_changement_d_ensemble_recharge(self):
         un = f'MONITORS = {{ {{ "eDP-1", "{PORTABLE}" }} }}\n'
         out = self.lines(DEUX + "M.apply()\n" + un + "M.evaluer()\n",
