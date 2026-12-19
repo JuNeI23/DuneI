@@ -8347,7 +8347,7 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
 
 ### D394 · Le calcul du lanceur lit `log` comme le logarithme décimal et comprend davantage de français
 
-19 décembre 2026 · L2-84, décision de Claude, à vérifier par Nicolas à la recette.
+19 décembre 2026 · L2-84, décision de Claude, validée par Nicolas à la recette.
 
 - **`log`.** qalc y voit le logarithme népérien ; en français et sur une calculatrice, c'est le décimal. `ln` reste le népérien.
 - **Vocabulaire.** Chevaux (le cheval métrique, 735,5 W ; « hp » reste l'anglais), « kwh », million et milliard, « carrée », « au
@@ -8360,7 +8360,7 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
 
 ### D395 · Un geste commencé pendant le fondu du précédent le tient pour acquis ; les appareils internes ont un nom court
 
-19 décembre 2026 · L2-79 et L2-96, décisions de Claude, à vérifier par Nicolas à la recette.
+19 décembre 2026 · L2-79 et L2-96, décisions de Claude, validées par Nicolas à la recette.
 
 - **Sélecteur de fenêtres.** La scène abandonne l'action en attente quand elle est rouverte (D204). Pour `SUPER + Tab`, la fenêtre
   choisie au geste précédent était perdue : elle passe maintenant en tête de la liste, comme si elle était déjà active, et Échap

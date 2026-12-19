@@ -3370,12 +3370,12 @@ côté le plus proche d'un autre écran, et l'agencement vaut aussitôt. « Iden
 Aucun paquet ni réglage neuf. `calcul.js`, `audio.js`, `selecteur.js` et `nmcli.js` sont des bibliothèques que Quickshell ne relit pas
 à chaud : redémarrer `dunei-coque.service` après la mise à jour.
 
-Recette à l'écran :
+Recette à l'écran, validée par Nicolas le 19 décembre 2026 :
 
-- [ ] Lanceur : « sqrt 9 », « 100 ch en kW », « 1 5/8 in en cm », « log(100) » répondent 3, 73,549875 kW, 4,1275 cm et 2
-- [ ] `SUPER + Tab` deux fois très vite : retour à la fenêtre de départ
-- [ ] Page Son et popover du son : « Haut-parleurs », « Micro numérique », « Écran HDMI 1 » au lieu des noms de puces
-- [ ] Page Son : la bande du micro interne au repos, à juger (bruit de fond élevé)
+- [x] Lanceur : « sqrt 9 », « 100 ch en kW », « 1 5/8 in en cm », « log(100) » répondent 3, 73,549875 kW, 4,1275 cm et 2
+- [x] `SUPER + Tab` deux fois très vite : retour à la fenêtre de départ
+- [x] Page Son et popover du son : « Haut-parleurs », « Micro numérique », « Écran HDMI 1 » au lieu des noms de puces
+- [x] Page Son : la bande du micro interne au repos, à juger (bruit de fond élevé)
 
 ## Historique des versions
 
