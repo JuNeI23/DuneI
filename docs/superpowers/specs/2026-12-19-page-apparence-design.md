@@ -1,6 +1,6 @@
 # Page « Apparence » des Paramètres (L2-52) — conception
 
-Version 1.0 — 2026-12-19
+Version 1.1 — 2026-12-19
 
 ## Intention
 
@@ -14,8 +14,8 @@ donne la nuit neutre.
 
 ## Objectifs
 
-- Une page « Apparence », groupe « Système », entre Son et Écran, conforme à la maquette validée
-  (`.superpowers/preview/parametres/apparence-v2.html`, variante B).
+- Une page « Apparence », groupe « Système », après Écran, conforme à la maquette validée
+  (`.superpowers/preview/parametres/apparence-v3.html`, variante B).
 - Trois sections : « Thème », « Fond d'écran », « Mouvement ».
 - La nuit choisie est retenue : le bouton de la barre, la page et la commande rendent toujours la famille voulue.
 
@@ -88,8 +88,13 @@ cotes propres à la vignette vont dans `tokens.toml`. Le composant entre dans la
 
 ### La teinte de la page
 
-La règle (D362) donne à chaque page une teinte à elle. Une septième teinte, à −130° de l'accent, est ajoutée en fin de
-`categorical.hue_offsets` : elle se trouve à 70° de ses deux voisines, au-delà des 30° exigés, et ne déplace aucune autre page.
+Règle de Nicolas, jusqu'ici suivie sans être écrite : les pages d'un même groupe ont des teintes similaires, donc voisines sur le
+cercle. Système va de l'orange au rose (Notifications 0°, Son −30°, Écran −60°), Réseau du jaune au cyan (VPN 40°, Filaire 95°,
+Wi-Fi 160°). Elle complète D362, qui donne à chaque page une teinte à elle, à au moins 30° des autres.
+
+Une septième teinte, à −90° de l'accent, est ajoutée en fin de `categorical.hue_offsets`. Elle prolonge la suite de Système, à 30°
+d'Écran, et ne déplace aucune autre page. La page se range après Écran, pour que le dégradé se lise dans l'ordre de la barre
+latérale. La règle entre dans la bible, à côté de D362.
 
 ## Vérification
 
@@ -110,4 +115,5 @@ La règle (D362) donne à chaque page une teinte à elle. Une septième teinte, 
 
 | Version | Date | Changement |
 | --- | --- | --- |
+| 1.1 | 2026-12-19 | Teintes voisines dans un même groupe : septième teinte à −90° au lieu de −130°, page rangée après Écran |
 | 1.0 | 2026-12-19 | Première version |
