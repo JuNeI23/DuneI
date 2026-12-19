@@ -8,20 +8,22 @@ import "Composants"
 import "Theme"
 import "Parametres"
 import "Luminosite"
+import "Ecrans"
 
 // Coque d'essai de la coquille de l'application Paramètres.
 // Rôle : instancie FenetreParametres sur des pages factices : les pages du registre, qui liraient le réseau de la
 // machine, y sont remplacées au démarrage par les pages Provisoire* du dossier pages et leurs réglages factices (le
 // registre d'origine reste lisible par l'IPC registre). Seule la page Écran (L2-29) reste la vraie : EtatLuminosite y
 // est pointé vers un faux sysfs (<dossier>/backlight, <dossier>/leds) et un faux busctl (<dossier>/busctl), où
-// <dossier> vaut DUNEI_TOKENS_DIR, que le test remplit avant d'ouvrir la page. La fenêtre s'ouvre et se ferme par l'IPC réelle
+// <dossier> vaut DUNEI_TOKENS_DIR, que le test remplit avant d'ouvrir la page ; EtatEcrans (L2-102) l'est de même vers
+// de faux hyprctl, systemd-run, systemctl et busctl, et un fichier d'état <dossier>/etat/ecrans.lua. La fenêtre s'ouvre et se ferme par l'IPC réelle
 // (cible « parametres ») ; la cible « essai » lit son état et y joue les gestes de l'utilisateur (saisie, molette,
 // touches, par un TestEvent de QtTest). tests/test_parametres.py (CoquilleTest) la pilote sous la plateforme
 // offscreen ; lancée dans la session, elle sert aussi à la mesure d'ouverture et aux captures.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM=offscreen, posé par le test.
 // Sortie : « essai : prêt » au démarrage ; voir chaque fonction de l'IpcHandler.
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (IpcHandler), QtTest,
-// FenetreParametres, EtatLuminosite, par les liens Theme, Composants, Parametres et Luminosite posés sous cette racine,
+// FenetreParametres, EtatLuminosite, EtatEcrans, par les liens Theme, Composants, Parametres, Luminosite et Ecrans posés sous cette racine,
 // et Reseau (Groupe et Ligne de la page Écran), avec Barre, Deconnexion et Applications, que le module Reseau importe.
 ShellRoot {
     id: essai
@@ -41,6 +43,12 @@ ShellRoot {
         EtatLuminosite.racineEcran = dossier + "/backlight"
         EtatLuminosite.racineLeds = dossier + "/leds"
         EtatLuminosite.ecrivain = [dossier + "/busctl"]
+        EtatEcrans.hyprctl = [dossier + "/hyprctl"]
+        EtatEcrans.systemdRun = [dossier + "/systemd-run"]
+        EtatEcrans.systemctl = [dossier + "/systemctl"]
+        EtatEcrans.lecteurCapot = [dossier + "/busctl"]
+        EtatEcrans.fichier = dossier + "/etat/ecrans.lua"
+        EtatEcrans.relire()
         registre = Registre.pages
         const factices = {
             wifi: [{ page: "wifi", chemin: ["wifi", "masque"], libelle: "Réseau masqué", motsCles: ["caché", "SSID"], exige: "" },
@@ -74,6 +82,10 @@ ShellRoot {
     // plaque — état de la plaque d'une Liste. Entrée : l, la Liste. Sortie : { courant, dedans, teinte }.
     // Erreurs : aucune. Dépendances : Liste (currentIndex, curseurDedans, plaque).
     function plaque(l) { return { courant: l.currentIndex, dedans: l.curseurDedans, teinte: String(l.plaque.teinte) } }
+
+    // marques — segments d'un contrôle segmenté qui se montrent cochés, que currentIndex seul ne dit pas.
+    // Entrée : o, les Onglets. Sortie : liste de textes. Erreurs : aucune. Dépendances : Onglet (checked).
+    function marques(o) { return Array.from(o.contentChildren).filter(c => c.checked).map(c => c.text) }
 
     // ombres — compte les OmbreControle sous un élément, lui compris. Entrée : o, l'élément. Sortie : le compte.
     // Erreurs : aucune. Dépendances : aucune.
@@ -251,15 +263,55 @@ ShellRoot {
 
         // ecran — état de la page Écran ouverte (la page au sommet du conteneur). Entrées : aucune. Sortie : JSON
         // { jauge, vrai si la jauge est visible ; iconeCliquable ; valeur, celle de la jauge ; clavier, vrai si la
-        // section Clavier est visible ; libelles, ceux des onglets ; coche, l'onglet coché ; progressionClavier et
+        // section Clavier est visible ; libelles, ceux des onglets ; coche, le rang de l'onglet coché ; marques, les
+        // onglets qui se montrent cochés ; progressionClavier et
         // hauteurClavier, la progression et la hauteur de l'Apparition de la carte Clavier }. Erreurs : page Écran
         // absente, TypeError au journal. Dépendances : fenetre.conteneur (courante), PageEcran.
         function ecran(): string {
             const p = fenetre.conteneur.courante
             return JSON.stringify({ jauge: p.jauge.visible, iconeCliquable: p.jauge.iconeCliquable, valeur: p.jauge.value,
                 clavier: p.carteClavier.visible, libelles: Array.from(p.onglets.contentChildren, o => o.text),
-                coche: p.onglets.currentIndex, progressionClavier: p.apparitionClavier.progression,
+                coche: p.onglets.currentIndex, marques: essai.marques(p.onglets), progressionClavier: p.apparitionClavier.progression,
                 hauteurClavier: p.apparitionClavier.height })
+        }
+
+        // ecrans — état des sections des écrans de la page Écran (L2-102). Entrées : aucune. Sortie : JSON { noms,
+        // sorties lues ; capot, vrai capot fermé ; phrase ; titre de la section de l'écran choisi ; disposition,
+        // visible ; reglable, vrai si ses réglages sont actifs ; allume { visible, coche, actif, bulle } ; resolutions,
+        // frequences, echelles et rotations, les choix offerts, et resolution, frequence, echelle et rotation, le rang
+        // choisi ; marques, les segments marqués de l'échelle et de la rotation ; dialogue { ouvert, presence, titre, texte, part (de l'anneau), voile et fenetre, leurs tailles } }.
+        // Erreurs : page Écran absente, TypeError au journal. Dépendances : EtatEcrans, PageEcran.
+        function ecrans(): string {
+            const p = fenetre.conteneur.courante, r = p.reglages, d = p.dialogue
+            const textes = o => Array.from(o.contentChildren, c => c.text)
+            return JSON.stringify({ noms: EtatEcrans.ecrans.map(e => e.nom), capot: EtatEcrans.capotFerme,
+                phrase: p.phrase, titre: r.titre, disposition: p.disposition.visible, reglable: r.reglable,
+                allume: { visible: r.rangeeAllume.visible, coche: r.allume.checked, actif: r.allume.enabled, bulle: r.bulle.texte },
+                resolutions: r.resolution.model, resolution: r.resolution.currentIndex,
+                frequences: r.frequence.model, frequence: r.frequence.currentIndex,
+                echelles: textes(r.echelle), echelle: r.echelle.currentIndex,
+                rotations: textes(r.rotation), rotation: r.rotation.currentIndex,
+                marques: [essai.marques(r.echelle), essai.marques(r.rotation)],
+                dialogue: { ouvert: d.ouvert, presence: d.presence, titre: d.titre, texte: d.texte, part: p.anneau.part,
+                    voile: [d.voile.width, d.voile.height], fenetre: [fenetre.fenetre.width, fenetre.fenetre.height] } })
+        }
+
+        // choisirEcran — choisit un écran sur le plan. Entrée : nom, la sortie. Sortie : aucune. Erreurs : page Écran
+        // absente, TypeError au journal. Dépendances : PageEcran (plan).
+        function choisirEcran(nom: string): void { fenetre.conteneur.courante.plan.choisir(nom) }
+
+        // reglerEcran — joue un geste sur un réglage de l'écran choisi. Entrées : controle, « resolution » ou
+        // « frequence » (choix au menu), « echelle » ou « rotation » (clic d'un segment), « flecheRotation » (flèche
+        // droite depuis le segment coché) ou « allume » (bascule) ; rang, celui du choix. Sortie : aucune.
+        // Erreurs : contrôle inconnu, TypeError au journal. Dépendances : PageEcran (reglages), TestEvent.
+        function reglerEcran(controle: string, rang: int): void {
+            const r = fenetre.conteneur.courante.reglages
+            if (controle === "allume") { r.allume.toggle(); r.allume.toggled() }
+            else if (controle === "flecheRotation") {
+                r.rotation.currentItem.forceActiveFocus(Qt.TabFocusReason)
+                essai.frapper(Qt.Key_Right)
+            } else if (controle === "echelle" || controle === "rotation") r[controle].contentChildren[rang].click()
+            else r[controle].choisir(rang)
         }
 
         // marqueJauge — place le survol ou le focus du clavier sur la jauge de luminosité, puis lit les marques.
@@ -290,9 +342,9 @@ ShellRoot {
         // Erreurs : aucune. Dépendances : EtatParametres.presents.
         function presents(): string { return JSON.stringify(EtatParametres.presents) }
 
-        // cocherClavier — coche un onglet du rétroéclairage du clavier, comme les flèches du clavier. Entrée : rang.
+        // cocherClavier — clique un onglet du rétroéclairage du clavier. Entrée : rang.
         // Sortie : aucune. Erreurs : page Écran absente, TypeError au journal. Dépendances : PageEcran (onglets).
-        function cocherClavier(rang: int): void { fenetre.conteneur.courante.onglets.currentIndex = rang }
+        function cocherClavier(rang: int): void { fenetre.conteneur.courante.onglets.itemAt(rang).click() }
 
         // rien — ne fait rien : sert à mesurer le coût d'un appel IPC à vide. Entrées : aucune. Sortie : aucune.
         function rien(): void {}

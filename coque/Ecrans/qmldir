@@ -1,0 +1,6 @@
+module Ecrans
+singleton EtatEcrans 1.0 EtatEcrans.qml
+PlanEcrans 1.0 PlanEcrans.qml
+AnneauDecompte 1.0 AnneauDecompte.qml
+CalqueIdentifier 1.0 CalqueIdentifier.qml
+FenetreIdentifier 1.0 FenetreIdentifier.qml

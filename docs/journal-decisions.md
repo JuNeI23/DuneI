@@ -8287,3 +8287,46 @@ bureaux. `SUPER + Maj + n` ne change pas.
 
 *Touché : `config/hypr/modules/clavier.lua`, `config/hypr/modules/couvercle.lua`, `coque/Presquile/bureaux.js`,
 `tests/test_hyprland_clavier.py`, `tests/test_hyprland_couvercle.py`, `tests/test_presquile.py`, fiche et plan de L2-101.*
+
+### D390 · L'agencement des écrans se règle dans Paramètres et s'enregistre par ensemble d'écrans
+
+19 décembre 2026 · L2-102. Hyprland rangeait tout écran inconnu à droite du précédent, quelle que soit sa place sur le
+bureau. La page Écran des Paramètres montre désormais les écrans sur un plan où on les fait glisser, et règle pour
+chacun l'allumage, la résolution, la fréquence, l'échelle et la rotation.
+
+- **Moteur propre à DuneI.** Nicolas a choisi un module Lua de Hyprland (`modules/agencement.lua`) qui lit un fichier
+  d'état écrit par la coque, plutôt qu'un outil tiers : `hyprctl keyword` est refusé sous la configuration en Lua, et une
+  seule fonction émet les règles au démarrage comme à chaud.
+- **Par ensemble d'écrans.** Les positions sont retenues pour chaque combinaison d'écrans branchés, désignés par leur
+  description, et par leur port pour deux écrans identiques. Un ensemble jamais réglé garde les règles du dépôt.
+- **Fichier de données.** `~/.local/state/dunei/ecrans.lua` est lu dans un environnement vide, où rien ne s'exécute ; un
+  fichier illisible ou une entrée malformée est ignoré, avec une ligne au journal, sans arrêter le chargement.
+
+*Touché : `config/hypr/modules/agencement.lua`, `config/hypr/modules/couvercle.lua`, `config/hypr/hyprland.lua`,
+`coque/Ecrans/`, `coque/Luminosite/`, `coque/Parametres/Registre.qml`, `tokens.toml`, tests.*
+
+### D391 · Un réglage d'écran s'essaie quinze secondes, sous un minuteur extérieur à la coque
+
+19 décembre 2026 · L2-102. Un mode que l'écran refuse laisse un écran noir. Déplacer un écran s'applique et s'enregistre
+aussitôt ; tout autre réglage ouvre le dialogue « Garder ce réglage ? » et revient de lui-même au bout de 15 s.
+
+- **Minuteur de systemd.** Il est armé avant l'application et recharge Hyprland même si la coque est tombée. Sa précision
+  est imposée (`AccuracySec=100ms`) : par défaut, systemd s'accorde jusqu'à une minute, 22 s relevées pour 5 demandées.
+- **La coque rétablit aussi.** À zéro, elle recharge elle-même : aucun réglage non confirmé ne survit au dialogue.
+- **Capot fermé.** L'écran interne compte à sa place enregistrée, sans quoi les autres écrans seraient posés sur lui à la
+  réouverture. L'extinction par le capot ne s'écrit jamais.
+- **Dialogue modal.** Premier emploi du composant de la bible : centré, anneau de décompte en haut, voile sur la fenêtre
+  seule ; un clic sur le voile ne ferme pas, Entrée confirme, Échap rétablit.
+- **Recette** (19 décembre 2026). Nicolas a validé à l'écran, TERRA branché. La coque tuée pendant l'essai et le
+  redémarrage de Hyprland n'ont pas été joués avec lui : ils sont couverts par les tests et par la mesure du minuteur.
+
+*Touché : `coque/Ecrans/EtatEcrans.qml`, `coque/Composants/DialogueModal.qml`, `coque/Ecrans/AnneauDecompte.qml`.*
+
+### D392 · Une barre Onglets pose ses segments elle-même, jamais par un Repeater
+
+19 décembre 2026 · L2-102. Dans la fenêtre Paramètres, construite de façon asynchrone, un Repeater range les segments à
+l'envers : « Éteint » réglait « Haut » au rétroéclairage du clavier, en service depuis L2-29, et aucun segment ne
+paraissait coché. `Onglets.poser` et `Onglets.cocher` les créent et les cochent dans l'ordre, et un test refuse tout
+Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fenêtre.
+
+*Touché : `coque/Composants/Onglets.qml`, `coque/Luminosite/PageEcran.qml`, `tests/test_outils.py`.*

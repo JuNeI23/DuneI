@@ -17,6 +17,7 @@ NAMESPACE = re.compile(r'WlrLayershell\.namespace\s*:\s*"([^"]+)"')
 HORS_VERRE: dict[str, str] = {
     "dunei-rideau": "calque opaque d'une configuration Quickshell autonome, qui ne lit pas les jetons : rien à flouter",
     "dunei-capture": "calque transparent posé en permanence, dont le voile est sans flou par exception motivée (il faut voir ce qu'on capture, L2-30, D303)",
+    "dunei-identifier": "numéro d'un écran sur une carte opaque, sans voile ni verre (L2-102)",
     "dunei-pointeur": "calque transparent posé en permanence, qui ne dessine que les ondes du halo du pointeur, sans voile ni verre (L2-36, D375)",
     "dunei-vague": "calque transparent posé en permanence, qui ne peint que l'image figée de l'écran pendant la vague jour/nuit : un flou la brouillerait (L2-86, D387)",
     "dunei-zones": "calque transparent qui ne dessine rien : son masque d'entrée ne couvre que les bandes de révélation des pastilles de fenêtre (L2-42, D382)",
@@ -28,6 +29,19 @@ def declares() -> set[str]:
     d'écran, [bureau].namespace, qui n'est pas flouté ; KeyError si une des deux tables manque."""
     jetons = tomllib.loads((ROOT / "tokens.toml").read_text(encoding="utf-8"))
     return set(jetons["glass"]["namespaces"]) | {jetons["bureau"]["namespace"]}
+
+
+class SegmentsTest(unittest.TestCase):
+    def test_aucun_repeater_dans_onglets(self):
+        """Aucune barre Onglets ne pose ses segments par un Repeater : dans la fenêtre Paramètres, construite de façon
+        asynchrone, il les range en ordre inverse, et un clic règle une autre valeur que celle affichée (L2-102)."""
+        fautifs = []
+        for f in COQUE.rglob("*.qml"):
+            texte = f.read_text(encoding="utf-8")
+            for m in re.finditer(r"^( *)Onglets \{\n(.*?)^\1\}", texte, re.M | re.S):
+                if re.search(r"^ *Repeater \{", m[2], re.M):
+                    fautifs.append(f.relative_to(ROOT).as_posix())
+        self.assertEqual(fautifs, [])
 
 
 class NamespacesTest(unittest.TestCase):

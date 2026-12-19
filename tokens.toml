@@ -654,6 +654,19 @@ haut = 96                     # longueur de la bande haute, comptée depuis le c
 gauche = 48                   # longueur de la bande gauche des flottantes, comptée depuis le même coin
 marge = 6                     # marge de la plaque de verre autour des trois disques
 
+[ecrans]                      # plan des écrans de la page Écran (L2-102) ; lus sous Theme.ecrans.*
+hauteur = 250                 # hauteur de la zone du plan, en px logiques
+part = [0.78, 0.72]           # part de la largeur et de la hauteur de la zone que tient au plus l'ensemble des écrans
+echelle_max = 0.11            # échelle maximale du plan, en px de la zone par px logique d'écran
+ecart = 3                     # écart visible entre deux vignettes attenantes, en px logiques
+eteint = 0.4                  # opacité de la vignette d'un écran éteint
+anneau = 2                    # épaisseur de l'anneau de l'écran choisi, en px logiques
+minuteur = 34                 # diamètre de l'anneau du compte à rebours, dans le dialogue de confirmation
+minuteur_trait = 3            # épaisseur de cet anneau
+numero = 96                   # taille du numéro qu'« Identifier » affiche sur chaque écran, en px logiques
+numero_carte = 160            # côté de la carte qui porte ce numéro
+identifier_ms = 2500          # durée d'affichage des numéros, en ms
+
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple
 row_help = 52                 # hauteur d'une ligne avec texte d'aide

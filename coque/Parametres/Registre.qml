@@ -24,7 +24,8 @@ import Quickshell
 // « Système » ; son index déclare « ne pas déranger » et les applications retirées. Page Écran (L2-29) : PageEcran du
 // module Luminosite, groupe « Système », teinte 4, la seule qu'aucune autre page ne porte ; son index déclare la
 // luminosité et le rétroéclairage du clavier, proposés seulement quand le matériel est repéré (exige « ecran » et
-// « clavier », L2-88). Page Son (L2-66) : PageSon du module Audio, groupe « Système », entre Notifications et Écran,
+// « clavier », L2-88), précédés des réglages des écrans (L2-102), la disposition et Identifier seulement avec plusieurs
+// écrans (exige « ecrans-plusieurs », déclarée par EtatEcrans). Page Son (L2-66) : PageSon du module Audio, groupe « Système », entre Notifications et Écran,
 // teinte 5, la sixième de la palette catégorielle ; son index déclare le volume et la sortie audio (proposés seulement
 // quand une sortie existe : exige « sortie », le volume menant dans la section Sortie, qui disparaît sans elle), le
 // micro (seulement quand une entrée existe : exige « micro » ; les deux conditions sont déclarées par EtatAudio) et
@@ -46,6 +47,12 @@ Singleton {
           ] },
         { id: "ecran", groupe: "Système", libelle: "Écran", glyphe: "video-display", teinte: 4,
           composant: Qt.resolvedUrl("../Luminosite/PageEcran.qml"), index: [
+            { page: "ecran", chemin: ["ecran", "disposition"], libelle: "Disposition", motsCles: ["agencement", "position des écrans", "moniteurs", "deuxième écran"], exige: "ecrans-plusieurs" },
+            { page: "ecran", chemin: ["ecran", "identifier"], libelle: "Identifier", motsCles: ["numéro des écrans", "moniteurs"], exige: "ecrans-plusieurs" },
+            { page: "ecran", chemin: ["ecran", "resolution"], libelle: "Résolution", motsCles: ["définition", "pixels", "taille de l'écran"], exige: "" },
+            { page: "ecran", chemin: ["ecran", "frequence"], libelle: "Fréquence", motsCles: ["rafraîchissement", "hertz", "Hz"], exige: "" },
+            { page: "ecran", chemin: ["ecran", "echelle"], libelle: "Échelle", motsCles: ["zoom", "taille de l'affichage", "agrandir"], exige: "" },
+            { page: "ecran", chemin: ["ecran", "rotation"], libelle: "Rotation", motsCles: ["orientation", "portrait", "paysage", "tourner"], exige: "" },
             { page: "ecran", chemin: ["ecran", "luminosite"], libelle: "Luminosité", motsCles: ["écran", "clarté", "rétroéclairage de l'écran"], exige: "ecran" },
             { page: "ecran", chemin: ["ecran", "clavier"], libelle: "Rétroéclairage du clavier", motsCles: ["touches", "éclairage"], exige: "clavier" }
           ] },

@@ -94,6 +94,9 @@ Singleton {
     // Localisation du pointeur (L2-36) : rayons de départ et de fin d'une onde, épaisseur de l'anneau, nombre d'ondes,
     // décalage entre deux départs (ms), opacité de départ, rayon de l'anneau unique du mouvement réduit, en px logiques.
     readonly property var pointeur: tokens?.pointeur
+    // Plan des écrans (L2-102) : hauteur de la zone, part qu'y tient l'ensemble, échelle maximale, écart entre deux
+    // vignettes, opacité d'un écran éteint, épaisseur de l'anneau du choix.
+    readonly property var ecrans: tokens?.ecrans
     // Agent d'authentification (L2-24) : mise en marche, cotes de l'île, poussée d'échec.
     readonly property var autorisation: tokens?.autorisation
     // Trousseau des secrets (L2-25) : mise en marche du pont des demandes de gnome-keyring.
