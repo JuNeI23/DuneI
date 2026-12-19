@@ -83,12 +83,23 @@ function M.valide(r)
     return type(r.mode) == "string"
 end
 
+-- selecteur : sélecteur Hyprland d'un écran : sa description, que l'écran garde d'une prise à l'autre, ou son nom de
+-- sortie quand la description manque, est celle d'un jumeau ou commence celle d'un autre écran branché (Hyprland compare
+-- « desc: » par préfixe). Entrées : m, l'écran ; moniteurs (liste de M.moniteurs). Sortie : chaîne. Erreurs : aucune.
+-- Dépendances : aucune.
+function M.selecteur(m, moniteurs)
+    if m.cle ~= m.description then return m.nom end
+    for _, o in ipairs(moniteurs) do
+        if o ~= m and o.description:sub(1, #m.description) == m.description then return m.nom end
+    end
+    return "desc:" .. m.description
+end
+
 -- appliquer : émet les règles d'un agencement pour les écrans branchés qu'il nomme.
 -- Entrées : agencement, table { [cle] = entrée } ; ferme (booléen, facultatif), état du couvercle, lu s'il manque.
 -- Sortie : aucune ; M.emis passe à vrai si une règle part. Rien n'est émis si l'agencement éteindrait tous les
 -- écrans branchés, ni si une entrée est malformée. Capot fermé, l'écran interne n'a pas de règle : celle du couvercle vaut.
--- Un écran vise sa description, sauf sans description ou jumeau d'un autre : son nom de sortie (Hyprland compare
--- « desc: » par préfixe). Erreurs : celles de hl.monitor. Dépendances : moniteurs, valide, regle, couvercle.ferme,
+-- Erreurs : celles de hl.monitor. Dépendances : moniteurs, valide, selecteur, regle, couvercle.ferme,
 -- couvercle.est_interne, signaler.
 function M.appliquer(agencement, ferme)
     if ferme == nil then ferme = couvercle.ferme() end
@@ -111,8 +122,7 @@ function M.appliquer(agencement, ferme)
         return
     end
     for _, c in ipairs(cibles) do
-        local selecteur = c.m.cle == c.m.description and "desc:" .. c.m.description or c.m.nom
-        hl.monitor(M.regle(selecteur, c.r))
+        hl.monitor(M.regle(M.selecteur(c.m, moniteurs), c.r))
         M.emis = true
     end
 end

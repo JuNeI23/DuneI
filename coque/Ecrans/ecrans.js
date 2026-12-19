@@ -385,12 +385,17 @@ function depuisLua(texte) {
     }
 }
 
+// reconnu — dit si une valeur lue est un fichier d'état que fusionner sait compléter. Entrée : fichier, la valeur lue.
+// Sortie : booléen. Erreurs : aucune. Dépendances : aucune.
+function reconnu(fichier) {
+    return !!fichier && fichier.version === 1 && !!fichier.ensembles && typeof fichier.ensembles === "object"
+}
+
 // fusionner — fichier d'état où l'agencement d'un ensemble est posé, les autres ensembles gardés.
 // Entrées : fichier, la valeur lue (null ou invalide : fichier neuf) ; cle, celle de l'ensemble ; ag, son agencement.
-// Sortie : { version: 1, ensembles }. Erreurs : aucune. Dépendances : copier.
+// Sortie : { version: 1, ensembles }. Erreurs : aucune. Dépendances : reconnu, copier.
 function fusionner(fichier, cle, ag) {
-    var f = fichier && fichier.version === 1 && fichier.ensembles && typeof fichier.ensembles === "object"
-        ? copier(fichier) : { version: 1, ensembles: {} }
+    var f = reconnu(fichier) ? copier(fichier) : { version: 1, ensembles: {} }
     f.ensembles[cle] = copier(ag)
     return f
 }

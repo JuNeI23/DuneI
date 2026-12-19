@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.34. Historique en fin de document.
+Version 2.35. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **214 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -356,7 +356,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-100 | C | Fait | Encart des pastilles, suites mineures de la relecture finale de L2-42 (D382) — (a) une bande haute ou gauche d'une flottante que couvre en partie une flottante plus récente, sans en couvrir le coin, garde sa zone et vole quelques pixels de pointeur à celle de devant : la retirer ou la découper ; (b) un événement d'une autre fenêtre, ou un changement de bureau sur l'autre écran, cache l'encart affiché : ne cacher que pour la fenêtre visée, son bureau ou son écran ; (c) sous un plein écran vrai, les bandes des flottantes cachées derrière restent posées sur la couche Top : éprouver si elles prennent le pointeur, et sinon écarter tout le bureau ; (d) les valeurs de repli des jetons dans `EtatFenetres.qml` recopient `tokens.toml` et `motion.toml` : un repli neutre tant que les jetons ne sont pas chargés — **fait (D385), recette validée à l'écran le 18 décembre 2026** : bandes découpées par les flottantes plus récentes, encart caché seulement par ce qui touche sa fenêtre, son bureau ou son écran, bureau d'un plein écran vrai écarté (le calque Top n'y prenait déjà plus le pointeur, éprouvé en Hyprland imbriqué), jetons `null` tant que le thème manque |
 | L2-101 | B | Fait | Navigation à deux écrans — **fait (D389), recette validée à l'écran le 18 décembre 2026** : `SUPER + n`, `SUPER` + molette, le clic et la molette sur la presqu'île changent le bureau de l'écran sous le pointeur, échangé avec l'autre écran s'il l'affiche ; capot fermé, l'écran externe affiche aussitôt le bureau de l'écran interne ; recopie écartée |
 | L2-102 | B | Fait | Agencement des écrans — **fait (D390 à D392), recette validée à l'écran le 19 décembre 2026** : avancé de L3-10 ; page Écran des Paramètres avec un plan où l'on fait glisser les écrans, « Identifier », et par écran l'allumage, la résolution, la fréquence, l'échelle et la rotation ; agencement retenu par ensemble d'écrans branchés ; réglage essayé 15 s sous un minuteur de systemd |
-| L2-103 | C | Écrit | Agencement des écrans, suites mineures de la relecture finale de L2-102 — (a) un fichier d'état retouché à la main, que Hyprland lit mais pas la coque (un commentaire en tête, par exemple), est écrasé au réglage suivant : en garder une copie ; (b) la règle d'un écran dont la description commence celle d'un autre vise les deux : passer par le port dans ce cas |
+| L2-103 | C | Fait | Agencement des écrans, suites mineures de la relecture finale de L2-102 — **fait (D393)** : (a) le fichier d'état est relu avant chaque écriture, et copié en `ecrans.lua.copie` quand la coque ne sait pas le lire ; (b) un écran dont la description commence celle d'un autre écran branché est visé par son port |
 
 ### Lot 3 — la bascule
 
@@ -586,6 +586,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.32 | 2026-12-18 | L1-09 : recette avec écran externe, plantage de la coque à l'ajout d'un écran corrigé (D388) ; ajout de L2-101, fonctionnement à deux écrans |
 | 2.33 | 2026-12-18 | L2-101 fait (D389) : navigation à deux écrans, recette validée ; L3-10 avancé au lot 2 (L2-102) |
 | 2.34 | 2026-12-19 | L2-102 fait (D390 à D392) : agencement des écrans, recette validée ; ajout de L2-103, suites mineures ; 214 éléments |
+| 2.35 | 2026-12-19 | L2-103 fait (D393) : suites mineures de l'agencement des écrans ; 214 éléments |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.01. Historique en fin de document.
+Version 2.02. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3352,9 +3352,12 @@ côté le plus proche d'un autre écran, et l'agencement vaut aussitôt. « Iden
 
 - **Fichier d'état** : `~/.local/state/dunei/ecrans.lua`, propre à la machine, hors du dépôt. Une entrée par ensemble
   d'écrans branchés ; chaque écran y est désigné par sa description, suivie de son port pour deux écrans identiques. Pour
-  revenir aux règles du dépôt : supprimer ce fichier puis `hyprctl reload`.
+  revenir aux règles du dépôt : supprimer ce fichier puis `hyprctl reload`. La coque le relit avant chaque écriture et
+  garde donc une retouche faite à la main ; un texte qu'elle ne sait pas lire (un commentaire, par exemple) est d'abord
+  copié en `ecrans.lua.copie`, qui ne garde que la dernière copie (D393).
 - **Module Hyprland** : `config/hypr/modules/agencement.lua`, chargé après le fichier machine, dont il l'emporte, et avant
-  `couvercle.lua`, qui l'emporte sur lui. Il se réévalue 50 ms après chaque branchement. Ses refus se lisent par
+  `couvercle.lua`, qui l'emporte sur lui. Il se réévalue 50 ms après chaque branchement. Il vise un écran
+  par sa description, ou par son port si cette description commence celle d'un autre écran branché. Ses refus se lisent par
   `journalctl -t dunei-agencement`.
 - **Coque** : `coque/Ecrans/` (`EtatEcrans.qml`, état et essai ; `ecrans.js`, géométrie et lecture du fichier ;
   `PlanEcrans.qml`, le plan ; `CalqueIdentifier.qml`, les numéros) et `coque/Luminosite/ReglagesEcran.qml`.
@@ -3387,6 +3390,7 @@ côté le plus proche d'un autre écran, et l'agencement vaut aussitôt. « Iden
 | 1.99 | 2026-12-18 | Recette de la veille avec écran externe faite (L1-09) ; plantage de la coque à l'ajout d'un écran corrigé (D388) |
 | 2.00 | 2026-12-18 | Écrans : navigation à deux écrans, le bureau vient sur l'écran sous le pointeur (L2-101, D389) |
 | 2.01 | 2026-12-19 | Agencement des écrans : page Écran, fichier d'état, module Hyprland et minuteur de retour (L2-102, D390, D391) |
+| 2.02 | 2026-12-19 | Agencement des écrans : copie d'un fichier d'état illisible pour la coque, écran visé par son port si sa description commence celle d'un autre (L2-103, D393) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

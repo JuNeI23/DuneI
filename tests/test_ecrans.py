@@ -391,6 +391,42 @@ class EtatEcransTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((ens[TERRA]["x"], ens[PORTABLE]["x"]), (0, 1680))
         self.assertEqual(sorted(p.name for p in self.fichier.parent.iterdir()), ["ecrans.lua"])  # aucun temporaire
 
+    def deplacer_sur(self, texte: str) -> None:
+        """Retouche le fichier d'état une fois la coque lancée, puis déplace un écran et attend l'écriture.
+        Entrée : texte, le contenu retouché. Sortie : aucune. Erreurs : échec au délai. Dépendances : preparer, ipc."""
+        self.preparer()
+        self.fichier.parent.mkdir(parents=True, exist_ok=True)
+        self.fichier.write_text(texte, encoding="utf-8")
+        self.ipc("deplacer", "HDMI-A-1", -1700, 0)
+        self.jusqua(lambda: self.fichier.read_text(encoding="utf-8") != texte, "fichier jamais écrit")
+        self.assertIn(f"{PORTABLE}|{TERRA}", self.lire_fichier()["ensembles"])
+
+    def test_fichier_illisible_copie(self):
+        """Un fichier que la coque ne sait pas lire (un commentaire, une autre version) est copié avant l'écriture."""
+        texte = "-- à moi\nreturn { version = 1, ensembles = { A = {} } }\n"
+        self.deplacer_sur(texte)
+        self.assertEqual((self.fichier.parent / "ecrans.lua.copie").read_text(encoding="utf-8"), texte)
+
+    def test_fichier_autre_version_copie(self):
+        texte = "return { version = 2, ensembles = {} }\n"
+        self.deplacer_sur(texte)
+        self.assertEqual((self.fichier.parent / "ecrans.lua.copie").read_text(encoding="utf-8"), texte)
+
+    def test_fichier_retouche_lisible_garde(self):
+        """Une retouche que la coque sait lire, faite après sa dernière lecture, est gardée, sans copie."""
+        self.deplacer_sur("return { version = 1, ensembles = { A = {} } }\n")
+        self.assertIn("A", self.lire_fichier()["ensembles"])
+        self.assertEqual(sorted(p.name for p in self.fichier.parent.iterdir()), ["ecrans.lua"])
+
+    def test_copie_impossible_n_ecrit_pas(self):
+        """Sans copie possible, le fichier retouché reste intact et Hyprland recharge l'agencement enregistré."""
+        self.preparer()
+        (self.fichier.parent / "ecrans.lua.copie" / "ecrans.lua").mkdir(parents=True)
+        self.fichier.write_text("-- à moi\nreturn {}\n", encoding="utf-8")
+        self.ipc("deplacer", "HDMI-A-1", -1700, 0)
+        self.jusqua(lambda: "hyprctl reload" in self.appels(), "aucun rechargement")
+        self.assertEqual(self.fichier.read_text(encoding="utf-8"), "-- à moi\nreturn {}\n")
+
     def test_echec_relit(self):
         """Un déplacement que Hyprland refuse n'écrit rien et fait relire les écrans, pour que le plan revienne au réel."""
         self.preparer()

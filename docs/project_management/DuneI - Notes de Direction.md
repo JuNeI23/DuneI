@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.25. Historique en fin de document.
+Version 2.26. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -866,6 +866,8 @@ La navigation à deux écrans est écrite (L2-101, D389). Le contrôle suit le p
 
 L'agencement des écrans est écrit (L2-102, D390 à D392). Dans Paramètres, la page Écran montre les écrans sur un plan où l'on fait glisser leurs vignettes, qui s'aimantent l'une à l'autre, et règle pour chacun l'allumage, la résolution, la fréquence, l'échelle et la rotation ; « Identifier » affiche un grand numéro sur chaque écran. Les places sont retenues pour chaque ensemble d'écrans branchés. Un déplacement vaut aussitôt ; tout autre réglage s'essaie 15 s derrière un dialogue, et revient seul s'il n'est pas confirmé, même si la coque tombe. La relecture finale a trouvé un retour qui pouvait tarder d'une minute et des écrans empilés après un réglage capot fermé, corrigés avant la recette. Au passage, le rétroéclairage du clavier, dont les choix étaient rangés à l'envers dans Paramètres, est réparé. Nicolas a validé l'ensemble à l'écran le 19 décembre 2026. Prochaine étape : à choisir par Nicolas dans le backlog.
 
+Les deux suites mineures de l'agencement des écrans sont faites (L2-103, D393). Un fichier d'état retouché à la main n'est plus perdu : la coque le relit avant d'écrire et copie ce qu'elle ne sait pas lire. Deux écrans dont la description de l'un commence celle de l'autre ne reçoivent plus la même règle. Prochaine étape : à choisir par Nicolas dans le backlog.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -892,6 +894,7 @@ L'agencement des écrans est écrit (L2-102, D390 à D392). Dans Paramètres, la
 | 2.23 | 2026-12-18 | L1-09 : recette avec écran externe, plantage de la coque à l'ajout d'un écran corrigé (D388) ; prochaine étape : L2-101, fonctionnement à deux écrans |
 | 2.24 | 2026-12-18 | L2-101 fait (D389), navigation à deux écrans validée ; prochaine étape : L2-102, agencement des écrans |
 | 2.25 | 2026-12-19 | L2-102 fait (D390 à D392), agencement des écrans validé ; prochaine étape à choisir par Nicolas |
+| 2.26 | 2026-12-19 | L2-103 fait (D393), suites de l'agencement des écrans ; prochaine étape à choisir par Nicolas |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |
