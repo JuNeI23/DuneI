@@ -193,6 +193,23 @@ class EcransJsTest(EssaiCoque, unittest.TestCase):
         self.appeler("aimanter", plan, "HDMI-A-1", -1700, 0)
         self.assertEqual(plan, PLAN)
 
+    def trois(self) -> list:
+        """Trois écrans de 1000 × 1000 en rangée, A, B puis C. Sortie : le plan. Erreurs : aucune."""
+        return [ecran(1000, 1000, 1, 0, nom=n, description=n, cle=n, x=1000 * i) for i, n in enumerate("ABC")]
+
+    def test_aimanter_rattache_les_autres(self):
+        # B, au milieu, part sous A : C se retrouverait seul, il revient contre l'ensemble ; A et B gardent leur place.
+        r = par_nom(self.appeler("aimanter", self.trois(), "B", 0, 1000))
+        self.assertEqual([(r[n]["x"], r[n]["y"]) for n in "ABC"], [(0, 0), (0, 1000), (1000, 0)])
+
+    def test_recoller_garde_les_liens(self):
+        # A (à gauche) et B (dessous) ne tiennent l'un à l'autre que par C, dernier dans l'ordre : rien ne bouge.
+        plan = self.trois()
+        for e, (x, y) in zip(plan, ((0, 0), (900, 1000), (1000, 0))):
+            e["x"], e["y"] = x, y
+        plan[0]["mode"]["h"] = 900
+        self.assertEqual(self.appeler("recoller", plan), plan)
+
     def test_recoller_apres_changement_de_taille(self):
         plan = copie(PLAN_COTE_A_COTE)
         plan[0]["echelle"] = 1  # le portable grandit de 1536 à 1920 de large
@@ -217,16 +234,23 @@ class EcransJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(a[TERRA], {"mode": "1680x1050@60", "x": 1536, "y": 0, "echelle": 1, "rotation": 0,
                                     "allume": True})
         ecrans = self.appeler("sorties", json.dumps(DEUX))
-        self.assertEqual(self.appeler("agencement", ecrans, False, {})[TERRA]["mode"], "1680x1050@59.95")
+        self.assertEqual(self.appeler("agencement", ecrans)[TERRA]["mode"], "1680x1050@59.95")
 
-    def test_capot_ferme_garde_allume(self):
+    def test_deplier(self):
+        # Capot fermé, l'écran interne compte comme allumé, à sa géométrie enregistrée, sinon à sa place présente.
         plan = copie(PLAN_COTE_A_COTE)
-        plan[0]["allume"] = False
-        self.assertTrue(self.appeler("agencement", plan, True, {})[PORTABLE]["allume"])
-        confirme = {PORTABLE: {"mode": "1920x1200@60", "x": 1680, "y": 0, "echelle": 1.25, "rotation": 0,
+        plan[0].update(allume=False, x=0, mode={"l": 1280, "h": 720, "f": 60}, echelle=1)
+        self.assertTrue(self.appeler("deplier", plan, True, {})[0]["allume"])
+        confirme = {PORTABLE: {"mode": "1920x1200@60.01", "x": 1680, "y": 5, "echelle": 1.25, "rotation": 1,
                                "allume": True}}
-        self.assertEqual(self.appeler("agencement", plan, True, confirme)[PORTABLE], confirme[PORTABLE])
-        self.assertFalse(self.appeler("agencement", plan, False, confirme)[PORTABLE]["allume"])
+        e = self.appeler("deplier", plan, True, confirme)[0]
+        self.assertEqual((e["mode"], e["x"], e["y"], e["echelle"], e["rotation"], e["allume"]),
+                         ({"l": 1920, "h": 1200, "f": 60.01}, 1680, 5, 1.25, 1, True))
+        self.assertEqual(self.appeler("deplier", plan, False, confirme), plan)
+        # Une entrée enregistrée abîmée est ignorée ; un écran interne éteint exprès le reste.
+        self.assertTrue(self.appeler("deplier", plan, True, {PORTABLE: {"allume": True}})[0]["allume"])
+        confirme[PORTABLE]["allume"] = False
+        self.assertFalse(self.appeler("deplier", plan, True, confirme)[0]["allume"])
 
     def test_lua_aller_retour(self):
         fichier = {"version": 1, "ensembles": {f"{PORTABLE}|{TERRA}": {
@@ -271,7 +295,7 @@ FAUX = {
     "systemctl": '#!/bin/sh\nd=$(dirname "$0")\nprintf "systemctl %s\\n" "$*" >> "$d/appels"\nexit 0\n',
     "busctl": '#!/bin/sh\nd=$(dirname "$0")\ncat "$d/capot" 2>/dev/null || echo "b false"\n',
 }
-MINUTEUR = "systemd-run --user --unit=dunei-ecrans-retour --on-active=15s hyprctl reload"
+MINUTEUR = "systemd-run --user --unit=dunei-ecrans-retour --on-active=15s --timer-property=AccuracySec=100ms --collect hyprctl reload"
 ARRET = "systemctl --user stop dunei-ecrans-retour.timer"
 
 # Lecteur Lua du fichier d'état : le relit comme le module (loadfile, environnement vide) et l'imprime en JSON.
@@ -397,12 +421,63 @@ class EtatEcransTest(EssaiCoque, unittest.TestCase):
         self.assertFalse(any(a.startswith("hyprctl eval") for a in self.appels()))
         self.assertFalse(self.etat()["essai"])
 
+    def test_application_refusee(self):
+        """Un réglage que Hyprland refuse ferme l'essai et recharge : Garder n'a rien à enregistrer."""
+        self.preparer()
+        (self.dir / "echec").write_text("", encoding="utf-8")
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: "hyprctl reload" in self.appels(), "aucun rechargement")
+        self.assertFalse(self.etat()["essai"])
+
+    def test_minuteur_refuse_au_second_reglage(self):
+        """Le premier réglage, appliqué mais non confirmé, ne reste pas sans minuteur : il est rechargé."""
+        self.preparer()
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
+        (self.dir / "refus").write_text("", encoding="utf-8")
+        self.ipc("regler", "HDMI-A-1", "rotation", "1")
+        self.jusqua(lambda: "hyprctl reload" in self.appels(), "aucun rechargement")
+        self.assertFalse(self.etat()["essai"])
+
+    def test_echeance_recharge(self):
+        """À zéro, la coque recharge elle-même : aucun réglage non confirmé ne survit au dialogue."""
+        self.preparer()
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        fin = time.monotonic() + 20
+        while "hyprctl reload" not in self.appels() and time.monotonic() < fin:
+            time.sleep(0.2)
+        self.assertIn("hyprctl reload", self.appels())
+        self.assertFalse(self.etat()["essai"])
+        self.assertFalse(self.fichier.exists())
+
+    def test_etapes_perimees(self):
+        """Un essai clos avant d'être appliqué ne s'applique plus : les étapes en attente sont abandonnées."""
+        lent = FAUX["systemd-run"].replace("exit 0", "sleep 1\nexit 0")
+        self.preparer()
+        (self.dir / "systemd-run").write_text(lent, encoding="utf-8")
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: MINUTEUR in self.appels())
+        self.ipc("retablir")
+        self.jusqua(lambda: "hyprctl reload" in self.appels(), "aucun rechargement")
+        self.assertFalse(any(a.startswith("hyprctl eval") for a in self.appels()), self.appels())
+
+    def test_relecture_differee(self):
+        """Hyprland applique ses règles un peu après l'événement : la page se relit une seconde fois."""
+        self.preparer()
+        time.sleep(0.4)
+        avant = self.journal().count("ecrans : relu")
+        subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "simuler", "monitoradded"],
+                       check=True, capture_output=True, timeout=DELAI)
+        self.jusqua(lambda: self.journal().count("ecrans : relu") >= avant + 2, "aucune seconde relecture")
+
     def test_garder(self):
         self.preparer()
         self.ipc("regler", "HDMI-A-1", "rotation", "1")
         self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
         self.ipc("garder")
-        self.jusqua(lambda: ARRET in self.appels(), "minuteur jamais arrêté")
+        self.jusqua(lambda: self.fichier.exists(), "fichier jamais écrit")
+        appels = self.appels()
+        self.assertIn(ARRET, appels[appels.index(MINUTEUR):])  # arrêté avant l'écriture : il ne peut plus la doubler
         self.assertEqual(self.lire_fichier()["ensembles"][f"{PORTABLE}|{TERRA}"][TERRA]["rotation"], 1)
         self.assertFalse(self.etat()["essai"])
 
@@ -452,10 +527,24 @@ class EtatEcransTest(EssaiCoque, unittest.TestCase):
     def test_capot_ferme_n_ecrit_pas_eteint(self):
         self.preparer([dict(DEUX[0], disabled=True), DEUX[1]], capot=True)
         self.assertTrue(self.etat()["capotFerme"])
-        self.ipc("deplacer", "HDMI-A-1", 1536, 0)
+        self.ipc("regler", "HDMI-A-1", "echelle", "1.25")
+        self.jusqua(lambda: any(a.startswith("hyprctl eval") for a in self.appels()))
+        self.ipc("garder")
         self.jusqua(lambda: self.fichier.exists(), "fichier jamais écrit")
-        self.assertTrue(self.lire_fichier()["ensembles"][f"{PORTABLE}|{TERRA}"][PORTABLE]["allume"])
-        self.assertIn("true)", self.appels()[0])  # appliquer(…, true) : le module laisse l'écran interne au couvercle
+        ens = self.lire_fichier()["ensembles"][f"{PORTABLE}|{TERRA}"]
+        self.assertTrue(ens[PORTABLE]["allume"])
+        # Capot rouvert, les deux écrans sont côte à côte, et non l'un sur l'autre.
+        self.assertEqual((ens[PORTABLE]["x"], ens[TERRA]["x"]), (0, 1536))
+        # Le module lit le couvercle lui-même, au moment d'appliquer.
+        self.assertTrue(next(a for a in self.appels() if a.startswith("hyprctl eval")).endswith("})"))
+
+    def test_glisser_un_ecran_seul(self):
+        """Sans autre écran allumé, un glissement ne dit rien : rien n'est appliqué ni écrit."""
+        self.preparer([dict(DEUX[0], disabled=True), DEUX[1]], capot=True)
+        self.ipc("deplacer", "HDMI-A-1", -3000, 0)
+        time.sleep(0.5)
+        self.assertEqual(self.appels(), [])
+        self.assertFalse(self.fichier.exists())
 
     def test_identifier(self):
         self.preparer()

@@ -65,7 +65,7 @@ Item {
     readonly property alias apparitionClavier: apparitionClavier
 
     implicitHeight: colonne.implicitHeight
-    Component.onCompleted: EtatLuminosite.reperer()
+    Component.onCompleted: { EtatLuminosite.reperer(); EtatEcrans.relire() }
     onRejointChanged: relacher()
 
     // atteindre — conduit à un réglage de la page. Entrée : chemin, ancre au format de recherche.js (la page, puis

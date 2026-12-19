@@ -209,9 +209,10 @@ function poser(e, x, y, poses) {
              y: Math.min.apply(null, rects.map(function (o) { return o.y })) }
 }
 
-// aimanter — pose un écran lâché sur le plan contre le côté le plus proche d'un autre écran allumé, puis ramène
-// l'ensemble en 0,0. Entrées : ecrans ; nom, la sortie lâchée ; x, y, le point lâché en pixels logiques.
-// Sortie : nouvelle liste. Erreurs : aucune ; un nom inconnu rend la liste normalisée. Dépendances : poser, normaliser.
+// aimanter — pose un écran lâché sur le plan contre le côté le plus proche d'un autre écran allumé, rattache ceux que
+// son départ a détachés, puis ramène l'ensemble en 0,0. Entrées : ecrans ; nom, la sortie lâchée ; x, y, le point lâché
+// en pixels logiques. Sortie : nouvelle liste. Erreurs : aucune ; un nom inconnu rend la liste recollée.
+// Dépendances : poser, recoller.
 function aimanter(ecrans, nom, x, y) {
     var r = copier(ecrans), e = r.find(function (o) { return o.nom === nom })
     if (e) {
@@ -219,29 +220,62 @@ function aimanter(ecrans, nom, x, y) {
         e.x = p.x
         e.y = p.y
     }
-    return normaliser(r)
+    return recoller(r, nom)
 }
 
-// recoller — après un changement de taille ou d'allumage, reprend les écrans allumés dans l'ordre (x, y) et repose
-// chacun qui recouvre un écran déjà en place ou ne le touche pas ; puis ramène l'ensemble en 0,0. Un écran rallumé
-// loin de tout se pose ainsi contre le côté le plus proche, à droite de l'ensemble s'il était à droite.
-// Entrée : ecrans. Sortie : nouvelle liste. Erreurs : aucune. Dépendances : poser, rectangle, recouvrent, touchent,
-// normaliser.
-function recoller(ecrans) {
+// recoller — après un changement de taille, de place ou d'allumage, garde en place tout ce qui tient à l'ancre, de proche
+// en proche et sans recouvrement, et repose contre l'ensemble chaque écran allumé qui en est détaché ou le recouvre ;
+// puis ramène l'ensemble en 0,0. Un écran rallumé loin de tout se pose ainsi contre le côté le plus proche, à droite de
+// l'ensemble s'il était à droite. Entrées : ecrans ; ancre, la sortie qui ne bouge pas, le premier écran allumé dans
+// l'ordre (x, y) sans elle. Sortie : nouvelle liste. Erreurs : aucune. Dépendances : poser, rectangle, recouvrent,
+// touchent, normaliser.
+function recoller(ecrans, ancre) {
     var r = copier(ecrans), poses = []
-    r.filter(function (e) { return e.allume })
-     .sort(function (a, b) { return a.x - b.x || a.y - b.y })
-     .forEach(function (e) {
-        var moi = rectangle(e), rects = poses.map(rectangle)
-        if (poses.length && (rects.some(function (p) { return recouvrent(moi, p) })
-                             || !rects.some(function (p) { return touchent(moi, p) }))) {
+    var reste = r.filter(function (e) { return e.allume }).sort(function (a, b) {
+        return (b.nom === ancre) - (a.nom === ancre) || a.x - b.x || a.y - b.y
+    })
+    while (reste.length) {
+        var rects = poses.map(rectangle)
+        var i = poses.length ? reste.findIndex(function (e) {
+            var moi = rectangle(e)
+            return rects.some(function (p) { return touchent(moi, p) }) && !rects.some(function (p) { return recouvrent(moi, p) })
+        }) : 0
+        var e = reste.splice(Math.max(i, 0), 1)[0]
+        if (i < 0) {
             var p = poser(e, e.x, e.y, poses)
             e.x = p.x
             e.y = p.y
         }
         poses.push(e)
-    })
+    }
     return normaliser(r)
+}
+
+// deplier — écrans tels qu'ils seront capot ouvert : l'écran interne, que le couvercle a éteint, reprend sa géométrie
+// enregistrée, ou reste à sa place présente, allumé. Sans cela, un changement capot fermé placerait les autres écrans sur
+// le sien, et le couvercle s'écrirait comme une extinction voulue. Entrées : ecrans ; capotFerme ; confirme, l'agencement
+// enregistré de l'ensemble ({} s'il n'y en a pas). Sortie : nouvelle liste, pareille capot ouvert. Erreurs : aucune ; une
+// entrée enregistrée sans mode lisible est ignorée. Dépendances : copier, lireMode.
+function deplier(ecrans, capotFerme, confirme) {
+    var r = copier(ecrans)
+    if (capotFerme) r.filter(function (e) { return e.interne }).forEach(function (e) {
+        var c = confirme && confirme[e.cle], m = c && lireMode(c.mode)
+        e.allume = !(m && c.allume === false)
+        if (!m) return
+        e.mode = m
+        e.x = c.x
+        e.y = c.y
+        e.echelle = c.echelle
+        e.rotation = c.rotation
+    })
+    return r
+}
+
+// lireMode — lit un mode au format de Hyprland. Entrée : texte, « LxH@F ». Sortie : { l, h, f }, ou null s'il n'en est pas
+// un. Erreurs : aucune. Dépendances : aucune.
+function lireMode(texte) {
+    var m = /^(\d+)x(\d+)@([\d.]+)$/.exec(String(texte))
+    return m ? { l: +m[1], h: +m[2], f: +m[3] } : null
 }
 
 // texteMode — mode d'un écran au format de Hyprland. Entrée : m, { l, h, f }. Sortie : « LxH@F », F entier s'il l'est,
@@ -250,17 +284,12 @@ function texteMode(m) {
     return m.l + "x" + m.h + "@" + centieme(m.f)
 }
 
-// agencement — agencement à enregistrer pour un ensemble d'écrans.
-// Entrées : ecrans ; capotFerme, vrai quand le couvercle a éteint l'écran interne ; confirme, l'agencement
-// enregistré de l'ensemble ({} s'il n'y en a pas). Sortie : agencement par clé. Capot fermé, l'écran interne reprend
-// son entrée confirmée, ou reste allumé à sa place présente : le couvercle ne s'écrit jamais.
-// Erreurs : aucune. Dépendances : texteMode, copier.
-function agencement(ecrans, capotFerme, confirme) {
+// agencement — agencement à enregistrer pour un ensemble d'écrans. Entrée : ecrans, dépliés (voir deplier).
+// Sortie : agencement par clé. Erreurs : aucune. Dépendances : texteMode.
+function agencement(ecrans) {
     var a = {}
     ecrans.forEach(function (e) {
-        if (capotFerme && e.interne && confirme && confirme[e.cle]) { a[e.cle] = copier(confirme[e.cle]); return }
-        a[e.cle] = { mode: texteMode(e.mode), x: e.x, y: e.y, echelle: e.echelle, rotation: e.rotation,
-                     allume: capotFerme && e.interne ? true : e.allume }
+        a[e.cle] = { mode: texteMode(e.mode), x: e.x, y: e.y, echelle: e.echelle, rotation: e.rotation, allume: e.allume }
     })
     return a
 }

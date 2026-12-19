@@ -72,18 +72,33 @@ function M.regle(selecteur, r)
     return { output = selecteur, mode = r.mode, position = r.x .. "x" .. r.y, scale = r.echelle, transform = r.rotation }
 end
 
+-- valide : dit si une entrée du fichier d'état a tous ses champs, du bon type. Entrée : r, une valeur quelconque.
+-- Sortie : booléen. Erreurs : aucune. Dépendances : aucune.
+function M.valide(r)
+    if type(r) ~= "table" or type(r.allume) ~= "boolean" then return false end
+    if not r.allume then return true end
+    for _, champ in ipairs({ "x", "y", "echelle", "rotation" }) do
+        if type(r[champ]) ~= "number" then return false end
+    end
+    return type(r.mode) == "string"
+end
+
 -- appliquer : émet les règles d'un agencement pour les écrans branchés qu'il nomme.
 -- Entrées : agencement, table { [cle] = entrée } ; ferme (booléen, facultatif), état du couvercle, lu s'il manque.
 -- Sortie : aucune ; M.emis passe à vrai si une règle part. Rien n'est émis si l'agencement éteindrait tous les
--- écrans branchés. Capot fermé, l'écran interne n'a pas de règle : celle du couvercle vaut.
+-- écrans branchés, ni si une entrée est malformée. Capot fermé, l'écran interne n'a pas de règle : celle du couvercle vaut.
 -- Un écran vise sa description, sauf sans description ou jumeau d'un autre : son nom de sortie (Hyprland compare
--- « desc: » par préfixe). Erreurs : celles de hl.monitor. Dépendances : moniteurs, regle, couvercle.ferme,
+-- « desc: » par préfixe). Erreurs : celles de hl.monitor. Dépendances : moniteurs, valide, regle, couvercle.ferme,
 -- couvercle.est_interne, signaler.
 function M.appliquer(agencement, ferme)
     if ferme == nil then ferme = couvercle.ferme() end
     local moniteurs, cibles, allumes = M.moniteurs(), {}, 0
     for _, m in ipairs(moniteurs) do
         local r = agencement[m.cle]
+        if r ~= nil and not M.valide(r) then
+            M.signaler("agencement ignoré, entrée malformée pour " .. m.cle)
+            return
+        end
         if ferme and #moniteurs > 1 and couvercle.est_interne(m.nom) then
             r = nil   -- Éteint par le couvercle, qui l'emporte : ni règle ni compte.
         elseif not r or r.allume then

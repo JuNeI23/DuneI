@@ -73,7 +73,8 @@ Item {
     Ressort { id: apparition; transition: "overlay"; nature: "fondu"; cible: dialogue.ouvert ? 1 : 0 }
 
     Shortcut { sequences: ["Escape"]; enabled: dialogue.ouvert; onActivated: dialogue.neutre() }
-    Shortcut { sequences: ["Return", "Enter"]; enabled: dialogue.ouvert; onActivated: dialogue.principal() }
+    // Sans répétition : une Entrée encore tenue, du choix qui a ouvert le dialogue, ne le confirme pas.
+    Shortcut { sequences: ["Return", "Enter"]; autoRepeat: false; enabled: dialogue.ouvert; onActivated: dialogue.principal() }
 
     Rectangle {
         id: voile

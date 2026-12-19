@@ -101,6 +101,18 @@ class AgencementTest(unittest.TestCase):
         self.assertFalse(self.existe)
         self.assertEqual([l[0] for l in out], ["exec"])
 
+    def test_entree_malformee(self):
+        # Une entrée abîmée n'arrête pas le chargement : tout l'agencement est ignoré, une ligne au journal.
+        bon = '{ mode = "1680x1050@59.95", x = 0, y = 0, echelle = 1, rotation = 0, allume = true }'
+        for mauvais in ("3", "{ allume = true }", "{ x = 0, y = 0 }",
+                        '{ mode = "1920x1200@60", x = "a", y = 0, echelle = 1, rotation = 0, allume = true }'):
+            fichier = (f'return {{ version = 1, ensembles = {{ ["{PORTABLE}|{TERRA}"] = {{ '
+                       f'["{PORTABLE}"] = {mauvais}, ["{TERRA}"] = {bon} }} }} }}')
+            with self.subTest(mauvais=mauvais):
+                lignes = self.lines(DEUX + "M.apply()", fichier)
+                self.assertEqual([l[0] for l in lignes], ["exec"], lignes)
+                self.assertIn("logger", lignes[0][1])
+
     def test_eteint(self):
         out = self.lines(DEUX + "M.apply()\n", ENTREE.format(p=PORTABLE, t=TERRA, a="false", b="true"))
         self.assertIn(["monitor", f"desc:{PORTABLE}", "eteint"], out)
