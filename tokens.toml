@@ -678,6 +678,7 @@ trait = 4                     # hauteur des lignes de texte miniatures
 carte = 15                    # hauteur des cartes miniatures
 discret = 0.35                # opacité des lignes secondaires de la colonne miniature
 fond_largeur = 160            # largeur de l'aperçu du fond d'écran, au format 16:9
+decodage = 480                # largeur de décodage du fond réduit, en px logiques, commune aux trois aperçus
 
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple

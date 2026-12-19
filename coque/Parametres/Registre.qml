@@ -14,7 +14,7 @@ import Quickshell
 // index de toutes les pages. Fonction : page.
 // Erreurs : aucune.
 // Dépendances : Quickshell (Singleton) ; les fichiers de page nommés par composant.
-// Ordre (D328) : le groupe « Système » (Notifications, Son, Écran) vient avant « Réseau » (Wi-Fi, Filaire, VPN), pour
+// Ordre (D328) : le groupe « Système » (Notifications, Son, Écran, Apparence) vient avant « Réseau » (Wi-Fi, Filaire, VPN), pour
 // que la page la plus lourde à construire, Wi-Fi, ne soit pas celle qui ouvre l'application.
 // Pages du réseau : PageWifi, PageFilaire et PageVpn du module Reseau, nommées par leur URL (aucun import : le
 // registre ne charge rien). L'index de la page Wi-Fi déclare l'interrupteur, le réseau joint et ses tuiles (proposés
@@ -29,7 +29,9 @@ import Quickshell
 // teinte 5, la sixième de la palette catégorielle ; son index déclare le volume et la sortie audio (proposés seulement
 // quand une sortie existe : exige « sortie », le volume menant dans la section Sortie, qui disparaît sans elle), le
 // micro (seulement quand une entrée existe : exige « micro » ; les deux conditions sont déclarées par EtatAudio) et
-// les applications (« mixeur »). Les conditions sont déclarées par les services, voir EtatParametres.declarer.
+// les applications (« mixeur »). Page Apparence (L2-52) : PageApparence du module Apparence, groupe « Système », après
+// Écran, teinte 6, la septième, voisine de celle d'Écran (les pages d'un groupe ont des teintes voisines) ; son index
+// déclare le thème, la nuit thématisée, le fond d'écran et le mouvement réduit. Les conditions sont déclarées par les services, voir EtatParametres.declarer.
 Singleton {
     property var pages: [
         { id: "notifications", groupe: "Système", libelle: "Notifications", glyphe: "preferences-system-notifications", teinte: 0,
@@ -55,6 +57,13 @@ Singleton {
             { page: "ecran", chemin: ["ecran", "rotation"], libelle: "Rotation", motsCles: ["orientation", "portrait", "paysage", "tourner"], exige: "" },
             { page: "ecran", chemin: ["ecran", "luminosite"], libelle: "Luminosité", motsCles: ["écran", "clarté", "rétroéclairage de l'écran"], exige: "ecran" },
             { page: "ecran", chemin: ["ecran", "clavier"], libelle: "Rétroéclairage du clavier", motsCles: ["touches", "éclairage"], exige: "clavier" }
+          ] },
+        { id: "apparence", groupe: "Système", libelle: "Apparence", glyphe: "preferences-desktop-theme", teinte: 6,
+          composant: Qt.resolvedUrl("../Apparence/PageApparence.qml"), index: [
+            { page: "apparence", chemin: ["apparence", "theme"], libelle: "Thème", motsCles: ["jour", "nuit", "clair", "sombre", "mode sombre", "couleurs"], exige: "" },
+            { page: "apparence", chemin: ["apparence", "nuit"], libelle: "Nuit thématisée", motsCles: ["famille", "dominante", "teinte du fond"], exige: "" },
+            { page: "apparence", chemin: ["apparence", "fond"], libelle: "Fond d'écran", motsCles: ["image", "papier peint", "galerie", "bureau"], exige: "" },
+            { page: "apparence", chemin: ["apparence", "mouvement"], libelle: "Réduire les animations", motsCles: ["mouvement réduit", "transitions", "accessibilité"], exige: "" }
           ] },
         { id: "wifi", groupe: "Réseau", libelle: "Wi-Fi", glyphe: "network-wireless-signal-excellent", teinte: 3,
           composant: Qt.resolvedUrl("../Reseau/PageWifi.qml"), index: [

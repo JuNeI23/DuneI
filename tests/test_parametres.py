@@ -12,6 +12,8 @@ import subprocess
 import time
 import unittest
 
+from PIL import Image
+
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 from tests.test_ecrans import DEUX, FAUX
 from tests.test_luminosite import FAUX_BUSCTL, vers_brut
@@ -144,7 +146,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         # Le registre nomme la vraie page Wi-Fi (le banc la remplace par une page factice pour ne pas lire le réseau
         # de la machine) et déclare son index : l'interrupteur, le réseau joint et ses tuiles, qui exigent un réseau
         # joint, les réseaux enregistrés et le réseau masqué.
-        notifications, son, ecran, wifi, filaire, vpn = json.loads(self.ipc("essai", "registre"))
+        notifications, son, ecran, apparence, wifi, filaire, vpn = json.loads(self.ipc("essai", "registre"))
         self.assertTrue(wifi["composant"].endswith("/Reseau/PageWifi.qml"), wifi["composant"])
         self.assertTrue((ROOT / "coque" / "Reseau" / "PageWifi.qml").is_file())
         self.assertEqual([(e["chemin"], e["exige"]) for e in wifi["index"]], [
@@ -179,7 +181,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         # quand une sortie existe : le volume mène dans la section Sortie), le micro (seulement quand une entrée existe)
         # et les applications.
         pages = json.loads(self.ipc("essai", "registre"))
-        self.assertEqual([p["id"] for p in pages], ["notifications", "son", "ecran", "wifi", "filaire", "vpn"])
+        self.assertEqual([p["id"] for p in pages], ["notifications", "son", "ecran", "apparence", "wifi", "filaire", "vpn"])
         son = pages[1]
         self.assertEqual((son["groupe"], son["libelle"], son["glyphe"], son["teinte"]),
                          ("Système", "Son", "audio-volume-high", 5))
@@ -189,6 +191,15 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
             (["son", "volume"], "sortie"), (["son", "sortie"], "sortie"), (["son", "micro"], "micro"),
             (["son", "applications"], "")])
         self.assertTrue(all(e["page"] == "son" and e["libelle"] and e["motsCles"] for e in son["index"]))
+
+    def test_registre_apparence(self):
+        # La page Apparence (L2-52) ferme le groupe « Système », après Écran, à la septième teinte de la palette.
+        page = json.loads(self.ipc("essai", "registre"))[3]
+        self.assertEqual((page["groupe"], page["libelle"], page["glyphe"], page["teinte"]),
+                         ("Système", "Apparence", "preferences-desktop-theme", 6))
+        self.assertTrue(page["composant"].endswith("/Apparence/PageApparence.qml"), page["composant"])
+        self.assertEqual([e["chemin"][1] for e in page["index"]], ["theme", "nuit", "fond", "mouvement"])
+        self.assertTrue(all(e["page"] == "apparence" and e["libelle"] and e["motsCles"] for e in page["index"]))
 
     def test_recherche_mixeur(self):
         # « mixeur » trouve les applications de la page Son, et elles seules.
@@ -361,7 +372,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((e["ouverte"], e["page"], e["titre"]), (True, "vpn", "Paramètres"))
         # Seule la page affichée est construite ; les autres le sont à leur première visite, puis gardées.
         self.assertEqual(e["chargees"], ["vpn"])
-        self.assertEqual(e["entrees"], ["Notifications", "Son", "Écran", "Wi-Fi", "Filaire", "VPN"])
+        self.assertEqual(e["entrees"], ["Notifications", "Son", "Écran", "Apparence", "Wi-Fi", "Filaire", "VPN"])
         self.assertEqual(e["groupes"], ["Système", "Réseau"])
         self.ipc("parametres", "ouvrir", "wifi")
         e = self.jusqua(lambda e: e["page"] == "wifi" and len(e["chargees"]) == 2, "seconde page construite")
@@ -389,27 +400,27 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
     def test_plaque_suit_la_page(self):
         e = self.ouvrir("wifi")
         ys = e["ys"]
-        # Les entrées du groupe « Réseau » sont aux rangs 3, 4 et 5, sous le groupe « Système » (D328, L2-66).
-        self.assertEqual([ys[4] - ys[3], ys[5] - ys[4]], [self.entree, self.entree])
+        # Les entrées du groupe « Réseau » sont aux rangs 4, 5 et 6, sous le groupe « Système » (D328, L2-66, L2-52).
+        self.assertEqual([ys[5] - ys[4], ys[6] - ys[5]], [self.entree, self.entree])
         # Sous charge, la plaque peut ne pas être encore posée au premier relevé : on attend sa première pose.
         e = self.jusqua(lambda e: e["plaque"]["hauteur"] == self.entree, "plaque posée")
-        self.assertEqual((e["plaque"]["y"], e["plaque"]["hauteur"], e["gras"]), (ys[3], self.entree, "Wi-Fi"))
+        self.assertEqual((e["plaque"]["y"], e["plaque"]["hauteur"], e["gras"]), (ys[4], self.entree, "Wi-Fi"))
         self.ipc("parametres", "ouvrir", "vpn")
         # La plaque vise aussitôt la nouvelle entrée, puis la rejoint par son ressort.
         e = self.etat()
-        self.assertEqual((e["plaque"]["cible"], e["gras"]), (ys[5], "VPN"))
-        self.jusqua(lambda e: e["plaque"]["y"] == ys[5], "plaque arrivée")
+        self.assertEqual((e["plaque"]["cible"], e["gras"]), (ys[6], "VPN"))
+        self.jusqua(lambda e: e["plaque"]["y"] == ys[6], "plaque arrivée")
         # Les flèches du clavier changent de page, comme une barre latérale de macOS.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "filaire", "page suivie au clavier")
-        self.assertEqual(e["plaque"]["cible"], ys[4])
+        self.assertEqual(e["plaque"]["cible"], ys[5])
 
     def test_page_courante_sans_ombre(self):
         # La page courante est marquée par la seule plaque de la liste, au fond neutre, sans ombre (D195).
         e = self.ouvrir("filaire")
         c = e["curseur"]
         self.assertEqual(c["ombres"], 0)
-        self.assertEqual((c["pages"]["courant"], c["pages"]["dedans"], c["pages"]["teinte"]), (4, False, c["neutre"]))
+        self.assertEqual((c["pages"]["courant"], c["pages"]["dedans"], c["pages"]["teinte"]), (5, False, c["neutre"]))
 
     def test_barre_laterale_un_curseur(self):
         # Le survol d'une autre entrée y porte la plaque d'accent, sans ouvrir sa page.
@@ -632,6 +643,130 @@ ECRANS = [dict(DEUX[0], model="0x403D"), dict(DEUX[1], model="TERRA 6422W")]
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class PageApparenceTest(EssaiCoque, unittest.TestCase):
+    """Page Apparence (L2-52) dans la coque d'essai des Paramètres, avec de fausses commandes : le faux dunei-theme est le
+    vrai script, qui écrit dans le dossier d'essai ; chaque appel est noté dans le fichier « appels »."""
+
+    essai = ESSAI / "fenetre"
+    teintes = (55,)
+    groupe = True
+    environnement = CoquilleTest.environnement
+
+    ipc = CoquilleTest.ipc
+    etat = CoquilleTest.etat
+    jusqua = CoquilleTest.jusqua
+    ouvrir = CoquilleTest.ouvrir
+
+    def setUp(self):
+        super().setUp()
+        self.installer(55)
+        for nom in ("dunei-theme", "dunei-mouvement", "qs"):
+            suite = f'exec "{ROOT / "config" / "bin" / nom}" "$@"' if nom != "qs" else ""
+            (self.dir / nom).write_text(f"""#!/bin/sh
+echo "{nom} $*" >> "{self.dir}/appels"
+[ -e "{self.dir}/panne" ] && exit 1
+{suite}
+""", encoding="utf-8")
+            (self.dir / nom).chmod(0o755)
+        # Le vrai dunei-mouvement recharge Hyprland : un faux hyprctl l'en empêche.
+        (self.dir / "bin").mkdir()
+        (self.dir / "bin" / "hyprctl").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        (self.dir / "bin" / "hyprctl").chmod(0o755)
+        self.environnement = {**CoquilleTest.environnement, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}"}
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+        self.ouvrir("apparence")
+        self.jusqua(lambda e: "apparence" in e["chargees"], "page Apparence construite")
+
+    def tearDown(self):
+        # Aucune erreur de liaison ni de type ne doit paraître au journal du banc.
+        journal = self.journal() if self.proc else ""
+        super().tearDown()
+        for motif in ("TypeError", "ReferenceError", "is not a type", "Unable to assign", "Binding loop"):
+            self.assertNotIn(motif, journal)
+
+    def page(self) -> dict:
+        """État de la page (fonction apparence du banc), décodé. Dépendances : ipc."""
+        return json.loads(self.ipc("essai", "apparence"))
+
+    def attente(self, condition, message: str) -> dict:
+        """Attend qu'une condition sur l'état de la page devienne vraie. Entrées : condition, fonction(page) → bool ;
+        message. Sortie : l'état qui la vérifie. Erreurs : échec au délai. Dépendances : page."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            p = self.page()
+            if condition(p):
+                return p
+            time.sleep(0.05)
+        self.fail(f"{message}\n{p}\n{self.journal()}")
+
+    def appels(self) -> str:
+        """Commandes notées par les faux outils. Sortie : le texte, vide sans appel. Erreurs : aucune."""
+        chemin = self.dir / "appels"
+        return chemin.read_text(encoding="utf-8") if chemin.exists() else ""
+
+    def test_nuit_choisie_le_jour(self):
+        # Le jour, l'interrupteur ne change que la vignette Nuit ; la nuit suivante prend la famille choisie.
+        p = self.page()
+        self.assertEqual((p["phrase"], p["choisies"], p["nuit"]), ("Nuit thématisée", [False, True], True))
+        self.ipc("essai", "presser", "vignetteJour")
+        self.attente(lambda p: p["phrase"] == "Jour" and p["choisies"] == [True, False] and p["nuit"], "jour choisi")
+        self.ipc("essai", "presser", "interrupteurNuit")
+        self.attente(lambda p: p["phrase"] == "Jour" and p["familleNuit"] == "dominante" and not p["nuit"], "nuit neutre retenue")
+        fin = time.monotonic() + DELAI
+        while json.loads((self.dir / "theme.json").read_text())["famille"] != "dominante" and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(json.loads((self.dir / "theme.json").read_text()), {"famille": "dominante", "moment": "jour"})
+
+    def test_suit_les_fichiers(self):
+        # Un thème, un fond et un mouvement changés hors de la page s'y voient, sans aucune commande de sa part.
+        (self.dir / "theme.json").write_text('{"famille": "dominante", "moment": "nuit"}', encoding="utf-8")
+        (self.dir / "mouvement.json").write_text('{"reduit": true}', encoding="utf-8")
+        Image.new("RGB", (64, 40), "#336699").save(self.dir / "dune.png")
+        (self.dir / "bureau.json").write_text(json.dumps({"origine": "fond", "fond": "#336699",
+                                                          "image": str(self.dir / "dune.png"), "taille": [64, 40]}), encoding="utf-8")
+        self.attente(lambda p: p["phrase"] == "Nuit" and not p["nuit"] and p["mouvement"]
+                     and (p["nom"], p["taille"]) == ("dune.png", "64 × 40"), "fichiers suivis")
+        self.assertEqual(self.appels(), "")
+
+    def test_fond_absent(self):
+        p = self.page()
+        self.assertEqual((p["nom"], p["taille"]), ("Aucune image", ""))
+        self.ipc("essai", "presser", "boutonFond")
+        fin = time.monotonic() + DELAI
+        while "galerie" not in self.appels() and time.monotonic() < fin:
+            time.sleep(0.05)
+        self.assertEqual(self.appels(), "qs galerie basculer\n")
+
+    def test_commande_en_echec(self):
+        # Une commande qui échoue rend l'interrupteur à l'état réel et le dit au journal.
+        (self.dir / "panne").touch()
+        self.ipc("essai", "presser", "interrupteurMouvement")
+        self.attendre("a échoué (1)")
+        self.attente(lambda p: not p["mouvement"], "état réel rendu")
+        (self.dir / "panne").unlink()
+        self.ipc("essai", "presser", "interrupteurMouvement")
+        self.attente(lambda p: p["mouvement"], "mouvement réduit")
+
+    def test_derniere_demande(self):
+        # Deux clics rapprochés : la dernière demande l'emporte.
+        self.ipc("essai", "presser", "interrupteurNuit")
+        self.ipc("essai", "presser", "interrupteurNuit")
+        time.sleep(1)
+        self.assertTrue(self.page()["nuit"])
+        self.assertEqual(json.loads((self.dir / "theme.json").read_text())["famille"], "thematisee")
+
+    def test_clavier(self):
+        # Les flèches passent d'une vignette à l'autre, Entrée choisit ; un seul curseur à la fois.
+        self.ipc("essai", "entrerThemes")
+        self.attente(lambda p: p["curseurs"] == [True, False], "curseur sur Jour")
+        self.ipc("essai", "touche", "droite")
+        self.attente(lambda p: p["curseurs"] == [False, True], "curseur sur Nuit")
+        self.ipc("essai", "touche", "gauche")
+        self.ipc("essai", "touche", "entree")
+        self.attente(lambda p: p["phrase"] == "Jour", "jour choisi au clavier")
+
+
 class PageEcranTest(EssaiCoque, unittest.TestCase):
     """Disposition et réglages des écrans sur la page Écran (L2-102), dans la coque d'essai des Paramètres, avec les faux
     outils de test_ecrans : aucun réglage n'atteint Hyprland ni systemd."""

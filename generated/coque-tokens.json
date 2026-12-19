@@ -2023,6 +2023,7 @@
     "trait": 4,
     "carte": 15,
     "discret": 0.35,
-    "fondLargeur": 160
+    "fondLargeur": 160,
+    "decodage": 480
   }
 }
