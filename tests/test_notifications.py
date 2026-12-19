@@ -515,6 +515,15 @@ class PileTest(EssaiCoque, unittest.TestCase):
         self.jusqua(lambda: self.appel("existe", 1) == "false", "relâchée à oublier, détruite")
         self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read")
 
+    def test_ecarter(self):
+        # La croix efface même une notification que le panneau garderait ; une carte déjà sortante l'ignore (D397).
+        self.gardee()
+        self.appel("ecarter", 1)
+        self.appel("ecarter", 1)
+        self.assertEqual(self.appels(), ["1:dismiss"])
+        self.assertEqual(self.etat()[0], ["1s"])
+        self.assertEqual(self.attente()[2], [])
+
     def test_sortante_ignoree(self):
         self.creer(delai=0)
         self.appel("residente", 1)
@@ -711,6 +720,24 @@ class CarteTest(EssaiCoque, unittest.TestCase):
         # Le ressort se déclare au repos à quelques millièmes de pixel de sa cible : la hauteur se compare au pixel.
         self.assertEqual(repliee["visibles"], "false")
         self.assertAlmostEqual(float(repliee["hauteur"]), float(sans["hauteur"]), delta=0.5)
+
+    def test_croix_efface(self):
+        # La croix prend la place de l'heure au survol, grise puis à l'accent sous le pointeur ; son clic efface la
+        # notification sans l'ouvrir (D397).
+        couleurs = self.vue(55)["color"]
+        gris, accent = couleurs["textSecondary"].lower(), couleurs["accentStandalone"].lower()
+        croix = lambda: json.loads(self.appel("croix"))
+        c = croix()
+        self.assertEqual((c["opacite"], c["heure"], c["survolee"]), (0, 1, False))
+        self.appel("survoler", "true")
+        c = self.jusqua(lambda: (c := croix())["opacite"] == 1 and c, "croix montrée")
+        self.assertEqual((c["heure"], c["couleur"].lower()), (0, gris))
+        self.appel("pointer")
+        self.jusqua(lambda: (c := croix())["survolee"] and c["couleur"].lower() == accent, "croix à l'accent")
+        self.appel("cliquer")
+        self.jusqua(lambda: self.appel("appels"), "clic reçu")
+        self.assertEqual(self.appel("appels"), "1:dismiss")
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Binding loop")
 
     def test_ouvrir_en_tete(self):
         self.regler(actions="x:Plus tard,default:Activer,y:Archiver")

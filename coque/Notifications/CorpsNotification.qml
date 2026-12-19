@@ -21,8 +21,8 @@ import "../Composants"
 // distante passe aussitôt au maillon suivant.
 // Entrées : notification (objet à l'interface de Notification) ; arrivee, son heure d'arrivée ; lignes, nombre
 // maximal de lignes de corps ; enTete, vrai par défaut ; survolee, posé par le parent : déplie les actions. La largeur
-// est posée par le parent. estompe, de 0 à 1 : part dont l'heure posée à droite du titre s'efface (l'entrée du panneau y
-// montre son bouton d'écart au survol), 0 par défaut. Sous la plaque neutre du curseur que peint le parent (marque
+// est posée par le parent. estompe, de 0 à 1 : part dont l'heure s'efface (la carte et l'entrée du panneau montrent à
+// sa place leur croix d'écart au survol), 0 par défaut. Sous la plaque neutre du curseur que peint le parent (marque
 // P2, L2-32), les textes gardent leurs couleurs.
 // Sorties : implicitHeight ;  sourceIcone (« image », « application » ou « generique ») ; actionsVisibles, vrai tant
 // que la rangée d'actions est au moins en partie dépliée ; enMouvement, vrai tant que le dépliant avance ;
@@ -159,6 +159,7 @@ Item {
             }
             Texte {
                 id: heure
+                opacity: 1 - carte.estompe
                 anchors.right: parent.right
                 echelon: 0
                 tabulaire: true

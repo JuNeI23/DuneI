@@ -185,6 +185,11 @@ Scope {
         defaut ? agir(e, defaut) : echoir(e)
     }
 
+    // ecarter — clic sur la croix d'une carte : la notification est effacée pour de bon, sans passer au panneau, comme par
+    // la croix du panneau (D397) ; une entrée déjà sortante est ignorée. Entrée : e. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : Notification.dismiss.
+    function ecarter(e) { if (!e.sortante) e.notification.dismiss() }
+
     // agir — déclenche une action de la notification, puis l'écarte si elle est encore suivie (notification résidente,
     // que l'action ne ferme pas) ; une entrée déjà sortante est ignorée. Entrées : e ; action, objet à l'interface de NotificationAction. Sortie : aucune.
     // Erreurs : aucune. Dépendances : NotificationAction.invoke, Notification.dismiss.

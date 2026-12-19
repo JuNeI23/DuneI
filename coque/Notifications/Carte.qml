@@ -6,15 +6,17 @@ import "../Composants"
 // Rôle : pose sur une plaque de verre le contenu de la notification courante d'une entrée (CorpsNotification :
 // icône, en-tête au nom de l'application avec l'heure d'arrivée, titre, corps sur Theme.notifications.lignes lignes au
 // plus, actions en texte dépliées au survol ; chaîne d'icône et règles du corps y sont décrites). Le survol est écrit
-// dans l'entrée, qui suspend sa minuterie ; un clic hors des actions écarte la notification.
+// dans l'entrée, qui suspend sa minuterie, et montre à la place de l'heure la croix qui efface la notification ; un clic
+// ailleurs, hors des actions, ouvre l'application (Pile.cliquer).
 // Entrées : entree, l'Entree tenue par la pile ; pile, la Pile, qui reçoit les clics.
 // Sorties : implicitHeight, contenu et marges compris (la largeur est fixée à Theme.notifications.largeur) ;
 // survolee ; sourceIcone (« image », « application » ou « generique ») ; actionsVisibles, vrai tant que la rangée
 // d'actions est au moins en partie dépliée ; enMouvement, vrai tant que le dépliant avance ; couleurTitre,
 // lignesCorps, libelles (textes des actions affichés), libellesRendus(), texteApplication et texteHeure, lus par
-// les essais.
+// les essais ; croix, la CroixEcart, et opaciteHeure, lues par les essais.
 // Erreurs : aucune ; sans jetons chargés, la carte est de taille nulle et transparente.
-// Dépendances : Theme (notifications, radius), Composants (Surface, OmbreElevation, VueCurseur), CorpsNotification, Entree, Pile.
+// Dépendances : Theme (notifications, radius), Composants (Surface, OmbreElevation, VueCurseur), Ressort, CorpsNotification, CroixEcart, Entree,
+// Pile.
 Item {
     id: carte
 
@@ -32,6 +34,8 @@ Item {
     readonly property alias enMouvement: contenu.enMouvement
     readonly property alias couleurTitre: contenu.couleurTitre
     readonly property alias lignesCorps: contenu.lignesCorps
+    readonly property alias croix: croix
+    readonly property real opaciteHeure: 1 - contenu.estompe
 
     // libellesRendus — textes des actions affichés par la rangée (CorpsNotification.libellesRendus), lus par les
     // essais. Entrées : aucune. Sortie : tableau de chaînes. Erreurs : aucune. Dépendances : contenu.
@@ -51,7 +55,9 @@ Item {
     HoverHandler { id: survol }
     Binding { target: carte.entree; property: "survolee"; value: survol.hovered; when: carte.entree !== null }
 
-    // Clic hors des actions : la notification est écartée. Chaque action saisit son propre clic dès l'appui
+    Ressort { id: ecartable; transition: "state"; nature: "fondu"; cible: carte.survolee ? 1 : 0 }
+
+    // Clic hors des actions et de la croix : la notification s'ouvre. Chacune saisit son propre clic dès l'appui
     // (ReleaseWithinBounds), si bien qu'il n'atteint pas ce gestionnaire.
     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: carte.pile.cliquer(carte.entree) }
 
@@ -73,6 +79,16 @@ Item {
         notification: carte.notification
         arrivee: carte.entree?.arrivee ?? new Date(0)
         survolee: carte.survolee
+        estompe: ecartable.value
         onAction: a => carte.pile.agir(carte.entree, a)
+    }
+
+    CroixEcart {
+        id: croix
+        anchors.right: parent.right
+        anchors.rightMargin: carte.interieur
+        y: carte.interieur
+        presence: ecartable.value
+        onEcartee: carte.pile.ecarter(carte.entree)
     }
 }
