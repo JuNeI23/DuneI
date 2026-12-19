@@ -870,7 +870,7 @@ Les deux suites mineures de l'agencement des écrans sont faites (L2-103, D393).
 
 Nicolas a choisi de finir le lot 2 avant d'ouvrir le lot 3, dont les portails (L3-01 à L3-04) seront la première feature. Le tri du 19 décembre 2026 (D396) sort du lot huit éléments de confort ou qui dépendent du lot 3. Le nettoyage technique est écrit : le calcul du lanceur comprend davantage de français (D394), deux `SUPER + Tab` rapides reviennent à la fenêtre de départ, les appareils audio internes ont un nom lisible et les tests instables sont corrigés (D395, D396). Nicolas a validé l'ensemble à l'écran le 19 décembre 2026. Prochaine étape : L2-70, la croix de fermeture des notifications ; viendront ensuite L2-52 (popover thème et luminosité), L2-43 (curseurs), L2-72 (émojis) et la recette de sortie du lot 2, qui posera l'étiquette `lot2`.
 
-Les cartes de notification ont leur croix (L2-70, D397) : au survol, elle prend la place de l'heure et efface la notification pour de bon, sans ouvrir l'application ni passer par le panneau. La recette à l'écran est en attente. Prochaine étape : cette recette, puis L2-52, le popover thème et luminosité.
+Les cartes de notification ont leur croix (L2-70, D397) : au survol, elle prend la place de l'heure et efface la notification pour de bon, sans ouvrir l'application ni passer par le panneau. Nicolas l'a validée à l'écran le 19 décembre 2026. Prochaine étape : L2-52, le popover thème et luminosité ; suivront L2-43 (curseurs), L2-72 (émojis) et la recette de sortie du lot 2.
 
 ## Historique des versions
 
