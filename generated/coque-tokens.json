@@ -252,7 +252,8 @@
             "#66be7b",
             "#01bbda",
             "#e783ac",
-            "#ee857e"
+            "#ee857e",
+            "#d18ad5"
           ]
         },
         "states": {
@@ -769,7 +770,8 @@
             "#66be7b",
             "#01bbda",
             "#e783ac",
-            "#ee857e"
+            "#ee857e",
+            "#d18ad5"
           ]
         },
         "states": {
@@ -1284,7 +1286,8 @@
             "#137738",
             "#006f83",
             "#9a3e67",
-            "#a03f3c"
+            "#a03f3c",
+            "#87458b"
           ]
         },
         "states": {
@@ -2007,5 +2010,19 @@
     "numero": 96,
     "numeroCarte": 160,
     "identifierMs": 2500
+  },
+  "apparence": {
+    "ratio": 1.6,
+    "anneau": 2,
+    "retrait": 2,
+    "fenetre": [
+      0.16,
+      0.24
+    ],
+    "colonne": 0.34,
+    "trait": 4,
+    "carte": 15,
+    "discret": 0.35,
+    "fondLargeur": 160
   }
 }

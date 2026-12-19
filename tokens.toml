@@ -211,7 +211,8 @@ wal_cache = "~/.cache/wal/colors.json"
 # types de périphériques, pages de réglages. JAMAIS deux accents dans une même fenêtre.
 
 [categorical]
-hue_offsets = [0, 40, 95, 160, -60, -30]   # -30 : page Son, entre Notifications et Écran (L2-66)
+# Une teinte par page de Paramètres, voisines au sein d'un groupe (L2-52) : Système de 0 à -90, Réseau de 40 à 160.
+hue_offsets = [0, 40, 95, 160, -60, -30, -90]   # -30 : page Son (L2-66) ; -90 : page Apparence, après Écran (L2-52)
 min_angular_separation = 30   # imposé aussi à la coloration syntaxique
 lightness_step = 9            # catégorielles uniquement — l'accent a ses propres échelons
 chroma = 0.13
@@ -666,6 +667,17 @@ minuteur_trait = 3            # épaisseur de cet anneau
 numero = 96                   # taille du numéro qu'« Identifier » affiche sur chaque écran, en px logiques
 numero_carte = 160            # côté de la carte qui porte ce numéro
 identifier_ms = 2500          # durée d'affichage des numéros, en ms
+
+[apparence]                   # page Apparence des Paramètres (L2-52) ; lus sous Theme.apparence.*
+ratio = 1.6                   # largeur sur hauteur de la vignette d'un thème
+anneau = 2                    # épaisseur de l'anneau de la vignette choisie ou sous le curseur, en px logiques
+retrait = 2                   # jour laissé entre la vignette et son anneau
+fenetre = [0.16, 0.24]        # coin haut gauche de la fenêtre miniature, en parts de la vignette ; elle déborde à droite et en bas
+colonne = 0.34                # part de la colonne dans la largeur de la fenêtre miniature
+trait = 4                     # hauteur des lignes de texte miniatures
+carte = 15                    # hauteur des cartes miniatures
+discret = 0.35                # opacité des lignes secondaires de la colonne miniature
+fond_largeur = 160            # largeur de l'aperçu du fond d'écran, au format 16:9
 
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple

@@ -164,9 +164,8 @@ veille_demandee() {
 
 # couleur — couleur `surface-base` du thème actif de la coque, pour le rideau.
 # Rôle : suit le choix de Theme.qml en une expression courte : le couple {famille, moment} de theme.json s'il existe
-#        dans les jetons, sinon le défaut des jetons. Le cas d'un thème retiré (Theme.qml prend alors la première
-#        famille qui offre ce moment) tombe ici sur le défaut : le rideau ne se voit que 20 à 70 ms, l'écart ne vaut
-#        pas une expression plus longue.
+#        dans les jetons, sinon la première famille qui offre ce moment (thème retiré, D102 : theme.json garde la
+#        famille voulue pour la nuit pendant le jour, L2-52), sinon le défaut des jetons.
 # Entrées : aucune ; lit $JETONS/coque-tokens.json et, facultatif, $JETONS/theme.json.
 # Sortie : « #rrggbb » sur la sortie standard. Erreurs : jetons absents ou illisibles, theme.json illisible, valeur
 #          qui n'est pas #rrggbb, jq muet plus de 0,2 s → « black ». Dépendances : jq, timeout, cat.
@@ -174,7 +173,8 @@ couleur() {
     # shellcheck disable=SC2016 # le programme jq est voulu entre apostrophes : ses $ sont des variables de jq.
     c=$({ cat "$JETONS/coque-tokens.json"; cat "$JETONS/theme.json" 2>/dev/null; } 2>/dev/null | timeout "$BORNE" jq -rn \
         'input as $b | (try input catch null) as $c | $b.defaut as $d
-         | ((try $b.themes[$c.famille][$c.moment] catch null) // $b.themes[$d.famille][$d.moment]).color.surfaceBase' \
+         | ((try ($b.themes[$c.famille][$c.moment] // first($b.familles[] | $b.themes[.][$c.moment] // empty)) catch null)
+            // $b.themes[$d.famille][$d.moment]).color.surfaceBase' \
         2>/dev/null)
     case $c in \#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]) echo "$c" ;; *) echo black ;; esac
 }

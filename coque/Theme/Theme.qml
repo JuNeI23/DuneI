@@ -51,6 +51,9 @@ Singleton {
     property string _famille: ""
     property string _moment: ""
     readonly property string famille: _famille
+    // Famille voulue : celle de theme.json, gardée même si le moment ne l'offre pas (thème retiré, D102), sinon celle du
+    // défaut. famille est celle qui s'applique ; l'écart ne dure que le jour, et la nuit suivante la rend (L2-52).
+    readonly property string familleVoulue: brut?.familles.includes(choix?.famille) ? choix.famille : brut?.defaut.famille ?? ""
     readonly property string moment: _moment
     // ready est posé par affectation, après celle des données, dans chaque onParsed : lié directement à tokens,
     // il pouvait changer pendant la notification de tokensChanged avant que les raccourcis ci-dessous ne soient
@@ -97,6 +100,8 @@ Singleton {
     // Plan des écrans (L2-102) : hauteur de la zone, part qu'y tient l'ensemble, échelle maximale, écart entre deux
     // vignettes, opacité d'un écran éteint, épaisseur de l'anneau du choix.
     readonly property var ecrans: tokens?.ecrans
+    // Page Apparence (L2-52) : proportions de la vignette d'un thème et de sa fenêtre miniature, anneau, aperçu du fond.
+    readonly property var apparence: tokens?.apparence
     // Agent d'authentification (L2-24) : mise en marche, cotes de l'île, poussée d'échec.
     readonly property var autorisation: tokens?.autorisation
     // Trousseau des secrets (L2-25) : mise en marche du pont des demandes de gnome-keyring.
@@ -126,6 +131,8 @@ Singleton {
     property var fondFichier: null
     // Image du bureau lue dans bureau.json (chemin absolu), ou "" si la clé manque ou n'est pas une chaîne.
     property string imageBureau: ""
+    // Taille de cette image en pixels, redressée, ou 0 × 0 si bureau.json ne la dit pas (écrit avant L2-52).
+    property size tailleBureau: Qt.size(0, 0)
     // Vrai dès que bureau.json a été lu une première fois, valide ou non, présent ou non, et posé après fondFichier et
     // imageBureau : le calque distingue ainsi la valeur de départ d'imageBureau d'une demande de changement.
     property bool bureauLu: false
@@ -351,11 +358,13 @@ Singleton {
             if (!valide) console.warn("Theme : bureau.json ignoré, fond invalide ; fond des jetons du bureau appliqué")
             root.fondFichier = valide ? data.fond : null
             root.imageBureau = typeof data.image === "string" ? data.image : ""
+            root.tailleBureau = Qt.size(Number(data.taille?.[0]) || 0, Number(data.taille?.[1]) || 0)
             root.bureauLu = true
         }
         onRejected: {
             root.fondFichier = null
             root.imageBureau = ""
+            root.tailleBureau = Qt.size(0, 0)
             root.bureauLu = true
         }
     }

@@ -7,7 +7,8 @@
 #   sinon ${XDG_CONFIG_HOME:-$HOME/.config}/dunei.
 # Entrées : <image> (chemin absolu ou relatif) | --aucun ; sans argument, affiche l'état sans rien écrire.
 # Sortie : le chemin absolu de l'image appliquée, ou « aucun » ; bureau.json vaut
-#   {"origine":"fond","fond":"#rrggbb","image":"<absolu>"} ou {"origine":"theme","fond":<tokens.bureau.fond>}.
+#   {"origine":"fond","fond":"#rrggbb","image":"<absolu>","taille":[largeur, hauteur]} (taille de l'image redressée, que
+#   montre la page Apparence, L2-52) ou {"origine":"theme","fond":<tokens.bureau.fond>}.
 # Erreurs : code 1 si coque-tokens.json est introuvable ou illisible, ou si l'écriture échoue (rien n'est écrit) ;
 #   code 2 pour un argument invalide ou une image absente ou illisible (bureau.json inchangé).
 # Dépendances : Python 3, Pillow ; hyprctl (facultatif : sans lui, la mesure suppose un écran de 1536 × 960).
@@ -18,7 +19,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageOps, ImageStat
+from PIL import ExifTags, Image, ImageOps, ImageStat
 
 FORMATS = ("JPEG", "PNG", "GIF", "BMP", "WEBP", "TIFF")  # ce que Qt affiche, avec qt6-imageformats ; AVIF en est absent
 REFERENCE = (1536, 960)  # écran supposé hors session Hyprland : fixe la proportion de la bande, sans recadrage
@@ -106,10 +107,11 @@ def main(argv: list[str]) -> int:
         try:
             with Image.open(image, formats=FORMATS) as img:
                 fond = mesurer(img, ecran_actif(), bande, bureau["fond"])
+                taille = img.size[::-1] if img.getexif().get(ExifTags.Base.Orientation, 1) >= 5 else img.size
         except (OSError, ValueError, Image.DecompressionBombError) as e:
             print(f"dunei-fond : image absente ou illisible : {image} ({e}).", file=sys.stderr)
             return 2
-        contenu, affiche = {"origine": "fond", "fond": fond, "image": image}, image
+        contenu, affiche = {"origine": "fond", "fond": fond, "image": image, "taille": taille}, image
     try:
         ecrire(sortie, contenu)
     except OSError as e:
