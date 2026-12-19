@@ -234,6 +234,8 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual((p["jauge"], p["iconeCliquable"], round(p["valeur"])), (True, False, 50))
         self.assertEqual((p["libelles"], p["coche"], p["clavier"]), (["Éteint", "Bas", "Haut"], 1, True))
+        # Le segment se montre coché, ce que son rang seul ne dit pas (L2-102).
+        self.assertEqual(p["marques"], ["Bas"])
         self.ipc("essai", "cocherClavier", "2")
         fin = time.monotonic() + DELAI
         while (self.dir / "leds/clavier::kbd_backlight/brightness").read_text().strip() != "2" and time.monotonic() < fin:

@@ -311,6 +311,7 @@ function depuisLua(texte) {
         if (!r) throw 0
         return r[1].replace(/\\([\\"n])/g, function (_, c) { return c === "n" ? "\n" : c })
     }
+    var table
     var valeur = function () {
         blanc()
         if (s[i] === "{") return table()
@@ -319,7 +320,7 @@ function depuisLua(texte) {
         if (!r) throw 0
         return r[1] === "true" ? true : r[1] === "false" ? false : Number(r[1])
     }
-    var table = function () {
+    table = function () {
         i++
         var t = {}
         for (;;) {

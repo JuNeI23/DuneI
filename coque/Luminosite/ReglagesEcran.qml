@@ -34,8 +34,6 @@ Column {
     readonly property var modes: ecran ? Ecrans.resolutions(ecran) : []
     readonly property var hertz: ecran ? Ecrans.frequences(ecran) : []
     readonly property var echelles: ecran ? Ecrans.echellesPermises(ecran.mode.l, ecran.mode.h) : []
-    // Échelles dont les segments sont posés, jointes en texte.
-    property string posees: ""
     readonly property var rangees: ({ resolution: rangeeResolution, frequence: rangeeFrequence, echelle: rangeeEchelle, rotation: rangeeRotation })
     readonly property alias allume: allume
     readonly property alias rangeeAllume: rangeeAllume
@@ -56,31 +54,9 @@ Column {
         allume.checked = ecran.allume
         resolution.currentIndex = modes.findIndex(m => m.l === ecran.mode.l && m.h === ecran.mode.h)
         frequence.currentIndex = hertz.indexOf(ecran.mode.f)
-        garnir()
-        cocher(echelle, echelles.indexOf(ecran.echelle))
-        cocher(rotation, ecran.rotation)
-    }
-
-    // garnir — pose un segment par échelle permise, seulement quand elles changent : une relecture garde les segments, donc
-    // leur focus et leurs fondus. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : echelles, segment.
-    // Choix : créés ici un à un, et non par un Repeater, qui pendant la construction asynchrone de la fenêtre Paramètres
-    // les range en ordre inverse dans la barre, rang et affichage ne se répondant plus (relevé de l'essai, Qt 6.12.1).
-    function garnir() {
-        const textes = echelles.map(e => e * 100 + " %")
-        if (textes.join() === posees) return
-        posees = textes.join()
-        while (echelle.count) echelle.removeItem(echelle.itemAt(0))
-        textes.forEach(t => echelle.addItem(segment.createObject(echelle, { text: t })))
-    }
-
-    Component { id: segment; Onglet {} }
-
-    // cocher — coche un segment. Entrées : barre, les Onglets ; rang, celui du segment, -1 pour aucun. Sortie : aucune.
-    // Le segment est coché lui-même : la barre ne coche rien quand son rang ne change pas, alors que ses segments
-    // viennent d'être remplacés. Erreurs : aucune. Dépendances : aucune.
-    function cocher(barre, rang) {
-        barre.setCurrentIndex(rang)
-        for (let i = 0; i < barre.count; i++) barre.itemAt(i).checked = i === rang
+        echelle.poser(echelles.map(e => e * 100 + " %"))
+        echelle.cocher(echelles.indexOf(ecran.echelle))
+        rotation.cocher(ecran.rotation)
     }
 
     // choisirMode — annonce un mode au format de Hyprland. Entrées : m, la résolution { l, h } ; f, la fréquence.

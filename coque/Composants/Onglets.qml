@@ -14,7 +14,7 @@ import "../Theme"
 // (Onglet) ; elle n'a pas d'anneau de focus : au clavier, le curseur se pose sur le segment coché.
 // Quand le thème traite les contrôles blancs (controls.offTrack, au jour), la piste prend le remplissage translucide
 // color.controlOff (L2-97), sur lequel le segment coché, blanc, cerné et ombré, se détache (Onglet).
-// Entrées : les Onglet déclarés comme enfants ; currentIndex et le reste de l'API de T.TabBar.
+// Entrées : les Onglet déclarés comme enfants, ou poser(textes) quand ils dépendent de données ; cocher(rang) ; currentIndex et le reste de l'API de T.TabBar.
 // Sorties : currentIndex, l'onglet coché ; signal activated(index), émis quand l'utilisateur choisit un segment, au clic
 // ou aux flèches, jamais quand le code change currentIndex, comme Deroulant.activated ; retrait, retrait des segments dans la piste ; largeurSegment,
 // largeur commune des segments.
@@ -29,6 +29,31 @@ T.TabBar {
 
     readonly property real retrait: Theme.density?.segmentInset ?? 0
     readonly property real largeurSegment: Math.max(0, ...Array.from(contentChildren, o => o.implicitWidth))
+
+    // Textes des segments posés par poser, et la fabrique de ceux-ci.
+    property string _poses: ""
+    readonly property Component _segment: Component { Onglet {} }
+
+    // poser — pose un segment par texte, seulement quand les textes changent : une relecture garde les segments, donc
+    // leur focus et leurs fondus. Entrée : textes, liste de chaînes. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : _segment, addItem et removeItem de T.TabBar.
+    // Choix : créés ici un à un, et jamais par un Repeater, qui pendant la construction asynchrone de la fenêtre
+    // Paramètres les range en ordre inverse dans la barre, rang et affichage ne se répondant plus (Qt 6.12.1, L2-102).
+    function poser(textes: var): void {
+        const cle = JSON.stringify(textes)
+        if (cle === _poses) return
+        _poses = cle
+        while (count) removeItem(itemAt(0))
+        textes.forEach(t => addItem(_segment.createObject(barre, { text: t })))
+    }
+
+    // cocher — coche un segment sans émettre activated. Entrée : rang, celui du segment, -1 pour aucun. Sortie : aucune.
+    // Le segment est coché lui-même : la barre ne coche rien quand son rang ne change pas, alors que ses segments
+    // viennent d'être remplacés. Erreurs : aucune. Dépendances : aucune.
+    function cocher(rang: int): void {
+        setCurrentIndex(rang)
+        for (let i = 0; i < count; i++) itemAt(i).checked = i === rang
+    }
 
     padding: retrait
     contentWidth: count * largeurSegment + Math.max(0, count - 1) * spacing

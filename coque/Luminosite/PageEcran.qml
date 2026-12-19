@@ -242,27 +242,20 @@ Item {
                     width: carteClavier.width
                     filet: false
                     libelle: qsTr("Rétroéclairage")
-                    // Pendant la construction, la barre coche d'elle-même son premier segment : ce n'est pas un choix et
-                    // il ne doit rien écrire ; « arme » ne passe à vrai qu'une fois les segments posés.
+                    // Posés et cochés d'après le niveau réel ; seul un choix de l'utilisateur écrit le niveau.
                     Onglets {
                         id: onglets
-                        property bool arme: false
-                        Component.onCompleted: Qt.callLater(() => arme = true)
-                        Binding on currentIndex {
-                            value: EtatLuminosite.etatsClavier.indexOf(EtatLuminosite.clavier)
-                            restoreMode: Binding.RestoreNone
-                        }
-                        onCurrentIndexChanged: {
-                            const niveau = EtatLuminosite.etatsClavier[currentIndex]
-                            if (arme && niveau !== undefined && niveau !== EtatLuminosite.clavier)
-                                EtatLuminosite.reglerClavier(niveau)
-                        }
-                        Repeater {
-                            model: EtatLuminosite.etatsClavier
-                            delegate: Onglet {
-                                required property int index
-                                text: page.libelle(index, EtatLuminosite.etatsClavier.length)
-                            }
+                        readonly property var etat: [EtatLuminosite.etatsClavier, EtatLuminosite.clavier]
+                        onEtatChanged: Qt.callLater(caler)
+                        Component.onCompleted: caler()
+                        onActivated: i => EtatLuminosite.reglerClavier(EtatLuminosite.etatsClavier[i])
+
+                        // caler — pose un segment par niveau et coche le niveau courant. Entrées, sortie, erreurs :
+                        // aucune. Dépendances : EtatLuminosite (etatsClavier, clavier), page.libelle.
+                        function caler(): void {
+                            const niveaux = EtatLuminosite.etatsClavier
+                            poser(niveaux.map((n, i) => page.libelle(i, niveaux.length)))
+                            cocher(niveaux.indexOf(EtatLuminosite.clavier))
                         }
                     }
                 }
