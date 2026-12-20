@@ -8480,5 +8480,5 @@ le même.
 - **Écarts relevés en recette.** `hyprcursor-util` s'interrompt (SIGABRT) si son dossier de sortie n'existe pas : il est créé
   d'avance. `grim -c` ne capture pas le pointeur sur `caladan` (curseur matériel) : la recette visuelle repose sur l'œil de Nicolas.
 
-*Touché : `curseurs/`, `generate_curseurs.py`, `curseurs.py`, `Makefile`, `paquets.toml`, `config/uwsm/env.d/dunei-curseurs`,
+*Touché : `curseurs/`, `generate_curseurs.py`, `curseurs.py`, `Makefile`, `deploy.py`, `.githooks/pre-commit`, `paquets.toml`, `config/uwsm/env.d/dunei-curseurs`,
 `dunei_theme/appliquer/curseur.py`, `coque/Vague/` (`EtatVague`, `vague.js`), carnet, backlog, bible, tests.*
