@@ -171,6 +171,8 @@ Singleton {
     // terminer — fin immédiate : l'image figée disparaît d'un coup (Échap, capture d'écran). Un gel en cours est
     // annulé sans bascule. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : onde, marge, plafond.
     function terminer() {
+        // Pendant l'attente, le témoin est déjà écrit : le service ne montrera pas le curseur, la vague le fait ici.
+        if (phase === "attente") curseurEnAttente = true
         montrerCurseur()
         gel.stop()
         onde.stop()

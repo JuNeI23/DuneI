@@ -106,6 +106,12 @@ class AlignerTest(unittest.TestCase):
         self.assertFalse(differe(None, "jour"))
         self.assertFalse(differe(self.icons / "absent", "jour"))
 
+    def test_lien_impossible_note_sans_lever(self):
+        (self.icons / f".{LIEN}.tmp").mkdir()
+        (self.icons / f".{LIEN}.tmp" / "x").write_text("")
+        self.assertFalse(self.aligner("nuit"))
+        self.assertIn("non repointé", self.notes[0])
+
     def test_moment_inconnu_est_sombre(self):
         self.assertEqual(nom_theme("crepuscule"), "DuneI-Curseurs-Nuit")
 

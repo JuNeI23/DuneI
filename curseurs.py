@@ -53,7 +53,12 @@ def extraire(donnees: bytes, source: dict, dest: Path) -> list[str]:
         membres = {m.name: m for m in tar.getmembers()}
 
         def lister(nom: str, sauts: int = 0) -> list[tuple[str, tarfile.TarInfo]]:
-            """Fichiers sous un nom de l'archive, liens suivis (dix au plus) : [(suffixe relatif à nom, membre)]."""
+            """Fichiers sous un nom de l'archive, liens symboliques suivis (dix sauts au plus).
+
+            Entrées : nom — chemin dans l'archive ; sauts — liens déjà suivis. Sortie : [(suffixe relatif à nom,
+            membre fichier)] ; vide si rien n'existe sous ce nom. Erreurs : ValueError si un lien sort de la racine,
+            dépasse dix sauts ou mène à un membre absent. Dépendances : membres, racine, posixpath.
+            """
             m = membres.get(nom)
             if m is not None and m.issym():
                 cible = posixpath.normpath(posixpath.join(posixpath.dirname(nom), m.linkname))

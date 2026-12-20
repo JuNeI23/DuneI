@@ -1284,6 +1284,10 @@ def apply(actions: list[tuple]) -> None:
             os.replace(tmp, dst)
         elif kind == "curseurs":
             generate_curseurs.compiler(args[0], args[1], list(args[2]))
+            # Thème du moment recompilé : Hyprland garde sinon en mémoire l'ancien jusqu'à la bascule suivante.
+            lien = args[1].parent / CURSEUR[0]
+            if lien.is_symlink() and os.readlink(lien) == args[1].name and shutil.which("hyprctl"):
+                subprocess.run(["hyprctl", "setcursor", args[1].name, str(CURSEUR[1])], capture_output=True)
         elif kind == "ecrire":
             dst = args[0]
             tmp = dst.with_name(TEMP.format(dst.name))

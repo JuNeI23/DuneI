@@ -75,6 +75,8 @@ def retirer_roue(svg: str) -> str:
     Erreurs : aucune. Dépendances : re, CODES.
     """
     def garder(m: re.Match) -> str:
+        """Filtre d'un chemin SVG : entrée, l'élément trouvé ; sortie, lui-même s'il est sans couleur littérale ou
+        d'une couleur de gabarit, sinon le vide. Erreurs : aucune. Dépendances : re, CODES."""
         couleur = re.search(r'fill="(#[0-9A-Fa-f]{6})"', m.group(0))
         return m.group(0) if not couleur or couleur.group(1).upper() in CODES else ""
     return re.sub(r"<path\b[^>]*/>", garder, svg)
@@ -196,7 +198,9 @@ def compiler(src: Path, dest: Path, tailles: list[int], executer=subprocess.run)
     Entrées : src — état de travail (generated/curseurs/<thème>) ; dest — dossier du thème installé
               (~/.local/share/icons/<thème>) ; tailles — tailles XCursor en pixels ; executer — appel de commande.
     Sortie : aucune. dest contient manifest.hl, hyprcursors/*.hlc, cursors/ (XCursor et liens des alias),
-             index.theme et l'empreinte de src ; l'ancien dest est remplacé seulement si tout a réussi.
+             index.theme et l'empreinte de src ; l'ancien dest est remplacé seulement si tout a réussi, par deux
+             renommages (un client qui lit le thème dans l'intervalle de quelques microsecondes prend le curseur par
+             défaut) ; si le second échoue, l'ancien thème est remis en place.
     Erreurs : subprocess.CalledProcessError si hyprcursor-util, rsvg-convert ou xcursorgen échoue ; OSError.
     Dépendances : hyprcursor-util (hyprcursor), rsvg-convert (librsvg), xcursorgen (xorg-xcursorgen), lire_meta,
                   empreinte.
@@ -235,7 +239,12 @@ def compiler(src: Path, dest: Path, tailles: list[int], executer=subprocess.run)
         vieux = tmp / "ancien"
         if dest.exists() or dest.is_symlink():
             dest.rename(vieux)
-        neuf.rename(dest)
+        try:
+            neuf.rename(dest)
+        except OSError:
+            if vieux.exists():
+                vieux.rename(dest)  # l'ancien thème revient plutôt que de disparaître avec le dossier temporaire
+            raise
 
 
 def a_jour(src: Path, dest: Path) -> bool:

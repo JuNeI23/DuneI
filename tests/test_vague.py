@@ -267,6 +267,15 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         self.assertEqual([m for m, _ in self.curseurs_montres()], ["jour"])
         self.assertFalse(self.etat()["curseurEnAttente"])
 
+    def test_terminer_pendant_l_attente_montre_le_curseur(self):
+        """Échap pendant l'attente : le témoin est écrit, le service ne montrera rien ; la vague montre le curseur."""
+        self.demarrer(FAUX_DELAI="1")
+        self.appel("bascule")
+        self.assertEqual(self.etat()["phase"], "attente")
+        self.appel("terminer")
+        time.sleep(0.3)
+        self.assertEqual([m for m, _ in self.curseurs_montres()], ["jour"])
+
     def test_meme_moment(self):
         """En pleine nuit, « nuit » ne fige rien et ne lance pas le service."""
         self.demarrer()

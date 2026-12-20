@@ -47,7 +47,11 @@ def _afficher(nom: str, recharger: bool, executer, journal) -> None:
     Dépendances : shutil.which, hyprctl, gsettings, TAILLE, DELAI, SCHEMA.
     """
     def lancer(*cmd: str) -> str:
-        """Commande sous délai ; sortie standard sans blancs de bord. Erreurs : OSError, SubprocessError."""
+        """Exécute une commande sous délai.
+
+        Entrée : cmd — mots de la commande. Sortie : sa sortie standard, sans blancs de bord.
+        Erreurs : OSError, subprocess.SubprocessError (échec ou délai dépassé). Dépendances : executer, DELAI.
+        """
         return executer(list(cmd), capture_output=True, text=True, check=True, timeout=DELAI).stdout.strip()
 
     for outil, utile, etape in (("hyprctl", recharger, lambda: lancer("hyprctl", "setcursor", nom, str(TAILLE))),
@@ -91,9 +95,13 @@ def aligner_curseur(moment: str, icons: Path, marque: Path | None = None, execut
     repointe = not (lien.is_symlink() and os.readlink(lien) == nom)
     if repointe:
         tmp = icons / f".{LIEN}.tmp"
-        tmp.unlink(missing_ok=True)
-        tmp.symlink_to(nom)
-        os.replace(tmp, lien)
+        try:
+            tmp.unlink(missing_ok=True)
+            tmp.symlink_to(nom)
+            os.replace(tmp, lien)
+        except OSError as err:
+            journal(f"curseur : lien {lien} non repointé : {err}")
+            return False
     if not differe(marque, moment):
         _afficher(nom, repointe, executer, journal)
     return repointe
