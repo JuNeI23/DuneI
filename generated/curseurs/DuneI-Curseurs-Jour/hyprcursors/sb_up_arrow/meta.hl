@@ -1,0 +1,6 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.500000
+hotspot_y = 0.128906
+define_override = up-arrow
+define_size = 0, sb_up_arrow.svg

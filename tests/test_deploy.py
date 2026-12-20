@@ -79,11 +79,20 @@ def faux_atelier(t: Path, somme_archive: str | None = None) -> Path:
     return toml
 
 
+def curseurs_installes(data: Path) -> None:
+    """Pose sous data/icons/ les thèmes de curseurs comme déjà compilés depuis generated/curseurs/ : seule l'empreinte
+    est écrite, pour que make install n'ait rien à compiler (CurseursTest couvre la compilation elle-même)."""
+    for src in (ROOT / "generated" / "curseurs").iterdir():
+        (data / "icons" / src.name).mkdir(parents=True, exist_ok=True)
+        (data / "icons" / src.name / ".empreinte").write_text(deploy.generate_curseurs.empreinte(src))
+
+
 def run(cfg: Path, *args: str) -> subprocess.CompletedProcess:
     """Lance deploy.py avec des dossiers temporaires : XDG_CONFIG_HOME, XDG_BIN_HOME, XDG_DATA_HOME, XDG_CACHE_HOME, HOME,
     GIT_CONFIG_GLOBAL (fichier jetable, où l'aide de git peut s'écrire) et GIT_CONFIG_SYSTEM (git ignore la configuration
     réelle), CROCHETS_POSES et un atelier.toml de test (DUNEI_ATELIER_TOML) — ni le réseau ni le vrai ~ ne sont touchés."""
     t = cfg.parent
+    curseurs_installes(t / "data")
     env = {**os.environ, "XDG_CONFIG_HOME": str(cfg), "XDG_BIN_HOME": str(t / "local-bin"),
            "XDG_DATA_HOME": str(t / "data"), "XDG_CACHE_HOME": str(t / "cache"), "HOME": str(t / "home"), "DUNEI_ATELIER_TOML": str(t / "atelier.toml"),
            "GIT_CONFIG_GLOBAL": str(t / "gitconfig"), "GIT_CONFIG_SYSTEM": "/dev/null", **CROCHETS_POSES}
@@ -126,6 +135,7 @@ class DeployTest(unittest.TestCase):
                                                 "DUNEI_ATELIER_TOML": str(t / "atelier.toml"),
                                                 "FAKE_ENABLED": "enabled", "FAKE_ABSENTES": "nm-applet.service", "PATH": f"{fake}:{os.environ['PATH']}", **CROCHETS_POSES})
         self.env.start()
+        curseurs_installes(t / "data")
         (self.root / DM).parent.mkdir(parents=True)
         (self.root / DM).symlink_to("/usr/lib/systemd/system/greetd.service")
         (self.root / "etc/ufw").mkdir(parents=True)
@@ -1565,6 +1575,80 @@ class ThemeTest(unittest.TestCase):
         self.assertEqual(noms.index("theme"), noms.index("services") + 1)
 
 
+class CurseursTest(unittest.TestCase):
+    """Déploiement des thèmes de curseurs : compilation sautée si l'empreinte est à jour (L2-43)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        self.repo, self.data = t / "depot", t / "data"
+        (self.repo / "curseurs").mkdir(parents=True)
+        (self.repo / "curseurs/curseurs.toml").write_text((Path(deploy.__file__).parent / "curseurs/curseurs.toml")
+                                                           .read_text(encoding="utf-8"), encoding="utf-8")
+        for nom in ("DuneI-Curseurs-Jour", "DuneI-Curseurs-Nuit"):
+            (self.repo / "generated/curseurs" / nom).mkdir(parents=True)
+            (self.repo / "generated/curseurs" / nom / "manifest.hl").write_text(f"name = {nom}\n")
+        self.absents: set[str] = set()
+        for p in (mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(self.data)}),
+                  mock.patch("deploy.shutil.which", lambda exe: None if exe in self.absents else "/faux/" + exe)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def plan(self):
+        """plan_curseurs sur la maison temporaire. Sortie : (actions, erreurs)."""
+        return deploy.plan_curseurs(self.repo, Path(self.tmp.name) / "cfg")
+
+    def installer(self, nom):
+        """Simule un thème compilé depuis l'état de travail courant."""
+        dest = self.data / "icons" / nom
+        dest.mkdir(parents=True)
+        (dest / ".empreinte").write_text(deploy.generate_curseurs.empreinte(self.repo / "generated/curseurs" / nom))
+
+    def test_premier_passage_compile_les_deux_themes(self):
+        actions, err = self.plan()
+        self.assertEqual(err, [])
+        icons, src = self.data / "icons", self.repo / "generated/curseurs"
+        self.assertEqual(actions, [("curseurs", src / n, icons / n, (24, 30, 36, 48, 60))
+                                   for n in ("DuneI-Curseurs-Jour", "DuneI-Curseurs-Nuit")])
+        self.assertEqual(deploy.describe(actions[0]),
+                         f"compiler le thème de curseurs {src / 'DuneI-Curseurs-Jour'} vers {icons / 'DuneI-Curseurs-Jour'}")
+
+    def test_theme_a_jour_saute(self):
+        self.installer("DuneI-Curseurs-Jour")
+        self.assertEqual([a[1].name for a in self.plan()[0]], ["DuneI-Curseurs-Nuit"])
+
+    def test_source_changee_recompile(self):
+        self.installer("DuneI-Curseurs-Jour")
+        (self.repo / "generated/curseurs/DuneI-Curseurs-Jour/manifest.hl").write_text("name = autre\n")
+        self.assertEqual(len(self.plan()[0]), 2)
+
+    def test_theme_etranger_refuse(self):
+        (self.data / "icons/DuneI-Curseurs-Jour").mkdir(parents=True)
+        self.assertIn("n'a pas été compilé par DuneI", " ".join(self.plan()[1]))
+
+    def test_lien_remplace_par_un_dossier_refuse(self):
+        (self.data / "icons/DuneI-Curseurs").mkdir(parents=True)
+        self.assertIn("n'est pas un lien", " ".join(self.plan()[1]))
+
+    def test_outil_absent_signale_seulement_s_il_faut_compiler(self):
+        self.absents = {"xcursorgen"}
+        self.assertIn("xcursorgen introuvable : sudo pacman -S --needed xorg-xcursorgen", self.plan()[1])
+        self.installer("DuneI-Curseurs-Jour")
+        self.installer("DuneI-Curseurs-Nuit")
+        self.assertEqual(self.plan(), ([], []))
+
+    def test_source_manquante(self):
+        (self.repo / "generated/curseurs/DuneI-Curseurs-Nuit/manifest.hl").unlink()
+        self.assertIn("lancer make curseurs", " ".join(self.plan()[1]))
+
+    def test_apply_appelle_le_compilateur(self):
+        actions = self.plan()[0]
+        with mock.patch("deploy.generate_curseurs.compiler") as compiler:
+            deploy.apply(actions[:1])
+        compiler.assert_called_once_with(actions[0][1], actions[0][2], [24, 30, 36, 48, 60])
+
+
 class IconesTest(unittest.TestCase):
     """Déploiement du thème d'icônes : lien, settings.ini GTK et gsettings simulé (L4-12)."""
 
@@ -1610,6 +1694,7 @@ class IconesTest(unittest.TestCase):
                                    ("gsettings", "org.gnome.desktop.interface", "icon-theme", "DuneI"),
                                    ("gsettings", "org.gnome.desktop.wm.preferences", "button-layout", ":")])
         self.assertIn("[Settings]\ngtk-icon-theme-name=DuneI\n", texte)
+        self.assertIn("gtk-cursor-theme-name=DuneI-Curseurs\ngtk-cursor-theme-size=24\n", texte)
         self.assertIn(deploy.MARK, texte.splitlines()[1])
         self.assertEqual(deploy.describe(actions[-2]), "régler org.gnome.desktop.interface icon-theme à DuneI")
 

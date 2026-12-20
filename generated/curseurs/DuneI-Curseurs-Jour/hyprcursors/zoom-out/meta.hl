@@ -1,0 +1,5 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.453125
+hotspot_y = 0.453125
+define_size = 0, zoom-out.svg

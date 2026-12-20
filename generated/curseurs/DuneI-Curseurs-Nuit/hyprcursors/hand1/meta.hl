@@ -1,0 +1,7 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.562500
+hotspot_y = 0.308594
+define_override = grab
+define_override = openhand
+define_size = 0, hand1.svg

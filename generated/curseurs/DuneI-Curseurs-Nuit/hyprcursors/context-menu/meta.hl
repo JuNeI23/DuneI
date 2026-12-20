@@ -1,0 +1,5 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.222656
+hotspot_y = 0.066406
+define_size = 0, context-menu.svg

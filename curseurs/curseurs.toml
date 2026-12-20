@@ -25,8 +25,8 @@ description = "Bibata Modern Ice, attente de macOS — DuneI, moment nuit"
 rendu = "Bibata-Modern-Ice"
 
 # Attente composée, variante B (D400) : la roue de macOS, image par image, tenue dans l'anneau de Bibata.
-# « garder » est le nombre de premiers chemins ou cercles du dessin de Bibata conservés (flèche, disque, anneau) ;
-# la roue est ramenée au cercle (cx, cy, rayon) du repère 256 de Bibata.
+# Du dessin de Bibata (première image), les secteurs colorés de sa roue sont retirés ; la flèche, le disque et
+# l'anneau restent. La roue de macOS est ramenée au cercle (cx, cy, rayon) du repère 256 de Bibata.
 [attente]
 roue = "wait/wait-{:02d}.svg"       # images de la roue, sous sources/apple/svg/
 images = 40
@@ -35,11 +35,9 @@ centre_roue = [127.6, 127.7]        # centre de la roue de macOS, mesuré sur wa
 rayon_roue = 111.3                  # rayon de la roue de macOS
 
 [attente.formes.wait]
-garder = 2
 cercle = [128, 128, 90]
 
 [attente.formes.left_ptr_watch]
-garder = 2
 cercle = [118, 162, 62]
 
 [sources.bibata]

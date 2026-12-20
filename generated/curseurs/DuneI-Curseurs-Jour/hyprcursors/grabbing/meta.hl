@@ -1,0 +1,9 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.500000
+hotspot_y = 0.257812
+define_override = closedhand
+define_override = dnd-move
+define_override = dnd-none
+define_override = fcf21c00b30f7e3f83fe0dfd12e71cff
+define_size = 0, grabbing.svg

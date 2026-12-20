@@ -1,0 +1,5 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.875000
+hotspot_y = 0.898438
+define_size = 0, lr_angle.svg

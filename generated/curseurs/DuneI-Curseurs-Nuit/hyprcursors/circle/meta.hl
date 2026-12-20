@@ -1,0 +1,6 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.214844
+hotspot_y = 0.066406
+define_override = forbidden
+define_size = 0, circle.svg

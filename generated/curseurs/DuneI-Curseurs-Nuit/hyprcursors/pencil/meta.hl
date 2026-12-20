@@ -1,0 +1,6 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.179688
+hotspot_y = 0.824219
+define_override = draft
+define_size = 0, pencil.svg

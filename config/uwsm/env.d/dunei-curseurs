@@ -1,0 +1,12 @@
+# Fragment d'environnement de la session graphique, lu par uwsm (L2-43).
+# Posé par DuneI depuis config/uwsm/env.d/ — NE PAS MODIFIER À LA MAIN : make install le lie sous ~/.config/uwsm/env.d/.
+#
+# Thème de curseurs de DuneI. DuneI-Curseurs est un lien, sous ~/.local/share/icons/, vers le thème du moment
+# (DuneI-Curseurs-Jour ou DuneI-Curseurs-Nuit), repointé par le démon de thème : le nom ne change jamais, et toute
+# application lancée après une bascule trouve le thème du nouveau moment. Hyprland lit HYPRCURSOR_* (format vectoriel) ;
+# XWayland et les clients qui dessinent leur curseur eux-mêmes lisent XCURSOR_*. uwsm exporte ces variables vers
+# Hyprland, le gestionnaire systemd de l'utilisateur et l'environnement d'activation de D-Bus.
+export XCURSOR_THEME=DuneI-Curseurs
+export XCURSOR_SIZE=24
+export HYPRCURSOR_THEME=DuneI-Curseurs
+export HYPRCURSOR_SIZE=24
