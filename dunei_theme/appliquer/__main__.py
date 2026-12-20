@@ -22,6 +22,7 @@ from ..teintes import recaler, valides
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
 from .fond import Decision, decider
+from .curseur import aligner_curseur
 from .recharges import pids_kitty, recharger
 from .sorties import calculer
 
@@ -115,7 +116,8 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     réécrite quand le thème change, son accent suivant le thème actif, sans effet si le contenu est identique), theme.json (seulement pour la teinte connue d'un
     fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
     Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
-    (teinte interdite : rien n'est écrit). Dépendances : decider, calculer, recharger, hue, teintes, model, color.to_hex.
+    (teinte interdite : rien n'est écrit). Le lien du thème de curseurs suit le moment (aligner_curseur).
+    Dépendances : decider, calculer, recharger, aligner_curseur, hue, teintes, model, color.to_hex.
     """
     applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
     theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
@@ -182,6 +184,8 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
             journal.error("écriture de %s impossible : %s", s.chemin, e)
     actives = recharger(changees, moment, emplacement, journal=journal.warning,
                         lister_kitty=(lambda: []) if env.get("DUNEI_THEME_SANS_KITTY") == "1" else pids_kitty)
+    if aligner_curseur(moment, ch.data_dir / "icons", journal=journal.warning):
+        actives.append("curseur")
     if changees:
         journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
     ecrire_atomique(ch.applique, _json({"empreinte": emp, "empreinte_theme": emp_theme, "fond": cle,
