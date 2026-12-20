@@ -1,0 +1,53 @@
+# curseurs.toml — thèmes de curseurs de DuneI (L2-43, D400, D401).
+#
+# DuneI fabrique deux thèmes à partir des dessins sources de Bibata Modern (toutes les formes) et d'apple_cursor
+# (la roue d'attente). curseurs.py télécharge les archives épinglées ci-dessous et n'en garde que les chemins
+# nommés, sous curseurs/sources/ ; generate_curseurs.py écrit l'état de travail hyprcursor de chaque thème sous
+# generated/curseurs/ ; make install le compile sous ~/.local/share/icons/.
+version = "0.1.0"
+
+# Nom stable que nomment les variables de session : un lien vers le thème du moment, repointé par le démon de thème.
+lien = "DuneI-Curseurs"
+# Taille logique du curseur, la taille courante choisie par Nicolas.
+taille = 24
+# Tailles XCursor compilées : 24 aux échelles 1 ; 1,25 ; 1,5 ; 2 et 2,5.
+tailles_xcursor = [24, 30, 36, 48, 60]
+
+# Un thème par moment du thème de DuneI ; « rendu » nomme la table de couleurs de Bibata (render.json).
+[themes.jour]
+nom = "DuneI-Curseurs-Jour"
+description = "Bibata Modern Classic, attente de macOS — DuneI, moment jour"
+rendu = "Bibata-Modern-Classic"
+
+[themes.nuit]
+nom = "DuneI-Curseurs-Nuit"
+description = "Bibata Modern Ice, attente de macOS — DuneI, moment nuit"
+rendu = "Bibata-Modern-Ice"
+
+# Attente composée, variante B (D400) : la roue de macOS, image par image, tenue dans l'anneau de Bibata.
+# Du dessin de Bibata (première image), les secteurs colorés de sa roue sont retirés ; la flèche, le disque et
+# l'anneau restent. La roue de macOS est ramenée au cercle (cx, cy, rayon) du repère 256 de Bibata.
+[attente]
+roue = "wait/wait-{:02d}.svg"       # images de la roue, sous sources/apple/svg/
+images = 40
+delai = 20                          # millisecondes par image, celui d'apple_cursor
+centre_roue = [127.6, 127.7]        # centre de la roue de macOS, mesuré sur wait-01.svg
+rayon_roue = 111.3                  # rayon de la roue de macOS
+
+[attente.formes.wait]
+cercle = [128, 128, 90]
+
+[attente.formes.left_ptr_watch]
+cercle = [118, 162, 62]
+
+[sources.bibata]
+url = "https://github.com/ful1e5/Bibata_Cursor/archive/refs/tags/v2.0.7.tar.gz"
+sha256 = "1f21e5cade53d668476f973bd8ec827882a0e32c38e0e766abf007f8b3b46313"
+racine = "Bibata_Cursor-2.0.7"
+chemins = ["svg/modern", "configs/normal/x.build.toml", "render.json", "LICENSE"]
+
+[sources.apple]
+url = "https://github.com/ful1e5/apple_cursor/archive/refs/tags/v2.0.1.tar.gz"
+sha256 = "b7de9e04664ec8e46573e11ad49a0a8d24f2a9827e9760bf4c3206abc2f96d98"
+racine = "apple_cursor-2.0.1"
+chemins = ["svg/wait", "LICENSE"]

@@ -1,0 +1,6 @@
+# GÉNÉRÉ depuis curseurs/curseurs.toml — NE PAS MODIFIER À LA MAIN
+resize_algorithm = bilinear
+hotspot_x = 0.101562
+hotspot_y = 0.906250
+define_override = sw-resize
+define_size = 0, bottom_left_corner.svg

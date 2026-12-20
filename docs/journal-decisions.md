@@ -8430,3 +8430,55 @@ d'attendre son échéance, que le survol suspend.
   prochain choix.
 
 *Touché : `coque/Apparence/`, `coque/Parametres/Registre.qml`, `config/bin/dunei-fond`, `tokens.toml`, `icones/`, bible, tests.*
+
+## 2026-12-20 — Le thème de curseurs (L2-43)
+
+### D400 · Le curseur est celui de Bibata Modern, attente de macOS comprise dans son anneau, et il suit le moment
+
+20 décembre 2026 · L2-43, choix de Nicolas sur maquette, validé à l'écran. Aucun thème de curseurs n'était réglé : le pointeur
+était l'Adwaita par défaut, en images matricielles floues à l'échelle 1,25, sans garantie que GTK, Qt, XWayland et Firefox montrent
+le même.
+
+- **Repérage.** Bibata Modern (défaut de Linux Mint, retenu par les rices end-4 et ML4W), Apple (`apple_cursor`), Phinger,
+  Capitaine, Breeze et Adwaita, comparés sur les maquettes `.superpowers/preview/curseurs-v1.html` puis `curseurs-v2.html`.
+- **Dessin.** Bibata Modern pour toutes les formes, sauf l'attente, empruntée à macOS.
+- **Le curseur suit le moment.** Le jour, Bibata Classic (flèche noire liserée de blanc) ; la nuit, Bibata Ice (flèche blanche
+  liserée de noir).
+- **Attente, variante B.** La roue de macOS est tenue dans l'anneau de Bibata, aux couleurs du moment. L'attente bloquante (`wait`)
+  est la roue seule dans l'anneau ; l'attente en cours (`left_ptr_watch`, `progress`) est la flèche réduite de Bibata accompagnée de
+  la petite roue cerclée. La roue de macOS a déjà la présence de celle de Bibata (écart de 4 %) : elle n'est que ramenée au disque
+  intérieur de l'anneau.
+- **Taille.** 24, la taille courante.
+- **Limite acceptée.** Au changement de moment, les clients XWayland déjà ouverts gardent l'ancien curseur jusqu'à leur relance.
+- **Hors périmètre.** Un dessin de curseur propre à DuneI, les curseurs de texte de la coque (L2-73) et le comportement du pointeur.
+
+*Touché : `curseurs/curseurs.toml`, conception et plan du 20 décembre 2026, bible.*
+
+### D401 · DuneI fabrique ses curseurs depuis les sources, sous un nom stable, et les change au passage de la vague
+
+20 décembre 2026 · L2-43, validé à l'écran par Nicolas.
+
+- **Fabrication par DuneI.** Aucun paquet de thème tiers. Les sources de Bibata 2.0.7 et d'`apple_cursor` 2.0.1 (GPL-3.0) sont
+  épinglées par leur somme sha256 et téléchargées à la main par `make sources-curseurs` (`curseurs.py`) dans `curseurs/sources/`.
+  `make curseurs` (`generate_curseurs.py`, compris dans `make generes`, `make install` et le crochet pre-commit) écrit
+  `generated/curseurs/` : l'état de travail hyprcursor, les SVG recolorés et l'attente composée, animée en 40 images à 20 ms.
+  `make install` compile `~/.local/share/icons/DuneI-Curseurs-Jour` et `-Nuit` (`hyprcursor-util` pour le format vectoriel ;
+  `rsvg-convert` puis `xcursorgen` pour XCursor aux tailles 24, 30, 36, 48 et 60), seulement si l'empreinte du thème a changé.
+  Paquets ajoutés : `hyprcursor`, `librsvg`, `xorg-xcursorgen`.
+- **Nom stable.** Le lien `~/.local/share/icons/DuneI-Curseurs` désigne le thème du moment. Le fragment uwsm
+  `config/uwsm/env.d/dunei-curseurs` le nomme dans `XCURSOR_THEME` et `HYPRCURSOR_THEME`, à la taille 24 ; les `settings.ini` de
+  GTK aussi. Toute application lancée après une bascule trouve le thème du nouveau moment sans le connaître.
+- **GSettings posé par le démon.** Le démon de thème repointe le lien d'un bloc ; hors vague, il lance
+  `hyprctl setcursor <nom réel> 24` et pose lui-même `cursor-theme` au nom réel dans GSettings. Hyprland 0.57 ne l'y recopie pas,
+  malgré `cursor:sync_gsettings_theme` et contrairement à sa documentation : écart relevé sur `caladan`.
+- **Au passage de la vague.** Nicolas a jugé « moche » le curseur qui changeait sous l'image figée, avant l'onde. Avec la vague
+  (L2-86), `EtatVague` écrit le témoin `~/.local/state/dunei/curseur-vague` (le moment visé) avant de lancer `dunei-theme` ; tant
+  que ce témoin a moins de 10 secondes, le démon ne change que le lien. Au départ de l'onde, la coque lit le pointeur et les écrans
+  (`hyprctl cursorpos`, `hyprctl monitors`), calcule l'instant où le front passe sous le pointeur (`vague.js`, `delaiCurseur`) et
+  lance alors `dunei-theme-appliquer --curseur <moment>`. Échap ou une capture le montrent aussitôt ; une interruption l'annule ;
+  sous mouvement réduit, il change à mi-fondu.
+- **Écarts relevés en recette.** `hyprcursor-util` s'interrompt (SIGABRT) si son dossier de sortie n'existe pas : il est créé
+  d'avance. `grim -c` ne capture pas le pointeur sur `caladan` (curseur matériel) : la recette visuelle repose sur l'œil de Nicolas.
+
+*Touché : `curseurs/`, `generate_curseurs.py`, `curseurs.py`, `Makefile`, `deploy.py`, `.githooks/pre-commit`, `paquets.toml`, `config/uwsm/env.d/dunei-curseurs`,
+`dunei_theme/appliquer/curseur.py`, `coque/Vague/` (`EtatVague`, `vague.js`), carnet, backlog, bible, tests.*

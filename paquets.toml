@@ -57,6 +57,9 @@ session = [
     "python-gobject",               # pont du trousseau, liaisons GLib et Gio (L2-25)
     "python-cryptography",          # échange chiffré du pont du trousseau (L2-25)
     "gnome-keyring",                # trousseau de secrets, Secret Service (L2-25)
+    "hyprcursor",                   # hyprcursor-util : compilation des thèmes de curseurs de DuneI (L2-43)
+    "librsvg",                      # rsvg-convert : images XCursor des thèmes de curseurs (L2-43)
+    "xorg-xcursorgen",              # xcursorgen : thèmes de curseurs au format XCursor, lus par GTK et XWayland (L2-43)
     "hypridle",                     # échelle d'inactivité (D41)
     "hyprlock",                     # verrouillage (D41, D42)
     "greetd",                       # gestionnaire de connexion

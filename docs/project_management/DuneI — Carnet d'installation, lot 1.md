@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.04. Historique en fin de document.
+Version 2.05. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3397,6 +3397,59 @@ L'icône est neuve : après `make install`, redémarrer la coque, dont le cache 
 Recette : choisir Jour puis Nuit par les vignettes ; le jour, changer « Nuit thématisée », puis revenir à la nuit par la barre ;
 ouvrir la galerie et changer de fond, page ouverte ; réduire puis rétablir les animations ; parcourir la page au clavier.
 
+## Le thème de curseurs — L2-43
+
+Un seul curseur pour tout le système, qui suit le moment : Bibata Classic le jour, Bibata Ice la nuit, l'attente de macOS
+tenue dans l'anneau de Bibata, à la taille 24 (D400). DuneI le fabrique lui-même depuis les sources ; aucun paquet de thème
+tiers n'est installé (D401).
+
+### Paquets
+
+`hyprcursor` (`hyprcursor-util`, format vectoriel), `librsvg` (`rsvg-convert`) et `xorg-xcursorgen` (`xcursorgen`, format
+XCursor), déclarés dans `paquets.toml`.
+
+### Sources, génération, installation
+
+- **Sources.** `curseurs/curseurs.toml` décrit les deux thèmes et épingle les archives de Bibata 2.0.7 et d'`apple_cursor`
+  2.0.1 (GPL-3.0) par leur somme sha256. `make sources-curseurs` (`curseurs.py`), lancé à la main, les télécharge et n'en garde
+  que les SVG, les tables de construction et les licences, sous `curseurs/sources/`, versionné.
+- **Génération.** `make curseurs` (`generate_curseurs.py`), compris dans `make generes`, `make install` et le crochet de
+  pré-validation, écrit `generated/curseurs/` : l'état de travail hyprcursor de chaque thème, les SVG recolorés et l'attente
+  composée, animée en 40 images à 20 ms.
+- **Installation.** `make install` compile `~/.local/share/icons/DuneI-Curseurs-Jour` et `DuneI-Curseurs-Nuit` :
+  `hyprcursor-util` pour le format vectoriel, `rsvg-convert` puis `xcursorgen` pour XCursor aux tailles 24, 30, 36, 48 et 60.
+  Un thème n'est recompilé que si son empreinte a changé.
+- **Nom stable.** Le lien `~/.local/share/icons/DuneI-Curseurs` désigne le thème du moment. Le fragment uwsm
+  `config/uwsm/env.d/dunei-curseurs` exporte `XCURSOR_THEME` et `HYPRCURSOR_THEME` à ce nom, `XCURSOR_SIZE` et
+  `HYPRCURSOR_SIZE` à 24 ; les `settings.ini` de GTK le nomment aussi, à la taille 24. Le fragment n'est lu qu'à
+  l'ouverture de session : se déconnecter une fois après la première installation.
+
+### Bascule
+
+Le démon de thème repointe le lien d'un bloc à chaque changement de moment. Hors vague, il lance
+`hyprctl setcursor <nom réel> 24` et pose `cursor-theme` au nom réel dans GSettings, que Hyprland 0.57 ne recopie pas malgré
+`cursor:sync_gsettings_theme`. Avec la vague (L2-86), `EtatVague` écrit d'abord le témoin `~/.local/state/dunei/curseur-vague`
+(le moment visé) : tant qu'il a moins de 10 s, le démon ne change que le lien, et la coque lance
+`dunei-theme-appliquer --curseur <moment>` à l'instant où le front de l'onde passe sous le pointeur. Échap ou une capture le
+montrent aussitôt ; une interruption l'annule ; sous mouvement réduit, il change à mi-fondu.
+
+### Vérifications
+
+```bash
+gsettings get org.gnome.desktop.interface cursor-theme   # 'DuneI-Curseurs-Jour' ou 'DuneI-Curseurs-Nuit', selon le moment
+ls -l ~/.local/share/icons/DuneI-Curseurs                # lien vers le thème du moment
+journalctl --user -u dunei-theme-appliquer.service       # lignes « curseur : … » si hyprctl ou gsettings ont échoué
+```
+
+### Limites et écarts relevés
+
+- Les clients XWayland déjà ouverts gardent l'ancien curseur jusqu'à leur relance : limite acceptée par Nicolas.
+- `hyprcursor-util` s'interrompt (SIGABRT) si son dossier de sortie n'existe pas : l'installation le crée d'avance.
+- `grim -c` ne capture pas le pointeur sur `caladan` (curseur matériel) : la recette visuelle repose sur l'œil de Nicolas.
+
+Recette validée à l'écran par Nicolas le 20 décembre 2026 : formes de Bibata au jour et à la nuit, attente composée, taille 24,
+changement au passage de la vague.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -3425,6 +3478,7 @@ ouvrir la galerie et changer de fond, page ouverte ; réduire puis rétablir les
 | 2.02 | 2026-12-19 | Agencement des écrans : copie d'un fichier d'état illisible pour la coque, écran visé par son port si sa description commence celle d'un autre (L2-103, D393) |
 | 2.03 | 2026-12-19 | Nettoyage de fin du lot 2 : recette à l'écran (D394 à D396) |
 | 2.04 | 2026-12-19 | La page Apparence (L2-52) : module, commandes et fichiers suivis, recette |
+| 2.05 | 2026-12-20 | Le thème de curseurs (L2-43) : paquets, sources, génération, installation, bascule, vérifications, limites et écarts relevés |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
