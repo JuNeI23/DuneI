@@ -617,6 +617,13 @@ class DuneiVerrouTest(unittest.TestCase):
         self.assertIn("rideau posé #e6e6e6", self.calls())
         self.assertEqual(len(self.lancements()), 1)
 
+    def test_couleur_du_rideau_theme_retire(self):
+        # Couple retiré (D102), que theme.json garde pendant le jour (L2-52) : la première famille qui offre ce moment.
+        (self.t / "locked").write_text("true\n")
+        self.jetons({"famille": "dominante", "moment": "jour"})
+        self.run_script(FAKE_COQUE="absente")
+        self.assertIn("rideau posé #e6e6e6", self.calls())
+
     def test_couleur_du_rideau_par_defaut(self):
         # theme.json absent : thème par défaut des jetons ; jetons illisibles : noir.
         (self.t / "locked").write_text("true\n")

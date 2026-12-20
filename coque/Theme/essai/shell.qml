@@ -9,6 +9,7 @@ import "Theme"
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme. Sortie : journal de Theme, plus « essai : prêt <bool>, couleurs
 // définies|indéfinies » à chaque changement de Theme.ready (les raccourcis de groupe doivent déjà être à
 // jour), « essai : thème <famille>/<moment> <color.surfacePanel> teinte <hue> » à chaque nouvel objet de tokens,
+// suivi de « essai : famille voulue <famille> » (Theme.familleVoulue, L2-52),
 // et « essai : ressort posé|en vol » deux tours de boucle après, selon que la couleur d'un ColorSpring a déjà
 // rejoint sa cible ou non. Commande IPC « essai etat <interaction> »
 // (rest, hover, pressed, disabled) : change l'état du ressort et journalise « essai : état <interaction>,
@@ -189,6 +190,7 @@ ShellRoot {
         function onTokensChanged() {
             console.info("essai : thème " + Theme.famille + "/" + Theme.moment + " " + Theme.color?.surfacePanel
                 + " teinte " + Theme.tokens?.hue)
+            console.info("essai : famille voulue " + Theme.familleVoulue)
             // Deux tours de boucle : le ressort prend acte du nouvel objet de tokens au premier.
             Qt.callLater(() => Qt.callLater(() => console.info("essai : ressort " + essai.posture())))
         }

@@ -44,17 +44,28 @@ class DuneiThemeTest(unittest.TestCase):
 
     def test_bascule_aller_retour(self):
         """Depuis la thématisée de nuit, bascule mène à la dominante de jour (jour thématisé retiré, D102), puis
-        revient à la nuit de cette famille."""
+        rend la nuit thématisée, que theme.json a retenue (L2-52)."""
         self.assertEqual(self.lance("bascule").stdout, "dominante jour\n")
-        self.assertEqual(self.lance("bascule").stdout, "dominante nuit\n")
+        self.assertEqual(json.loads(self.choix.read_text()), {"famille": "thematisee", "moment": "jour"})
+        self.assertEqual(self.lance("bascule").stdout, "thematisee nuit\n")
+
+    def test_nuit_retenue(self):
+        """La famille choisie pendant le jour vaut pour la nuit suivante, par « nuit » comme par « bascule »."""
+        self.lance("jour")
+        for famille in ("dominante", "thematisee"):
+            self.assertEqual(self.lance("famille", famille).stdout, "dominante jour\n")
+            self.assertEqual(self.lance("nuit").stdout, f"{famille} nuit\n")
+            self.assertEqual(self.lance("jour").stdout, "dominante jour\n")
+            self.assertEqual(self.lance("bascule").stdout, f"{famille} nuit\n")
+            self.lance("jour")
 
     def test_theme_retire_replie(self):
         """Une demande du couple retiré, directe, par la famille ou lue dans theme.json, garde le moment et prend
-        la première famille qui l'offre."""
+        la première famille qui l'offre ; theme.json garde la famille demandée (L2-52)."""
         self.lance("jour")
         self.assertEqual(self.lance("famille", "thematisee").stdout, "dominante jour\n")
         self.assertEqual(self.lance("thematisee", "jour").stdout, "dominante jour\n")
-        self.assertEqual(json.loads(self.choix.read_text()), {"famille": "dominante", "moment": "jour"})
+        self.assertEqual(json.loads(self.choix.read_text()), {"famille": "thematisee", "moment": "jour"})
         self.choix.write_text('{"famille": "thematisee", "moment": "jour"}')
         self.assertEqual(self.lance().stdout, "dominante jour\n")
 

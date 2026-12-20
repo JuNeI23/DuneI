@@ -1,0 +1,5 @@
+module Apparence
+singleton EtatApparence 1.0 EtatApparence.qml
+BasculeCommande 1.0 BasculeCommande.qml
+ImageFond 1.0 ImageFond.qml
+VignetteTheme 1.0 VignetteTheme.qml

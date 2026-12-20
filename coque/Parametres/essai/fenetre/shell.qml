@@ -9,21 +9,24 @@ import "Theme"
 import "Parametres"
 import "Luminosite"
 import "Ecrans"
+import "Apparence"
+import "Vague"
 
 // Coque d'essai de la coquille de l'application Paramètres.
 // Rôle : instancie FenetreParametres sur des pages factices : les pages du registre, qui liraient le réseau de la
 // machine, y sont remplacées au démarrage par les pages Provisoire* du dossier pages et leurs réglages factices (le
-// registre d'origine reste lisible par l'IPC registre). Seule la page Écran (L2-29) reste la vraie : EtatLuminosite y
+// registre d'origine reste lisible par l'IPC registre). Seules les pages Écran (L2-29) et Apparence (L2-52) restent les vraies : EtatLuminosite y
 // est pointé vers un faux sysfs (<dossier>/backlight, <dossier>/leds) et un faux busctl (<dossier>/busctl), où
 // <dossier> vaut DUNEI_TOKENS_DIR, que le test remplit avant d'ouvrir la page ; EtatEcrans (L2-102) l'est de même vers
-// de faux hyprctl, systemd-run, systemctl et busctl, et un fichier d'état <dossier>/etat/ecrans.lua. La fenêtre s'ouvre et se ferme par l'IPC réelle
+// de faux hyprctl, systemd-run, systemctl et busctl, et un fichier d'état <dossier>/etat/ecrans.lua ; EtatApparence et
+// EtatVague, vers de faux dunei-theme, dunei-mouvement et qs du même dossier. La fenêtre s'ouvre et se ferme par l'IPC réelle
 // (cible « parametres ») ; la cible « essai » lit son état et y joue les gestes de l'utilisateur (saisie, molette,
 // touches, par un TestEvent de QtTest). tests/test_parametres.py (CoquilleTest) la pilote sous la plateforme
 // offscreen ; lancée dans la session, elle sert aussi à la mesure d'ouverture et aux captures.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM=offscreen, posé par le test.
 // Sortie : « essai : prêt » au démarrage ; voir chaque fonction de l'IpcHandler.
 // Erreurs : celles de Theme et des liaisons, dans le journal. Dépendances : quickshell ≥ 0.3 (IpcHandler), QtTest,
-// FenetreParametres, EtatLuminosite, EtatEcrans, par les liens Theme, Composants, Parametres, Luminosite et Ecrans posés sous cette racine,
+// FenetreParametres, EtatLuminosite, EtatEcrans, par les liens Theme, Composants, Parametres, Luminosite et Ecrans posés sous cette racine (de même Apparence et Vague),
 // et Reseau (Groupe et Ligne de la page Écran), avec Barre, Deconnexion et Applications, que le module Reseau importe.
 ShellRoot {
     id: essai
@@ -49,13 +52,17 @@ ShellRoot {
         EtatEcrans.lecteurCapot = [dossier + "/busctl"]
         EtatEcrans.fichier = dossier + "/etat/ecrans.lua"
         EtatEcrans.relire()
+        EtatVague.commande = [dossier + "/dunei-theme"]
+        EtatApparence.commandeTheme = [dossier + "/dunei-theme"]
+        EtatApparence.commandeMouvement = [dossier + "/dunei-mouvement"]
+        EtatApparence.ipc = [dossier + "/qs"]
         registre = Registre.pages
         const factices = {
             wifi: [{ page: "wifi", chemin: ["wifi", "masque"], libelle: "Réseau masqué", motsCles: ["caché", "SSID"], exige: "" },
                    { page: "wifi", chemin: ["wifi", "enregistres"], libelle: "Réseaux enregistrés", motsCles: ["profils", "connus"], exige: "" }],
             filaire: [{ page: "filaire", chemin: ["filaire", "mac"], libelle: "Adresse MAC", motsCles: ["matérielle", "ethernet"], exige: "" }],
             vpn: [{ page: "vpn", chemin: ["vpn", "demarrage"], libelle: "Connexion au démarrage", motsCles: ["automatique"], exige: "" }] }
-        Registre.pages = Registre.pages.map(p => p.id === "ecran" ? p : Object.assign({}, p, {
+        Registre.pages = Registre.pages.map(p => ["ecran", "apparence"].includes(p.id) ? p : Object.assign({}, p, {
             composant: Qt.resolvedUrl("pages/Provisoire" + p.id[0].toUpperCase() + p.id.slice(1) + ".qml"), index: factices[p.id] ?? p.index }))
         console.info("essai : prêt")
     }
@@ -186,10 +193,11 @@ ShellRoot {
         // Dépendances : fenetre.barre.
         function activer(rang: int): void { fenetre.barre.resultats.itemAtIndex(rang)?.clicked() }
 
-        // touche — frappe une touche nommée dans la fenêtre. Entrée : nom, « haut », « bas », « entree » ou « echap ».
+        // touche — frappe une touche nommée dans la fenêtre. Entrée : nom, « haut », « bas », « gauche », « droite »,
+        // « entree » ou « echap ».
         // Sortie : aucune. Erreurs : nom inconnu, rien. Dépendances : frapper.
         function touche(nom: string): void {
-            const cle = { haut: Qt.Key_Up, bas: Qt.Key_Down, entree: Qt.Key_Return, echap: Qt.Key_Escape }[nom]
+            const cle = { haut: Qt.Key_Up, bas: Qt.Key_Down, gauche: Qt.Key_Left, droite: Qt.Key_Right, entree: Qt.Key_Return, echap: Qt.Key_Escape }[nom]
             if (cle) essai.frapper(cle)
         }
 
@@ -295,6 +303,25 @@ ShellRoot {
                 dialogue: { ouvert: d.ouvert, presence: d.presence, titre: d.titre, texte: d.texte, part: p.anneau.part,
                     voile: [d.voile.width, d.voile.height], fenetre: [fenetre.fenetre.width, fenetre.fenetre.height] } })
         }
+
+        // apparence — état de la page Apparence (L2-52). Entrées : aucune. Sortie : JSON { phrase ; choisies, si la
+        // vignette Jour puis la vignette Nuit est choisie ; familleNuit, celle de la vignette Nuit ; curseurs, si chacune est
+        // sous le curseur ; nuit et mouvement, l'état montré par les deux interrupteurs ; nom et taille (« » si cachée)
+        // du fond }. Erreurs : page Apparence absente, TypeError au journal. Dépendances : PageApparence.
+        function apparence(): string {
+            const p = fenetre.conteneur.courante, v = [p.vignetteJour, p.vignetteNuit]
+            return JSON.stringify({ phrase: p.phrase, choisies: v.map(x => x.choisie), familleNuit: p.vignetteNuit.famille,
+                curseurs: v.map(x => x.sousCurseur), nuit: p.interrupteurNuit.checked, mouvement: p.interrupteurMouvement.checked,
+                nom: p.nomFond.text, taille: p.tailleFond.visible ? p.tailleFond.text : "" })
+        }
+
+        // presser — clique un contrôle de la page Apparence, comme à la souris. Entrée : nom, la sortie de PageApparence
+        // qui le désigne. Sortie : aucune. Erreurs : nom inconnu, TypeError au journal. Dépendances : PageApparence.
+        function presser(nom: string): void { fenetre.conteneur.courante[nom].click() }
+
+        // entrerThemes — donne le focus du clavier à la vignette Jour. Entrées : aucune. Sortie : aucune.
+        // Erreurs : aucune. Dépendances : PageApparence.
+        function entrerThemes(): void { fenetre.conteneur.courante.vignetteJour.forceActiveFocus(Qt.TabFocusReason) }
 
         // choisirEcran — choisit un écran sur le plan. Entrée : nom, la sortie. Sortie : aucune. Erreurs : page Écran
         // absente, TypeError au journal. Dépendances : PageEcran (plan).
