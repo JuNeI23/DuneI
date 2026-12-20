@@ -205,6 +205,7 @@ def compiler(src: Path, dest: Path, tailles: list[int], executer=subprocess.run)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=f".{dest.name}.") as tmp:
         tmp = Path(tmp)
+        (tmp / "hc").mkdir()  # hyprcursor-util s'interrompt (SIGABRT) si le dossier de sortie n'existe pas
         lancer("hyprcursor-util", "--create", src, "--output", tmp / "hc")
         neuf = next((tmp / "hc").iterdir())  # theme_<nom>/
         shutil.copy(src / "index.theme", neuf / "index.theme")

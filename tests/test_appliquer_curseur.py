@@ -26,8 +26,15 @@ class AlignerTest(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
+        self.gsettings = "'default'"
+
     def executer(self, cmd, **kw):
+        """Faux appel : gsettings get rend la valeur retenue, set la remplace ; hyprctl répond ok."""
+        if cmd[:2] == ["gsettings", "get"]:
+            return subprocess.CompletedProcess(cmd, 0, self.gsettings + "\n", "")
         self.appels.append(cmd)
+        if cmd[:2] == ["gsettings", "set"]:
+            self.gsettings = f"'{cmd[4]}'"
         return subprocess.CompletedProcess(cmd, 0, "ok", "")
 
     def aligner(self, moment):
@@ -36,19 +43,29 @@ class AlignerTest(unittest.TestCase):
     def test_premier_alignement_pose_le_lien_et_recharge(self):
         self.assertTrue(self.aligner("nuit"))
         self.assertEqual(os.readlink(self.icons / LIEN), "DuneI-Curseurs-Nuit")
-        self.assertEqual(self.appels, [["hyprctl", "setcursor", "DuneI-Curseurs-Nuit", "24"]])
+        self.assertEqual(self.appels, [["hyprctl", "setcursor", "DuneI-Curseurs-Nuit", "24"],
+                                       ["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme",
+                                        "DuneI-Curseurs-Nuit"]])
 
     def test_bascule_repointe(self):
         self.aligner("nuit")
         self.assertTrue(self.aligner("jour"))
         self.assertEqual(os.readlink(self.icons / LIEN), "DuneI-Curseurs-Jour")
-        self.assertEqual(self.appels[-1][2], "DuneI-Curseurs-Jour")
+        self.assertEqual(self.appels[-2][2], "DuneI-Curseurs-Jour")
+        self.assertEqual(self.gsettings, "'DuneI-Curseurs-Jour'")
         self.assertFalse((self.icons / f".{LIEN}.tmp").exists())
 
     def test_deja_aligne_ne_fait_rien(self):
         self.aligner("jour")
         self.assertFalse(self.aligner("jour"))
-        self.assertEqual(len(self.appels), 1)
+        self.assertEqual(len(self.appels), 2)
+
+    def test_gsettings_corrige_meme_lien_en_place(self):
+        """À l'ouverture de session, le lien est déjà juste : seul GSettings est rattrapé, sans recharger Hyprland."""
+        (self.icons / LIEN).symlink_to("DuneI-Curseurs-Nuit")
+        self.assertFalse(self.aligner("nuit"))
+        self.assertEqual(self.appels, [["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme",
+                                        "DuneI-Curseurs-Nuit"]])
 
     def test_theme_absent_note(self):
         (self.icons / "DuneI-Curseurs-Nuit/manifest.hl").unlink()
@@ -66,7 +83,7 @@ class AlignerTest(unittest.TestCase):
         def echoue(cmd, **kw):
             raise subprocess.CalledProcessError(1, cmd)
         self.assertTrue(aligner_curseur("nuit", self.icons, executer=echoue, journal=self.notes.append))
-        self.assertIn("setcursor", self.notes[0])
+        self.assertIn("hyprctl a échoué", self.notes[0])
         self.assertEqual(os.readlink(self.icons / LIEN), "DuneI-Curseurs-Nuit")
 
     def test_moment_inconnu_est_sombre(self):
