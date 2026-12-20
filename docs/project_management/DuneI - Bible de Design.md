@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas
 
-Document normatif. Version 0.81. Historique en fin de document.
+Document normatif. Version 0.82. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -584,6 +584,19 @@ Classé par nombre d'affichages par jour, pas par facilité de dessin. C'est le 
 
 **Ces cinq-là sont particulières :** elles portent les couleurs sémantiques, qui sont des invariants. Elles ne se recolorent donc **pas** avec le thème, contrairement aux autres symboliques. Un avertissement reste orange sur toutes les machines.
 
+### Le curseur système
+
+**Un seul curseur, celui de Bibata Modern, sur tout le système** (L2-43, D400). Toutes les formes viennent de Bibata
+Modern, sauf l'attente, empruntée à macOS. Le curseur suit le moment : le jour, Bibata Classic (flèche noire liserée de
+blanc) ; la nuit, Bibata Ice (flèche blanche liserée de noir). L'attente est composée (variante B) : la roue de macOS,
+aux couleurs du moment, est tenue dans l'anneau de Bibata ; l'attente bloquante (`wait`) est la roue seule dans
+l'anneau, l'attente en cours (`left_ptr_watch`, `progress`) la flèche réduite de Bibata accompagnée de la petite roue
+cerclée. La taille est 24, à toutes les échelles. DuneI fabrique ces deux thèmes depuis les sources, sous le nom stable
+`DuneI-Curseurs` (D401), et aucune application ne choisit le sien. Au passage jour/nuit, le curseur change **quand le
+front de la vague passe sous le pointeur**, jamais sous l'image figée ; sous mouvement réduit, à mi-fondu (D401). Les
+clients XWayland déjà ouverts gardent l'ancien curseur jusqu'à leur relance : limite acceptée. Les curseurs de texte de
+la coque relèvent du chapitre 7, pas de ce thème.
+
 ### À vérifier au montage
 
 - **La recoloration symbolique côté Qt.** Le mécanisme est natif côté GTK ; côté Qt il est différent et probablement moins automatique. Première chose à tester.
@@ -1034,6 +1047,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.79 | 2026-12-19 | Annexe E : Dialogue modal précisé, Plan des écrans et Numéro d'écran ajoutés (L2-102, D390, D391) |
 | 0.80 | 2026-12-19 | Notification : croix d'écart au survol des cartes (L2-70, D397) |
 | 0.81 | 2026-12-19 | Page Apparence (L2-52) : septième teinte catégorielle, teintes voisines au sein d'un groupe de pages (D399) ; annexe E : Vignette de thème |
+| 0.82 | 2026-12-20 | Chapitre 9 : le curseur système, Bibata Modern au jour (Classic) et à la nuit (Ice), attente de macOS dans l'anneau de Bibata, taille 24, changement au passage de la vague (L2-43, D400, D401) |
 | 0.75 | 2026-12-14 | Localiser le pointeur (L2-36) : ligne « Halo du pointeur » de la couche 3, overlay contextuel au ressort `spectacle`, calque `dunei-pointeur`, ondes à l'accent sur liseré, anneau unique en mouvement réduit ; chapitre 6, le registre `spectacle` nomme les ondes du halo (D375) |
 | 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus, table des niveaux comprise ; chapitre 7, le modificateur `inactive` n'est plus le seul repère, l'ancienne phrase contraire retirée ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |
 | 0.73 | 2026-12-13 | Motif de l'application Paramètres : la barre latérale défile à la molette, lissée comme la page (D373) |

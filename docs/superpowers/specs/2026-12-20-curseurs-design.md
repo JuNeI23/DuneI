@@ -1,6 +1,6 @@
 # L2-43 · Thème de curseurs : conception
 
-Version 1.0 · 20 décembre 2026
+Version 1.1 · 20 décembre 2026
 
 ## Enjeu
 
@@ -53,6 +53,10 @@ Le démon de thème, à chaque changement de moment, repointe le lien puis lance
 `hyprctl setcursor DuneI-Curseurs-<Moment> 24`. Hyprland recharge son curseur (bureau, Qt donc la coque,
 Chromium, Electron) et, par `cursor:sync_gsettings_theme` laissé à son défaut, écrit le nom réel dans
 GSettings : GTK reçoit un changement de valeur et suit. Firefox est à éprouver.
+
+**Correction (version 1.1, recette du 20 décembre 2026).** Hyprland 0.57 ne recopie pas le nom dans GSettings : le
+démon de thème y pose lui-même `cursor-theme`. Avec la vague (L2-86), le curseur ne change plus sous l'image figée mais
+au passage du front de l'onde sous le pointeur, lancé par la coque (D401).
 
 ## Dépendances
 
