@@ -64,3 +64,40 @@ function zoneGlyphe(origine) {
     if (!origine) return { x: 0, y: 0, largeur: 0, hauteur: 0 }
     return { x: origine.x - origine.cote / 2, y: origine.y - origine.cote / 2, largeur: origine.cote, hauteur: origine.cote }
 }
+
+// delaiPassage — instant, depuis le départ de l'onde, où son front atteint une distance donnée de l'origine.
+// Entrées : distance, r0, rFinal, en pixels réels (rayon de départ et rayon final du front) ; courbe, [x1, y1, x2, y2] ;
+// duree, la durée de l'onde en ms. Sortie : le délai en ms, arrondi, entre 0 et duree ; 0 si la distance est déjà
+// couverte au départ. La courbe est inversée par dichotomie, en 30 pas : progres = adoucir(x) croît avec x.
+// Erreurs : aucune levée. Dépendances : adoucir.
+function delaiPassage(distance, r0, rFinal, courbe, duree) {
+    if (rFinal <= r0) return 0
+    const cible = Math.min(1, Math.max(0, (distance - r0) / (rFinal - r0)))
+    if (cible <= 0) return 0
+    let bas = 0, haut = 1
+    for (let i = 0; i < 30; i++) {
+        const m = (bas + haut) / 2
+        if (adoucir(m, courbe) < cible) bas = m
+        else haut = m
+    }
+    return Math.round(haut * duree)
+}
+
+// delaiCurseur — instant où changer le curseur pendant la vague : quand le front passe sous le pointeur (L2-43).
+// Entrées : pointeur, {x, y} en pixels logiques globaux (hyprctl cursorpos), ou null ; ecrans, [{nom, x, y, largeur,
+// hauteur, echelle}] ; origines, écran → {x, y} (pixels logiques de l'écran ; à défaut, le coin haut droit, comme le
+// calque) ; attendus, les écrans qui ont une onde ; r0, crete, en pixels réels ; courbe ; duree ; reduit, vrai sous
+// mouvement réduit ; dureeReduite, la durée du fondu.
+// Sortie : le délai en ms depuis le départ de l'onde : moitié du fondu sous mouvement réduit ; 0 si le pointeur est
+// inconnu ou sur un écran sans onde ; sinon delaiPassage du front jusqu'au pointeur, sur son écran.
+// Erreurs : aucune levée. Dépendances : rayonFinal, delaiPassage.
+function delaiCurseur(pointeur, ecrans, origines, attendus, r0, crete, courbe, duree, reduit, dureeReduite) {
+    if (reduit) return Math.round(dureeReduite / 2)
+    const e = pointeur ? ecrans.find(s => pointeur.x >= s.x && pointeur.x < s.x + s.largeur
+                                          && pointeur.y >= s.y && pointeur.y < s.y + s.hauteur) : null
+    if (!e || !attendus.includes(e.nom)) return 0
+    const o = origines[e.nom] ?? { x: e.largeur, y: 0 }
+    const k = e.echelle
+    const distance = Math.hypot((pointeur.x - e.x - o.x) * k, (pointeur.y - e.y - o.y) * k)
+    return delaiPassage(distance, r0, rayonFinal(o.x * k, o.y * k, e.largeur * k, e.hauteur * k, crete), courbe, duree)
+}

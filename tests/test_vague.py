@@ -28,6 +28,18 @@ printf '{"theme": {"famille": "dominante", "moment": "%s"}}\\n' "$1" > "$DUNEI_E
 mv "$DUNEI_ETAT_DIR/.applique.tmp" "$DUNEI_ETAT_DIR/applique.json"
 """
 
+# Faux service pour --curseur : note le moment montré et l'heure (secondes, horloge monotone de date). Faux hyprctl :
+# pointeur à FAUX_POINTEUR (« x,y »), un écran E de 1000 × 1000 à l'échelle 1.
+FAUX_APPLIQUER = """#!/bin/sh
+echo "$2 $(date +%s.%N)" >> "$FAUX_CURSEUR"
+"""
+FAUX_HYPRCTL = """#!/bin/sh
+case "$2" in
+  cursorpos) printf '{"x": %s, "y": %s}' "${FAUX_POINTEUR%,*}" "${FAUX_POINTEUR#*,}" ;;
+  monitors) printf '[{"name": "E", "x": 0, "y": 0, "width": 1000, "height": 1000, "scale": 1}]' ;;
+esac
+"""
+
 
 def bezier(x: float, courbe: list) -> float:
     """Référence Python de la courbe de la vague : Bézier cubique, abscisse inversée par dichotomie.
@@ -116,6 +128,35 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
                          {"x": 85, "y": 0, "largeur": 30, "hauteur": 30})
         self.assertEqual(self.appeler("zoneGlyphe", None), {"x": 0, "y": 0, "largeur": 0, "hauteur": 0})
 
+    def test_delai_passage(self):
+        """Le délai inverse la courbe : le front atteint la distance au délai rendu ; bornes à 0 et à la durée."""
+        r0, rf = 30, 2000
+        for d in (100, 800, 1500):
+            ms = self.appeler("delaiPassage", d, r0, rf, COURBE, 1000)
+            self.assertAlmostEqual(r0 + bezier(ms / 1000, COURBE) * (rf - r0), d, delta=(rf - r0) * 0.01)
+        self.assertEqual(self.appeler("delaiPassage", 10, r0, rf, COURBE, 1000), 0)
+        self.assertEqual(self.appeler("delaiPassage", 5000, r0, rf, COURBE, 1000), 1000)
+        proche, loin = (self.appeler("delaiPassage", d, r0, rf, COURBE, 1000) for d in (300, 1200))
+        self.assertLess(proche, loin)
+
+    def test_delai_curseur(self):
+        """Pointeur sur un écran à onde : passage du front, à l'échelle de l'écran ; ailleurs, aussitôt ; fondu : moitié."""
+        ecrans = [{"nom": "A", "x": 0, "y": 0, "largeur": 1536, "hauteur": 960, "echelle": 1.25},
+                  {"nom": "B", "x": 1536, "y": 0, "largeur": 1920, "hauteur": 1080, "echelle": 1}]
+        origines = {"A": {"x": 1500, "y": 15}}
+        args = (ecrans, origines, ["A"], 30, 28, COURBE, 1000, False, 100)
+        attendu = self.appeler("delaiPassage", math.hypot(1000 * 1.25, 785 * 1.25), 30,
+                               self.appeler("rayonFinal", 1875, 18.75, 1920, 1200, 28), COURBE, 1000)
+        self.assertEqual(self.appeler("delaiCurseur", {"x": 500, "y": 800}, *args), attendu)
+        self.assertGreater(attendu, 0)
+        self.assertEqual(self.appeler("delaiCurseur", {"x": 1490, "y": 20}, *args), 0)  # sur le glyphe
+        self.assertEqual(self.appeler("delaiCurseur", {"x": 2000, "y": 20}, *args), 0)  # écran B sans onde
+        self.assertEqual(self.appeler("delaiCurseur", None, *args), 0)
+        self.assertEqual(self.appeler("delaiCurseur", {"x": 500, "y": 800}, *args[:7], True, 100), 50)
+        coin = self.appeler("delaiCurseur", {"x": 1700, "y": 500}, ecrans, {}, ["A", "B"], 30, 28, COURBE, 1000,
+                            False, 100)  # écran B, origine par défaut au coin haut droit
+        self.assertGreater(coin, 0)
+
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
@@ -139,9 +180,14 @@ class EtatTest(EssaiCoque, unittest.TestCase):
         faux.mkdir()
         (faux / "dunei-theme").write_text(FAUX_THEME)
         (faux / "dunei-theme").chmod(stat.S_IRWXU)
+        for nom, texte in (("dunei-theme-appliquer", FAUX_APPLIQUER), ("hyprctl", FAUX_HYPRCTL)):
+            (faux / nom).write_text(texte)
+            (faux / nom).chmod(stat.S_IRWXU)
         self.appels = self.dir.parent / "appels"
+        self.curseurs = self.dir.parent / "curseurs"
         self.environnement = {"QT_QPA_PLATFORM": "offscreen", "PATH": f"{faux}:{os.environ['PATH']}",
-                              "FAUX_JOURNAL": str(self.appels)}
+                              "FAUX_JOURNAL": str(self.appels), "FAUX_CURSEUR": str(self.curseurs),
+                              "FAUX_POINTEUR": "0,999"}
 
     def demarrer(self, **variables) -> None:
         """Lance la coque d'essai avec des variables de plus pour le faux binaire, et attend qu'elle soit prête.
@@ -174,6 +220,52 @@ class EtatTest(EssaiCoque, unittest.TestCase):
                 self.fail(f"phase {phase} jamais atteinte : {self.etat()}\n{self.journal()}")
             time.sleep(0.02)
         return time.monotonic() - debut
+
+    def curseurs_montres(self) -> list:
+        """Curseurs montrés par le faux service : [(moment, heure en secondes)]. Erreurs : aucune."""
+        if not self.curseurs.exists():
+            return []
+        return [(m, float(h)) for m, h in (l.split() for l in self.curseurs.read_text().splitlines())]
+
+    def onde_sur_e(self, **variables) -> float:
+        """Bascule avec un écran E à onde ; rend l'heure (date +%s.%N) du départ observé de l'onde."""
+        self.demarrer(**variables)
+        self.appel_avec("essai", "attendre", json.dumps({"ecrans": ["E"]}))
+        self.appel("bascule")
+        self.appel_avec("essai", "image", "E")
+        self.jusqua_phase("onde", 3.0)
+        return time.time()
+
+    def appel_avec(self, cible: str, fonction: str, *args: str) -> None:
+        """Appelle une fonction IPC d'une autre cible. Erreurs : CalledProcessError si l'IPC échoue."""
+        subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", cible, fonction, *args], check=True,
+                       capture_output=True, text=True, timeout=DELAI)
+
+    def test_curseur_au_passage_du_front(self):
+        """Pointeur au coin opposé à l'origine : le curseur change tard dans l'onde, une seule fois, au moment visé ;
+        le témoin nomme ce moment pour le service de thème."""
+        depart = self.onde_sur_e()
+        self.assertEqual((self.dir / "curseur-vague").read_text().strip(), "jour")  # DUNEI_ETAT_DIR de l'essai
+        self.jusqua_phase("repos", 3.0)
+        montres = self.curseurs_montres()
+        self.assertEqual([m for m, _ in montres], ["jour"])
+        self.assertGreater(montres[0][1] - depart, 0.45)
+
+    def test_curseur_pres_du_glyphe_aussitot(self):
+        """Pointeur sur l'origine (coin haut droit par défaut) : le curseur change dès le départ de l'onde."""
+        depart = self.onde_sur_e(FAUX_POINTEUR="999,0")
+        self.jusqua_phase("repos", 3.0)
+        montres = self.curseurs_montres()
+        self.assertEqual([m for m, _ in montres], ["jour"])
+        self.assertLess(montres[0][1] - depart, 0.35)
+
+    def test_terminer_montre_le_curseur(self):
+        """Une fin anticipée montre aussitôt le curseur encore en attente."""
+        self.onde_sur_e()
+        self.appel("terminer")
+        time.sleep(0.3)
+        self.assertEqual([m for m, _ in self.curseurs_montres()], ["jour"])
+        self.assertFalse(self.etat()["curseurEnAttente"])
 
     def test_meme_moment(self):
         """En pleine nuit, « nuit » ne fige rien et ne lance pas le service."""

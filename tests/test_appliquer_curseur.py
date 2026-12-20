@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dunei_theme.appliquer.curseur import LIEN, TAILLE, aligner_curseur, nom_theme
+from dunei_theme.appliquer.curseur import FRAICHEUR, LIEN, TAILLE, aligner_curseur, differe, montrer, nom_theme
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -86,8 +86,45 @@ class AlignerTest(unittest.TestCase):
         self.assertIn("hyprctl a échoué", self.notes[0])
         self.assertEqual(os.readlink(self.icons / LIEN), "DuneI-Curseurs-Nuit")
 
+    def test_vague_differe_le_curseur_visible(self):
+        """Témoin de la vague pour ce moment : le lien change, rien de visible ; montrer le fait ensuite."""
+        marque = self.icons / "curseur-vague"
+        marque.write_text("nuit")
+        self.assertTrue(aligner_curseur("nuit", self.icons, marque, executer=self.executer, journal=self.notes.append))
+        self.assertEqual(os.readlink(self.icons / LIEN), "DuneI-Curseurs-Nuit")
+        self.assertEqual(self.appels, [])
+        montrer("nuit", marque, executer=self.executer, journal=self.notes.append)
+        self.assertEqual([c[0] for c in self.appels], ["hyprctl", "gsettings"])
+        self.assertFalse(marque.exists())
+
+    def test_temoin_d_un_autre_moment_ou_perime_ignore(self):
+        marque = self.icons / "curseur-vague"
+        marque.write_text("jour")
+        self.assertFalse(differe(marque, "nuit"))
+        self.assertTrue(differe(marque, "jour"))
+        self.assertFalse(differe(marque, "jour", maintenant=lambda: marque.stat().st_mtime + FRAICHEUR + 1))
+        self.assertFalse(differe(None, "jour"))
+        self.assertFalse(differe(self.icons / "absent", "jour"))
+
     def test_moment_inconnu_est_sombre(self):
         self.assertEqual(nom_theme("crepuscule"), "DuneI-Curseurs-Nuit")
+
+
+class OptionCurseurTest(unittest.TestCase):
+    def test_main_curseur_montre_sans_tour(self):
+        """dunei-theme-appliquer --curseur nuit : montrer avec le témoin du dossier d'état, code 0."""
+        from dunei_theme.appliquer import __main__ as service
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(service, "montrer") as m:
+            self.assertEqual(service.main({"HOME": d}, ["--curseur", "nuit"]), 0)
+        m.assert_called_once()
+        self.assertEqual(m.call_args.args[0], "nuit")
+        self.assertEqual(m.call_args.args[1], Path(d) / ".local/state/dunei/curseur-vague")
+
+    def test_main_curseur_moment_inconnu(self):
+        from dunei_theme.appliquer import __main__ as service
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(service, "montrer") as m:
+            self.assertEqual(service.main({"HOME": d}, ["--curseur", "aube"]), 2)
+        m.assert_not_called()
 
 
 class CoherenceTest(unittest.TestCase):

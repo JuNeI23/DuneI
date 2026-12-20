@@ -21,8 +21,14 @@ import "vague.js" as Logique
 // (onde visible, interruption comprise), rayonAnneau et amplitudeAnneau (crête du chargement), r0 (rayon de départ de
 // l'onde), reduit
 // (mode figé au départ de la vague), gels (nombre de gels, que les calques suivent), origines (écran → {x, y, cote}).
+// Curseur (L2-43) : à la bascule, le témoin curseur-vague (à côté d'applique.json) nomme le moment visé ; le service
+// de thème ne change alors que le lien du thème de curseurs, et la vague montre le nouveau curseur quand le front de
+// l'onde passe sous le pointeur (commandeCurseur, à l'instant calculé par Logique.delaiCurseur d'après la position du
+// pointeur et la géométrie des écrans que rend commandePointeur). Une fin anticipée le montre aussitôt ; une
+// interruption l'annule, la vague suivante montrant celui de son propre moment.
 // Erreurs : aucune levée ; un dunei-theme en échec ou un signal absent sont notés au journal, l'onde part au plafond.
-// Dépendances : quickshell ≥ 0.3 (Quickshell.env, Quickshell.Io : Process, FileView, IpcHandler), Theme, vague.js.
+// Dépendances : quickshell ≥ 0.3 (Quickshell.env, Quickshell.Io : Process, StdioCollector, FileView, IpcHandler), Theme, vague.js ;
+// dunei-theme-appliquer --curseur et hyprctl (cursorpos, monitors) pour le curseur.
 Singleton {
     id: racine
 
@@ -53,6 +59,13 @@ Singleton {
     // Contenu d'applique.json au moment de la bascule : seul un fichier réécrit depuis vaut signal de fin.
     property string _avant: ""
     property var commande: ["dunei-theme"]
+    // Commande qui montre le curseur d'un moment (le moment est ajouté) ; commande qui rend, en JSON, [pointeur, écrans]
+    // tels que les décrit hyprctl (cursorpos, monitors : x, y, width et height en pixels réels, scale).
+    property var commandeCurseur: ["dunei-theme-appliquer", "--curseur"]
+    property var commandePointeur: ["sh", "-c", "printf '[%s,%s]' \"$(hyprctl -j cursorpos)\" \"$(hyprctl -j monitors)\""]
+    // Vrai entre le départ de l'onde et le changement du curseur ; _departOnde, l'horloge du départ (ms).
+    property bool curseurEnAttente: false
+    property real _departOnde: 0
     readonly property var reglages: Theme.motion?.vague ?? null
     readonly property string chemin: (Quickshell.env("DUNEI_ETAT_DIR")
         || (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dunei") + "/applique.json"
@@ -65,6 +78,8 @@ Singleton {
         const c = Logique.cibleDe(Theme.moment, demande)
         if (!c) return
         onde.stop()
+        curseurEnAttente = false
+        minuteurCurseur.stop()
         cible = c
         reduit = Theme.mouvementReduit
         _prets = []
@@ -89,6 +104,7 @@ Singleton {
     function basculer() {
         gel.stop()
         _avant = applique.text()
+        marque.setText(cible)
         ta = 0
         phase = "attente"
         x = 0
@@ -118,11 +134,44 @@ Singleton {
         phase = "onde"
         onde.duration = reduit ? (Theme.motion?.rules?.reduced_fade_ms ?? 100) : (reglages?.duree_ms ?? 1000)
         onde.restart()
+        _departOnde = Date.now()
+        curseurEnAttente = true
+        pointeur.running = true
+    }
+
+    // programmerCurseur — calcule l'instant du passage du front sous le pointeur et y programme le curseur.
+    // Entrée : texte, la sortie de commandePointeur. Sortie : aucune. Erreurs : aucune ; une sortie illisible montre le
+    // curseur à mi-onde. Dépendances : Logique.delaiCurseur, minuteurCurseur, reglages.
+    function programmerCurseur(texte) {
+        if (!curseurEnAttente) return
+        let delai = onde.duration / 2
+        try {
+            const [p, ecrans] = JSON.parse(texte)
+            delai = Logique.delaiCurseur(p, ecrans.map(m => ({ nom: m.name, x: m.x, y: m.y, largeur: m.width / m.scale,
+                                                               hauteur: m.height / m.scale, echelle: m.scale })),
+                                         origines, attendus, r0, reglages?.crete_px ?? 28,
+                                         reglages?.courbe ?? [0.5, 0, 0.5, 1], onde.duration, reduit, onde.duration)
+        } catch (e) {
+            console.warn("EtatVague : position du pointeur illisible, curseur montré à mi-onde")
+        }
+        minuteurCurseur.interval = Math.max(0, delai - (Date.now() - _departOnde))
+        minuteurCurseur.restart()
+    }
+
+    // montrerCurseur — montre le curseur du moment visé, une fois par onde. Entrées : aucune. Sortie : aucune.
+    // Erreurs : aucune. Dépendances : commandeCurseur, processusCurseur.
+    function montrerCurseur() {
+        if (!curseurEnAttente) return
+        curseurEnAttente = false
+        minuteurCurseur.stop()
+        processusCurseur.command = commandeCurseur.concat([cible])
+        processusCurseur.running = true
     }
 
     // terminer — fin immédiate : l'image figée disparaît d'un coup (Échap, capture d'écran). Un gel en cours est
     // annulé sans bascule. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : onde, marge, plafond.
     function terminer() {
+        montrerCurseur()
         gel.stop()
         onde.stop()
         marge.stop()
@@ -164,6 +213,24 @@ Singleton {
 
     property Timer marge: Timer { onTriggered: racine.lancerOnde() }
 
+    // Témoin du curseur : le moment visé, écrit avant le service de thème (écriture bloquante, pour qu'il le trouve).
+    property FileView marque: FileView {
+        path: racine.chemin.replace(/applique\.json$/, "curseur-vague")
+        blockWrites: true
+        printErrors: false
+    }
+
+    property Process pointeur: Process {
+        command: racine.commandePointeur
+        stdout: StdioCollector { onStreamFinished: racine.programmerCurseur(text) }
+    }
+
+    property Timer minuteurCurseur: Timer { onTriggered: racine.montrerCurseur() }
+
+    property Process processusCurseur: Process {
+        onExited: (code) => { if (code !== 0) console.warn("EtatVague : " + racine.commandeCurseur.join(" ") + " a échoué (" + code + ")") }
+    }
+
     // FrameAnimation chargement — fait avancer ta à chaque image pendant l'attente, pour la crête qui respire.
     property FrameAnimation chargement: FrameAnimation {
         running: racine.phase === "attente" && !racine.reduit
@@ -202,14 +269,15 @@ Singleton {
         // Erreurs : aucune. Dépendances : racine.terminer.
         function terminer(): bool { const enCours = racine.phase !== "repos"; racine.terminer(); return enCours }
 
-        // etat — état courant, pour les essais. Entrées : aucune. Sortie : JSON {phase, cible, progres, reduit, gels,
+        // etat — état courant, pour les essais. Entrées : aucune. Sortie : JSON {phase, cible, progres, reduit, gels, curseurEnAttente,
         // attendus, prets}.
         // Erreurs : aucune. Dépendances : racine.
         function etat(): string {
             return JSON.stringify({ phase: racine.phase, cible: racine.cible, progres: racine.progres,
                                     reduit: racine.reduit, gels: racine.gels, attendus: racine.attendus,
                                     prets: racine._prets, rayonAnneau: racine.rayonAnneau,
-                                    amplitudeAnneau: racine.amplitudeAnneau, r0: racine.r0 })
+                                    amplitudeAnneau: racine.amplitudeAnneau, r0: racine.r0,
+                                    curseurEnAttente: racine.curseurEnAttente })
         }
     }
 }

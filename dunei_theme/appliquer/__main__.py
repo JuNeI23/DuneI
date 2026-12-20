@@ -22,7 +22,7 @@ from ..teintes import recaler, valides
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
 from .fond import Decision, decider
-from .curseur import aligner_curseur
+from .curseur import MARQUE, aligner_curseur, montrer
 from .recharges import pids_kitty, recharger
 from .sorties import calculer
 
@@ -184,7 +184,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
             journal.error("écriture de %s impossible : %s", s.chemin, e)
     actives = recharger(changees, moment, emplacement, journal=journal.warning,
                         lister_kitty=(lambda: []) if env.get("DUNEI_THEME_SANS_KITTY") == "1" else pids_kitty)
-    if aligner_curseur(moment, ch.data_dir / "icons", journal=journal.warning):
+    if aligner_curseur(moment, ch.data_dir / "icons", ch.applique.parent / MARQUE, journal=journal.warning):
         actives.append("curseur")
     if changees:
         journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
@@ -219,13 +219,16 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
 
     Entrées : env — variables (HOME, XDG_*, DUNEI_THEME_LIB : dossier de tokens.toml, défaut
     $XDG_DATA_HOME/dunei/theme) ; args — arguments (aucun par défaut, le lanceur passe sys.argv[1:]) : « --reproposer » oublie d'abord le fond
-    actuel (oublier_fond, sous le verrou) pour que le tour en refasse la proposition.
+    actuel (oublier_fond, sous le verrou) pour que le tour en refasse la proposition ; « --curseur <moment> » change
+    seulement le curseur visible et retire le témoin de la vague (curseur.montrer, appelé par la coque au passage de
+    l'onde), sans verrou ni tour.
     Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait),
     ou si --reproposer n'a pas de fond (message sur la sortie d'erreur, rien n'est modifié) ; 2 pour un argument
     inconnu.
     Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix tours sans que les
     entrées se stabilisent, le service s'arrête et le note. Les teintes permises sont gardées dans
-    teintes-permises.json (état) d'un lancement à l'autre. Dépendances : fcntl.flock, teintes.valides, regrouper, tour.
+    teintes-permises.json (état) d'un lancement à l'autre. Dépendances : fcntl.flock, teintes.valides, regrouper, tour,
+    curseur.montrer.
     """
     if not journal.handlers:
         h = logging.StreamHandler(sys.stderr)
@@ -233,10 +236,13 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
         journal.addHandler(h)
         journal.setLevel(logging.INFO)
     args = list(args)
-    if args not in ([], ["--reproposer"]):
-        journal.error("argument inconnu : %s (seul --reproposer est connu)", " ".join(args))
-        return 2
     ch = Chemins.depuis_env(env)
+    if len(args) == 2 and args[0] == "--curseur" and args[1] in ("jour", "nuit"):
+        montrer(args[1], ch.applique.parent / MARQUE, journal=journal.warning)
+        return 0
+    if args not in ([], ["--reproposer"]):
+        journal.error("argument inconnu : %s (seuls --reproposer et --curseur jour|nuit sont connus)", " ".join(args))
+        return 2
     data_dir = env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"
     toml = Path(env.get("DUNEI_THEME_LIB") or f"{data_dir}/dunei/theme") / "tokens.toml"
     try:
