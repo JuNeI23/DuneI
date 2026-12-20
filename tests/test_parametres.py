@@ -767,6 +767,7 @@ echo "{nom} $*" >> "{self.dir}/appels"
         self.attente(lambda p: p["phrase"] == "Jour", "jour choisi au clavier")
 
 
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
 class PageEcranTest(EssaiCoque, unittest.TestCase):
     """Disposition et réglages des écrans sur la page Écran (L2-102), dans la coque d'essai des Paramètres, avec les faux
     outils de test_ecrans : aucun réglage n'atteint Hyprland ni systemd."""
