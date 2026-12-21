@@ -8603,3 +8603,35 @@ la concerne (fonds, aperçu, application du fond), les émojis leur `OuvreuseEmo
   rétracte. La réserve de surface ne change pas.
 
 *Touché : `coque/Emojis/Emojis.qml`, `coque/Emojis/emojis.js`, `coque/Composants/Champ.qml` (couleur du curseur de texte), `coque/Galerie/galerie.js` (cran de molette partagé), `tokens.toml`, tests.*
+
+## 2026-12-21 — Avant la recette de sortie du lot 2 (L2-104, L2-45)
+
+### D407 · L'échéance de hyprlock est lue une seule fois par tour de garde
+
+21 décembre 2026 · L2-104, choix de Nicolas de le corriger avant l'étiquette `lot2`.
+
+`test_sans_onlocklocked_relais_a_l_echeance` échouait environ une fois sur quarante. Sous une charge forcée sur tous les
+cœurs, l'échec revenait trois fois sur trente, et la trace montrait toujours le même chemin : hyprlock tué par `kill -KILL`
+(« verrou non pris »), puis la session rendue à la coque, au lieu du relais attendu par `kill -TERM`. Dans un tour de garde
+sous hyprlock, l'échéance de 2,5 s était lue deux fois : par `relayer`, après sa sonde de la coque, qui peut prendre 0,2 s,
+puis par la condition du kill, quelques instants plus tard. Quand l'échéance tombait entre ces deux lectures, `relayer` ne
+la voyait pas encore et laissait passer une coque qui tient, et le kill la voyait déjà.
+
+- **Une seule lecture par tour.** L'heure est comparée à l'échéance au début du tour, dans `echu`, que le relais et le kill
+  lisent tous deux. Une coque qui tient à l'échéance reçoit toujours le relais ; le kill ne frappe que si elle ne tient pas.
+- **Le test n'est pas touché.** Il décrivait le bon comportement ; c'est le script qui avait tort.
+- **Preuve.** Après la correction : soixante passages sur soixante sous la même charge, et les soixante-huit tests du
+  verrou passent.
+
+*Touché : `config/hypr/scripts/dunei-verrou`, backlog (L2-104).*
+
+### D408 · Les reliquats de l'élévation partent en entier au lot 4
+
+21 décembre 2026 · L2-45, choix de Nicolas. Claude proposait de juger les points visibles à la recette de sortie du lot 2
+et de reporter le reste.
+
+Nicolas reporte la ligne entière au lot 4, l'accord visuel, où la bible devient opposable partout : liserés qui ne suivent
+pas l'arc des coins, ombre de la presqu'île non évidée sous le verre du jour, dettes de tests, de robustesse et de forme.
+Rien n'en est jugé à la recette de sortie du lot 2.
+
+*Touché : backlog (L2-45).*
