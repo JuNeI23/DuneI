@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @Nicolas — révisée le 22 octobre 2026
 
-Version 2.32. Historique en fin de document.
+Version 2.33. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -876,7 +876,7 @@ Le thème a sa page dans les Paramètres (L2-52, D398 et D399). Nicolas a écart
 
 Le système a son curseur (L2-43, D400 et D401). Nicolas a choisi Bibata Modern pour toutes les formes, sauf l'attente, empruntée à macOS : la roue tourne dans l'anneau de Bibata. Le curseur suit le moment, flèche noire liserée de blanc le jour (Bibata Classic), flèche blanche liserée de noir la nuit (Bibata Ice), à la taille 24. DuneI fabrique lui-même ses deux thèmes depuis les sources épinglées, sans paquet tiers, sous un nom stable que toute application lancée ensuite retrouve. Nicolas a jugé disgracieux le curseur qui changeait sous l'image figée, avant l'onde : il change désormais quand le front de la vague passe sous le pointeur. Seuls les clients XWayland déjà ouverts gardent l'ancien curseur jusqu'à leur relance, limite acceptée. Nicolas a validé l'ensemble à l'écran le 20 décembre 2026 . La PR #123 est fusionnée.
 
-Le sélecteur d'émojis est construit (L2-72, D402 à D406) : `SUPER + F12`, la touche étoile de `caladan`, ouvre dans la presqu'île une bande compacte à la hauteur de la galerie. Elle montre d'abord les émojis habituels de Nicolas, classés par fréquence et récence, et une recherche trouve les autres sans se soucier des accents ni des ligatures ; Entrée ou un clic copie l'émoji, que Nicolas colle lui-même. Les données viennent d'emojibase-data 18.0.0, épinglées dans le dépôt et générées sans réseau. La presqu'île y gagne une ouvreuse de module généralisée, dont la galerie hérite, et les deux modules se remplacent sans repasser par les bureaux. La branche est prête, la PR reste à ouvrir et Nicolas n'a pas encore validé à l'écran. Prochaine étape : la recette de L2-72 avec Nicolas, puis la recette de sortie du lot 2, qui posera l'étiquette `lot2`.
+Le sélecteur d'émojis est construit (L2-72, D402 à D406) : `SUPER + F12`, la touche étoile de `caladan`, ouvre dans la presqu'île une bande compacte à la hauteur de la galerie. Elle montre d'abord les émojis habituels de Nicolas, classés par fréquence et récence, et une recherche trouve les autres sans se soucier des accents ni des ligatures ; Entrée ou un clic copie l'émoji, que Nicolas colle lui-même. Les données viennent d'emojibase-data 18.0.0, épinglées dans le dépôt et générées sans réseau. La presqu'île y gagne une ouvreuse de module généralisée, dont la galerie hérite, et les deux modules se remplacent sans repasser par les bureaux. La recette à l'écran a corrigé deux défauts : la recherche traînait à chaque lettre, parce que le moteur JavaScript de QML recalculait le catalogue entier avec des allocations coûteuses (environ 115 ms par lettre, ramenés à 9 ms), et les émojis agrandis ou réduits par une échelle devenaient flous, une police d'émojis en couleur étant une image ; la taille de police suit désormais l'animation. Nicolas a validé le sélecteur à l'écran le 21 décembre 2026 et la PR #124 est fusionnée. Prochaine étape : la recette de sortie du lot 2, qui posera l'étiquette `lot2`.
 
 ## Historique des versions
 
@@ -911,6 +911,7 @@ Le sélecteur d'émojis est construit (L2-72, D402 à D406) : `SUPER + F12`, la 
 | 2.30 | 2026-12-20 | Recette de L2-52 validée, PR #121 fusionnée ; prochaine étape : L2-43 |
 | 2.31 | 2026-12-20 | L2-43 fait (D400, D401), recette validée à l'écran, PR à fusionner ; prochaine étape : L2-72 |
 | 2.32 | 2026-12-21 | PR #123 (curseurs) fusionnée ; L2-72 construit (D402 à D406), recette à l'écran en attente ; prochaine étape : recette de L2-72, puis recette de sortie du lot 2 |
+| 2.33 | 2026-12-21 | L2-72 validé à l'écran après deux corrections (recherche, netteté), PR #124 fusionnée ; prochaine étape : recette de sortie du lot 2 |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par Nicolas |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par Nicolas |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |
