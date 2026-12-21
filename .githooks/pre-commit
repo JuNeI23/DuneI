@@ -8,7 +8,7 @@
 # Sortie : 0 et rien d'affiché si generated/ indexé égale la génération ; 1 sinon, avec la différence et la
 #          consigne sur stderr.
 # Erreurs : génération en échec sur les sources indexées (sortie des générateurs, puis refus).
-# Dépendances : git, make (cibles tokens, motion, energie, icones, curseurs, shaders), mktemp, realpath. Activé par make install
+# Dépendances : git, make (cibles tokens, motion, energie, icones, curseurs, emojis, shaders), mktemp, realpath. Activé par make install
 # (core.hooksPath = .githooks).
 # GIT_INDEX_FILE absolu : relatif, il serait résolu depuis le dossier jetable et lirait un index vide.
 GIT_INDEX_FILE=$(realpath "${GIT_INDEX_FILE:-$(git rev-parse --git-path index)}") || exit 1
@@ -19,7 +19,7 @@ git checkout-index -a --prefix="$t/" && rm -rf "$t/generated" || exit 1
 # Les shaders compilés et leurs empreintes sont rendus au dossier jetable : make shaders ne recompile que si la source
 # indexée ne répond plus à l'empreinte indexée, car les octets du .qsb dépendent de la version de qsb (D85).
 git ls-files -z -- 'generated/*.frag.qsb' 'generated/*.frag.sha256' | xargs -0r git checkout-index -q --prefix="$t/" --
-if ! sortie=$(make -s -C "$t" tokens motion energie icones curseurs shaders 2>&1); then
+if ! sortie=$(make -s -C "$t" tokens motion energie icones curseurs emojis shaders 2>&1); then
     printf '%s\ncommit refusé : la génération échoue sur les sources indexées (L1-21).\n' "$sortie" >&2
     exit 1
 fi
@@ -28,7 +28,7 @@ git --work-tree="$t" diff --exit-code --stat -- generated/ >&2 && [ -z "$nouveau
 [ -z "$nouveaux" ] || printf 'produits par les générateurs, absents de l'"'"'index :\n%s\n' "$nouveaux" >&2
 cat >&2 <<'MSG'
 commit refusé : generated/ indexé diffère de ce que produisent les sources indexées (L1-21).
-generated/ ne s'édite pas à la main : régénérer (make tokens motion energie icones curseurs shaders), git add generated/,
+generated/ ne s'édite pas à la main : régénérer (make tokens motion energie icones curseurs emojis shaders), git add generated/,
 puis recommencer le commit.
 MSG
 exit 1

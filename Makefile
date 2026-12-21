@@ -11,6 +11,8 @@
 #                 travail hyprcursor des thèmes DuneI-Curseurs-Jour et -Nuit (Bibata, attente de macOS) ; jamais de réseau
 #   make sources-curseurs  curseurs/curseurs.toml → curseurs/sources/ : télécharge les archives épinglées (sha256) de
 #                 Bibata et d'apple_cursor et n'en garde que les chemins nommés ; touche au réseau
+#   make emojis   emojis/emojis.toml + sources versionnées sous emojis/sources/ → generated/emojis.json ; jamais de réseau
+#   make sources-emojis  emojis/emojis.toml → emojis/sources/ : télécharge les données Emojibase épinglées (sha256) ; touche au réseau
 #   make phosphor icones/correspondances.toml → icones/phosphor/ : télécharge l'archive Phosphor épinglée (sha256), seule
 #                 cible qui touche au réseau, et n'en extrait que les SVG de la table
 #   make paquets  paquets.toml → système : installe le manquant, marque, propose de retirer l'excédent
@@ -29,7 +31,7 @@ GOLDEN_HUES := 0 55 200 265
 QSB := /usr/lib/qt6/bin/qsb
 SHADERS := coque/Theme/materiau.frag coque/Vague/vague.frag
 
-.PHONY: tokens motion energie icones curseurs sources-curseurs shaders phosphor paquets chiffrement phrase test generes check golden install
+.PHONY: tokens motion energie icones curseurs sources-curseurs emojis sources-emojis shaders phosphor paquets chiffrement phrase test generes check golden install
 
 tokens:
 	$(PY) generate_tokens.py --out generated
@@ -48,6 +50,12 @@ curseurs:
 
 sources-curseurs:
 	$(PY) curseurs.py
+
+emojis:
+	$(PY) generate_emojis.py --out generated
+
+sources-emojis:
+	$(PY) emojis.py
 
 shaders:
 	@for f in $(SHADERS); do n=generated/$$(basename $$f); \
@@ -70,7 +78,7 @@ phrase:
 test:
 	$(PY) -m tests.parallele $(T)
 
-generes: tokens motion energie icones curseurs shaders
+generes: tokens motion energie icones curseurs emojis shaders
 	git diff --exit-code generated/
 	@! git ls-files --others --exclude-standard generated/ | grep . || { echo "fichiers de generated/ hors de git : git add generated/" >&2; false; }
 
@@ -83,5 +91,5 @@ golden:
 	$(PY) generate_motion.py --out tests/golden/motion >/dev/null
 	$(PY) generate_energie.py --out tests/golden/energie >/dev/null
 
-install: tokens motion energie icones curseurs
+install: tokens motion energie icones curseurs emojis
 	$(PY) deploy.py
