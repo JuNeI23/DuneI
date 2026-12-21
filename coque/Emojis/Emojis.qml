@@ -401,12 +401,14 @@ FocusScope {
                     // cible, d'où la valeur lue par taille() plutôt que poser().
                     onElementChanged: agrandi.reprendre(taille(), 0)
 
+                    // Glyphe dessiné à sa taille agrandie puis réduit au repos : une police d'émojis en couleur est
+                    // une image, qu'un agrandissement par échelle rendrait floue, alors qu'une réduction reste nette.
                     Text {
                         anchors.centerIn: parent
                         text: emplacement.donnee?.c ?? ""
                         font.family: Theme.typo?.emoji ?? ""
-                        font.pixelSize: module.jetons?.taille ?? 1
-                        scale: agrandi.value
+                        font.pixelSize: (module.jetons?.taille ?? 1) * (module.jetons?.agrandi ?? 1)
+                        scale: agrandi.value / (module.jetons?.agrandi ?? 1)
                     }
                     Ressort {
                         id: agrandi

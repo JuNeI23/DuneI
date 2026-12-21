@@ -21,17 +21,25 @@ function normaliser(texte) {
 
 // scoreNormalise — paliers de score sur des chaînes déjà normalisées.
 // Entrées : t, texte normalisé où chercher ; s, saisie normalisée. Sortie : 4 si t commence par s, 3 si un mot de t
-// la commence, 2 si elle en est une sous-chaîne, 1 si ses lettres s'y suivent dans l'ordre, sinon 0 (toujours 0 pour
-// une saisie vide). Erreurs : aucune. Dépendances : aucune.
+// la commence (un mot suit un caractère hors de [a-z0-9], et une saisie qui en contient un ne commence aucun mot),
+// 2 si elle en est une sous-chaîne, 1 si ses lettres s'y suivent dans l'ordre, sinon 0 (toujours 0 pour une saisie
+// vide). Appelée sur des milliers de textes à chaque frappe (sélecteur d'émojis) : recherches natives sans tableau ni
+// découpage, parce que le moteur JavaScript de QML paie cher chaque allocation. Erreurs : aucune. Dépendances : aucune.
 function scoreNormalise(t, s) {
     if (!s) return 0
-    if (t.startsWith(s)) return 4
-    if (t.split(/[^a-z0-9]+/).some(m => m.startsWith(s))) return 3
-    if (t.includes(s)) return 2
-    let i = 0
-    for (const c of t) if (c === s[i]) i++
-    return i === s.length ? 1 : 0
+    let i = t.indexOf(s)
+    if (i === 0) return 4
+    if (i > 0) {
+        if (!SEPARATEUR.test(s))
+            for (; i > 0; i = t.indexOf(s, i + 1)) if (SEPARATEUR.test(t[i - 1])) return 3
+        return 2
+    }
+    for (let k = 0, j = 0; k < s.length; k++, j++) if ((j = t.indexOf(s[k], j)) < 0) return 0
+    return 1
 }
+
+// Caractère qui sépare deux mots d'un texte normalisé (voir scoreNormalise).
+const SEPARATEUR = /[^a-z0-9]/
 
 // score — qualité de la correspondance d'une saisie dans un texte, accents et casse ignorés.
 // Entrées : texte, chaîne où chercher ; saisie, chaîne cherchée. Sortie : le palier de scoreNormalise sur leurs formes

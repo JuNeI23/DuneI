@@ -15,10 +15,14 @@
 // max(2 × palier du nom, 2 × palier du meilleur mot-clé − 3, 0), où le palier d'un texte vaut 5 s'il égale la saisie,
 // sinon scoreNormalise (4 début, 3 début de mot, 2 contenu, 1 lettres dans l'ordre, 0). Échelle obtenue : nom exact
 // 10, début du nom 8, mot-clé exact 7, début de mot du nom 6, début de mot-clé 5, nom contenant 4, début de mot d'un
-// mot-clé 3, nom par lettres 2, mot-clé contenant 1. Erreurs : aucune. Dépendances : Usage.scoreNormalise.
+// mot-clé 3, nom par lettres 2, mot-clé contenant 1. Boucle simple, arrêtée dès 7 (aucun mot-clé ne fait mieux), parce
+// qu'elle tourne sur tout le catalogue à chaque frappe. Erreurs : aucune. Dépendances : Usage.scoreNormalise.
 function rang(emoji, s) {
-    const palier = t => s && t === s ? 5 : Usage.scoreNormalise(t, s)
-    return Math.max(0, 2 * palier(emoji.r[0]), ...emoji.r.slice(1).map(m => 2 * palier(m) - 3))
+    const r = emoji.r
+    let meilleur = 2 * (s && r[0] === s ? 5 : Usage.scoreNormalise(r[0], s))
+    for (let k = 1; k < r.length && meilleur < 7; k++)
+        meilleur = Math.max(meilleur, 2 * (s && r[k] === s ? 5 : Usage.scoreNormalise(r[k], s)) - 3)
+    return Math.max(0, meilleur)
 }
 
 // rechercher — émojis qui répondent à une saisie, du meilleur au moins bon.
