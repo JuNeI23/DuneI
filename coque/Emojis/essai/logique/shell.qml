@@ -9,10 +9,11 @@ import "Emojis/emojis.js" as Logique
 // Rôle : expose par IPC (cible « essai ») les fonctions pures d'emojis.js et d'usage.js, et une MemoireUsage, pour que
 // tests/test_emojis.py (LogiqueTest) les éprouve dans un vrai Quickshell.
 // Entrées : commande IPC appeler <fonction> <{"args": [...]} en JSON>, où l'argument « @emojis » désigne les émojis du
-// catalogue et « @categories » ses catégories ; commande IPC noter <caractère>. Sortie : le résultat encodé en JSON,
-// ou « erreur : <message> » si la fonction lève. Erreurs : nom de fonction inconnu, JSON invalide (même forme de
-// retour). Dépendances : quickshell ≥ 0.3 (Quickshell.Io), liens essai/logique/ vers Emojis, Composants (Quickshell
-// ne suit pas les imports hors du dossier de la coque) et catalogue.json (generated/emojis.json).
+// catalogue et « @categories » ses catégories ; commande IPC normaliserCatalogue <début> <nombre> ; commande IPC noter
+// <caractère>. Sortie : le résultat encodé en JSON, ou « erreur : <message> » si la fonction lève. Erreurs : nom de
+// fonction inconnu, JSON invalide (même forme de retour). Dépendances : quickshell ≥ 0.3 (Quickshell.Io), liens
+// essai/logique/ vers Emojis, Composants (Quickshell ne suit pas les imports hors du dossier de la coque) et
+// catalogue.json (generated/emojis.json).
 ShellRoot {
     id: racine
 
@@ -41,6 +42,16 @@ ShellRoot {
             } catch (e) {
                 return "erreur : " + e.message
             }
+        }
+
+        // normaliserCatalogue — normalise d'un bloc les noms et mots-clés d'une tranche du catalogue, pour la parité
+        // avec le jumeau Python sans un appel IPC par texte (une réponse IPC trop longue est coupée, d'où les tranches).
+        // Entrées : debut, indice du premier émoji ; nombre, taille de la tranche. Sortie : JSON, pour chaque émoji de
+        // la tranche, la liste normalisée [nom, ...mots-clés]. Erreurs : aucune ; une tranche hors du catalogue rend
+        // « [] ». Dépendances : Usage.normaliser, racine.catalogue.
+        function normaliserCatalogue(debut: int, nombre: int): string {
+            return JSON.stringify(racine.catalogue.emojis.slice(debut, debut + nombre)
+                                  .map(e => [e.n, ...e.m].map(t => Usage.normaliser(t))))
         }
 
         // noter — note une utilisation dans le relevé d'usage de l'essai (emojis.json de DUNEI_ETAT_DIR).

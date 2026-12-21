@@ -16,13 +16,17 @@ import "../Presquile"
 // Erreurs : celles d'OuvreuseModule ; un code de sortie non nul de la commande écrit « émojis : <programme> a échoué
 //           (<code>) » au journal (le nom de base du premier élément de la commande, « commande » si elle est vide), le
 //           presse-papiers reste inchangé.
-// Dépendances : quickshell ≥ 0.3 (IpcHandler, Process), OuvreuseModule, Emojis, Catalogue.
+// Dépendances : quickshell ≥ 0.3 (IpcHandler, Process), OuvreuseModule, Emojis, Catalogue (réveillé à la création).
 OuvreuseModule {
     id: ouvreuse
 
     cle: "emojis"
     module: Component { Emojis {} }
     property var commande: ["wl-copy"]
+
+    // Réveil du catalogue au démarrage de la coque : le singleton naît ici, sa lecture se fait en arrière-plan
+    // (FileView, preload) et son analyse avant la première ouverture, qui ne la paie donc plus.
+    Component.onCompleted: Catalogue.pret
 
     // copier — passe l'émoji à la commande de copie et compte son usage. Entrée : emoji, le caractère, transmis intact
     // en un seul argument. Sortie : aucune. Erreurs : un code non nul s'écrit au journal par le processus.

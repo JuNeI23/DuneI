@@ -11,7 +11,6 @@ generated/emojis.json (make generes).
 """
 import json
 import os
-import random
 import subprocess
 import time
 import unittest
@@ -72,12 +71,19 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         return json.loads(sortie)
 
     def test_normaliser_jumeau(self):
-        """Vérifie que normaliser rend en JavaScript exactement ce que rend son jumeau Python, sur 50 textes du catalogue.
+        """Vérifie que normaliser rend en JavaScript exactement ce que rend son jumeau Python, sur tous les noms et
+        mots-clés du catalogue (par tranches de 300 émojis, une réponse IPC trop longue étant coupée) puis sur quelques
+        textes choisis (ligatures, espaces insécables, sélecteur de variante).
 
-        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler, generate_emojis.
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : ipc, appeler, generate_emojis.
         """
-        textes = sorted({t for e in CATALOGUE["emojis"] for t in [e["n"], *e["m"]]})
-        for texte in random.Random(72).sample(textes, 47) + ["Cœur", "Ægir", "l’été\u202fà\u00a0Noël", "❤\ufe0f cœur"]:
+        emojis = CATALOGUE["emojis"]
+        js = [r for d in range(0, len(emojis), 300) for r in json.loads(self.ipc("normaliserCatalogue", str(d), "300"))]
+        self.assertEqual(len(js), len(emojis))
+        ecarts = {t: v for e, r in zip(emojis, js)
+                  for t, v in zip([e["n"], *e["m"]], r, strict=True) if v != normaliser(t)}
+        self.assertEqual(ecarts, {})
+        for texte in ["Cœur", "Ægir", "l’été\u202fà\u00a0Noël", "❤\ufe0f cœur"]:
             with self.subTest(texte=texte):
                 self.assertEqual(self.appeler("normaliser", texte), normaliser(texte))
 
@@ -383,6 +389,20 @@ class ModuleTest(EssaiModule, unittest.TestCase):
         self.assertEqual(m["index"], m["debuts"][0]["index"])
         self.appeler("cle", "gauche")
         self.assertEqual(self.module()["index"], 0)
+
+    def test_tab_sans_cible_immobile(self):
+        """Maj + Tab au début de la bande et Tab dans la dernière catégorie ne bougent ni le curseur ni la bande."""
+        m = self.ouvrir()
+        self.appeler("cle", "majtab")
+        self.assertEqual((self.module()["index"], self.module()["defil"]), (0, m["defil"]))
+        while (m := self.module())["index"] != m["debuts"][-1]["index"]:
+            self.appeler("cle", "tab")
+        for _ in range(3):
+            self.appeler("cle", "droite")
+        m = self.module()
+        self.appeler("cle", "tab")
+        n = self.module()
+        self.assertEqual((n["index"], n["defil"]), (m["index"], m["defil"]))
 
     def test_molette_deplace_le_curseur(self):
         """De vrais crans de molette, sur la ligne du haut comme sur la bande, déplacent le curseur d'un pas par cran,

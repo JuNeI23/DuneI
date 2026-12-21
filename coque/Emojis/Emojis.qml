@@ -129,8 +129,10 @@ FocusScope {
     function aller(n) { placer(Logique.deplacer(index, n, elements.length), "fleche") }
 
     // sauter — saute à la catégorie suivante (sens 1) ou au début de la catégorie courante, puis à la précédente
-    // (sens −1). Entrée : sens. Sortie : aucune. Erreurs : sans effet pendant une recherche. Dépendances : Logique.sauter.
-    function sauter(sens) { placer(Logique.sauter(debuts, index, sens), "saut") }
+    // (sens −1). Entrée : sens. Sortie : aucune. Erreurs : sans effet pendant une recherche, ou sans catégorie visée
+    // (Maj + Tab au début de la bande, Tab dans la dernière) : ni le curseur ni la bande ne bougent.
+    // Dépendances : Logique.sauter, placer.
+    function sauter(sens) { const j = Logique.sauter(debuts, index, sens); if (j !== index) placer(j, "saut") }
 
     // ouvrirCategorie — répond au clic sur un glyphe : vide la recherche et saute au début de la catégorie.
     // Entrée : i, indice du début de la catégorie dans la bande sans saisie. Sortie : aucune. Erreurs : sans effet une
@@ -389,6 +391,16 @@ FocusScope {
                     height: bande.height
                     visible: donnee !== null
 
+                    // taille — échelle visée de l'émoji porté : emojis.agrandi sous le curseur, 1 sinon.
+                    // Entrées : aucune (lit element et module.index). Sortie : réel. Erreurs : aucune.
+                    // Dépendances : module (index, jetons).
+                    function taille() { return element === module.index ? module.jetons?.agrandi ?? 1 : 1 }
+
+                    // Emplacement réemployé par un autre élément (saut long) : l'échelle repart de celle du nouvel
+                    // élément, sans hériter de l'agrandi de l'ancien. Le gestionnaire passe avant la liaison de la
+                    // cible, d'où la valeur lue par taille() plutôt que poser().
+                    onElementChanged: agrandi.reprendre(taille(), 0)
+
                     Text {
                         anchors.centerIn: parent
                         text: emplacement.donnee?.c ?? ""
@@ -400,7 +412,7 @@ FocusScope {
                         id: agrandi
                         transition: "state"
                         nature: "deplacement"
-                        cible: emplacement.element === module.index ? module.jetons?.agrandi ?? 1 : 1
+                        cible: emplacement.taille()
                     }
                 }
             }
