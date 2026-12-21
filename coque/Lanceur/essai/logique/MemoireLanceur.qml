@@ -1,1 +1,0 @@
-../../MemoireLanceur.qml
