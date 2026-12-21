@@ -14,19 +14,20 @@ import "Theme/fichiers.js" as Fichiers
 // module Galerie dans une fenêtre d'essai qui imite la presqu'île (fond du bureau, Encoche à la taille du module), pour
 // que tests/test_galerie.py les éprouve dans un vrai Quickshell. Porte aussi une Ouvreuse, avec sa vraie cible IPC
 // « galerie », sur deux presqu'îles d'essai sans fenêtre (écrans « A » et « B », une Scene chacune, bureaux sans
-// Hyprland) et un popover exclusif factice ; l'écran actif, le plein écran, la commande d'application et le dossier
+// Hyprland), une seconde OuvreuseModule au module factice (ModuleFactice) et un popover exclusif factice ; l'écran actif, le plein écran, la commande d'application et le dossier
 // lu y sont réglés par l'IPC. Sous la plateforme offscreen (les tests), la fenêtre
 // n'apparaît jamais à l'écran ; lancée à la main dans la session, elle s'ouvre en fenêtre flottante pour la capture.
 // Entrées : DUNEI_TOKENS_DIR, lu par Theme ; QT_QPA_PLATFORM, posé à offscreen par le test ; DUNEI_ESSAI_VIGNETTES,
 // le faux générateur de miniatures de l'ouvreuse (aucun sans elle). Commandes IPC : filtres,
 // borner, deplacer, initial, cran, identique, url, developper, cle, dossiercache, jeton, presquile, actuel, cache,
 // monter, etat, touche,
-// molette, molettereelle, cliquer, cliquerreel, capturer, regler, etatOuvreuse, releve, tailles, popover, validerOuvreuse,
-// retirer (les listes et objets sont rendus en JSON, le reste en texte).
+// molette, molettereelle, cliquer, cliquerreel, capturer, regler, etatOuvreuse, releve, tailles, basculerAutre, modules,
+// popover, validerOuvreuse, retirer (les listes et objets sont rendus en JSON, le reste en texte).
 // Sortie : le résultat de chaque appel IPC, sur la sortie de « qs ipc call ». Erreurs : celles de Theme, dans
 // le journal ; les commandes du module sont sans effet tant qu'aucune galerie n'est montée.
 // Dépendances : quickshell ≥ 0.3 (Quickshell.Io, FloatingWindow, LazyLoader, Instantiator), QtTest (événements réels),
-// modules Theme, Composants (Overlays), Galerie (Galerie, Ouvreuse) et Presquile (Scene, Bureaux).
+// modules Theme, Composants (Overlays), Galerie (Galerie, Ouvreuse), Presquile (Scene, Bureaux, Arbitre,
+// OuvreuseModule) et ModuleFactice, à côté.
 // Import : liens essai/Theme, essai/Composants, essai/Galerie et essai/Presquile, comme dans les autres coques d'essai.
 ShellRoot {
     id: racine
@@ -95,6 +96,20 @@ ShellRoot {
             else { racine.releve = []; racine.cession = -1; racine.tReleve = Date.now(); racine.releveActif = true }
         }
     }
+    // Seconde ouvreuse, au module factice (ModuleFactice), sur les mêmes presqu'îles et le même écran actif que la
+    // galerie : elle éprouve le remplacement d'une ouvreuse par une autre sans retour aux bureaux entre les deux.
+    OuvreuseModule {
+        id: autreOuvreuse
+        cle: "autre"
+        ecranActif: ouvreuse.ecranActif
+        pleinEcran: false
+        module: Component { ModuleFactice { objectName: "autre" } }
+    }
+
+    // Suite des modules arbitrés des presqu'îles d'essai, une entrée {nom, module} à chaque changement, module valant
+    // « galerie », « autre » ou « bureaux ».
+    property var modules: []
+
     Connections {
         target: ouvreuse.cible
         function onPhaseChanged() {
@@ -124,11 +139,11 @@ ShellRoot {
         }
     }
     Connections {
-        target: ouvreuse._montee
+        target: ouvreuse.montee
         ignoreUnknownSignals: true
         function onChoisi() { racine.tChoisi = Date.now() }
         function onEffacementChanged() {
-            if (ouvreuse._montee.effacement === 0 && racine.tEfface === 0) racine.tEfface = Date.now()
+            if (ouvreuse.montee.effacement === 0 && racine.tEfface === 0) racine.tEfface = Date.now()
         }
     }
 
@@ -165,8 +180,10 @@ ShellRoot {
                 onHauteurSurfaceChanged: racine.tailles.push({ t: Date.now(), nom: presquileEssai.nom,
                                                                hs: hauteurSurface, phase: phase })
             }
-            Component.onCompleted: ouvreuse.inscrire(presquileEssai)
-            Component.onDestruction: ouvreuse.retirer(presquileEssai)
+            onModuleChanged: racine.modules.push({ nom: nom, module: module === ouvreuse.galerie ? "galerie"
+                                                   : module === autreOuvreuse.module ? "autre" : "bureaux" })
+            Component.onCompleted: { ouvreuse.inscrire(presquileEssai); autreOuvreuse.inscrire(presquileEssai) }
+            Component.onDestruction: { ouvreuse.retirer(presquileEssai); autreOuvreuse.retirer(presquileEssai) }
         }
     }
 
@@ -345,14 +362,16 @@ ShellRoot {
             ouvreuse.commande = [commande]
             racine.dossierOuvreuse = dossier
         }
-        // etatOuvreuse — photographie de l'ouvreuse. Sortie : JSON {ouvert, cible, popover (« ouvreuse », « autre » ou
-        // null), popoverOuvert, presquiles [{nom, module, phase}], lu, galeries, tEntree, tChoisi, tEfface, tFin}.
+        // etatOuvreuse — photographie de l'ouvreuse. Sortie : JSON {ouvert, cible, popover (« ouvreuse », « module »
+        // pour la seconde ouvreuse, « autre » ou null), popoverOuvert, autre (ouvert de la seconde ouvreuse), presquiles
+        // [{nom, module, phase}], lu, galeries, tEntree, tChoisi, tEfface, tFin}.
         // Erreurs : aucune.
-        // Dépendances : ouvreuse, Overlays.
+        // Dépendances : ouvreuse, autreOuvreuse, Overlays.
         function etatOuvreuse(): string {
             const o = Overlays.popover
             return JSON.stringify({ ouvert: ouvreuse.ouvert, cible: ouvreuse.cible?.nom ?? null,
-                                    popover: o === ouvreuse ? "ouvreuse" : o ? "autre" : null,
+                                    popover: o === ouvreuse ? "ouvreuse" : o === autreOuvreuse ? "module" : o ? "autre" : null,
+                                    autre: autreOuvreuse.ouvert,
                                     popoverOuvert: popoverEssai.ouvert,
                                     presquiles: ouvreuse.presquiles.map(p => ({ nom: p.nom, module: p.contenu?.objectName ?? "",
                                                                                  phase: p.phase })),
@@ -372,6 +391,12 @@ ShellRoot {
             for (const p of ouvreuse.presquiles) actuelles[p.nom] = p.sceneEssai.hauteurSurface
             return JSON.stringify({ hauteurModule: ouvreuse.hauteurModule, tailles: racine.tailles, actuelles: actuelles })
         }
+        // basculerAutre — basculer() de la seconde ouvreuse. Sortie : aucune. Erreurs : aucune.
+        // Dépendances : autreOuvreuse.
+        function basculerAutre(): void { autreOuvreuse.basculer() }
+        // modules — la suite des modules arbitrés des presqu'îles d'essai. Sortie : JSON [{nom, module}].
+        // Erreurs : aucune. Dépendances : modules.
+        function modules(): string { return JSON.stringify(racine.modules) }
         // popover — ouvre ou ferme le popover factice. Entrée : ouvrir. Sortie : aucune. Erreurs : aucune.
         // Dépendances : popoverEssai.
         function popover(ouvrir: bool): void { popoverEssai.ouvert = ouvrir }

@@ -58,7 +58,7 @@ class PresquileStructureTest(unittest.TestCase):
         for chemin in (ROOT / "coque").rglob("*.qml"):
             if not chemin.is_symlink():
                 self.assertNotIn("hasFullscreen", re.sub(r"//.*", "", chemin.read_text(encoding="utf-8")), chemin)
-        for nom in ("Galerie/Ouvreuse", "Presquile/Annonceur", "Presquile/AnnonceurAlerte", "Notifications/Centre",
+        for nom in ("Presquile/OuvreuseModule", "Presquile/Annonceur", "Presquile/AnnonceurAlerte", "Notifications/Centre",
                     "Notifications/FenetrePanneau"):
             self.assertIn('property bool pleinEcran: PleinEcran.sur(Hyprland.focusedMonitor?.name ?? "")',
                           (ROOT / "coque" / f"{nom}.qml").read_text(encoding="utf-8"), nom)
@@ -153,8 +153,13 @@ class PresquileStructureTest(unittest.TestCase):
         qmldir = (ROOT / "coque" / "Presquile" / "qmldir").read_text("utf-8")
         for ligne in ("AnnonceurAlerte 1.0 AnnonceurAlerte.qml", "Alerte 1.0 Alerte.qml"):
             self.assertIn(ligne, qmldir)
+        # La galerie demande la presqu'île par son OuvreuseModule, sous la clé « galerie » et la priorité par défaut, 4.
         ouvreuse = (ROOT / "coque" / "Galerie" / "Ouvreuse.qml").read_text(encoding="utf-8")
-        self.assertIn('p.demander("galerie", galerie, 4)', ouvreuse)
+        self.assertRegex(ouvreuse, r'\nOuvreuseModule \{\n    id: ouvreuse\n\n    cle: "galerie"\n    module: galerie\n')
+        self.assertNotIn("priorite:", ouvreuse)
+        module = (ROOT / "coque" / "Presquile" / "OuvreuseModule.qml").read_text(encoding="utf-8")
+        self.assertIn("property int priorite: 4", module)
+        self.assertIn("p.demander(cle, module, priorite)", module)
         annonceur = re.sub(r"//[^\n]*", "", (ROOT / "coque" / "Presquile" / "AnnonceurAlerte.qml").read_text("utf-8"))
         self.assertIn('demander("alerte", alerte, 3)', annonceur)
         self.assertIn("Theme.motion?.delays?.alerte", annonceur)
