@@ -19,6 +19,9 @@ function normaliser(texte) {
         .replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20dc\u20e1\u20e5-\u20f0\ufe00-\ufe0f\ufe20-\ufe2f]/g, "")
 }
 
+// Caractère qui sépare deux mots d'un texte normalisé (voir scoreNormalise).
+const SEPARATEUR = /[^a-z0-9]/
+
 // scoreNormalise — paliers de score sur des chaînes déjà normalisées.
 // Entrées : t, texte normalisé où chercher ; s, saisie normalisée. Sortie : 4 si t commence par s, 3 si un mot de t
 // la commence (un mot suit un caractère hors de [a-z0-9], et une saisie qui en contient un ne commence aucun mot),
@@ -38,8 +41,6 @@ function scoreNormalise(t, s) {
     return 1
 }
 
-// Caractère qui sépare deux mots d'un texte normalisé (voir scoreNormalise).
-const SEPARATEUR = /[^a-z0-9]/
 
 // score — qualité de la correspondance d'une saisie dans un texte, accents et casse ignorés.
 // Entrées : texte, chaîne où chercher ; saisie, chaîne cherchée. Sortie : le palier de scoreNormalise sur leurs formes
