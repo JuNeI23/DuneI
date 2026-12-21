@@ -35,6 +35,9 @@ ATTENDUS = (
     + ["software-update-available"]
     + ["dunei-empreinte"]
     + ["media-record", "object-select", "window-close"]
+    + ["dunei-emojis-recents", "dunei-emojis-visages", "dunei-emojis-personnes", "dunei-emojis-nature",
+       "dunei-emojis-nourriture", "dunei-emojis-voyages", "dunei-emojis-activites", "dunei-emojis-objets",
+       "dunei-emojis-symboles", "dunei-emojis-drapeaux"]
 )
 
 

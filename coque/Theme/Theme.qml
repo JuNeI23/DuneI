@@ -81,6 +81,8 @@ Singleton {
     readonly property var reglages: tokens?.reglages
     // Galerie de fonds d'écran (L2-60) : vignette, coupe, échelle, voile, délai de fermeture, pas du pavé, dossier.
     readonly property var galerie: tokens?.galerie
+    // Sélecteur d'émojis (L2-72) : largeur, taille des émojis, pas de la bande, récents, agrandi, délai, tenue.
+    readonly property var emojis: tokens?.emojis
     // Sélecteur de fenêtres (L2-17) : hauteur, largeurs minimale et maximale des vignettes, écart.
     readonly property var selecteur: tokens?.selecteur
     // Vignette de fenêtre (L2-74) : part d'échelle du survol, anneau du choix (épaisseur et écart).

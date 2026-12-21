@@ -8482,3 +8482,124 @@ le même.
 
 *Touché : `curseurs/`, `generate_curseurs.py`, `curseurs.py`, `Makefile`, `deploy.py`, `.githooks/pre-commit`, `paquets.toml`, `config/uwsm/env.d/dunei-curseurs`,
 `dunei_theme/appliquer/curseur.py`, `coque/Vague/` (`EtatVague`, `vague.js`), carnet, backlog, bible, tests.*
+
+## 2026-12-21 — Le sélecteur d'émojis (L2-72)
+
+### D402 · Le sélecteur d'émojis est un module de la presqu'île, qui montre d'abord les habituels et ne fait que copier
+
+21 décembre 2026 · L2-72, choix de Nicolas sur les maquettes `emojis-v1` et `emojis-v2`.
+
+- **Des récents d'abord, une recherche pour le reste.** Nicolas se sert « 90 % du temps des mêmes » émojis : la bande s'ouvre sur
+  eux, sans rien taper, et le champ de recherche sert aux autres.
+- **Un classement fréquent et récent.** Nicolas avait d'abord parlé d'un qLRU ; présenté avec un score qui monte à chaque usage et
+  s'érode avec le temps, il a choisi ce dernier. Chaque copie ajoute un point, le poids vaut le nombre d'usages multiplié par
+  0,5 puissance l'âge en demi-vies de 14 jours, comme dans le lanceur. La rangée des récents montre les seize premiers poids
+  non nuls.
+- **La copie seule.** Choisir un émoji le copie dans le presse-papiers par `wl-copy` ; Nicolas colle lui-même. L'insertion
+  directe par frappe simulée et le collage simulé par Hyprland ont été présentés et écartés. Qu'un émoji prenne une place de
+  l'historique du presse-papiers (L2-31) ne le gêne pas.
+- **La presqu'île s'étend en bande compacte (variante D).** Écartées : une fenêtre centrée façon lanceur, une encoche du bord
+  gauche façon presse-papiers, un popover sous la presqu'île, et une presqu'île qui descend en panneau de 420 px, qui aurait
+  relevé en permanence la hauteur de la surface de toutes les presqu'îles (D132).
+- **SUPER + `XF86Favorites` et SUPER + `F12`.** La touche F12 de `caladan` porte une étoile et émet seule `XF86Favorites`
+  (code 164, relevé par `wev`) ; F12 n'est émise qu'avec Fn. Les deux combinaisons ouvrent le sélecteur.
+- **L'agrandissement seul marque le curseur** (1,15, sans plaque) : la plaque neutre se voyait à peine sur le verre du jour.
+- **Un délai d'abandon de 10 s**, relancé par toute touche, tout mouvement de souris et tout coup de molette : les 2 s de la
+  galerie étaient trop courtes pour parcourir la bande ou chercher un mot.
+- **Muet en plein écran**, comme la galerie : la presqu'île y est cachée, et y faire marcher le sélecteur demanderait une autre
+  surface.
+
+Raison : un confort, mais qui engage une surface de plus dans la coque ; la presqu'île la porte déjà pour la galerie, avec ses
+règles de verre, de mouvement et de focus, et le module se règle sur elle plutôt que d'inventer une fenêtre de plus.
+
+*Touché : `coque/Emojis/`, `tokens.toml` (table `[emojis]`), `config/hypr/donnees/raccourcis.lua`, conception et plan du 21 décembre 2026, bible, carnet, backlog.*
+
+### D403 · Les données viennent d'emojibase-data 18.0.0, épinglées et générées, et la normalisation est celle du lanceur
+
+21 décembre 2026 · L2-72, repérage puis conception.
+
+- **Source.** Le paquet npm `emojibase-data` 18.0.0 (MIT, dérivé d'Unicode et de CLDR) en français. Le plan retient `fr/data.json`
+  plutôt que `fr/compact.json` : le fichier compact ne porte pas la version d'émoji de chaque entrée, que le filtre exige, alors
+  que `data.json` (796 Ko) porte tout ce que le compact porte, plus `version`. `fr/messages.json` donne les noms des groupes.
+- **Filtre à la génération.** Seuls les émojis de version 18.0 ou antérieure sont gardés : c'est la version que dessine la police
+  Noto Color Emoji installée, vérifiée par `fc-query` ; un test compare les points de code générés à sa couverture. Sans
+  teintes ni composants : 1 923 émojis.
+- **Sur le modèle des curseurs (D401).** `emojis/emojis.toml` épingle l'URL et la somme sha256 de chaque source ;
+  `make sources-emojis` (`emojis.py`), manuelle, les télécharge dans `emojis/sources/`, versionné ; `make emojis`
+  (`generate_emojis.py`), comprise dans `make generes` et `make install` et vérifiée par le crochet de pré-validation, écrit
+  sans réseau `generated/emojis.json`, que `make install` copie dans le dossier de configuration de DuneI. L'installation n'a
+  jamais besoin du réseau.
+- **Normalisation commune.** NFD ne sépare pas « œ » ni « æ » (117 occurrences dans les données) : sans traitement, « coeur »
+  ne trouverait pas « cœur ». La forme de recherche passe en minuscules, remplace `œ` et `æ` par `oe` et `ae`, l'espace fine
+  insécable U+202F (336 occurrences) et l'espace insécable par une espace, l'apostrophe typographique `’` (141) par `'`, puis
+  retire les diacritiques. La saisie reçoit la même règle, et un test jumeau garantit que le générateur Python et le JavaScript
+  de la coque restent d'accord.
+- **Effet sur le lanceur.** `normaliser` du lanceur est désormais cette fonction partagée (`coque/Composants/usage.js`) : il
+  replie aussi les ligatures, et traite les minuscules avant la décomposition. Le surlignage le supporte (une lettre « œ » compte
+  pour deux lettres normalisées) et aucun test du lanceur n'a changé.
+
+Écartées : les fichiers d'Unicode et de CLDR pris directement (trois fichiers à joindre pour les mêmes mots-clés ; c'est le repli,
+qui ne toucherait que le générateur), le paquet Arch `unicode-emoji` (aucun texte français), les listes anglaises écrites à la
+main des rices.
+
+*Touché : `emojis/`, `emojis.py`, `generate_emojis.py`, `Makefile`, `deploy.py`, `.githooks/pre-commit`, `coque/Composants/usage.js`, `coque/Lanceur/lanceur.js`, tests.*
+
+### D404 · La recherche classe les noms avant les mots-clés, l'usage départage
+
+21 décembre 2026 · L2-72, arbitrage de Claude en cours de construction.
+
+La recherche reprenait d'abord les paliers de `score` du lanceur en abaissant seulement d'un cran les mots-clés. La relecture a
+montré un défaut : un mot-clé exact valait un nom qui commence par la saisie, et « cœur » mêlait au même rang des émojis très
+différents. Chaque texte reçoit un palier : 5 s'il égale exactement la saisie (le palier du nom exact, absent du lanceur), puis les
+paliers de `scoreNormalise` (4 début, 3 début de mot, 2 contenu, 1 lettres dans l'ordre). Le rang d'un émoji vaut
+`max(2 × palier du nom, 2 × palier du meilleur mot-clé − 3)`, soit l'échelle : nom exact 10, début du nom 8, mot-clé exact 7, début
+de mot du nom 6, début de mot-clé 5, nom contenant la saisie 4, début de mot d'un mot-clé 3, lettres dans l'ordre du nom 2,
+mot-clé contenant la saisie 1. Un nom passe donc toujours devant un mot-clé de même nature, et un mot-clé exact ne rejoint jamais
+un début de nom. À rang égal, le poids d'usage départage, puis l'ordre du catalogue.
+
+Raison : la fiche veut les noms avant les mots-clés. Le palier du nom exact manquait aux paliers du lanceur ; il a été ajouté, au
+prix d'un ordre des résultats à revoir à la recette. Une conséquence acceptée : pour « coeur », les vingt-quatre émojis dont le nom
+commence par « cœur » passent avant ❤️ « cœur rouge », qui n'arrive qu'onzième parmi eux à l'ordre du catalogue, tant que l'usage
+ne l'a pas fait monter. Le critère du plan, ❤️ parmi les dix premiers, relevait du plan et non de la fiche : il est abandonné.
+
+*Touché : `coque/Emojis/emojis.js`, `tests/test_emojis.py`.*
+
+### D405 · L'ouvreuse de module est généralisée, et la galerie en hérite
+
+21 décembre 2026 · L2-72, écart voulu par la règle de modularité.
+
+`Galerie/Ouvreuse.qml` portait seule les responsabilités d'un module au clavier : inscription auprès des presqu'îles, demande à
+l'arbitre, exclusivité avec les popovers (D108), prise du clavier par `HyprlandFocusGrab`, plein écran, délai d'abandon. En écrire
+une copie pour les émojis aurait doublé la partie la plus fragile de la coque. `coque/Presquile/OuvreuseModule.qml` la porte
+désormais, avec pour paramètres `cle`, `module` et `priorite` (4, celle de la galerie) et un signal `ouverture` pour la
+préparation propre à chaque module ; elle n'a pas d'IPC, chaque héritière déclare la sienne. La galerie n'en garde que ce qui
+la concerne (fonds, aperçu, application du fond), les émojis leur `OuvreuseEmojis`.
+
+- **Un seul changement de module.** Remplacer la galerie par le sélecteur, ou l'inverse, passe par l'exclusivité des surfaces :
+  la presqu'île ne change de module qu'une fois, sans repasser par les bureaux. Un test avec un module factice, puis avec le
+  vrai, le vérifie.
+- **`AnnonceurAlerte` attend les deux.** Une alerte de batterie se tait tant que la galerie ou le sélecteur est ouvert : la
+  coque lui passe les deux modules, de façon symétrique.
+
+*Touché : `coque/Presquile/OuvreuseModule.qml`, `coque/Galerie/Ouvreuse.qml`, `coque/Emojis/OuvreuseEmojis.qml`, `coque/shell.qml`, `AnnonceurAlerte`, tests.*
+
+### D406 · La bande est une fenêtre glissante de délégués réemployés, et un seul curseur la mène
+
+21 décembre 2026 · L2-72, écart à la fiche décidé par Claude.
+
+- **Pas de `ListView`.** La fiche prévoyait une vue à délégués recyclés. La bande est un `Repeater` d'un nombre fixe
+  d'emplacements (environ vingt : la largeur divisée par le pas, plus deux), dont chacun affiche l'élément qu'il porte et se place
+  à `x = élément × pas − ressort`. L'élément `e` est porté par l'emplacement `e mod N` : il garde son délégué pendant le glissement,
+  et l'agrandi ne saute pas d'un délégué à l'autre. Le recyclage voulu est conservé, sans `contentX` qu'une vue reprendrait d'elle-même
+  (leçon de L2-60).
+- **Un seul curseur (D197).** La molette ne fait pas défiler la bande sous un curseur immobile : elle déplace le curseur lui-même,
+  que la bande suit, comme aux flèches. Le survol ne déplace le curseur que sur un vrai mouvement du pointeur ; sans cette règle, le
+  clignotement du curseur de texte relançait le délai d'abandon, et la bande qui glissait sous un pointeur immobile volait le
+  curseur du clavier.
+- **La police des émojis est un jeton**, `type.emoji` (« Noto Color Emoji »), hors de `[type.installed]` : c'est déjà le nom
+  fontconfig, aucun alias à produire.
+- **« Copié » replie le module en largeur et en hauteur.** La presqu'île suit les dimensions implicites du module monté : le
+  module se resserre sur « c Copié ✓ » (28 px de haut, comme la maquette), puis, après la tenue de 800 ms, la presqu'île se
+  rétracte. La réserve de surface ne change pas.
+
+*Touché : `coque/Emojis/Emojis.qml`, `coque/Emojis/emojis.js`, `coque/Composants/Champ.qml` (couleur du curseur de texte), `coque/Galerie/galerie.js` (cran de molette partagé), `tokens.toml`, tests.*

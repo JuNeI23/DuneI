@@ -84,6 +84,8 @@ def expected() -> dict[str, tuple[str, str]]:
         "SUPER + ALT + R": ("dsp.exec_cmd(hyprctl reload)", "{}"),
         "SUPER + L": ("dsp.exec_cmd(loginctl lock-session)", "{}"),
         "SUPER + W": ("dsp.exec_cmd(qs ipc -c dunei call galerie basculer)", "{}"),
+        "SUPER + XF86Favorites": ("dsp.exec_cmd(qs ipc -c dunei call emojis basculer)", "{}"),
+        "SUPER + F12": ("dsp.exec_cmd(qs ipc -c dunei call emojis basculer)", "{}"),
         "SUPER + Home": ("dsp.exec_cmd(qs ipc -c dunei call parametres montrer)", "{}"),
         "SUPER + Escape": ("dsp.exec_cmd(qs ipc -c dunei call deconnexion basculer)", "{}"),
         "SUPER + slash": ("dsp.exec_cmd(qs ipc -c dunei call raccourcis basculer)", "{}"),

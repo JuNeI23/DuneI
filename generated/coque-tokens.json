@@ -176,6 +176,7 @@
     "interface": "Source Sans 3",
     "mono": "Source Code Pro",
     "affichage": "Fraunces",
+    "emoji": "Noto Color Emoji",
     "baseSize": 13,
     "scale": [
       11,
@@ -1822,6 +1823,15 @@
     "tenue": 200,
     "pas": 60,
     "dossier": "~/Documents/Images/Wallpapers"
+  },
+  "emojis": {
+    "largeur": 720,
+    "taille": 28,
+    "pas": 40,
+    "recents": 16,
+    "agrandi": 1.15,
+    "delai": 10000,
+    "tenue": 800
   },
   "selecteur": {
     "hauteur": 140,

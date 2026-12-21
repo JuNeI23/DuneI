@@ -1,40 +1,25 @@
 .pragma library
+.import "../Composants/usage.js" as Usage
 
 // lanceur.js — logique pure du lanceur d'applications (L2-16), sans dépendance à Quickshell.
 // Rôle : recherche floue (normalisation, score, pertinence), ciblage d'une action de bureau par la saisie, et
 // classement des résultats (calcul, groupes d'application avec leurs fenêtres, actions, commandes, fenêtres isolées),
 // relevé d'usage, applications fréquentes et rôles de roles.lua, sélection au clavier.
 // Un résultat est un objet {cle, genre, titre, retrait, pertinence, app, …} ; seuls les champs lus par chaque
-// fonction sont requis. Entrées, sorties, erreurs : voir chaque fonction. Dépendances : aucune.
+// fonction sont requis. Entrées, sorties, erreurs : voir chaque fonction. Dépendances : usage.js (recherche floue et
+// relevé d'usage, communs avec le sélecteur d'émojis), dont les fonctions restent exportées ici sous leur nom.
 
-// normaliser — forme comparable d'un texte : minuscules et sans signes diacritiques.
-// Entrée : texte, chaîne (ou undefined). Sortie : chaîne normalisée, vide si le texte est absent.
-// Erreurs : aucune. Dépendances : aucune.
-function normaliser(texte) {
-    return (texte || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-}
+// normaliser — forme comparable d'un texte (minuscules, ligatures dépliées, sans diacritiques), déléguée à usage.js.
+// Entrée : texte, chaîne (ou undefined). Sortie : chaîne normalisée. Erreurs : aucune. Dépendances : usage.js.
+function normaliser(texte) { return Usage.normaliser(texte) }
 
-// score — qualité de la correspondance d'une saisie dans un texte, accents et casse ignorés.
-// Entrées : texte, chaîne où chercher ; saisie, chaîne cherchée. Sortie : 4 si le texte commence par la saisie, 3 si
-// un mot du texte la commence, 2 si elle en est une sous-chaîne, 1 si ses lettres s'y suivent dans l'ordre, sinon 0
-// (toujours 0 pour une saisie vide). Erreurs : aucune. Dépendances : normaliser.
-function score(texte, saisie) {
-    const t = normaliser(texte), s = normaliser(saisie)
-    if (!s) return 0
-    if (t.startsWith(s)) return 4
-    if (t.split(/[^a-z0-9]+/).some(m => m.startsWith(s))) return 3
-    if (t.includes(s)) return 2
-    let i = 0
-    for (const c of t) if (c === s[i]) i++
-    return i === s.length ? 1 : 0
-}
+// score — qualité de la correspondance d'une saisie dans un texte, de 0 à 4, déléguée à usage.js.
+// Entrées : texte, saisie. Sortie : entier de 0 à 4. Erreurs : aucune. Dépendances : usage.js.
+function score(texte, saisie) { return Usage.score(texte, saisie) }
 
-// pertinence — meilleure correspondance d'une saisie parmi plusieurs champs d'un résultat.
-// Entrées : champs, tableau de chaînes (nom, nom générique, mots-clés) ; saisie, chaîne cherchée. Sortie : le plus
-// grand score, 0 si aucun champ. Erreurs : aucune. Dépendances : score.
-function pertinence(champs, saisie) {
-    return Math.max(0, ...champs.map(c => score(c, saisie)))
-}
+// pertinence — meilleur score d'une saisie parmi plusieurs champs, délégué à usage.js.
+// Entrées : champs, tableau de chaînes ; saisie. Sortie : entier de 0 à 4. Erreurs : aucune. Dépendances : usage.js.
+function pertinence(champs, saisie) { return Usage.pertinence(champs, saisie) }
 
 // actionVisee — dit si la saisie vise une action de bureau d'une application.
 // Entrées : nomApp, nom de l'application ; nomAction, nom de l'action ; saisie, chaîne cherchée. Sortie : vrai si
@@ -61,46 +46,29 @@ function classer(resultats, poids) {
                      rang("action"), rang("commande"), rang("fenetre"))
 }
 
-// depuis — équivalent d'Object.fromEntries, absent du moteur JavaScript de QML.
-// Entrée : paires, tableau de [clé, valeur]. Sortie : l'objet correspondant, sans la clé « __proto__ ». Erreurs : aucune. Dépendances : aucune.
-function depuis(paires) {
-    const o = {}
-    for (const [c, v] of paires) if (c !== "__proto__") o[c] = v
-    return o
-}
+// depuis — équivalent d'Object.fromEntries, délégué à usage.js. Entrée : paires. Sortie : l'objet.
+// Erreurs : aucune. Dépendances : usage.js.
+function depuis(paires) { return Usage.depuis(paires) }
 
 // duree — dit si une clé désigne un résultat qui dure assez pour être noté au relevé d'usage.
 // Entrée : cle. Sortie : faux pour une fenêtre (« fen:<adresse> »), dont l'adresse ne vaut que le temps de sa vie et
 // peut être reprise par une autre ; vrai sinon. Erreurs : aucune. Dépendances : aucune.
 function duree(cle) { return !cle.startsWith("fen:") }
 
-// noter — enregistre une utilisation dans le relevé d'usage.
+// noter — enregistre une utilisation dans le relevé d'usage, hors des clés qui ne durent pas.
 // Entrées : usage, objet {clé: {n, dernier}} ; cle, la clé du résultat lancé ; maintenant, l'instant en millisecondes.
-// Sortie : un nouvel objet d'usage où n de la clé augmente de un et dernier vaut maintenant (l'entrée n'est pas
-// modifiée) ; usage lui-même pour une clé qui ne dure pas. Erreurs : aucune. Dépendances : duree.
-function noter(usage, cle, maintenant) {
-    if (!duree(cle)) return usage
-    return Object.assign({}, usage, {[cle]: {n: ((usage[cle] || {}).n || 0) + 1, dernier: maintenant}})
-}
+// Sortie : le nouvel objet d'usage rendu par Usage.noter ; usage lui-même pour une clé qui ne dure pas.
+// Erreurs : aucune. Dépendances : duree, usage.js.
+function noter(usage, cle, maintenant) { return duree(cle) ? Usage.noter(usage, cle, maintenant) : usage }
 
-// poids — poids de chaque clé du relevé d'usage, qui s'éteint de moitié tous les quatorze jours.
-// Entrées : usage, objet {clé: {n, dernier}} ; maintenant, l'instant en millisecondes. Sortie : objet {clé: nombre},
-// n × 0,5 puissance (âge en jours / 14), l'âge étant borné à zéro. Erreurs : aucune. Dépendances : aucune.
-function poids(usage, maintenant) {
-    const jour = 86400000
-    return depuis(Object.entries(usage).map(([c, u]) =>
-        [c, u.n * Math.pow(0.5, Math.max(0, maintenant - u.dernier) / jour / 14)]))
-}
+// poids — poids d'usage qui s'éteint de moitié tous les quatorze jours, délégué à usage.js.
+// Entrées : usage, maintenant. Sortie : objet {clé: nombre}. Erreurs : aucune. Dépendances : usage.js.
+function poids(usage, maintenant) { return Usage.poids(usage, maintenant) }
 
-// assainir — remet d'aplomb un relevé d'usage lu sur le disque.
-// Entrée : brut, n'importe quelle valeur lue du fichier. Sortie : un objet {clé: {n, dernier}} ne gardant que les
-// entrées dont la clé dure, n est un entier au moins égal à un et dernier un nombre fini ; {} si brut n'est pas un
-// objet simple. Erreurs : aucune. Dépendances : duree.
-function assainir(brut) {
-    if (!brut || typeof brut !== "object" || Array.isArray(brut)) return {}
-    return depuis(Object.entries(brut).filter(([c, u]) => duree(c) && u && Number.isInteger(u.n) && u.n >= 1
-        && typeof u.dernier === "number" && isFinite(u.dernier)).map(([c, u]) => [c, {n: u.n, dernier: u.dernier}]))
-}
+// assainir — remet d'aplomb un relevé d'usage lu sur le disque, en ne gardant que les clés qui durent.
+// Entrée : brut, n'importe quelle valeur lue du fichier. Sortie : le relevé rendu par Usage.assainir avec duree pour
+// filtre. Erreurs : aucune. Dépendances : duree, usage.js.
+function assainir(brut) { return Usage.assainir(brut, duree) }
 
 // frequentes — applications proposées à l'accueil.
 // Entrées : apps, tableau de {cle, titre} ; poids, objet {clé: nombre} ; roles, clés des applications de rôle dans

@@ -561,6 +561,25 @@ class OuvreuseTest(GalerieDossier, unittest.TestCase):
         self.assertIsNone(e["popover"])
         self.sonder(lambda: self.ouvreuse()["galeries"] == 0, "galerie détruite")
 
+    def test_remplacement_sans_saut(self):
+        """Spécification du sélecteur d'émojis (L2-72) : une ouvreuse de module qui s'ouvre sur la presqu'île d'une autre
+        la remplace d'un seul changement de module, sans passer par les bureaux, dans un sens comme dans l'autre ; la
+        remplacée se retrouve fermée et hors du registre Overlays."""
+        self.basculer()
+        self.attendre_module("B", "galerie")
+        debut = len(self.json("modules"))
+        self.appeler("basculerAutre")
+        self.attendre_module("B", "autre")
+        e = self.ouvreuse()
+        self.assertEqual((e["ouvert"], e["autre"], e["popover"]), (False, True, "module"))
+        self.assertEqual(self.json("modules")[debut:], [{"nom": "B", "module": "autre"}])
+        self.sonder(lambda: self.ouvreuse()["galeries"] == 0, "galerie remplacée détruite")
+        debut = len(self.json("modules"))
+        self.basculer()
+        e = self.attendre_module("B", "galerie")
+        self.assertEqual((e["ouvert"], e["autre"], e["popover"]), (True, False, "ouvreuse"))
+        self.assertEqual(self.json("modules")[debut:], [{"nom": "B", "module": "galerie"}])
+
     def test_basculer_deux_fois(self):
         """SUPER + W pressé deux fois pendant l'étirement : retour aux bureaux depuis l'état courant, sans orphelin."""
         self.basculer()

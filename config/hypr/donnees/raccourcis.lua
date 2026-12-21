@@ -112,6 +112,11 @@ local function session()
     -- Coque : la galerie de fonds d'écran (L2-60).
     ajouter({ touches = "SUPER + W", action = "commande", commande = "qs ipc -c dunei call galerie basculer",
               groupe = g, description = "Fond d'écran" })
+    -- Coque : le sélecteur d'émojis (L2-72) ; la touche étoile émet XF86Favorites sans Fn, F12 avec.
+    ajouter({ touches = "SUPER + XF86Favorites", action = "commande", commande = "qs ipc -c dunei call emojis basculer",
+              groupe = g, description = "Émojis" })
+    ajouter({ touches = "SUPER + F12", action = "commande", commande = "qs ipc -c dunei call emojis basculer",
+              groupe = g, description = "Émojis" })
     -- Coque : Paramètres, ouverts ou rejoints sur leur bureau (L2-32). Jamais Home seul : la touche dédiée reste libre.
     ajouter({ touches = "SUPER + Home", action = "commande", commande = "qs ipc -c dunei call parametres montrer",
               groupe = g, description = "Paramètres" })

@@ -332,6 +332,7 @@ def emit(model: dict, teintes: list[int] | None = None) -> str:
         "bureauxVirtuels": {"nombre": bureaux(raw)},
         "presquile": _camel_keys(raw["presquile"]),
         "galerie": _camel_keys(raw["galerie"]),
+        "emojis": _camel_keys(raw["emojis"]),
         "selecteur": _camel_keys(raw["selecteur"]),
         "vignette": _camel_keys(raw["vignette"]),
         "deconnexion": _camel_keys(raw["deconnexion"]),

@@ -357,6 +357,22 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(list(usage), ["app:ff"])
         self.assertEqual(usage["app:ff"]["n"], 1)
 
+    def test_memoire_ecarte_les_fenetres_lues(self):
+        """Vérifie que le relevé lu au démarrage passe par le filtre duree : une clé de fenêtre du fichier est écartée.
+
+        Le filtre garder de MemoireUsage doit être en place quand le FileView bloquant lit le fichier ; sinon la clé
+        « fen: » survivrait et serait réécrite au premier lancement noté.
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion ; CalledProcessError si l'IPC échoue.
+        Dépendances : lancer, attendre, qs, DUNEI_ETAT_DIR (self.dir).
+        """
+        fichier = self.dir / "lanceur.json"
+        fichier.write_text(json.dumps({"fen:0xa1": {"n": 3, "dernier": 1}, "app:a": {"n": 1, "dernier": 1}}))
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+        subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "noter", "app:b"], check=True,
+                       capture_output=True, timeout=DELAI)
+        self.assertEqual(sorted(json.loads(fichier.read_text())), ["app:a", "app:b"])
+
 
 # Valeur attendue de chaque unité de unites.js (hors monnaies), par unité de référence.
 FACTEURS = {

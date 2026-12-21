@@ -1,0 +1,29 @@
+# emojis.toml — catalogue d'émojis de DuneI (L2-72).
+#
+# emojis.py télécharge les deux sources épinglées ci-dessous (Emojibase, données françaises) sous emojis/sources/ ;
+# generate_emojis.py en tire generated/emojis.json, lu par le sélecteur d'émojis de la coque.
+version = "0.1.0"
+
+# Version d'Unicode Emoji la plus récente acceptée : les émojis plus récents que la police ne les dessine pas.
+emoji_max = 18.0
+
+[sources.donnees]
+url = "https://cdn.jsdelivr.net/npm/emojibase-data@18.0.0/fr/data.json"
+sha256 = "cc3a46bc4bf443823325ac30cfbd77484d6c355e2643f9794a93361e29114cb7"
+
+[sources.messages]
+url = "https://cdn.jsdelivr.net/npm/emojibase-data@18.0.0/fr/messages.json"
+sha256 = "c0ef317d83462c4207662812054f6949d6d04dc9f64267e819e0b7fbebc38449"
+
+# Clé de groupe Emojibase → nom de l'icône de la catégorie. Le groupe « component » (teintes, cheveux) n'y figure pas
+# et n'est donc jamais proposé.
+[categories]
+smileys-emotion = "dunei-emojis-visages"
+people-body = "dunei-emojis-personnes"
+animals-nature = "dunei-emojis-nature"
+food-drink = "dunei-emojis-nourriture"
+travel-places = "dunei-emojis-voyages"
+activities = "dunei-emojis-activites"
+objects = "dunei-emojis-objets"
+symbols = "dunei-emojis-symboles"
+flags = "dunei-emojis-drapeaux"
