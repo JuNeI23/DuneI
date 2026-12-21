@@ -1823,6 +1823,15 @@
     "pas": 60,
     "dossier": "~/Documents/Images/Wallpapers"
   },
+  "emojis": {
+    "largeur": 720,
+    "taille": 28,
+    "pas": 40,
+    "recents": 16,
+    "agrandi": 1.15,
+    "delai": 10000,
+    "tenue": 800
+  },
   "selecteur": {
     "hauteur": 140,
     "largeurMin": 100,

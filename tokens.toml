@@ -491,6 +491,16 @@ tenue = 200                  # ms pendant lesquelles la vignette validée reste 
 pas = 60                     # px de pixelDelta du pavé tactile qui valent un pas de sélection ; réglé à la recette
 dossier = "~/Documents/Images/Wallpapers"   # dossier des images, « ~ » développé à l'exécution
 
+[emojis]                     # sélecteur d'émojis, dans la presqu'île (L2-72) ; px logiques sauf mention ; hauteur : celle
+                             # de la galerie (galerie.hauteur + 2 × presquile.marge), aucune nouvelle réserve
+largeur = 720                # largeur du module, la bande et sa ligne du haut, marges comprises
+taille = 28                  # taille de police des émojis de la bande
+pas = 40                     # largeur d'un emplacement de la bande, émoji et espace compris
+recents = 16                 # nombre d'émojis récents en tête de la bande
+agrandi = 1.15               # facteur de l'émoji sous le curseur, autour de son centre, sans plaque (D199)
+delai = 10000                # ms avant que le sélecteur ne se referme de lui-même, sans geste
+tenue = 800                  # ms pendant lesquelles « Copié » reste affiché avant que la presqu'île ne se rétracte
+
 [selecteur]                   # sélecteur de fenêtres, SUPER + Tab (L2-17) ; px logiques ; valeurs de départ, jugées à la recette
 hauteur = 140                 # hauteur d'une vignette de fenêtre
 largeur_min = 100             # largeur minimale d'une vignette, pour une fenêtre très étroite ou très haute
