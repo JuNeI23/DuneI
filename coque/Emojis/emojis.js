@@ -9,11 +9,13 @@
 // Dépendances : usage.js (normaliser, scoreNormalise).
 
 // rang — qualité de la correspondance d'une saisie avec un émoji ; le nom l'emporte d'un palier sur un mot-clé.
-// Entrées : emoji, un émoji du catalogue ; s, la saisie déjà normalisée. Sortie : entier de 0 à 4, le plus grand de
-// scoreNormalise sur le nom et de scoreNormalise − 1 sur chaque mot-clé, jamais négatif. Erreurs : aucune.
+// Entrées : emoji, un émoji du catalogue ; s, la saisie déjà normalisée. Sortie : entier de 0 à 5, le plus grand du
+// palier du nom et du palier de chaque mot-clé diminué de un, jamais négatif ; un palier vaut 5 pour un texte égal à
+// la saisie (nom exact : 5, mot-clé exact : 4), sinon scoreNormalise. Erreurs : aucune.
 // Dépendances : Usage.scoreNormalise.
 function rang(emoji, s) {
-    return Math.max(0, Usage.scoreNormalise(emoji.r[0], s), ...emoji.r.slice(1).map(m => Usage.scoreNormalise(m, s) - 1))
+    const palier = t => s && t === s ? 5 : Usage.scoreNormalise(t, s)
+    return Math.max(0, palier(emoji.r[0]), ...emoji.r.slice(1).map(m => palier(m) - 1))
 }
 
 // rechercher — émojis qui répondent à une saisie, du meilleur au moins bon.
