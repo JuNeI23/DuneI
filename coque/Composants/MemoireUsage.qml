@@ -18,6 +18,11 @@ Scope {
     property var garder: null
     property var usage: ({})
 
+    // onGarderChanged — refiltre le relevé quand le filtre arrive : l'ordre d'affectation des propriétés n'étant pas
+    // garanti en QML, le FileView bloquant peut avoir lu le fichier avant que garder soit posé. Entrées : aucune.
+    // Sortie : usage assaini avec le filtre. Erreurs : aucune. Dépendances : Usage.assainir.
+    onGarderChanged: usage = Usage.assainir(usage, garder)
+
     // noter — enregistre une utilisation et réécrit le fichier.
     // Entrée : cle, la clé de l'élément utilisé. Sortie : aucune ; usage est remplacé et le fichier écrit, sauf pour
     // une clé que garder écarte. Erreurs : aucune. Dépendances : Usage.noter, fichier.

@@ -9,10 +9,16 @@
 // fonction sont requis. Entrées, sorties, erreurs : voir chaque fonction. Dépendances : usage.js (recherche floue et
 // relevé d'usage, communs avec le sélecteur d'émojis), dont les fonctions restent exportées ici sous leur nom.
 
-// normaliser, score, pertinence — recherche floue, déléguée à usage.js (voir leurs commentaires là-bas).
-// Entrées et sorties : celles des fonctions d'usage.js. Erreurs : aucune. Dépendances : usage.js.
+// normaliser — forme comparable d'un texte (minuscules, ligatures dépliées, sans diacritiques), déléguée à usage.js.
+// Entrée : texte, chaîne (ou undefined). Sortie : chaîne normalisée. Erreurs : aucune. Dépendances : usage.js.
 function normaliser(texte) { return Usage.normaliser(texte) }
+
+// score — qualité de la correspondance d'une saisie dans un texte, de 0 à 4, déléguée à usage.js.
+// Entrées : texte, saisie. Sortie : entier de 0 à 4. Erreurs : aucune. Dépendances : usage.js.
 function score(texte, saisie) { return Usage.score(texte, saisie) }
+
+// pertinence — meilleur score d'une saisie parmi plusieurs champs, délégué à usage.js.
+// Entrées : champs, tableau de chaînes ; saisie. Sortie : entier de 0 à 4. Erreurs : aucune. Dépendances : usage.js.
 function pertinence(champs, saisie) { return Usage.pertinence(champs, saisie) }
 
 // actionVisee — dit si la saisie vise une action de bureau d'une application.

@@ -72,7 +72,7 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler, generate_emojis.
         """
         textes = sorted({t for e in CATALOGUE["emojis"] for t in [e["n"], *e["m"]]})
-        for texte in random.Random(72).sample(textes, 47) + ["Cœur", "Ægir", "l’été\u202fà\u00a0Noël"]:
+        for texte in random.Random(72).sample(textes, 47) + ["Cœur", "Ægir", "l’été\u202fà\u00a0Noël", "❤\ufe0f cœur"]:
             with self.subTest(texte=texte):
                 self.assertEqual(self.appeler("normaliser", texte), normaliser(texte))
 
@@ -83,32 +83,32 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.appeler("normaliser", "Cœur"), "coeur")
 
     def test_rechercher_coeur(self):
-        """Vérifie que « coeur » et « cœur » trouvent la même chose, le cœur rouge parmi les tout premiers résultats.
+        """Vérifie que « coeur » et « cœur » trouvent la même chose, les noms en « cœur » avant tout mot-clé.
 
-        🫀 « cœur », nom exact, vient en tête ; suivent, au même palier, les noms qui commencent par « cœur » et les
-        émojis qui ont « cœur » pour mot-clé exact, dans l'ordre du catalogue, ❤️ « cœur rouge » compris.
-        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler.
+        🫀 « cœur », nom exact, vient en tête ; suivent tous les émojis dont le nom commence par « cœur » (rang 8), avant
+        ceux qui n'ont « cœur » qu'en mot-clé, même exact (rang 7). Entrées : aucune. Sortie : aucune.
+        Erreurs : échec d'assertion. Dépendances : appeler.
         """
         a = [e["c"] for e in self.appeler("rechercher", "@emojis", "coeur", {})]
         b = [e["c"] for e in self.appeler("rechercher", "@emojis", "cœur", {})]
-        tete = {e["c"] for e in CATALOGUE["emojis"] if e["r"][0].startswith("coeur") or "coeur" in e["r"][1:]}
+        noms = {e["c"] for e in CATALOGUE["emojis"] if e["r"][0].startswith("coeur")}
         self.assertEqual(a, b)
         self.assertEqual(a[0], "🫀")
-        self.assertEqual(set(a[:len(tete)]), tete)
-        self.assertIn("❤️", tete)
+        self.assertEqual(set(a[:len(noms)]), noms)
+        self.assertIn("❤️", noms)
 
     def test_nom_exact(self):
         """Vérifie que le nom exact passe devant les noms qui commencent par la saisie, même plus tôt au catalogue.
 
         🫀 « cœur » vient après une dizaine de « cœur … » au catalogue, 🐈 « chat » après 😺 « chat qui sourit » ; un mot-clé
-        exact vaut un palier de moins. Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion.
+        exact (rang 7) ne rejoint pas un nom exact (rang 10). Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion.
         Dépendances : appeler, emoji.
         """
         for saisie, attendu in (("cœur", "🫀"), ("coeur rouge", "❤️"), ("chat", "🐈")):
             with self.subTest(saisie=saisie):
                 self.assertEqual(self.appeler("rechercher", "@emojis", saisie, {})[0]["c"], attendu)
-        self.assertEqual(self.appeler("rang", emoji("🐈", "chat"), "chat"), 5)
-        self.assertEqual(self.appeler("rang", emoji("🐅", "tigre", "chat"), "chat"), 4)
+        self.assertEqual(self.appeler("rang", emoji("🐈", "chat"), "chat"), 10)
+        self.assertEqual(self.appeler("rang", emoji("🐅", "tigre", "chat"), "chat"), 7)
 
     def test_rang_nom_avant_motcle(self):
         """Vérifie qu'un émoji dont le nom commence par la saisie passe devant un émoji qui ne l'a qu'en mot-clé.
@@ -116,8 +116,8 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : appeler, emoji.
         """
         tigre, chat = emoji("🐅", "tigre", "chat"), emoji("🐈", "chat")
-        self.assertEqual(self.appeler("rang", tigre, "cha"), 3)
-        self.assertEqual(self.appeler("rang", chat, "cha"), 4)
+        self.assertEqual(self.appeler("rang", tigre, "cha"), 5)
+        self.assertEqual(self.appeler("rang", chat, "cha"), 8)
         self.assertEqual([e["c"] for e in self.appeler("rechercher", [tigre, chat], "cha", {})], ["🐈", "🐅"])
 
     def test_usage_departage(self):

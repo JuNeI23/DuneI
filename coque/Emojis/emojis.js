@@ -8,14 +8,16 @@
 // clé d'usage, et r le nom puis les mots-clés déjà normalisés. Entrées, sorties, erreurs : voir chaque fonction.
 // Dépendances : usage.js (normaliser, scoreNormalise).
 
-// rang — qualité de la correspondance d'une saisie avec un émoji ; le nom l'emporte d'un palier sur un mot-clé.
-// Entrées : emoji, un émoji du catalogue ; s, la saisie déjà normalisée. Sortie : entier de 0 à 5, le plus grand du
-// palier du nom et du palier de chaque mot-clé diminué de un, jamais négatif ; un palier vaut 5 pour un texte égal à
-// la saisie (nom exact : 5, mot-clé exact : 4), sinon scoreNormalise. Erreurs : aucune.
-// Dépendances : Usage.scoreNormalise.
+// rang — qualité de la correspondance d'une saisie avec un émoji ; une correspondance par le nom passe toujours
+// devant une correspondance de même nature par un mot-clé, et un mot-clé exact ne rejoint jamais un début de nom.
+// Entrées : emoji, un émoji du catalogue ; s, la saisie déjà normalisée. Sortie : entier de 0 à 10,
+// max(2 × palier du nom, 2 × palier du meilleur mot-clé − 3, 0), où le palier d'un texte vaut 5 s'il égale la saisie,
+// sinon scoreNormalise (4 début, 3 début de mot, 2 contenu, 1 lettres dans l'ordre, 0). Échelle obtenue : nom exact
+// 10, début du nom 8, mot-clé exact 7, début de mot du nom 6, début de mot-clé 5, nom contenant 4, début de mot d'un
+// mot-clé 3, nom par lettres 2, mot-clé contenant 1. Erreurs : aucune. Dépendances : Usage.scoreNormalise.
 function rang(emoji, s) {
     const palier = t => s && t === s ? 5 : Usage.scoreNormalise(t, s)
-    return Math.max(0, palier(emoji.r[0]), ...emoji.r.slice(1).map(m => palier(m) - 1))
+    return Math.max(0, 2 * palier(emoji.r[0]), ...emoji.r.slice(1).map(m => 2 * palier(m) - 3))
 }
 
 // rechercher — émojis qui répondent à une saisie, du meilleur au moins bon.

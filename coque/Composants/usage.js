@@ -8,14 +8,15 @@
 // normaliser — forme comparable d'un texte, jumelle de normaliser dans generate_emojis.py : minuscules, ligatures œ
 // et æ dépliées, espaces insécables (U+202F, U+00A0) en espaces, apostrophe typographique en apostrophe droite, puis
 // signes diacritiques retirés après décomposition NFD. Le moteur JavaScript de QML ignore \p{Mn} : les marques non
-// espaçantes sont donc nommées par leurs blocs de diacritiques combinants (tous ceux que le catalogue et le français
-// produisent ; Python les retire par leur catégorie Unicode).
+// espaçantes sont donc nommées par leurs blocs de diacritiques combinants et par les sélecteurs de variante U+FE00–FE0F,
+// eux aussi de catégorie Mn (tous ceux que le catalogue et le français produisent ; Python les retire par leur
+// catégorie Unicode).
 // Entrée : texte, chaîne (ou undefined). Sortie : chaîne normalisée, vide si le texte est absent.
 // Erreurs : aucune. Dépendances : aucune.
 function normaliser(texte) {
     return (texte || "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[\u202f\u00a0]/g, " ")
         .replace(/’/g, "'").normalize("NFD")
-        .replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20dc\u20e1\u20e5-\u20f0\ufe20-\ufe2f]/g, "")
+        .replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20dc\u20e1\u20e5-\u20f0\ufe00-\ufe0f\ufe20-\ufe2f]/g, "")
 }
 
 // scoreNormalise — paliers de score sur des chaînes déjà normalisées.
