@@ -384,6 +384,22 @@ class ModuleTest(EssaiModule, unittest.TestCase):
         self.appeler("cle", "gauche")
         self.assertEqual(self.module()["index"], 0)
 
+    def test_molette_deplace_le_curseur(self):
+        """De vrais crans de molette, sur la ligne du haut comme sur la bande, déplacent le curseur d'un pas par cran,
+        et la bande le suit comme aux flèches : il reste visible."""
+        m = self.ouvrir()
+        for _ in range(3):
+            self.appeler("molette", m["largeur"] / 2, 20, -120)
+        self.assertEqual(self.module()["index"], 3)
+        for _ in range(30):
+            self.appeler("molette", m["largeur"] / 2, 20, -120)
+        m = self.module()
+        self.assertEqual(m["index"], 33)
+        x = m["index"] * m["pas"] - m["defil"]
+        self.assertTrue(0 <= x <= m["largeurBande"] - m["pas"], m)
+        self.appeler("molette", 100, m["hauteur"] - 20, 120)
+        self.assertEqual(self.module()["index"], 32)
+
     def test_copie_multipoints(self):
         """Un émoji de plusieurs points de code (sélecteur de variante, ZWJ, drapeau) arrive intact à wl-copy, puis
         « Copié » tient et la presqu'île revient aux bureaux."""

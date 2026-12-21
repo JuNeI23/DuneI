@@ -2,6 +2,7 @@ import QtQuick
 import "../Theme"
 import "../Composants"
 import "emojis.js" as Logique
+import "../Galerie/galerie.js" as Galerie
 
 // Emojis — module de presqu'île (D98) du sélecteur d'émojis (L2-72, variante D de la maquette emojis-v2 : bande
 // compacte, à la hauteur de la galerie).
@@ -17,7 +18,8 @@ import "emojis.js" as Logique
 // reprendrait la main sur la position (leçon de L2-60). L'émoji sous le curseur grandit à emojis.agrandi au ressort
 // « state », sans plaque (D199). Un seul curseur (D197) : les flèches, Tab, la molette et le survol réel du pointeur
 // (un mouvement de la souris, jamais le glissement de la bande sous un pointeur immobile) pilotent le même index, le
-// dernier geste l'emporte ; les flèches font défiler la bande juste assez pour garder un emplacement de marge, un saut
+// dernier geste l'emporte ; les flèches et la molette (un pas par cran, où que soit le
+// pointeur sur le module) font défiler la bande juste assez pour garder un emplacement de marge, un saut
 // (Tab, glyphe) met la cible au bord gauche, le pointeur ne la fait pas défiler. Le clavier est pris dès l'ouverture :
 // les touches vont au champ, dont le gestionnaire passe d'abord chacune à touche(). Chaque touche, survol, clic et
 // coup de molette relance le délai d'abandon (emojis.delai). Valider (Entrée, clic) émet choisi(c), efface le contenu
@@ -37,8 +39,8 @@ import "emojis.js" as Logique
 // Erreurs : aucune ; un catalogue absent laisse la bande vide et le dit dans le libellé ; une saisie sans résultat
 //           aussi, et Entrée n'y copie rien. Avant le chargement des jetons, le module est de taille nulle.
 // Dépendances : Theme (emojis, galerie, tokens.presquile, density, icons, space, color, Ressort, ColorSpring),
-//               Composants (Recherche, Texte, Icone), Catalogue, emojis.js. La police des émojis est Noto Color Emoji,
-//               celle des émojis dans la chaîne de repli des jetons (type.fallback_chain).
+//               Composants (Recherche, Texte, Icone), Catalogue, emojis.js, galerie.js (cran, CRAN). La police des
+//               émojis est celle des jetons (type.emoji, Theme.typo.emoji).
 FocusScope {
     id: module
 
@@ -64,9 +66,6 @@ FocusScope {
     readonly property real marge: gabarit?.marge ?? 0
     readonly property real pas: jetons?.pas ?? 0
     readonly property real largeurBande: (jetons?.largeur ?? 0) - 2 * marge
-    // Défilement qui vaut un cran de molette chez Qt (angleDelta), et non une valeur de design ; un cran fait défiler de
-    // trois emplacements, comme une liste de Qt.
-    readonly property real cranMolette: 120
 
     property var _poids: ({})
     readonly property bool _cherche: saisie.trim() !== ""
@@ -83,6 +82,9 @@ FocusScope {
     property bool _tenu: false
     // Dernière position du pointeur dans la fenêtre, par écouteur (voir bouger).
     property var _souris: ({})
+    // Défilement de molette et de pavé tactile pas encore converti en pas (voir defiler).
+    property real _resteAngle: 0
+    property real _restePixel: 0
 
     implicitWidth: _replie ? ligneCopie.implicitWidth + 2 * marge : jetons?.largeur ?? 0
     implicitHeight: _replie ? gabarit?.hauteur ?? 0 : (Theme.galerie?.hauteur ?? 0) + 2 * marge
@@ -224,17 +226,20 @@ FocusScope {
         return pas > 0 && i >= 0 && i < elements.length ? i : -1
     }
 
-    // defiler — fait défiler la bande à la molette (trois emplacements par cran) ou au pavé tactile (en pixels), sur
-    // l'axe dominant, puis met le curseur sur l'émoji resté sous le pointeur. Entrées : dx, dy ; pixel, vrai pour un
-    // pixelDelta. Sortie : aucune. Erreurs : sans effet une fois le module fini. Dépendances : relancer, pointe, placer.
+    // defiler — convertit un défilement de molette ou de pavé tactile en pas du curseur, où que soit le pointeur sur le
+    // module, le reste étant gardé pour l'événement suivant ; la bande suit le curseur comme aux flèches (un seul
+    // curseur, D197). L'axe dominant compte, vers le bas ou vers la droite pour avancer.
+    // Entrées : dx, dy, défilement de l'événement (angleDelta, ou pixelDelta si pixel) ; pixel, vrai pour le pavé
+    // tactile, dont un emplacement (emojis.pas) vaut un pas. Sortie : aucune. Erreurs : sans effet une fois le module
+    // fini. Dépendances : relancer, Galerie.cran et Galerie.CRAN (un cran de molette), aller.
     function defiler(dx, dy, pixel) {
         relancer()
         if (_ferme) return
-        const d = -(Math.abs(dx) > Math.abs(dy) ? dx : dy)
-        const max = Math.max(0, elements.length * pas - largeurBande)
-        _defil = Math.max(0, Math.min(max, _defil + (pixel ? d : d / cranMolette * 3 * pas)))
-        const i = zone.containsMouse ? Math.floor((zone.mouseX + _defil) / pas) : -1
-        if (i >= 0 && i < elements.length) placer(i, "souris")
+        const delta = -(Math.abs(dx) > Math.abs(dy) ? dx : dy)
+        const r = Galerie.cran(pixel ? _restePixel : _resteAngle, delta, pixel ? pas || 1 : Galerie.CRAN)
+        if (pixel) _restePixel = r.reste
+        else _resteAngle = r.reste
+        if (r.pas !== 0) aller(r.pas)
     }
 
     // Délai d'abandon : lancé à la création, relancé par chaque geste, arrêté une fois le module fini.
@@ -387,7 +392,7 @@ FocusScope {
                     Text {
                         anchors.centerIn: parent
                         text: emplacement.donnee?.c ?? ""
-                        font.family: "Noto Color Emoji"
+                        font.family: Theme.typo?.emoji ?? ""
                         font.pixelSize: module.jetons?.taille ?? 1
                         scale: agrandi.value
                     }
@@ -423,7 +428,7 @@ FocusScope {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: module._copie
-            font.family: "Noto Color Emoji"
+            font.family: Theme.typo?.emoji ?? ""
             font.pixelSize: Theme.icons?.sizes.dense ?? 1
         }
         Texte {

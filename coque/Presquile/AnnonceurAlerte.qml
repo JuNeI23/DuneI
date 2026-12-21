@@ -14,8 +14,8 @@ import "../Energie"
 // relance le sien ; il s'arrête si le module cesse d'être visible (une galerie ouverte par-dessus) et repart entier à son retour ; à son terme, la demande est libérée et la
 // presqu'île se replie seule. La presqu'île n'est pas libre tant que Theme n'est pas prêt (le délai serait sans
 // valeur), quand l'écran actif montre un vrai plein écran (la presqu'île, sur la couche
-// Top, y est cachée), ni quand la galerie est montée sur cet écran : l'alerte attend alors (enAttente), et s'affiche,
-// pour son délai entier, dès la sortie du plein écran ou la fermeture de la galerie. La reprise suit la liaison libre,
+// Top, y est cachée), ni quand la galerie ou le sélecteur d'émojis est monté sur cet écran : l'alerte attend alors
+// (enAttente), et s'affiche, pour son délai entier, dès la sortie du plein écran ou la fermeture du module. La reprise suit la liaison libre,
 // sans aucun sondage, et vise l'écran actif au moment de l'affichage, non celui du franchissement ; une galerie ouverte
 // sur un autre écran ne retarde rien. Une seule alerte attend à la fois : une nouvelle annonce remplace la précédente
 // (le critique remplace le faible), et une annonce reçue pendant l'affichage le prolonge avec le nouveau palier. Le
@@ -26,7 +26,8 @@ import "../Energie"
 //           module (composant arbitré, lu), phase (lue ; absente, le module est tenu pour posé), demander() et
 //           liberer() ; ecranActif et pleinEcran, lus comme dans l'Ouvreuse (Galerie/Ouvreuse.qml) ; etat, la source
 //           des annonces, EtatEnergie par défaut ; galerie, le composant de la galerie (celui de l'Ouvreuse, que lui
-//           passe la coque ; null : aucune attente pour elle) ; alerte, le composant du module. Les essais remplacent
+//           passe la coque ; null : aucune attente pour elle) ; emojis, de même celui du sélecteur d'émojis
+//           (OuvreuseEmojis.module) ; alerte, le composant du module. Les essais remplacent
 //           ecranActif, pleinEcran, etat et galerie.
 // Sorties : enAttente, le palier retenu (0 sinon) ; affiche, le palier montré, lu par le module Alerte ; cible, la
 //           presqu'île qui porte l'alerte (null sinon) ; demandes « alerte » et leur libération.
@@ -44,12 +45,13 @@ Scope {
     property bool pleinEcran: PleinEcran.sur(Hyprland.focusedMonitor?.name ?? "")
     property var etat: EtatEnergie
     property Component galerie: null
+    property Component emojis: null
     property Component alerte: Component { Alerte { palier: annonceur.affiche } }
     // Presqu'île de l'écran actif, et vrai quand elle peut montrer l'alerte : réévaluée à chaque changement d'écran, de
     // plein écran ou de module arbitré, elle porte toute la reprise d'une alerte en attente.
     readonly property var _ile: presquiles.find(q => q.modelData === ecranActif) ?? null
     readonly property bool _libre: Theme.ready && _ile !== null && !pleinEcran
-        && (galerie === null || _ile.module !== galerie)
+        && (galerie === null || _ile.module !== galerie) && (emojis === null || _ile.module !== emojis)
     // Vrai quand l'alerte est effectivement montée et visible sur sa cible : seul moment où le délai court.
     readonly property bool _montee: cible !== null && cible.module === alerte
         && ["entree", "repos"].includes(cible.phase ?? "repos")

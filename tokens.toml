@@ -748,6 +748,7 @@ extended = 900
 interface = "Source Sans 3"
 mono = "Source Code Pro"
 affichage = "Fraunces"      # affichage monumental, réservé à l'horloge du verrou (D239) ; police variable livrée dans polices/
+emoji = "Noto Color Emoji"   # émojis en couleur posés seuls (sélecteur d'émojis, L2-72) ; la même que dans fallback_chain
 base_size = 13
 scale = [11, 12, 13, 15, 18, 22, 28]
 line_height_body = 1.45

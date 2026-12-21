@@ -42,7 +42,7 @@ import "ZoneEtat"
 // la barre ou « Réglages réseau… » du popover) ; la galerie dans la presqu'île de l'écran actif à la demande (IPC
 // « galerie basculer », SUPER + W) ; le sélecteur d'émojis de même (IPC « emojis basculer », SUPER + F12, L2-72), qui
 // copie l'émoji choisi par wl-copy ; la jauge du son à chaque annonce d'EtatAudio (Annonceur) ; l'alerte de batterie
-// à chaque palier franchi d'EtatEnergie (AnnonceurAlerte), qui attend la fermeture de la galerie de l'ouvreuse sur
+// à chaque palier franchi d'EtatEnergie (AnnonceurAlerte), qui attend la fermeture de la galerie ou du sélecteur sur
 // son écran ; la proposition de la teinte d'un fond nouveau tant que proposition.json l'annonce (AnnonceurTeinte,
 // L2-26) ; le lanceur (IPC « lanceur basculer », SUPER + R), singleton du module Lanceur réveillé au démarrage ;
 // le sélecteur de fenêtres (SUPER + Tab, raccourci global dunei:selecteur déclaré ici), singleton du module
@@ -97,11 +97,11 @@ ShellRoot {
                 modelData: ecran.modelData
                 reserve: ouvreuse.hauteurModule
                 Component.onCompleted: {
-                    ouvreuse.inscrire(presquile); emojis.inscrire(presquile); annonceur.inscrire(presquile)
+                    ouvreuse.inscrire(presquile); selecteurEmojis.inscrire(presquile); annonceur.inscrire(presquile)
                     alerte.inscrire(presquile); teinte.inscrire(presquile)
                 }
                 Component.onDestruction: {
-                    ouvreuse.retirer(presquile); emojis.retirer(presquile); annonceur.retirer(presquile)
+                    ouvreuse.retirer(presquile); selecteurEmojis.retirer(presquile); annonceur.retirer(presquile)
                     alerte.retirer(presquile); teinte.retirer(presquile)
                 }
             }
@@ -109,9 +109,9 @@ ShellRoot {
     }
 
     Ouvreuse { id: ouvreuse }
-    OuvreuseEmojis { id: emojis }
+    OuvreuseEmojis { id: selecteurEmojis }
     Annonceur { id: annonceur }
-    AnnonceurAlerte { id: alerte; galerie: ouvreuse.galerie }
+    AnnonceurAlerte { id: alerte; galerie: ouvreuse.galerie; emojis: selecteurEmojis.module }
     AnnonceurTeinte { id: teinte }
     FenetreParametres {}
     // L'agent d'authentification s'enregistre ici, et seulement ici : les coques d'essai ne le font jamais (L2-24).

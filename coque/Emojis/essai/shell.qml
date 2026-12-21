@@ -21,7 +21,7 @@ import "Presquile"
 // la pilote.
 // Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR, lus par Theme et par la mémoire d'usage ; QT_QPA_PLATFORM, posé à
 // offscreen par le test. Commandes IPC (cible « emojis-essai ») : regler, cheminCatalogue, catalogue, presquiles,
-// module, cle, taper, valider, dehors, popover, poids, hauteurGalerie, jeton, modules, basculerGalerie, capturer.
+// module, cle, molette, taper, valider, dehors, popover, poids, hauteurGalerie, jeton, modules, basculerGalerie, capturer.
 // Sorties : « essai : prêt » au journal au démarrage ; le résultat de chaque appel IPC (JSON pour les objets).
 // Erreurs : celles de Theme, dans le journal ; les commandes du module sont sans effet tant qu'il n'est pas monté.
 // Dépendances : quickshell ≥ 0.3 (Quickshell.Io, FloatingWindow, Instantiator), QtTest (TestCase), modules Theme,
@@ -130,14 +130,15 @@ ShellRoot {
             return JSON.stringify(emojis.presquiles.map(p => ({ nom: p.nom, module: racine.nommer(p.module), phase: p.phase })))
         }
         // module — photographie du module monté. Sortie : JSON {saisie, index, nombre, premiers (cinq premiers
-        // éléments, {c, r}), debuts, categorie, libelle, copie, largeur, hauteur}, « null » sans module monté.
+        // éléments, {c, r}), debuts, categorie, libelle, copie, largeur, hauteur, defil (position visée de la bande),
+        // largeurBande, pas}, « null » sans module monté.
         // Erreurs : aucune. Dépendances : emojis.montee.
         function module(): string {
             const m = emojis.montee
             return JSON.stringify(m ? { saisie: m.saisie, index: m.index, nombre: m.elements.length,
                 premiers: m.elements.slice(0, 5).map(e => ({ c: e.c, r: e.r })), debuts: m.debuts,
                 categorie: m.categorie, libelle: m.libelle, copie: m.copie, largeur: m.implicitWidth,
-                hauteur: m.implicitHeight } : null)
+                hauteur: m.implicitHeight, defil: m._defil, largeurBande: m.largeurBande, pas: m.pas } : null)
         }
         // cle — presse une vraie touche dans la fenêtre de la presqu'île du module. Entrée : nom, « droite », « gauche »,
         // « tab », « majtab », « entree » ou « echap ». Sortie : aucune. Erreurs : un nom inconnu, ou l'ouvreuse
@@ -146,6 +147,13 @@ ShellRoot {
             const cles = { droite: Qt.Key_Right, gauche: Qt.Key_Left, tab: Qt.Key_Tab, majtab: Qt.Key_Tab,
                            entree: Qt.Key_Return, echap: Qt.Key_Escape }
             if (nom in cles) emojis.cible?.testeur.keyClick(cles[nom], nom === "majtab" ? Qt.ShiftModifier : Qt.NoModifier)
+        }
+        // molette — envoie un vrai événement de molette (angleDelta vertical) au module monté, par sa fenêtre, à une
+        // position donnée. Entrées : x, y, dans le repère du module ; dy, angleDelta. Sortie : aucune.
+        // Erreurs : sans effet sans module monté. Dépendances : emojis (montee, cible.testeur).
+        function molette(x: real, y: real, dy: int): void {
+            const m = emojis.montee
+            if (m) emojis.cible.testeur.mouseWheel(m, x, y, 0, dy)
         }
         // taper — tape un texte, caractère par caractère, par de vraies touches. Entrée : texte. Sortie : aucune.
         // Erreurs : sans effet l'ouvreuse fermée. Dépendances : emojis.cible (testeur).

@@ -14,7 +14,8 @@ import "../Presquile"
 // Sorties : celles d'OuvreuseModule (ouvert, cible, montee, famille, exclusif) ; un processus « commande <émoji> » à
 //           chaque validation.
 // Erreurs : celles d'OuvreuseModule ; un code de sortie non nul de la commande écrit « émojis : <programme> a échoué
-//           (<code>) » au journal (le nom de base du premier élément de la commande), le presse-papiers reste inchangé.
+//           (<code>) » au journal (le nom de base du premier élément de la commande, « commande » si elle est vide), le
+//           presse-papiers reste inchangé.
 // Dépendances : quickshell ≥ 0.3 (IpcHandler, Process), OuvreuseModule, Emojis, Catalogue.
 OuvreuseModule {
     id: ouvreuse
@@ -44,7 +45,8 @@ OuvreuseModule {
         Process {
             running: true
             onExited: code => {
-                if (code !== 0) console.warn("émojis : " + ouvreuse.commande[0].split("/").pop() + " a échoué (" + code + ")")
+                if (code !== 0) console.warn("émojis : " + String(ouvreuse.commande[0] ?? "commande").split("/").pop()
+                                             + " a échoué (" + code + ")")
                 destroy()
             }
         }

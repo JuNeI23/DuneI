@@ -147,7 +147,7 @@ class PresquileStructureTest(unittest.TestCase):
         # L'annonceur de l'alerte est unique, hors du Variants, connaît la galerie de l'ouvreuse, et chaque presqu'île
         # s'y inscrit et s'en retire ; la galerie passe au-dessus de l'alerte (4 contre 3, volume 2, proposition 1).
         shell = re.sub(r"//[^\n]*", "", (ROOT / "coque" / "shell.qml").read_text(encoding="utf-8"))
-        self.assertRegex(shell, r"\n    AnnonceurAlerte \{ id: alerte; galerie: ouvreuse\.galerie \}")
+        self.assertRegex(shell, r"\n    AnnonceurAlerte \{ id: alerte; galerie: ouvreuse\.galerie; emojis: selecteurEmojis\.module \}")
         self.assertIn("alerte.inscrire(presquile)", shell)
         self.assertIn("alerte.retirer(presquile)", shell)
         qmldir = (ROOT / "coque" / "Presquile" / "qmldir").read_text("utf-8")

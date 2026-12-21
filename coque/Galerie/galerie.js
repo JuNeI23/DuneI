@@ -37,6 +37,10 @@ function initial(chemins, actuel) {
     return chemins.length === 0 ? -1 : Math.max(0, chemins.indexOf(actuel))
 }
 
+// Défilement angleDelta d'un cran de molette chez Qt (QWheelEvent, huitièmes de degré) : une constante de Qt, et non
+// une valeur de design ; la galerie et le sélecteur d'émojis en font un pas.
+const CRAN = 120
+
 // cran — convertit un défilement cumulé (molette ou pavé tactile) en pas de sélection.
 // Entrées : reste, défilement non consommé des événements précédents ; delta, défilement de l'événement ;
 // tranche, défilement qui vaut un pas.

@@ -79,8 +79,8 @@ FocusScope {
     // Pas de la bande : une vignette et l'écart qui la suit.
     readonly property real pasBande: (jetons?.largeur ?? 0) + ecart
     readonly property real largeurBande: 3 * (jetons?.largeur ?? 0) + 2 * (jetons?.coupe ?? 0) + 4 * ecart
-    // Défilement qui vaut un pas pour angleDelta : un cran de molette chez Qt, et non une valeur de design.
-    readonly property real cranMolette: 120
+    // Défilement qui vaut un pas pour angleDelta : un cran de molette chez Qt (galerie.js CRAN).
+    readonly property real cranMolette: Logique.CRAN
 
     property bool _lu: false
     property bool _ferme: false
