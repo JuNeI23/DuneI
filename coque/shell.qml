@@ -9,6 +9,7 @@ import "Capture"
 import "Vague"
 import "Deconnexion"
 import "Ecrans"
+import "Emojis"
 import "Fenetres"
 import "Fond"
 import "Galerie"
@@ -31,7 +32,7 @@ import "ZoneEtat"
 // Paramètres, construites seulement à leur demande, les notifications de connexion, le serveur de notifications
 // (Centre), précédé de la mémoire de son attente (MemoireAttente), la fenêtre de sa pile, sur l'écran actif, le
 // panneau des notifications (FenetrePanneau, ouvert par la cloche de chaque barre, à qui il est passé), l'ouvreuse
-// de la galerie de fonds, l'annonceur de la jauge du son, celui de l'alerte et celui de la proposition de teinte, à
+// de la galerie de fonds, celle du sélecteur d'émojis, l'annonceur de la jauge du son, celui de l'alerte et celui de la proposition de teinte, à
 // qui chaque presqu'île s'inscrit à sa création et se retire à sa destruction (écran débranché). Chaque presqu'île
 // réserve la hauteur du module de la galerie, mesurée par l'ouvreuse : sa surface ne change jamais de taille
 // (recette de L2-60).
@@ -39,7 +40,8 @@ import "ZoneEtat"
 // écran ; la fenêtre de la pile de notifications (une seule, sur l'écran actif) et les cartes de chaque notification
 // reçue ; l'application Paramètres quand elle est ouverte (IPC « parametres ouvrir <page> », icône des réglages de
 // la barre ou « Réglages réseau… » du popover) ; la galerie dans la presqu'île de l'écran actif à la demande (IPC
-// « galerie basculer », SUPER + W) ; la jauge du son à chaque annonce d'EtatAudio (Annonceur) ; l'alerte de batterie
+// « galerie basculer », SUPER + W) ; le sélecteur d'émojis de même (IPC « emojis basculer », SUPER + F12, L2-72), qui
+// copie l'émoji choisi par wl-copy ; la jauge du son à chaque annonce d'EtatAudio (Annonceur) ; l'alerte de batterie
 // à chaque palier franchi d'EtatEnergie (AnnonceurAlerte), qui attend la fermeture de la galerie de l'ouvreuse sur
 // son écran ; la proposition de la teinte d'un fond nouveau tant que proposition.json l'annonce (AnnonceurTeinte,
 // L2-26) ; le lanceur (IPC « lanceur basculer », SUPER + R), singleton du module Lanceur réveillé au démarrage ;
@@ -66,7 +68,7 @@ import "ZoneEtat"
 // Quickshell.
 // Dépendances : quickshell ≥ 0.3 (GlobalShortcut de Quickshell.Hyprland), modules Barre (Barre), Fond (Fond),
 // Fenetres (EtatFenetres, FenetresEcran),
-// Galerie (Ouvreuse), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), Ecrans (EtatEcrans, FenetreIdentifier), Vague (EtatVague,
+// Galerie (Ouvreuse), Emojis (OuvreuseEmojis), Lanceur (Lanceur), Capture (EtatCapture, FenetreCapture), Ecrans (EtatEcrans, FenetreIdentifier), Vague (EtatVague,
 // FenetreVague), Pointeur (EtatPointeur,
 // FenetrePointeur), PressePapiers (EtatPressePapiers,
 // FenetrePressePapiers), Raccourcis (EtatRaccourcis, FenetreRaccourcis), Notifications (Centre,
@@ -95,18 +97,19 @@ ShellRoot {
                 modelData: ecran.modelData
                 reserve: ouvreuse.hauteurModule
                 Component.onCompleted: {
-                    ouvreuse.inscrire(presquile); annonceur.inscrire(presquile); alerte.inscrire(presquile)
-                    teinte.inscrire(presquile)
+                    ouvreuse.inscrire(presquile); emojis.inscrire(presquile); annonceur.inscrire(presquile)
+                    alerte.inscrire(presquile); teinte.inscrire(presquile)
                 }
                 Component.onDestruction: {
-                    ouvreuse.retirer(presquile); annonceur.retirer(presquile); alerte.retirer(presquile)
-                    teinte.retirer(presquile)
+                    ouvreuse.retirer(presquile); emojis.retirer(presquile); annonceur.retirer(presquile)
+                    alerte.retirer(presquile); teinte.retirer(presquile)
                 }
             }
         }
     }
 
     Ouvreuse { id: ouvreuse }
+    OuvreuseEmojis { id: emojis }
     Annonceur { id: annonceur }
     AnnonceurAlerte { id: alerte; galerie: ouvreuse.galerie }
     AnnonceurTeinte { id: teinte }

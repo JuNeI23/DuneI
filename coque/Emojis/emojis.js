@@ -3,7 +3,8 @@
 
 // emojis.js — logique pure du sélecteur d'émojis (L2-72), sans dépendance à Quickshell.
 // Rôle : recherche dans le catalogue (rang d'un émoji, résultats triés), émojis récents tirés du relevé d'usage,
-// bande affichée (récents puis catalogue) avec ses débuts de catégorie, et déplacements du curseur au clavier.
+// bande affichée (récents puis catalogue) avec ses débuts de catégorie, déplacements du curseur au clavier et position
+// de la bande qui le garde visible.
 // Un émoji est un objet du catalogue generated/emojis.json : {c, n, m, g, r}, où c est le caractère, qui sert aussi de
 // clé d'usage, et r le nom puis les mots-clés déjà normalisés. Entrées, sorties, erreurs : voir chaque fonction.
 // Dépendances : usage.js (normaliser, scoreNormalise).
@@ -73,4 +74,17 @@ function sauter(debuts, i, sens) {
 // −1 si la bande est vide. Erreurs : aucune. Dépendances : aucune.
 function deplacer(i, pas, n) {
     return n > 0 ? Math.max(0, Math.min(n - 1, i + pas)) : -1
+}
+
+// defilement — position de la bande (décalage de sa rangée, en px) qui garde le curseur visible.
+// Entrées : courant, position actuelle ; i, indice du curseur ; pas, largeur d'un emplacement ; largeur, largeur
+// visible de la bande ; n, nombre d'éléments ; saut, vrai pour un saut (Tab, glyphe de catégorie), qui met le curseur
+// au bord gauche. Sortie : la position, bornée à [0, max(0, n × pas − largeur)] ; sans saut, la position actuelle si le
+// curseur est visible avec un emplacement de marge de chaque côté, sinon la plus proche qui l'est ; 0 sans curseur.
+// Erreurs : aucune. Dépendances : aucune.
+function defilement(courant, i, pas, largeur, n, saut) {
+    const borner = x => Math.max(0, Math.min(Math.max(0, n * pas - largeur), x))
+    if (i < 0) return 0
+    if (saut) return borner(i * pas)
+    return borner(Math.min(Math.max(courant, (i + 2) * pas - largeur), (i - 1) * pas))
 }

@@ -1,1 +1,4 @@
 module Emojis
+singleton Catalogue 1.0 Catalogue.qml
+Emojis 1.0 Emojis.qml
+OuvreuseEmojis 1.0 OuvreuseEmojis.qml
