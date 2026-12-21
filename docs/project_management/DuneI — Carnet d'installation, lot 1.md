@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.05. Historique en fin de document.
+Version 2.06. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1480,6 +1480,7 @@ bureau spécial, `accueil`, qui s'affiche par-dessus le bureau courant.
 | `SUPER + Q`, `E`, `F`, `R` | Terminal, fichiers, navigateur, lanceur (kitty, dolphin, firefox : provisoires ; le lanceur est celui de la coque, L2-16) |
 | `Print`, `SHIFT + Print`, `CTRL + Print` | Capturer une zone, une fenêtre choisie au clic, l'écran actif : rôle `capture`, tenu par `dunei-capture` et le calque de la coque (L2-30) ; image dans `~/Documents/Images/Captures` et dans le presse-papiers (D79, D300) |
 | `SUPER + W` | Ouvrir ou refermer la galerie de fonds d'écran dans la presqu'île de l'écran actif (L2-60) |
+| `SUPER + F12` ou `SUPER + XF86Favorites` | Ouvrir ou refermer le sélecteur d'émojis dans la presqu'île de l'écran actif (L2-72) |
 | `SUPER + L` | Verrouiller : `loginctl lock-session`, qui lance `dunei-verrou` (L1-09, L2-22) |
 | `SUPER + Échap` | Ouvrir ou fermer le menu de déconnexion (coque, L2-23) |
 | `SUPER + SHIFT + V` | Ouvrir ou fermer l'historique du presse-papiers, encoche du bord gauche de la coque (L2-31, D287) |
@@ -3450,6 +3451,61 @@ journalctl --user -u dunei-theme-appliquer.service       # lignes « curseur : �
 Recette validée à l'écran par Nicolas le 20 décembre 2026 : formes de Bibata au jour et à la nuit, attente composée, taille 24,
 changement au passage de la vague.
 
+## Le sélecteur d'émojis — L2-72
+
+`SUPER + F12` ouvre dans la presqu'île, de l'écran actif, une bande d'émojis : les récents d'abord, une recherche pour les autres
+(D402). Choisir un émoji le copie dans le presse-papiers ; Nicolas colle lui-même.
+
+### Raccourci
+
+`SUPER + XF86Favorites` et `SUPER + F12` lancent `qs ipc -c dunei call emojis basculer` (`config/hypr/donnees/raccourcis.lua`,
+description « Session : Émojis »). La touche F12 de `caladan` porte une étoile et émet seule `XF86Favorites` (code 164) ; F12
+n'est émise qu'avec Fn. L'aide-mémoire réunit les deux en une seule ligne. Un second appui referme ; Échap, un clic hors de
+l'encoche et 10 s sans geste referment aussi, sans rien copier. En vrai plein écran, rien ne s'ouvre.
+
+### Dépendance
+
+`wl-copy`, du paquet `wl-clipboard` : déjà déclaré dans `paquets.toml` (L2-31 et L2-30), aucun paquet nouveau. Si la commande
+échoue, la coque écrit « émojis : wl-copy a échoué (<code>) » au journal de `dunei-coque`.
+
+### Données, génération, installation
+
+- **Sources.** `emojis/emojis.toml` épingle l'URL et la somme sha256 des fichiers français du paquet `emojibase-data` 18.0.0
+  (`data.json` et `messages.json`) et la version d'émojis la plus haute admise (18.0). `make sources-emojis` (`emojis.py`),
+  **lancée à la main, avec le réseau**, les télécharge, les vérifie et les range dans `emojis/sources/`, versionné (D403).
+- **Génération.** `make emojis` (`generate_emojis.py`), comprise dans `make generes`, `make install` et le crochet de
+  pré-validation, écrit sans réseau `generated/emojis.json` : 1 923 émojis sans teintes, avec pour chacun le caractère, le nom,
+  les mots-clés, la catégorie et une forme de recherche normalisée. Ce fichier ne s'édite jamais.
+- **Installation.** `make install` copie `generated/emojis.json` dans le dossier de configuration de DuneI
+  (`~/.config/dunei/`, ou le dossier que `DUNEI_TOKENS_DIR` désigne), d'où la coque le lit. Sans lui, le sélecteur s'ouvre sur
+  « Catalogue d'émojis absent ».
+- **Jetons.** La table `[emojis]` de `tokens.toml` (largeur 720, taille 28, pas 40, 16 récents, agrandi 1,15, délai 10 000 ms,
+  tenue de « Copié » 800 ms) et la police `type.emoji`.
+- **Icônes.** Neuf glyphes de catégories et celui des récents, de la graisse bold de Phosphor (`icones/correspondances.toml`,
+  groupe `[emojis]`).
+
+### Mémoire d'usage
+
+L'usage est retenu dans `emojis.json`, à côté de `lanceur.json`, sous `DUNEI_ETAT_DIR` ou, à défaut, `Quickshell.stateDir` : une
+valeur par émoji, le poids décroissant avec une demi-vie de 14 jours. Effacer ce fichier remet les récents à zéro.
+
+### Commande de contrôle
+
+```bash
+qs ipc -c dunei call emojis basculer   # ouvre ou referme le sélecteur
+qs ipc -c dunei call emojis etat       # JSON : ouvert, montee, focus, clavier, saisie, index, copie
+make test T="emojis galerie presquile"
+```
+
+### Recette
+
+À l'écran, de jour et de nuit : ouvrir et refermer par `SUPER + F12`, Échap, un clic dehors et le délai de 10 s ; taper « coeur »
+sans cliquer, puis « oeil » ; flèches, Tab, Entrée et la souris autour d'un seul curseur ; coller l'émoji copié dans Firefox,
+kitty et Dolphin, et le retrouver dans l'historique du presse-papiers ; après quelques copies, voir les émojis choisis passer en
+tête des récents, y compris après un redémarrage de la coque ; remplacer la galerie par le sélecteur et l'inverse, sans passer
+par les bureaux ; réduire les animations. Recette de Nicolas en attente : la frappe réelle et la copie réelle n'ont pu être
+faites en session, la frappe étant couverte par de vraies touches dans l'essai.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -3479,6 +3535,7 @@ changement au passage de la vague.
 | 2.03 | 2026-12-19 | Nettoyage de fin du lot 2 : recette à l'écran (D394 à D396) |
 | 2.04 | 2026-12-19 | La page Apparence (L2-52) : module, commandes et fichiers suivis, recette |
 | 2.05 | 2026-12-20 | Le thème de curseurs (L2-43) : paquets, sources, génération, installation, bascule, vérifications, limites et écarts relevés |
+| 2.06 | 2026-12-21 | Le sélecteur d'émojis (L2-72, D402 à D406) : raccourci, dépendance, sources, génération, installation, mémoire d'usage, contrôle, recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
