@@ -4,9 +4,9 @@ Version 1.2 — 2026-11-24 · faite, recette validée
 
 ## Intention
 
-Le sélecteur de fenêtres (L2-17) fonctionne, mais Nicolas y a relevé quatre défauts le 23 novembre : les vignettes
+Le sélecteur de fenêtres (L2-17) fonctionne, mais JuneI y a relevé quatre défauts le 23 novembre : les vignettes
 sont pixelisées, un titre long (une page Firefox) décale tout l'affichage, les vignettes sont trop serrées, et la plaque
-de verre qui les entoure est inutile. Il porte en outre la plaque d'accent orange sous la vignette choisie, que Nicolas
+de verre qui les entoure est inutile. Il porte en outre la plaque d'accent orange sous la vignette choisie, que JuneI
 a rejetée sur le menu de déconnexion (« le fond orange » l'insupporte, D205). Enfin, il garde son propre moule de
 contrôleur et de fenêtre, que le socle `Scene` (D204) a depuis tiré de lui : le reprendre sur ce socle évite d'entretenir
 deux copies du même mécanisme et lui donne la correction du défaut de `closelayer` en un seul endroit.
@@ -34,7 +34,7 @@ D201). Seuls l'apparence, le marquage du curseur et la plomberie changent.
 
 ## Anti-objectifs
 
-- Un ralentissement perceptible du geste : Nicolas l'a posé comme condition. Le surcoût de la netteté doit tomber
+- Un ralentissement perceptible du geste : JuneI l'a posé comme condition. Le surcoût de la netteté doit tomber
   pendant le délai d'invisibilité de 150 ms et ne rien coûter une fois le sélecteur affiché.
 - Une couleur ajoutée sur l'image d'une vignette (teinte, liseré d'accent) : seule l'opacité marque les vignettes non
   choisies.
@@ -42,12 +42,12 @@ D201). Seuls l'apparence, le marquage du curseur et la plomberie changent.
 
 ## Approches
 
-**Marquage du curseur**, choisi par Nicolas : (A) la vignette choisie grandit en pleine image, les autres sont grisées,
+**Marquage du curseur**, choisi par JuneI : (A) la vignette choisie grandit en pleine image, les autres sont grisées,
 la logique du menu de déconnexion. Écartées : (B) agrandissement plus liseré d'accent, qui ramène l'orange ; (C)
 agrandissement seul, le moins lisible quand les Tab s'enchaînent. Le choix A assouplit D201 : le « neutre pur, l'image
 seule » vaut pour la vignette choisie ; les autres reçoivent une opacité réduite, sans teinte.
 
-**Netteté des vignettes**, choisie par Nicolas, sans essai préalable : (1) la capture garde sa taille native, hors
+**Netteté des vignettes**, choisie par JuneI, sans essai préalable : (1) la capture garde sa taille native, hors
 écran, et une `ShaderEffectSource` à `mipmap: true` l'affiche à la taille de la vignette, avec un filtrage par paliers.
 Coût : une recopie et le calcul des paliers une fois par ouverture (vignettes figées), environ 16 Mo de mémoire
 graphique par fenêtre pendant l'ouverture, libérés à la fermeture. Écartées : (2) réduction en plusieurs passes
@@ -130,7 +130,7 @@ réglera à son rebranchement.
   `test_coque_theme`, émetteur des calques Hyprland ; la suite complète une fois avant la PR.
 - À l'écran, sur les bureaux 1 à 4 : vignettes nettes (Firefox, terminal, fenêtre étroite), titre long sans décalage,
   agrandissement et grisé animés, tap bref invisible, enchaînement lanceur puis `SUPER + Tab` sans action prématurée,
-  jour et nuit. Captures grim comparées avant la recette de Nicolas.
+  jour et nuit. Captures grim comparées avant la recette de JuneI.
 - Temps d'ouverture relevé avant et après sur une dizaine de fenêtres, pour confirmer l'absence de ralentissement.
 
 ## Historique des versions

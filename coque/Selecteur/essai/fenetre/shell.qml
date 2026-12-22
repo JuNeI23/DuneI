@@ -17,7 +17,7 @@ import "Selecteur"
 // deux clients sur la même paire appid:nom feraient tomber l'un des deux. tests/test_selecteur.py (FenetreTest) la
 // pilote ; elle sert aussi aux captures contre le croquis de la fiche. Elle sert la cible « notifications », dont
 // l'état « ne pas déranger » vaut toujours « true ».
-// Le pointeur réel de Nicolas est retiré de chaque fenêtre du sélecteur (masque d'entrée vide) : seuls les points de
+// Le pointeur réel de JuneI est retiré de chaque fenêtre du sélecteur (masque d'entrée vide) : seuls les points de
 // l'IPC pointeur atteignent le cadre.
 // Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR (jetons, thème et relevé d'usage de l'essai) ; IPC « essai » : pret,
 // ouvrir, injecter, vignette, cadre, titre, pointeur, retraitEtranger, deuxGestes. Sorties : « essai : prêt » au démarrage ; « essai :

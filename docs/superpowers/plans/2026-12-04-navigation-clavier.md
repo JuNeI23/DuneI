@@ -284,9 +284,9 @@ parametres montrer", groupe = "Session", description = "Paramètres" }`.
 - [ ] **Étape 1 : écrire la documentation**, versions en tête et historique en fin de chaque document.
 - [ ] **Étape 2 : suite complète** : `make test && make check` → vert.
 - [ ] **Étape 3 : `make install`** depuis `~/DuneI`, redémarrage de `dunei-coque.service`, captures réelles
-  (popovers ouverts par Nicolas, Paramètres, lanceur, panneau) comparées à la maquette v2, en jour et en nuit.
+  (popovers ouverts par JuneI, Paramètres, lanceur, panneau) comparées à la maquette v2, en jour et en nuit.
 - [ ] **Étape 4 : relecture finale de la branche** par un relecteur neuf, corrections.
-- [ ] **Étape 5 : pousser, ouvrir la PR**, recette à l'écran par Nicolas, puis fusion par `gh pr merge <n> --merge`
+- [ ] **Étape 5 : pousser, ouvrir la PR**, recette à l'écran par JuneI, puis fusion par `gh pr merge <n> --merge`
   et procédure après fusion (D32).
 
 ## Historique des versions

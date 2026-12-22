@@ -36,7 +36,7 @@ d'un nouveau bloc de jetons `[bureau]`, choisies par `Theme` d'après un fichier
 - `generated/` ne s'édite jamais à la main : `make tokens` puis `make golden` ; `make check` au vert à chaque
   commit.
 - Tests en unittest ; un test qui lance `qs` porte `skipUnless(WAYLAND_DISPLAY and QS)` et n'ouvre aucune
-  fenêtre (règle des fenêtres par adresse : aucune saisie simulée dans la session de Nicolas).
+  fenêtre (règle des fenêtres par adresse : aucune saisie simulée dans la session de JuneI).
 - En-têtes et commentaires de fonction au format du dépôt (Rôle, Entrées, Sorties, Erreurs, Dépendances), en
   français accentué. Chaque commit finit par la ligne `Co-Authored-By` du modèle qui l'écrit.
 
@@ -245,7 +245,7 @@ d'un nouveau bloc de jetons `[bureau]`, choisies par `Theme` d'après un fichier
 - [ ] **Étape 3 :** `coque/outils/mesure.sh dunei 30` → noter mémoire et processeur au repos.
 - [ ] **Étape 4 :** capture grim de la bande du haut ; vérifier la disposition, la teinte, l'absence d'artefact
   de flou derrière les glyphes (sinon, retirer `dunei-barre` du flou dans `[glass]` et le noter).
-- [ ] **Étape 5 :** recette par Nicolas (aucune saisie simulée) : survol et appui du bouton jour/nuit, bascule
+- [ ] **Étape 5 :** recette par JuneI (aucune saisie simulée) : survol et appui du bouton jour/nuit, bascule
   effective, Wi-Fi coupé puis rétabli, Bluetooth coupé puis rétabli, secteur débranché, `dunstctl set-paused
   true` puis `false`. VPN : « couvert en VM » ou profil de test NetworkManager, à faire valider. Corriger,
   recommiter.

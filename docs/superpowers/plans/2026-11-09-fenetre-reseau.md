@@ -89,7 +89,7 @@ indiquée.
   (`frameSwapped` horodaté dans la barre par un essai temporaire, non commité).
 - [ ] **Étape 6 : arbitrage si la coque fige.** Si l'écart dépasse 100 ms après les tâches 7 et 8 (qui allègent
   l'arborescence : pages et dépliants chargés à la demande), le repli est de garder la fenêtre cachée, vidée de son
-  secret et de ses sous-pages, sans la détruire. Ce repli s'écarte de D80 : le présenter à Nicolas avec la mesure, ne
+  secret et de ses sous-pages, sans la détruire. Ce repli s'écarte de D80 : le présenter à JuneI avec la mesure, ne
   rien écrire sans son accord, et l'inscrire au journal (D149) s'il l'accepte.
 - [ ] **Étape 7 : commit** `Réseau : fermeture immédiate, la fenêtre se cache avant sa destruction (L2-65)`.
 
@@ -366,7 +366,7 @@ réseau. `CarteAdresses` quitte la page.
     de l'ordre et des crans) ; réglages dans le dépliant ; libellés « Connexion automatique » et « Données limitées » ;
     fermeture « cacher puis détruire » (et son éventuel repli de la tâche 1) ; scission de la fenêtre Son.
   - Notes de direction : état d'avancement, dernier paragraphe nommant la prochaine étape.
-- [ ] **Étape 5 :** commit des docs, push, PR. Recette par Nicolas à l'écran ; fusion par `gh pr merge <n> --merge`
+- [ ] **Étape 5 :** commit des docs, push, PR. Recette par JuneI à l'écran ; fusion par `gh pr merge <n> --merge`
   seul après sa validation, puis procédure après fusion (D32).
 
 ## Historique des versions
@@ -374,4 +374,4 @@ réseau. `CarteAdresses` quitte la page.
 | Version | Date | Changement |
 |---|---|---|
 | 1.0 | 2026-11-09 | Première rédaction, d'après la fiche v0.2 et le repérage du code |
-| 1.1 | 2026-11-09 | Plan exécuté : la tâche 10 est scindée en diagnostic et documentation, l'allègement de la fenêtre est abandonné sur décision de Nicolas (D151) |
+| 1.1 | 2026-11-09 | Plan exécuté : la tâche 10 est scindée en diagnostic et documentation, l'allègement de la fenêtre est abandonné sur décision de JuneI (D151) |

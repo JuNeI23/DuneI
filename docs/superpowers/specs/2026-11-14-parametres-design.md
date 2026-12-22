@@ -7,7 +7,7 @@ zéro », D163). Elle avance au lot 2 la coquille de l'écran de réglages prév
 
 ## 1. Intention
 
-Nicolas rejette la fenêtre Réseau livrée par L2-11 et L2-65. Ses mots : parcours et expérience « CATASTROPHIQUE »,
+JuneI rejette la fenêtre Réseau livrée par L2-11 et L2-65. Ses mots : parcours et expérience « CATASTROPHIQUE »,
 animations « moches », ouverture « lente, saccadée et pénible », défilement « très rigide », page « monotone et pas
 fun ». Le cas qui a tout déclenché : sur une mauvaise connexion, il a voulu passer sur son partage de connexion. Il a
 dû défiler jusqu'aux réseaux connus, déplier la section, cliquer « Connecter », puis le réseau a sauté en tête de page
@@ -63,7 +63,7 @@ IPC, et d'une ouverture plus lente.
 **C. Application native GTK4.** Comme ML4W. Défilement et recherche natifs, mais une seconde boîte à outils, un second
 thème à maintenir, et la perte des composants de la coque.
 
-Nicolas a retenu **A**, sous réserve d'un prototype. Le prototype jetable, monté dans la vraie coque le 14 novembre
+JuneI a retenu **A**, sous réserve d'un prototype. Le prototype jetable, monté dans la vraie coque le 14 novembre
 2026 (Quickshell 0.3.2, Qt 6.12), a rendu :
 
 | Façon d'ouvrir | Délai jusqu'à la fenêtre à l'écran (appel IPC de 26 ms déduit) |
@@ -76,7 +76,7 @@ Nicolas a retenu **A**, sous réserve d'un prototype. Le prototype jetable, mont
   construction, même avec le `PanneauReseau` actuel.
 - `ScriptModel` émet de vrais déplacements : une `ListView` joue ses transitions `move` et `displaced` quand la liste
   source est réordonnée.
-- La molette lissée (voir 6.3) et le glissement d'une rangée ont été jugés « fluides » par Nicolas à l'écran.
+- La molette lissée (voir 6.3) et le glissement d'une rangée ont été jugés « fluides » par JuneI à l'écran.
 - Le coût mémoire de la préconstruction n'a pas pu être isolé du bruit du processus.
 
 Conséquence : **la fenêtre se construit au clic** (`activeAsync`), sans fenêtre cachée gardée en mémoire. Le gain de
@@ -88,7 +88,7 @@ Le code du prototype est conservé hors dépôt dans `.superpowers/preview/param
 
 ## 4. Maquette de référence
 
-`.superpowers/preview/parametres/app-v4.html` (hors dépôt), validée par Nicolas le 14 novembre 2026 avec le relief
+`.superpowers/preview/parametres/app-v4.html` (hors dépôt), validée par JuneI le 14 novembre 2026 avec le relief
 « Doux ». Elle fait foi pour la disposition, le contenu des rangées et le mouvement. Ses couleurs viennent de
 `generated/coque-tokens.json`, famille `dominante` ; ses intensités de verre et de relief sont des valeurs d'essai, à
 convertir en jetons (section 8).
@@ -109,7 +109,7 @@ convertir en jetons (section 8).
   (popover de la barre, raccourcis éventuels) passent à `parametres ouvrir wifi`.
 - Fond : choix du constructeur entre le verre actuel de la colonne (D136) et un fond opaque, selon ce que donne le
   critère d'ouverture (section 9). Proposition : garder le verre de la colonne s'il tient le budget, sinon colonne
-  opaque et arbitrage de Nicolas.
+  opaque et arbitrage de JuneI.
 
 ### 5.2 Barre latérale
 
@@ -188,7 +188,7 @@ réglées par les jetons de mouvement.
   La jonction y suit la section 6.2 : « Connexion… » sur place, puis glissement. « Réglages réseau… » appelle
   `parametres ouvrir wifi`. Sa forme reste celle des popovers de la coque (compacts, lignes libellé/valeur, actions en
   texte).
-- **Trois points** (`Composants/Activite.qml`) : Nicolas constate une animation saccadée et un point du milieu qui ne
+- **Trois points** (`Composants/Activite.qml`) : JuneI constate une animation saccadée et un point du milieu qui ne
   prend jamais la couleur d'accent. Le défaut se diagnostique d'abord (reproduction, cause), puis se corrige dans le
   composant, donc partout.
 
@@ -216,9 +216,9 @@ Trois écarts à la bible, chacun à inscrire au journal comme décision et à r
 3. La page Wi-Fi montre au plus cinq rangées de réseaux hors réseau joint, connus d'abord, et une rangée « Afficher
    les N autres réseaux ».
 4. De la demande à la fenêtre à l'écran : 100 ms au plus, mesuré comme au prototype (événement `openwindow` de
-   Hyprland, appel IPC déduit), et aucun intervalle entre images au-dessus de 34 ms dans les soixante premières. Nicolas
+   Hyprland, appel IPC déduit), et aucun intervalle entre images au-dessus de 34 ms dans les soixante premières. JuneI
    ne voit pas de saccade.
-5. La molette est jugée souple par Nicolas sur chaque page, à la souris et au pavé tactile.
+5. La molette est jugée souple par JuneI sur chaque page, à la souris et au pavé tactile.
 6. La recherche trouve un réglage de chaque page par son libellé et par un mot-clé, sans accent, et y conduit.
 7. Les trois points s'animent sans à-coup et les trois prennent la couleur d'accent, dans la page et dans le popover.
 8. Le popover de la barre montre le partage de connexion et anime un changement de réseau comme la page.
@@ -244,7 +244,7 @@ bible), bible de design (motif de la fenêtre de réglages, palette catégoriell
 
 ## 12. Arbitrages après relecture
 
-Une relecture « constructeur » a soulevé six points. Nicolas ayant validé la fiche avec la consigne « on ajustera », ils
+Une relecture « constructeur » a soulevé six points. JuneI ayant validé la fiche avec la consigne « on ajustera », ils
 sont tranchés ici comme propositions du rédacteur, à corriger à l'écran si besoin.
 
 1. **Sous-pages** : le conteneur de page de la coquille porte une pile. Une sous-page (« Réseaux enregistrés »,

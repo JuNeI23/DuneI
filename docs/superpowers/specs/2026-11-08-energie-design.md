@@ -4,22 +4,22 @@ Version 0.5, 2026-11-08.
 
 ## Intention
 
-Nicolas ne voit aujourd'hui de sa batterie que l'icône et le pourcentage de la barre (`coque/Barre/Batterie.qml`, lu
+JuneI ne voit aujourd'hui de sa batterie que l'icône et le pourcentage de la barre (`coque/Barre/Batterie.qml`, lu
 dans `UPower.displayDevice`). Un clic dessus ne fait rien. Il ne sait pas combien de temps il lui reste, rien ne le
 prévient quand la batterie s'épuise, et changer de profil d'énergie demande un terminal (`powerprofilesctl`).
 
-Le moment qui fonde la feature, raconté par Nicolas : il est en cours, il a oublié son chargeur, et il veut tout de
+Le moment qui fonde la feature, raconté par JuneI : il est en cours, il a oublié son chargeur, et il veut tout de
 suite passer en économie et savoir combien de temps il tiendra. Les deux doivent donc être à portée d'un seul geste.
 
 Le succès : un clic sur la batterie de la barre ouvre un popover sobre qui donne le temps restant et permet de choisir
 le profil en un clic ; à 20 %, puis à 5 %, la presqu'île l'avertit d'elle-même, d'une forme qu'il reconnaît au premier
 coup d'œil.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 1. Trois besoins, et seulement eux : une estimation du temps restant, une alerte pour recharger et un moyen simple de
    changer de profil d'énergie.
-2. Le changement de profil est un choix délibéré de Nicolas, fait dans le popover : aucune bascule automatique selon
+2. Le changement de profil est un choix délibéré de JuneI, fait dans le popover : aucune bascule automatique selon
    la batterie ou le secteur.
 3. L'économie ne touche que le système (le profil de `power-profiles-daemon`) : DuneI ne coupe ni ne raccourcit
    aucune animation en `power-saver`. L'idée réservée à L2-13 par D117 est écartée : « on reste simple là-dessus ».
@@ -122,10 +122,10 @@ Règles de déclenchement :
 - brancher le chargeur efface toute alerte affichée et réarme les deux paliers : une nouvelle descente sous 20 %
   avertit à nouveau ;
 - au démarrage de la coque, si la batterie est déjà sous un seuil et sur batterie, l'alerte du palier courant
-  s'affiche une fois (proposition de Claude, non contestée par Nicolas : être prévenu à l'ouverture de session est
+  s'affiche une fois (proposition de Claude, non contestée par JuneI : être prévenu à l'ouverture de session est
   plus utile que le silence) ;
 - la presqu'île se replie seule après le délai, sans rien à fermer ;
-- en plein écran, l'alerte est retenue et s'affiche dès que Nicolas en sort (décision 9), selon les mêmes règles
+- en plein écran, l'alerte est retenue et s'affiche dès que JuneI en sort (décision 9), selon les mêmes règles
   d'attente que derrière la galerie ;
 - l'alerte part même popover d'énergie ouvert : contrairement au son, le popover n'affiche pas ce message.
 
@@ -199,11 +199,11 @@ galerie passe de 2 à 3 dans l'Ouvreuse, l'alerte prend 2). Choix de Claude, apr
   l'alerte en abaissant temporairement les seuils de la configuration DuneI (par exemple au pourcentage courant),
   puis en les rétablissant, et la descente réelle sous 20 % est relevée dès qu'elle se présente.
 - Captures grim du popover et des deux alertes, de jour et de nuit, sur les bureaux 1 à 4.
-- Validation à l'écran par Nicolas.
+- Validation à l'écran par JuneI.
 
 ## Recette
 
-Recette faite à l'écran par Nicolas le 2026-11-08, sur `caladan`, après `make install` et redémarrage de la coque.
+Recette faite à l'écran par JuneI le 2026-11-08, sur `caladan`, après `make install` et redémarrage de la coque.
 
 Validé : les deux alertes au démarrage, seuils relevés le temps de l'essai à 60 et 55 % (batterie à 49 %), puis
 rétablis à 20 et 5 % ; le popover, son pourcentage, le temps restant et le temps jusqu'au plein ; le changement de
@@ -222,7 +222,7 @@ Changements de recette :
   de portable de `UPower.devices` (D147).
 - **Pleine charge.** UPower reste en « charging » à 100 % (7 s jusqu'au plein relevées) : « Pleine charge » remplace
   « Chargée » et « Estimation en cours… » dans ce cas.
-- **Estimation en rouge.** Sur batterie, sous le seuil faible, l'estimation passe en `error` (décision de Nicolas :
+- **Estimation en rouge.** Sur batterie, sous le seuil faible, l'estimation passe en `error` (décision de JuneI :
   seulement sur batterie).
 - **Dossier des seuils.** Lu dans `DUNEI_TOKENS_DIR`, absente de la session ; il vient désormais de `Theme.dir` (D147).
 

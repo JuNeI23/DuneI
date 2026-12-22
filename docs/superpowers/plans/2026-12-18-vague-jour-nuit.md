@@ -92,7 +92,7 @@ signal de fin.
   Le calque est au-dessus de l'écran réel : l'écran révélé n'est pas une texture et ne peut pas être déformé. Derrière
   le front, l'alpha tombe à zéro et l'écran réel paraît, net ; la crête déforme l'image figée seule, et la frange
   s'ajoute des deux côtés du front (alpha porté par la frange). Ce rendu, différent de la maquette v1, est celui de
-  la maquette v2 validée par Nicolas.
+  la maquette v2 validée par JuneI.
 - [ ] **Étape 1 : tests en échec** : `test_empreinte_a_jour` étendu à `vague.frag` ; `test_reflexion_vague`
   (`qsb --dump`) liste les uniformes ci-dessus et l'échantillonneur `fige` ; le test de déploiement attend
   `vague.frag.qsb`.
@@ -246,5 +246,5 @@ notes de direction, fiche (version 0.3 si l'exécution l'a modifiée).
 - [ ] **Étape 3 : capture de l'écran réel** pendant l'onde, comparée à la maquette (mémoire « Maquette contre
   écran »).
 - [ ] **Étape 4 : suite complète** (`df` sur `/run/user` avant), `make check`, `make golden`.
-- [ ] **Étape 5 : documentation**, puis recette à l'écran par Nicolas.
+- [ ] **Étape 5 : documentation**, puis recette à l'écran par JuneI.
 - [ ] **Étape 6 : PR**, fusion après validation (`gh pr merge <n> --merge`), procédure après fusion du carnet.

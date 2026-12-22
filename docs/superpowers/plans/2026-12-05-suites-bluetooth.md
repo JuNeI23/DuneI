@@ -33,7 +33,7 @@ et ce plan.
 - Un test qui lance l'exécutable d'appairage tue son groupe de processus en fin de test, même en échec : sinon des
   orphelins atteignent les vrais outils.
 - Tout changement visible s'anime au ressort ; aucun saut brut.
-- Aucun essai sur le vrai Bluetooth de `caladan` en dehors de la recette de Nicolas.
+- Aucun essai sur le vrai Bluetooth de `caladan` en dehors de la recette de JuneI.
 
 ## Points de vigilance
 
@@ -355,7 +355,7 @@ et ce plan.
   - couleur d'échec ;
   - gel commun au survol ;
   - bouton de recherche au Tab ;
-  - grains en sourdine hors du curseur, décidé par Nicolas ;
+  - grains en sourdine hors du curseur, décidé par JuneI ;
   - glyphe du micro.
 
 - [ ] **Étape 3 : backlog.**
@@ -385,7 +385,7 @@ et ce plan.
   - Vérifier par IPC que le popover Bluetooth s'ouvre.
   - Capturer le popover pendant une recherche, de jour et de nuit, et le comparer à l'écran de `main`.
 
-- [ ] **Étape 9 : commit**, puis push et PR. La recette de Nicolas suit la liste de la fiche.
+- [ ] **Étape 9 : commit**, puis push et PR. La recette de JuneI suit la liste de la fiche.
 
 ## Historique des versions
 

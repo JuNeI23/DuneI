@@ -54,7 +54,7 @@ Tout ce qui dépend du matériel (sortie, échelle, périphériques nommés) vit
 
 ### D6 · Git : une branche par feature, une PR, fusion par le propriétaire
 
-Claude crée la branche, commit et ouvre la PR ; Nicolas fusionne.
+Claude crée la branche, commit et ouvre la PR ; JuneI fusionne.
 
 ### D7 · Versionnage des documents : git + table d'historique, pas de dossier d'archive
 
@@ -156,7 +156,7 @@ Travail mené en quatre branches parallèles, puis fusionné et vérifié (28 te
 
 ### D12 · Arbitrages validés après la revue du thème final
 
-Validés par Nicolas après revue de l'aperçu ; révisables à mesure que les fonctionnalités s'implémentent.
+Validés par JuneI après revue de l'aperçu ; révisables à mesure que les fonctionnalités s'implémentent.
 
 1. **Échelon 10 à 0,935** (au lieu de 0,93) : corps de texte Lc ≥ 90 sur E1, E2 et E3, vérifié sur les 72 teintes — plus aucun avertissement APCA.
 2. **Les couleurs sémantiques ne servent jamais de fond à du texte.** Texte, bordure, icône seulement. Une action destructrice = texte et bordure `error` sur surface neutre. Raison : aucun texte n'atteint le plancher sur `warning`, `success`, `info` (Lc 59 au mieux), et `error` plafonne à Lc 75 en texte clair. Les fonds pleins de libadwaita (bouton destructif, bandeaux) seront traités avec la cible GTK 4 (L4-03).
@@ -169,7 +169,7 @@ Validés par Nicolas après revue de l'aperçu ; révisables à mesure que les f
 
 ### D13 · Ressorts : vocabulaire Hyprland, `speed` sans effet
 
-1. **Les clés suivent Hyprland installé**, pas le wiki : `dampening` dans `hl.curve`, `spring =` dans `hl.animation` (le wiki récent écrit `damping` et `curve =`). Raison : Hyprland est la référence qui s'exécute ; `motion.toml` et son générateur adoptent les mêmes noms. Décidé par Nicolas.
+1. **Les clés suivent Hyprland installé**, pas le wiki : `dampening` dans `hl.curve`, `spring =` dans `hl.animation` (le wiki récent écrit `damping` et `curve =`). Raison : Hyprland est la référence qui s'exécute ; `motion.toml` et son générateur adoptent les mêmes noms. Décidé par JuneI.
 2. **`speed` n'agit pas sur un ressort.** Lu dans les sources des versions installées (hyprutils 0.14.2, Hyprland 0.56.2) : la boucle d'animation n'appelle que `getCurveStep()`, et pour un ressort le pas est le temps réel écoulé ; `speed` ne sert qu'aux courbes de Bézier (`getPercent()`). `hl.animation` l'exige pourtant (> 0, ≤ 100) : le générateur écrira `speed = 1` devant chaque ressort. À revérifier à chaque mise à jour de Hyprland.
 3. **Banc de mouvement conservé** (`proto/motion/`) comme outil de réglage, au-delà du prototype jetable : pas atomiques, saisie exacte, reprise de `export.toml`.
 
@@ -181,7 +181,7 @@ Le changement de bureau n'entrait dans aucune des six transitions : ce n'est ni 
 surface qui entre. `navigate` déplace la vue d'un bureau à l'autre, en translation pure. Comme `reflow`,
 elle est symétrique, et sans dépassement. Réglée au ressenti dans le banc : m 0,30, k 600, c 30 (ζ 1,12,
 186 ms). Elle reste plus courte que le seuil d'environ 300 ms au-delà duquel un changement de vue se lit
-comme une coupure ; le ressenti de Nicolas prime.
+comme une coupure ; le ressenti de JuneI prime.
 
 ### D15 · Cibles du mouvement : Lua et JSON, CSS reporté
 
@@ -258,10 +258,10 @@ toute situation qu'il n'a pas créée lui-même avant de modifier quoi que ce so
 travail secondaire et un `hyprland.conf` orphelin (relecture finale, vérifiée dans `ConfigWatcher.cpp`).
 
 Raison : garder la machine utilisable entre deux features tout en versionnant le point d'entrée dès
-maintenant. Décidé par Nicolas (options A et A du brainstorming du 2026-10-14).
+maintenant. Décidé par JuneI (options A et A du brainstorming du 2026-10-14).
 
 Validation à l'écran (2026-10-14) : bordures, coins, gouttières, ouverture et fermeture des fenêtres,
-glissement des bureaux, fondu du bureau spécial et lanceur validés par Nicolas, sans retouche de
+glissement des bureaux, fondu du bureau spécial et lanceur validés par JuneI, sans retouche de
 `motion.toml`. Un délai perçu à l'ouverture des fenêtres a été examiné : il persiste avec les
 animations `windowsIn` et `fadeIn` coupées, et vient donc du temps que met l'application à produire sa
 première image, non de DuneI. Pour mémoire, Hyprland intègre les ressorts de façon analytique et ignore
@@ -284,7 +284,7 @@ toutes inspectées avant la moindre modification.
 
 Raison : avant cette décision, `Source Code Pro` était servi par Noto Sans Mono, `Source Sans 3` par sa
 version statique, et `Noto Sans CJK` n'existait pas, sans aucun message. Une seule source empêche les
-noms de dériver, et un test interroge le vrai `fc-match`. Décidé par Nicolas (brainstorming du
+noms de dériver, et un test interroge le vrai `fc-match`. Décidé par JuneI (brainstorming du
 2026-10-14).
 
 ### D23 · Choix des familles, du rendu et de la graisse d'accentuation
@@ -301,11 +301,11 @@ noms de dériver, et un test interroge le vrai `fc-match`. Décidé par Nicolas 
 - **Écart avec la bible** : « Source Code Pro variable, patchée Nerd Font » n'existe pas, Nerd Fonts
   patche la version statique. Sans conséquence pour les mêmes raisons. La bible est corrigée.
 
-Raison : options recommandées et retenues par Nicolas pendant le brainstorming et la validation à
+Raison : options recommandées et retenues par JuneI pendant le brainstorming et la validation à
 l'écran du 2026-10-14.
 
 Validation à l'écran (2026-10-14) : page d'aperçu dans Firefox (échelle, chiffres tabulaires,
-monospace et pictogrammes Nerd, japonais, emoji, symboles) validée par Nicolas, avec la graisse
+monospace et pictogrammes Nerd, japonais, emoji, symboles) validée par JuneI, avec la graisse
 d'accentuation portée de 500 à 550. Piège rencontré : `firefox --headless` ignore les graisses des
 polices variables et affiche tout en Regular, ce qui a d'abord fait conclure à tort que Firefox ne les
 gérait pas ; une fenêtre réelle les rend correctement. Une graisse ne se juge que dans une fenêtre
@@ -327,7 +327,7 @@ d'être ignorée, faute de quoi une faute de frappe rendrait silencieusement la 
 L'alternative écartée : `deploy.py` résout le nom d'hôte à l'installation et lie le fichier sous un nom
 fixe. Raison : le choix reste dans la configuration, où il se lit, et rien n'est à réinstaller si le nom
 d'hôte change. L'API `hl` n'expose pas le nom d'hôte, mais la bibliothèque standard de Lua est chargée.
-Décidé par Nicolas (approche A du brainstorming du 2026-10-14).
+Décidé par JuneI (approche A du brainstorming du 2026-10-14).
 
 ### D25 · Écrans inconnus étendus à droite ; XWayland mis à l'échelle par le compositeur
 
@@ -338,7 +338,7 @@ la veille (L1-09). Un écran fixe se déclare dans le fichier machine par sa des
 port. XWayland garde `force_zero_scaling = false`, déclaré explicitement : les applications X11
 restent à la bonne taille, au prix d'un léger flou.
 
-Raison : réponses de Nicolas (usage C : écran interne, écran fixe éventuel, écrans de passage ; écran
+Raison : réponses de JuneI (usage C : écran interne, écran fixe éventuel, écrans de passage ; écran
 inconnu : extension ; couvercle : reporté). Le retrait du bloc `MONITORS` de `generique.lua` applique
 D21.
 
@@ -355,14 +355,14 @@ contredit ; une variable sans effet est une fausse piste le jour d'un diagnostic
 L'écran interne passe de l'échelle `auto` (1,5, surface de 1280 × 800) à 1,25, soit 1536 × 960.
 
 Le parcours : 1,25, proposé par le carnet, puis 4/3 (1440 × 900), troisième candidate ajoutée pendant la
-conception, ont été essayés à l'écran. Nicolas a jugé 4/3 « parfait ». La relecture de la branche a
+conception, ont été essayés à l'écran. JuneI a jugé 4/3 « parfait ». La relecture de la branche a
 relevé que 4/3 n'est pas un facteur de la bible (chapitre 3 : 1 · 1,25 · 1,5 · 2) et brise la raison
 même de la base de 4 px : 4 y tombe sur 5,33 pixels physiques et 8 sur 10,67, d'où des gouttières et
-des bordures possiblement irrégulières. Nicolas a alors retenu 1,25 plutôt que d'amender la bible.
+des bordures possiblement irrégulières. JuneI a alors retenu 1,25 plutôt que d'amender la bible.
 
 **Dérogation.** La bible fixe une cible de 113 points par pouce logiques, « chaque machine choisit le
 facteur qui l'en rapproche ». À 162 points par pouce, 1,25 donne 129,6 et 1,5 en donne 108, plus
-proche. Nicolas préfère la surface de 1,25 à la taille de texte de 1,5 : la règle des pixels entiers
+proche. JuneI préfère la surface de 1,25 à la taille de texte de 1,5 : la règle des pixels entiers
 est respectée, la cible de densité ne l'est pas, et c'est son choix.
 
 Point laissé à L1-13 : la bordure de 2 (`states.focus.ring_width`), qui n'est pas un multiple de 4,
@@ -382,12 +382,12 @@ ramener le nom d'hôte en minuscules, pour qu'un `/etc/hostname` à « Caladan �
 
 Le tuilage reste en dwindle : chaque nouvelle fenêtre coupe la fenêtre active en deux. scrolling, la
 disposition en colonnes sur un ruban, a été recommandée pour l'écran de 1536 × 960 logiques et
-essayée en direct sur la session ; Nicolas l'a rejetée à l'usage. master et monocle ont été écartés
+essayée en direct sur la session ; JuneI l'a rejetée à l'usage. master et monocle ont été écartés
 sans essai. Une nouvelle fenêtre s'ouvre du côté du pointeur (`force_split` par défaut) : le côté fixe,
-proposé pour le travail au clavier, a été jugé moins intuitif par Nicolas. `preserve_split` est repris
+proposé pour le travail au clavier, a été jugé moins intuitif par JuneI. `preserve_split` est repris
 du générique : sans lui, une découpe change de sens quand on redimensionne.
 
-Raison : le choix de Nicolas, fait à l'usage et non sur le papier. Le paramétrage vit dans
+Raison : le choix de JuneI, fait à l'usage et non sur le papier. Le paramétrage vit dans
 `config/hypr/modules/fenetres.lua`.
 
 *Touché : config/hypr/modules/fenetres.lua, config/hypr/hyprland.lua, bible (ch. 8), carnet.*
@@ -395,7 +395,7 @@ Raison : le choix de Nicolas, fait à l'usage et non sur le papier. Le paramétr
 ### D29 · Plus de bordure de fenêtre
 
 Les fenêtres n'ont plus aucune bordure, ni active ni inactive : `border_size = 0`, issu du nouveau
-jeton `window.border_width`. Nicolas trouve le contour laid ; macOS n'en trace pas. La bible est
+jeton `window.border_width`. JuneI trouve le contour laid ; macOS n'en trace pas. La bible est
 modifiée, ce n'est pas une dérogation.
 
 Ce que la bordure portait : elle était l'indicateur de la fenêtre active (bible, ch. 8 et 12). Le
@@ -403,7 +403,7 @@ repère revient au modificateur `inactive` (L2-03), à la manière de macOS et d
 fenêtres inactives perd sa couleur, le contenu n'est ni terni ni estompé. Au lot 1, aucune indication
 de la fenêtre active n'existe, et c'est assumé. Une lueur intérieure (`decoration.glow`) a été essayée
 en trois variantes sur la fenêtre active seule (accent à 40 % sur 8 px, accent à 25 % sur 16 px, blanc à
-8 % sur 12 px) ; Nicolas l'a rejetée.
+8 % sur 12 px) ; JuneI l'a rejetée.
 
 `states.focus.ring_width` reste un jeton des composants (anneau de focus) ; il ne sert plus à la
 bordure de fenêtre. Les couleurs de bordure sortent de la cible Hyprland.
@@ -444,14 +444,14 @@ basculée en tuile perd son ombre et la retrouve en revenant.
 ### D31 · Coins, flou et plein écran
 
 **Coins.** Arc de cercle, `rounding_power` 2, valeur par défaut de Hyprland, non écrite. Le point de
-l'annexe C est fermé par Nicolas.
+l'annexe C est fermé par JuneI.
 
 **Flou.** Renvoyé au lot 2, avec l'opacité du voile : Hyprland ne floute que derrière une surface
 transparente, et toutes les fenêtres DuneI sont opaques. La taille du flou du générique (3) disparaît
 au profit du défaut (8), sans effet visible.
 
 **Plein écran.** Aucun coin, aucune ombre (bible : « tous effets désactivés »). Le rayon passe par le
-jeton `radii.fullscreen = 0`, à la demande de Nicolas, pour qu'aucun rayon ne soit écrit dans
+jeton `radii.fullscreen = 0`, à la demande de JuneI, pour qu'aucun rayon ne soit écrit dans
 `modules/`. La règle générée `plein-ecran-nu` vient après `couche-1-sans-ombre` : entre deux règles qui
 correspondent, la dernière l'emporte, et le plein écran doit primer sur toute règle plus générale qui
 poserait un jour une valeur contraire. Aujourd'hui, les deux règles retirent l'ombre et l'ordre ne
@@ -468,12 +468,12 @@ fenêtre ; les règles `suppress-maximize-events` et `fix-xwayland-drags` sont r
 pas reprise. Les valeurs non réécrites par DuneI étaient toutes égales aux défauts de Hyprland.
 
 Validation à l'écran (2026-10-14) : tuiles sans bordure ni ombre, flottante ombrée, Dolphin sans barre
-de titre, dialogue de Firefox flottant ; « tout est au top » (Nicolas).
+de titre, dialogue de Firefox flottant ; « tout est au top » (JuneI).
 
 **Suite du 2026-10-15 — fenêtre agrandie.** Le point laissé ouvert est tranché pendant la feature
 raccourcis. Une fenêtre agrandie (`SUPER + M`) est, pour Hyprland, un plein écran à l'état interne 1,
 qui garde les marges : la règle, qui visait `fullscreen = true`, lui retirait ses coins et son ombre.
-Constaté par capture : coin carré au milieu des gouttières. Nicolas a choisi que la fenêtre agrandie
+Constaté par capture : coin carré au milieu des gouttières. JuneI a choisi que la fenêtre agrandie
 garde ses coins, comme une grande tuile : la règle vise désormais `fullscreen_state_internal = 2`, le
 seul vrai plein écran. Vérifié : agrandie, `rounding` 12 ; plein écran, 0. L'état 3 n'est pas
 accessible par le répartiteur `fullscreen_state` (essai) ; aucune règle ne le vise.
@@ -486,19 +486,19 @@ accessible par le répartiteur `fullscreen_state` (essai) ; aucune règle ne le 
 
 ### D32 · Claude fusionne les PR
 
-Jusqu'ici, Nicolas fusionnait chaque PR sur GitHub. Désormais, Claude la fusionne lui-même
+Jusqu'ici, JuneI fusionnait chaque PR sur GitHub. Désormais, Claude la fusionne lui-même
 (`gh pr merge --merge --delete-branch`) dès que deux conditions sont réunies : la relecture finale de la
-branche est propre (constats critiques et importants corrigés) et Nicolas a validé la feature à l'écran.
+branche est propre (constats critiques et importants corrigés) et JuneI a validé la feature à l'écran.
 Il applique ensuite la procédure après fusion du carnet.
 
 La commande est `gh pr merge <n> --merge`, sans `--delete-branch`. Essayée sur la PR 14, cette option
 a basculé l'arbre local sur l'ancien `main` avant de le tirer : c'est le passage que la procédure du
 carnet évite, parce qu'un module lié disparaît quelques secondes sous Hyprland. `configerrors` est
 resté vide et un `hyprctl reload` a suffi. Les branches sont supprimées ensuite, à la main. Trois options ont été présentées : statu quo,
-fusion sur ordre explicite, fusion autonome ; Nicolas a choisi la fusion autonome.
+fusion sur ordre explicite, fusion autonome ; JuneI a choisi la fusion autonome.
 
 Raison : supprimer un aller-retour sans valeur ajoutée, la validation à l'écran restant le point de
-contrôle de Nicolas. Ce qui ne change pas : une branche et une PR par feature, aucune fusion sans
+contrôle de JuneI. Ce qui ne change pas : une branche et une PR par feature, aucune fusion sans
 validation à l'écran.
 
 *Touché : CLAUDE.md, carnet (procédure après fusion).*
@@ -511,13 +511,13 @@ validation à l'écran.
 `SUPER + Alt` porte les actions rares ou système. La grammaire est inscrite à la bible (ch. 7).
 
 Ni le tableau du carnet, jamais utilisé, ni la configuration générique, aux touches cassées, n'ont servi
-de base : Nicolas a choisi chaque touche, famille par famille. Ses choix s'écartent du carnet : fermer
+de base : JuneI a choisi chaque touche, famille par famille. Ses choix s'écartent du carnet : fermer
 reste `SUPER + C` (tuer : `SUPER + Alt + C`), `SUPER + F` ouvre le navigateur, `SUPER + J` change le
 sens de découpe, ce qui écarte le focus à la Vim : focus et déplacement passent par les flèches. Ni
 plein écran ni pseudo-tuile au clavier : il ne s'en sert pas, et une application peut toujours demander
 le plein écran. Une collision est apparue pendant la conception : agrandir et quitter sur `SUPER + M` ;
 agrandir garde la lettre, quitter prend le garde-fou (`SUPER + Alt + M`). Envoyer au bureau ne suit pas
-la fenêtre : on range et on continue. Un seul bureau spécial, nommé `accueil` par Nicolas : sans barre,
+la fenêtre : on range et on continue. Un seul bureau spécial, nommé `accueil` par JuneI : sans barre,
 rien ne signale une fenêtre cachée, et un seul évite de perdre ce qu'on y range.
 
 Raison : un raccourci se devine au lieu de s'apprendre, et `Alt` protège les actions rares d'un accident.
@@ -557,11 +557,11 @@ les répartiteurs sont construits avant la première liaison.
 `SUPER + L` (verrouillage, L2-22), `SUPER + /` (cheatsheet, L2-28), `Print` (capture d'écran, L2-30)
 et Ctrl gauche tenu une seconde (localiser le pointeur, L2-36) sont déclarées dans la table sans être
 liées : le contrôle de collision empêche toute autre entrée de les prendre. Le halo autour du pointeur
-est une idée de Nicolas ; Hyprland ne sait pas le dessiner, il demande un composant de la coque. Un
+est une idée de JuneI ; Hyprland ne sait pas le dessiner, il demande un composant de la coque. Un
 appui long sur SUPER a été écarté : SUPER commence tous les raccourcis, chaque hésitation le
 déclencherait. Pas de raccourci pour la veille (inutilisée), ni pour éteindre ou redémarrer (menu de
 déconnexion du lot 2 ; d'ici là, le terminal). La cheatsheet provisoire en wofi a été proposée et
-renvoyée au lot 2 par Nicolas.
+renvoyée au lot 2 par JuneI.
 
 > **Amendement du 14 décembre 2026 (L2-36, D375).** Ctrl gauche est désormais lié : tenu seul 0,5 s, et non plus une
 > seconde, il fait partir des ondes à l'accent autour du pointeur. Le délai est celui de la répétition du clavier,
@@ -569,9 +569,9 @@ renvoyée au lot 2 par Nicolas.
 
 ### D36 · Compose sur AltGr ; disposition dans le fichier machine
 
-`kb_options = "compose:ralt"` : Nicolas garde son clavier QWERTY et écrit le français correct. AltGr
+`kb_options = "compose:ralt"` : JuneI garde son clavier QWERTY et écrit le français correct. AltGr
 relâchée, puis `'` et `e`, donne é ; la table Compose de la locale contient déjà toutes les séquences,
-majuscules, œ et guillemets compris, et aucune n'est définie par DuneI. Vérifié par Nicolas dans kitty
+majuscules, œ et guillemets compris, et aucune n'est définie par DuneI. Vérifié par JuneI dans kitty
 et Firefox, Verrouillage majuscules compris. La disposition (`gb`) dépend du clavier physique : elle va
 dans `machines/caladan.lua`. `hl.config` fusionne la table `input` : les réglages communs et ceux de la
 machine coexistent.
@@ -586,12 +586,12 @@ La diode de sourdine du micro ne suit pas `wpctl`. Relevé du 2026-10-15 : `plat
 contrôle 7 de la carte 1 (codec Realtek ALC257, micro analogique), seul contrôle listé dans
 `/sys/class/sound/ctl-led/mic/` ; la source par défaut est le micro numérique `acp6x` (carte 2), relié à
 aucune diode, et `wpctl` coupe en logiciel. La diode est restée allumée, micro analogique coupé ou non.
-Remède retenu pour L1-08, découpage choisi par Nicolas : après `wpctl`, aligner les contrôles listés dans
+Remède retenu pour L1-08, découpage choisi par JuneI : après `wpctl`, aligner les contrôles listés dans
 `ctl-led` sur l'état obtenu, avec `amixer` (`alsa-utils`), sans droits root. Une règle udev donnant le
 droit d'écrire la diode a été écartée : elle demande un fichier système et des droits root à
 l'installation.
 
-Critère 8 de la spec, constaté le 2026-10-15 : `SUPER + Alt + M`, essayé par Nicolas, ferme la session
+Critère 8 de la spec, constaté le 2026-10-15 : `SUPER + Alt + M`, essayé par JuneI, ferme la session
 proprement. Le journal montre `uwsm stop` à 17:36:08, Hyprland arrêté en deux secondes, aucun signal
 `SIGKILL` ni délai dépassé, puis une reconnexion par SDDM à 17:36:18.
 
@@ -620,7 +620,7 @@ D39) : un script `sourdine-micro` qui recopiait l'état de la source sur les con
 `/sys/class/sound/ctl-led/mic/` avec `amixer`, à chaque appui de F4 et au démarrage de Hyprland. Il a
 été validé à l'écran et relu. Le redémarrage a révélé la vraie cause : le script ne faisait plus
 qu'écrire, juste après WirePlumber, le même interrupteur. Trois options présentées : retirer le pont,
-le garder en filet de sécurité pour d'autres machines, garder la seule action `script` ; Nicolas a
+le garder en filet de sécurité pour d'autres machines, garder la seule action `script` ; JuneI a
 choisi de le retirer. Le code revient à l'état de `main`, au commentaire de F4 près. Leçon : un relevé
 fait avant l'installation d'un paquet système ne vaut plus après son premier redémarrage.
 
@@ -634,7 +634,7 @@ crête à 100 % ; micro coupé, silence total ; haut-parleurs gauche et droit ju
 
 ### D39 · Repérer les technos avant de choisir
 
-Nicolas ajoute la règle 2bis à la méthode de développement d'une feature : aucune techno n'est imposée
+JuneI ajoute la règle 2bis à la méthode de développement d'une feature : aucune techno n'est imposée
 directement ; chaque choix passe par un repérage des options, jugées sur trois critères, le confort,
 l'intégration et la performance, avec une recommandation. Appliquée dès L1-08 (D38).
 
@@ -648,7 +648,7 @@ Raison : garder la main sur chaque choix technique, comme sur chaque choix visib
 
 Relevé du 2026-10-15 sur `caladan` : NetworkManager 1.58 avec `wpa_supplicant`, carte Qualcomm
 QCNFA765 (`ath11k`), connexion automatique aux trois réseaux enregistrés. Seul écart : le noyau
-journalisait `failed to load regulatory.db`. Repérage fait avec Nicolas, qui a retenu les trois
+journalisait `failed to load regulatory.db`. Repérage fait avec JuneI, qui a retenu les trois
 recommandations :
 
 - **Pays de la carte** : `wireless-regdb` seul, sans pays écrit dans `/etc/conf.d/wireless-regdom`. Le
@@ -681,11 +681,11 @@ et c'est le seul point que L2-22 remplacera. `SUPER + L` est lié dès maintenan
 `misc.allow_session_lock_restore` est vrai : un verrouilleur planté se relance depuis un autre terminal,
 avec authentification.
 
-Repérage fait avec Nicolas : `swaylock` et `waylock` laissent l'attente du verrouillage et l'empreinte à
+Repérage fait avec JuneI : `swaylock` et `waylock` laissent l'attente du verrouillage et l'empreinte à
 régler soi-même ; `gtklock` n'a plus de version depuis 2024 ; `hyprlock` est net à l'échelle 1,25 et son
 signal de verrouillage est reconnu par `hypridle`. `hyprlock.conf` reste minimal (curseur masqué, saisie
 vide ignorée, fond uni, champ de saisie, empreinte désactivée). **L'esthétique du verrouillage n'est pas
-close** : Nicolas accepte d'y investir de la ressource machine, à reprendre à L2-22.
+close** : JuneI accepte d'y investir de la ressource machine, à reprendre à L2-22.
 
 Constaté le 2026-10-15 : `SUPER + L` affiche `hyprlock` et le mot de passe déverrouille.
 
@@ -738,7 +738,7 @@ Recette, jouée le 2026-10-15 et le 2026-10-16 avec une source temporaire aux d�
 atténuation, restauration sans mot de passe au premier geste, verrouillage, écran éteint, rallumage.
 Sur batterie, le 2026-10-16 à 08:14 : atténuation, verrouillage, écran éteint, `systemctl suspend`, veille
 `s2idle`, réveil à 08:16:55 avec l'écran rallumé et la luminosité rétablie. Bascule secteur vers batterie
-et reprise de l'échelle après une pause vidéo : constatées par Nicolas ; la reprise après pause n'apparaît
+et reprise de l'échelle après une pause vidéo : constatées par JuneI ; la reprise après pause n'apparaît
 pas au journal, la vidéo étant encore en lecture à sa dernière ligne.
 
 **Micrologiciel.** Seule la veille `s2idle` existe sur `caladan` (`mem_sleep = [s2idle]`, « ACPI: PM:
@@ -755,7 +755,7 @@ du carnet est très largement respecté : rien à reprendre.
 
 **Journal de `hypridle`.** Constaté à la relecture finale : sur secteur, les quatre paliers de batterie
 retentent leur condition toutes les 5 s sans fin, soit environ 2 900 lignes de journal et autant de
-lancements de `busctl` par heure d'inactivité. Choix de Nicolas : `hypridle --quiet`, par une surcharge
+lancements de `busctl` par heure d'inactivité. Choix de JuneI : `hypridle --quiet`, par une surcharge
 d'unité déployée par `make install` ; on perd les lignes d'information, pas les erreurs. Les lancements de
 `busctl` restent, prix de la bascule en 5 s (critère 2). Pour déboguer : arrêter le service et lancer
 `hypridle -v` à la main.
@@ -787,13 +787,13 @@ Constaté : le 2026-10-15 à 22:26:17 et à 22:32:59 (nuit), couvercle fermé, p
 sommeil matériel atteint à chaque fois. Propriétés logind relues : `HandlePowerKey=suspend`,
 `HandleLidSwitch=suspend`, `HandleLidSwitchDocked=ignore`.
 
-**Recette avec écran externe en attente** (décision de Nicolas, aucun écran disponible) : couvercle fermé
+**Recette avec écran externe en attente** (décision de JuneI, aucun écran disponible) : couvercle fermé
 avec écran externe (écran interne désactivé, pas de veille, retour à la réouverture, débranchement capot
 fermé), veille avec écran externe branché, comportement de `hl.on` et des liaisons au rechargement de
 Hyprland avec le couvercle. Le module est couvert par des tests sur un `hl` simulé, non par la machine.
 
 **Piège de développement.** Une sonde `hyprctl dispatch 'hl.dsp.dpms({ action = "zzz" })'` a éteint
-l'écran de Nicolas : Hyprland 0.56.2 fait basculer l'écran sur toute valeur inconnue (`parseToggleStr`).
+l'écran de JuneI : Hyprland 0.56.2 fait basculer l'écran sur toute valeur inconnue (`parseToggleStr`).
 
 *Complété par D99 (garde du bouton marche au réveil), puis par D106 (double appui pendant la session).*
 Règle : ne jamais sonder la session réelle avec un répartiteur ; lire le code source.
@@ -818,7 +818,7 @@ pour que le redémarrage de `hypridle` précède tout `sudo` : un échec de `sud
 Constaté : `make install` a posé `/etc/systemd/logind.conf.d/10-dunei.conf` avec `sudo` et rechargé
 logind ; les passages suivants n'ont plus demandé `sudo` (critère 9 vérifié).
 
-Raison : option B retenue par Nicolas, contre une cible séparée ou une étape manuelle du carnet : la
+Raison : option B retenue par JuneI, contre une cible séparée ou une étape manuelle du carnet : la
 procédure reste « une commande » et la machine se reproduit sans étape cachée.
 
 *Touché : deploy.py, systeme/, Makefile, tests/test_deploy.py, carnet.*
@@ -842,7 +842,7 @@ Raison : une décision de sécurité ne se prend pas en passant ; elle mérite s
 ### D47 · Chaque modèle signe sa production
 
 Les commits de L1-09 écrits par des sous-agents portent le nom de leur modèle (Haiku ou Sonnet) dans la
-ligne `Co-Authored-By`, et non celui de la session principale. Nicolas confirme que c'est attendu : chaque
+ligne `Co-Authored-By`, et non celui de la session principale. JuneI confirme que c'est attendu : chaque
 modèle signe ce qu'il a écrit, sans réécriture d'historique.
 
 Raison : l'attribution reste exacte, et elle dit quel modèle a produit quel changement.
@@ -858,7 +858,7 @@ interpréteur. Les deux scripts actuels passent sans remarque.
 
 Trois options présentées : le paquet officiel avec ses bibliothèques Haskell (55 paquets, environ 207 Mio),
 `shellcheck-bin` depuis l'AUR (un exécutable autonome, mises à jour à la main, faute d'assistant AUR), ou
-aucun outil. Nicolas a installé le paquet officiel.
+aucun outil. JuneI a installé le paquet officiel.
 
 Raison : les tests vérifient ce que font les scripts, pas les pièges du shell qu'ils ne déclenchent pas
 (guillemets, variables vides, syntaxe hors POSIX) ; l'outil les relit en une seconde à chaque modification.
@@ -871,13 +871,13 @@ Le paquet officiel est signé et suit `pacman -Syu`.
 
 ### D49 · greetd et tuigreet : connexion automatique une fois par démarrage
 
-`greetd` 0.10.3 ouvre la session de Nicolas sans écran de connexion (`initial_session`), une seule fois par
+`greetd` 0.10.3 ouvre la session de JuneI sans écran de connexion (`initial_session`), une seule fois par
 démarrage : le manuel (`greetd(5)`) garantit qu'elle ne joue qu'au premier lancement de greetd depuis le
 démarrage, même si greetd redémarre (fichier témoin `/run/greetd.run`). Après toute sortie de session,
 `tuigreet` affiche l'écran de connexion, mot de passe tapé. Les deux sont provisoires : l'écran de connexion
 thématisé est L5-12. Cette décision tranche la « proposition greetd » de D2 (ligne 36 du journal).
 
-Repérage fait avec Nicolas (D39) : SDDM limite `Relogin=false` à la première fois par lancement du démon,
+Repérage fait avec JuneI (D39) : SDDM limite `Relogin=false` à la première fois par lancement du démon,
 qui a `Restart=always`, et impose Qt 6 et `xorg-server` ; ly déclare `pam_systemd.so class=greeter` dans son
 fichier PAM d'autologin, ce qui risque de mal classer la session pour uwsm ; getty, emptty et lemurs
 reconnectent après une sortie ou n'ont pas d'autologin. greetd garde l'écran de connexion interchangeable :
@@ -967,7 +967,7 @@ laissant la session ouverte serait pire que pas de verrou ; mieux vaut fermer la
 ### D52 · kitty reste le terminal du lot 1, en instance unique ; `less` et `man-db` installés
 
 Le carnet proposait foot. Le repérage a comparé kitty, foot, Konsole et Ghostty sur quatre critères posés
-par Nicolas : rapide, intelligent, joli, intégré à l'écosystème. **kitty est conservé.** foot est le plus
+par JuneI : rapide, intelligent, joli, intégré à l'écosystème. **kitty est conservé.** foot est le plus
 léger, mais moins riche (intégration du shell partielle, pas de protocole d'images, aucun suivi du clair et
 du sombre du système) et il faudrait l'apprendre pour un outil provisoire. Konsole, seul candidat de la
 famille coopérative (bible, ch. 12), trancherait dès maintenant ce que la grille de L3-11 doit juger.
@@ -1014,7 +1014,7 @@ suivante (L1-25).
 La cible du chiffrement (L1-03) : LUKS2 sur la partition racine, déverrouillé par la puce TPM2 **et un
 PIN**, avec une clé de secours conservée hors de la machine. La puce n'est liée à **aucun état
 d'amorçage** : une mise à jour du micrologiciel ne demande jamais la clé de secours. Menace couverte : le
-vol du portable ou du SSD, machine éteinte, ce qui est l'usage de Nicolas. Non couvert : une machine
+vol du portable ou du SSD, machine éteinte, ce qui est l'usage de JuneI. Non couvert : une machine
 modifiée en l'absence de son propriétaire pour capturer le PIN. Secure Boot à ses propres clés reste un
 ajout possible sans réinstaller ; le mot de passe superviseur du BIOS est écarté, son oubli coûte une carte
 mère.
@@ -1039,7 +1039,7 @@ mauvaise mise à jour passe par le cache de `pacman`, qui garde trois versions d
 par le noyau de secours `linux-lts`. Le swap est un `zram` compressé (`zstd`), sans swap sur disque ni
 hibernation.
 
-Raison : Nicolas éteint toujours sa machine ; un système d'instantanés ajouterait un outil et une politique
+Raison : JuneI éteint toujours sa machine ; un système d'instantanés ajouterait un outil et une politique
 de rétention pour un retour arrière que le cache et le second noyau couvrent déjà.
 
 *Touché : setup/archinstall.json, carnet.*
@@ -1099,7 +1099,7 @@ partage de connexion du téléphone et sur une connexion forcée mesurée, `pacm
 cache préchargé, cache passé de 2,5 Go à 2,3 Go.
 
 Raison : une mise à jour en une commande, rapide parce que préparée, et qui ne s'exécute jamais sans que
-Nicolas ait lu ce qu'Arch annonce.
+JuneI ait lu ce qu'Arch annonce.
 
 *Touché : config/bin/dunei-maj, systeme/etc/pacman.d/hooks/dunei-cache.hook,
 systeme/etc/systemd/system/dunei-precharge.service, systeme/etc/systemd/system/dunei-precharge.timer,
@@ -1134,7 +1134,7 @@ aurait fini par porter des pilotes que personne n'avait décidés, comme sur `ca
 L'installation tient en deux phases (L1-02). Phase 1, depuis l'ISO : `archinstall` avec une configuration
 versionnée, `setup/archinstall.json`, qui ne contient ni disque, ni chiffrement, ni nom d'hôte, ni
 utilisateur, ni secret : ils se saisissent au menu. Le fichier n'a pas de champ `version`, qu'`archinstall`
-4.5 écrit lui-même. Ses miroirs sont ceux de France, d'Allemagne et de Suisse, à la demande de Nicolas. La
+4.5 écrit lui-même. Ses miroirs sont ceux de France, d'Allemagne et de Suisse, à la demande de JuneI. La
 recette en machine virtuelle a montré que le menu propose le disque et le chiffrement sans `disk_config` :
 le repli prévu n'a pas servi. Phase 2, depuis le dépôt : `make paquets`, Claude Code, puis `make install`.
 Les scripts `setup/0x-*.sh` et les listes `packages/*.txt` qu'annonçait le carnet sont abandonnés au profit
@@ -1179,7 +1179,7 @@ exactement cela, rien n'est à écrire aujourd'hui.
 
 Le chiffrement de `caladan` (L1-25) passe par une réinstallation complète selon la procédure, et non plus
 par un chiffrement de la racine sur place (révise D53). Rien sur `caladan` n'est irremplaçable : les
-fichiers de Nicolas vivent sur une autre machine, ses mots de passe dans Bitwarden, et les documents de
+fichiers de JuneI vivent sur une autre machine, ses mots de passe dans Bitwarden, et les documents de
 `~/Documents` et `~/Downloads` sont copiés par lui sur Google Drive avant l'effacement. La raison de D53,
 ne pas risquer la machine de développement avant que la procédure soit prouvée, est tombée avec la recette
 en machine virtuelle (D59).
@@ -1196,7 +1196,7 @@ chemin sur place n'aurait produit qu'une procédure à usage unique.
 
 ### D62 · L'atelier tient en deux dépôts, relié par des liens
 
-L'atelier de développement par IA (L1-26) est reproduit à l'identique, sans amélioration : Nicolas n'a pas
+L'atelier de développement par IA (L1-26) est reproduit à l'identique, sans amélioration : JuneI n'a pas
 encore de vision sur ce qui serait à améliorer, et L3-26 recueille les irritants. Le dépôt public DuneI
 porte la façon de le poser (`atelier.toml`, `atelier.py`, destinations `rtk` et `atelier` de
 `make install`). Un dépôt **privé**, `JuNeI23/dunei-atelier`, cloné dans `~/dunei-atelier`, porte les
@@ -1250,7 +1250,7 @@ lancement interactif de Claude Code : il est déclaré dans `extraKnownMarketpla
 déclare (`claude plugin marketplace add`) avant d'installer ses plugins. Les appels réseau de l'application
 ont un délai de 300 s ; un plugin en échec n'empêche pas les suivants.
 
-Raison : « tu gères cela » (Nicolas) ; une seule source pour la liste des plugins.
+Raison : « tu gères cela » (JuneI) ; une seule source pour la liste des plugins.
 
 *Touché : dunei-atelier (claude/CLAUDE.md, claude/settings.json), atelier.py, config/bin/dunei-maj.*
 
@@ -1333,7 +1333,7 @@ relance sans danger après un Ctrl-C, une coupure ou un redémarrage, sans état
 
 ### D69 · Aucune voie retirée avant que la suivante soit prouvée
 
-La clé de secours s'affiche une fois, sans être écrite nulle part ; Nicolas la range dans Bitwarden, puis la
+La clé de secours s'affiche une fois, sans être écrite nulle part ; JuneI la range dans Bitwarden, puis la
 **retape** : elle doit ouvrir le volume (`cryptsetup open --test-passphrase`) avant que la puce soit
 inscrite. Avant de retirer la phrase d'origine, la commande éprouve la puce **mécaniquement**
 (`cryptsetup open --test-passphrase --token-only --token-id <jeton>`, qui demande la phrase), et refuse si
@@ -1350,7 +1350,7 @@ Juste avant ce retrait, la clé de secours est **retapée une seconde fois**, lu
 fait proposer son retrait ; un Ctrl-C ou une autre erreur ne fait rien. Une clé de secours se remplace dans
 le même ordre : la nouvelle inscrite et retapée, puis l'ancienne retirée, jamais l'inverse.
 
-Raison : la feature échoue si le disque peut se retrouver sans voie d'accès que Nicolas sache utiliser ;
+Raison : la feature échoue si le disque peut se retrouver sans voie d'accès que JuneI sache utiliser ;
 chaque retrait suit donc une preuve que la machine elle-même a vérifiée.
 
 *Touché : chiffrement.py, tests/test_chiffrement.py, carnet (dont « Remplacer la clé de secours »), spec
@@ -1387,7 +1387,7 @@ rien d'utile, alors qu'un SSD sans *discards* se dégrade.
 
 ### D72 · `make phrase` : la clé de secours éprouvée d'abord, systemd remplace la puce
 
-Quand Nicolas change son mot de passe de session, `make phrase` réaligne la phrase de la puce, une fois le
+Quand JuneI change son mot de passe de session, `make phrase` réaligne la phrase de la puce, une fois le
 chiffrement terminé. La répétition en machine virtuelle a montré que `systemd-cryptenroll` 262 retire de
 lui-même l'inscription TPM2 précédente dès qu'il en inscrit une nouvelle, quel que soit le moyen
 d'ouverture, ce que son manuel ne dit pas : l'ancienne phrase cesse d'ouvrir le disque avant que la
@@ -1429,11 +1429,11 @@ inaccessible, le second l'installerait en clair.
 ### D74 · Phrase du disque et mot de passe de session : une seule phrase, gardées toutes deux
 
 Confirmation de la réserve de D53 : le disque demande la phrase au démarrage, puis la session s'ouvre
-verrouillée (D51), et Nicolas retape la **même** phrase sur le verrou. Le « PIN » de la puce est une phrase
+verrouillée (D51), et JuneI retape la **même** phrase sur le verrou. Le « PIN » de la puce est une phrase
 de passe, tout caractère admis, renforcée par Argon2id avant la puce ; c'est le mot de passe de session. La
 phrase donnée à `archinstall` est déjà la phrase définitive, pour n'en manier qu'une pendant toute
 l'installation. La commande ne vérifie pas que la phrase du disque égale le mot de passe de session
-(aucune dépendance à PAM) : Nicolas en répond, et `make phrase` suit chaque `passwd`. L'empreinte (L2-37)
+(aucune dépendance à PAM) : JuneI en répond, et `make phrase` suit chaque `passwd`. L'empreinte (L2-37)
 pourra remplacer la frappe sur le verrou, jamais l'ouverture du disque.
 
 Raison : l'idéal, l'empreinte seule et une fois, n'est pas possible pour le disque ; un seul secret à
@@ -1450,7 +1450,7 @@ miroir de la liste écrite par `archinstall`, `elda.asgardius.company`, ne sert 
 figure plus dans la liste officielle d'archlinux.org. pacman passe au miroir suivant, la mise à jour se
 fait ; le défaut est le bruit et une requête perdue à chaque synchronisation. La liste, rangée par pays puis
 par ordre alphabétique, n'est ni triée par vitesse ni purgée. Correction immédiate : la ligne mise en
-commentaire dans `/etc/pacman.d/mirrorlist`, par Nicolas. La spec 2026-10-16-installation-rejouable
+commentaire dans `/etc/pacman.d/mirrorlist`, par JuneI. La spec 2026-10-16-installation-rejouable
 écartait `reflector` « tant qu'aucun miroir ne pose problème » : la condition est remplie. Le tri et la
 vérification des miroirs entrent au backlog (L2-39), l'outil restant à choisir après repérage.
 
@@ -1463,7 +1463,7 @@ dépendre de la chance sur le premier miroir.
 
 ### D76 · `caladan` recetté ; noyau et `make phrase` non forcés sur la machine
 
-Nicolas a réinstallé `caladan` selon le carnet, sans Claude, puis mené `make chiffrement` en trois passages.
+JuneI a réinstallé `caladan` selon le carnet, sans Claude, puis mené `make chiffrement` en trois passages.
 Relevé : racine LUKS2 ouverte par la puce et la phrase, clé de secours rangée dans Bitwarden et retapée deux
 fois, phrase d'`archinstall` retirée, image de secours supprimée, aucune unité en échec, services de
 `services.toml` actifs, paquets alignés sur `paquets.toml` à l'excédent d'`archinstall` près. La puce, une
@@ -1473,8 +1473,8 @@ une première phrase a été refusée par la puce, la seconde acceptée.
 
 La mise à jour du noyau et `make phrase` ne sont pas éprouvés sur `caladan` : aucun noyau n'était à mettre
 à jour, aucune phrase à changer, et réinstaller les noyaux d'une machine qui vient de l'être pour cocher la
-ligne a été écarté par Nicolas. Les deux sont prouvés en machine virtuelle ; ils se vérifient à leur
-première occasion réelle. L1-25 et L1-03 sont clos, validés par Nicolas en l'état.
+ligne a été écarté par JuneI. Les deux sont prouvés en machine virtuelle ; ils se vérifient à leur
+première occasion réelle. L1-25 et L1-03 sont clos, validés par JuneI en l'état.
 
 Raison : une recette relève ce que la machine fait réellement ; une opération factice coûte un redémarrage
 et du risque pour une preuve déjà acquise.
@@ -1483,11 +1483,11 @@ et du risque pour une preuve déjà acquise.
 
 ## 2026-10-19 — Contrôle de la génération (L1-21)
 
-### D77 · `generated/` verrouillé en deux étages ; contournement réservé à Nicolas
+### D77 · `generated/` verrouillé en deux étages ; contournement réservé à JuneI
 
 Le point sur L1-21 a montré que la génération était déjà dans la chaîne (`make install` régénère avant de
 déployer), mais que le contrôle promis par le carnet n'était imposé nulle part : `make check` ne tournait
-que si l'on y pensait, et ne voyait pas un fichier généré jamais ajouté à git. Le risque nommé par Nicolas :
+que si l'on y pensait, et ne voyait pas un fichier généré jamais ajouté à git. Le risque nommé par JuneI :
 Claude ou un sous-agent qui retouche `generated/` ou oublie de régénérer, sans que rien ne l'arrête avant
 l'écran.
 
@@ -1498,16 +1498,16 @@ via `core.hooksPath`), qui régénère et compare en 0,3 s sans lancer les tests
 fichier non suivi de `generated/`, mais pas un fichier correct déjà indexé.
 
 Le rôle administrateur peut passer outre par `gh pr merge --admin`, en PR seulement : ce contournement est
-**réservé à Nicolas**. Comme Claude travaille avec le même compte GitHub, la règle est écrite dans
+**réservé à JuneI**. Comme Claude travaille avec le même compte GitHub, la règle est écrite dans
 `CLAUDE.md` et rendue mécanique par deux refus des réglages de Claude Code (`gh pr merge` portant
-`--admin`, toute commande `gh api` qui contient `merge`), ajoutés à la demande de Nicolas après que la
+`--admin`, toute commande `gh api` qui contient `merge`), ajoutés à la demande de JuneI après que la
 relecture de la spécification a trouvé la fusion par l'API. Ces refus arrêtent le réflexe, pas un détour
-délibéré. Le crochet, lui, reste contournable par Claude (`--no-verify`), sur décision de Nicolas : le
+délibéré. Le crochet, lui, reste contournable par Claude (`--no-verify`), sur décision de JuneI : le
 second étage est le verrou.
 
 Écartés : l'outil `pre-commit` (un gestionnaire complet pour un seul contrôle), des crochets locaux seuls
 (un `--no-verify` suffit à passer), le contrôle GitHub seul (l'erreur ne se voit qu'après le push), aucun
-contournement (proposé en recommandation, non retenu par Nicolas).
+contournement (proposé en recommandation, non retenu par JuneI).
 
 Recette du 2026-10-19 : refus du crochet sur `caladan`, contrôle vert en 46 s, fusion d'une PR jetable
 fausse refusée, push direct sur `main` refusé, refus de Claude Code constatés. Le contrôle installait
@@ -1526,7 +1526,7 @@ backlog, direction, spec et plan 2026-10-19-controle-generation.*
 
 2026-10-19. La recette de sortie du lot 1 compte dix-sept lignes, et non seize comme l'annonçait le
 carnet : la ligne du lecteur d'empreinte s'était ajoutée sans que le décompte suive. Quinze passent sur
-`caladan` réinstallé. Deux ne passent qu'en partie, faute de matériel, et Nicolas accorde la
+`caladan` réinstallé. Deux ne passent qu'en partie, faute de matériel, et JuneI accorde la
 **dérogation** de poser l'étiquette `lot1` sans attendre :
 
 - **Veille avec écran externe** : les trois veilles passent ; aucun écran externe n'est disponible. La
@@ -1537,7 +1537,7 @@ carnet : la ligne du lecteur d'empreinte s'était ajoutée sans que le décompte
 
 Les relevés de veille, de décharge et de capot datent du 15 et du 16 octobre (L1-09), avant la
 réinstallation chiffrée du 19. Refaire les trois veilles, le capot et une nuit de décharge a été proposé
-en recommandation ; Nicolas a choisi de garder les relevés. La recette les reprend en le disant.
+en recommandation ; JuneI a choisi de garder les relevés. La recette les reprend en le disant.
 
 La ligne « la fenêtre active se distingue des autres » est jugée selon D29 : au lot 1, aucun repère de la
 fenêtre active n'existe, par décision ; ce n'est pas une réserve.
@@ -1550,7 +1550,7 @@ n'apporterait rien au socle.
 
 ### D79 · Capture d'écran provisoire par hyprshot, rôle à variantes
 
-2026-10-22. Nicolas a besoin de capturer l'écran tout de suite, pour réunir les références visuelles de
+2026-10-22. JuneI a besoin de capturer l'écran tout de suite, pour réunir les références visuelles de
 la coque, sans attendre la capture DuneI du lot 2 (L2-30). `Print` capture une zone, `SHIFT + Print` une
 fenêtre choisie au clic, `CTRL + Print` l'écran actif ; l'image est enregistrée dans `~/Images/Captures`,
 copiée dans le presse-papiers et annoncée par une notification de `dunst`.
@@ -1565,7 +1565,7 @@ peut donc être une table de variantes, que l'entrée du raccourci nomme par `va
 `clavier.lua` refuse une variante manquante, inconnue, ou demandée à un rôle qui n'en a pas. Remplacer
 l'outil reste l'affaire de `roles.lua` seul.
 
-Complément du 29 novembre 2026. À la demande de Nicolas, les trois variantes du rôle `capture`
+Complément du 29 novembre 2026. À la demande de JuneI, les trois variantes du rôle `capture`
 enregistrent désormais dans `~/Documents/Images/Captures`. Hyprshot crée le dossier à la première capture.
 
 *Touché : carnet (raccourcis), backlog (L2-30), direction.*
@@ -1586,7 +1586,7 @@ crédible, mais GTK 4 a déprécié les shaders personnalisés et ni le polkit n
 fournis. eww et Fabric sont à l'abandon ou trop jeunes, Slint n'a pas de layer-shell, hyprtoolkit vise les
 petits outils.
 
-**Rust** a été examiné à la demande de Nicolas. Dans une coque, le langage n'est pas le goulot : le coût
+**Rust** a été examiné à la demande de JuneI. Dans une coque, le langage n'est pas le goulot : le coût
 est le rendu et le flou, faits par la carte graphique et par Hyprland, et Quickshell rend déjà en C++
 natif. La voie Rust obligeait à réécrire tous les services, n'offrait que des popups immatures et perdait
 le rechargement à chaud. Elle reste ouverte pour un service précis qui s'avérerait lourd, derrière un
@@ -1598,10 +1598,10 @@ seconde, sans image en retard, même repris en vol toutes les 250 ms ; un corps 
 (champ de distance, sheen tramé IGN, arête de lumière) compilé par `qsb` ; le flou appliqué par le seul
 protocole `ext-background-effect`, sans règle de couche. Relevés : 0,1 % de processeur au repos, 15 % d'un
 cœur et 30 % de charge GPU en morphing continu, 157 Mio de PSS, dont 111 pour le socle Qt et Mesa qu'une
-barre vide charge déjà ; démarrage en 240 ms. Nicolas a validé le rendu à l'écran.
+barre vide charge déjà ; démarrage en 240 ms. JuneI a validé le rendu à l'écran.
 
 **Ressources.** La mémoire est le point faible de Qt : Noctalia, grande coque Quickshell, l'a quitté pour
-un rendu C++ maison après une fuite par écran branché. Nicolas ne fixe **pas de budget chiffré**, dans la
+un rendu C++ maison après une fuite par écran branché. JuneI ne fixe **pas de budget chiffré**, dans la
 ligne de « aucun budget de rendu » ; il exige en revanche une **optimisation de l'usage des ressources**,
 inscrite à la définition de terminé : toute surface qui n'est pas visible en permanence se charge à la
 demande et se libère à la fermeture, et chaque élément écrit est relevé (processeur au repos, mémoire)
@@ -1628,7 +1628,7 @@ sRGB, matière, tailles, états composés, anneau de focus), `make install` le d
   ne fait que remplacer les valeurs. C'est ce qui permet la bascule de teinte à chaud, sans recréer de fenêtre.
 - **Emplacement `~/.config/dunei/`**, remplaçable par la variable `DUNEI_TOKENS_DIR` (la planche s'en sert
   pour son brouillon, sans toucher à `generated/`).
-- **Anneau de focus sur l'accent autonome** (`accent_standalone`), 2 px ; Nicolas a validé la couleur à l'écran
+- **Anneau de focus sur l'accent autonome** (`accent_standalone`), 2 px ; JuneI a validé la couleur à l'écran
   (bible, chapitre 7). `ring_offset_row` (−1) est ajouté à `tokens.toml` pour le décalage de l'anneau des
   rangées, qui n'avait pas de valeur propre.
 - **Liserés physiques.** Le générateur exporte `render.hairlinePhysical` (règle `hairlines_in_physical_pixels`) ;
@@ -1638,7 +1638,7 @@ sRGB, matière, tailles, états composés, anneau de focus), `make install` le d
   que les raccourcis (`Theme.color`, `Theme.space`…) soient réévalués, d'où des centaines d'erreurs chez un
   consommateur synchrone. `ready` est désormais affecté impérativement après `tokens`, dans `onParsed`.
 - **`ColorSpring`** : un changement de thème est appliqué d'un bloc, sans animation, pour que tout bascule dans
-  la même image (règle de Nicolas) ; un changement d'état s'anime par le ressort `transitions.state`, repris en
+  la même image (règle de JuneI) ; un changement d'état s'anime par le ressort `transitions.state`, repris en
   vol depuis la couleur affichée.
 - **Hors périmètre** : `proto/ilot` reste une maquette jetable, et `proto/motion` le banc de réglage du
   mouvement conservé comme outil (D13) ; ni l'un ni l'autre ne passe sur le module `coque/Theme`.
@@ -1656,7 +1656,7 @@ L2-34, `tokens.toml`, `coque/`.*
 
 2026-10-24. L2-01, avec L2-02 et L2-03, livre le module QML `coque/Composants`, voisin de `coque/Theme` : les
 sept primitives de la bible, les six états composables, le modificateur `inactive`, les contrôles de couche 1
-qui en sont des assemblages et les compléments que Nicolas a demandés au fil de cinq validations à l'écran. La
+qui en sont des assemblages et les compléments que JuneI a demandés au fil de cinq validations à l'écran. La
 conception (`docs/superpowers/specs/2026-10-23-composants-design.md`, v0.10) porte le détail ; voici les choix
 et leur raison.
 
@@ -1682,7 +1682,7 @@ et leur raison.
   `tokens.toml`), avec ses seize combinaisons d'états. Ce n'est pas un cinquième niveau d'élévation : ni sheen,
   ni liseré, ni ombre, seulement un fond. Il partage l'échelon de `border-subtle`, ce qui est sans conséquence,
   un contrôle n'ayant pas de bordure par défaut. Le contrôle APCA du générateur, étendu à ce rôle, mesurait
-  `text-primary` sur `control-raised` à Lc 88,1, sous la cible de 90 du texte courant. Nicolas a choisi
+  `text-primary` sur `control-raised` à Lc 88,1, sous la cible de 90 du texte courant. JuneI a choisi
   d'éclaircir le texte plutôt que de bouger l'échelon : la table `[role_text]` de `tokens.toml` donne
   `text-emphasis` au texte des états sans accent de ce rôle, et `dunei_theme/checks.py` contrôle chaque fond
   avec le texte qu'elle lui donne. Sur les quatre teintes des instantanés, il atteint au moins Lc 95,7 au repos,
@@ -1710,7 +1710,7 @@ et leur raison.
 - **Un seul arrêt de tabulation par liste et par barre d'onglets.** Une liste prend le focus à la tabulation et
   ses flèches déplacent `currentIndex`. La barre d'onglets fait de même : seul l'onglet coché est un arrêt, les
   flèches gauche et droite cochent le voisin. Avec un arrêt par onglet, Maj+Tab depuis l'onglet coché menait à
-  son voisin, dans la même barre, qui gardait donc le focus et son accent : Nicolas l'a lu à l'écran comme une
+  son voisin, dans la même barre, qui gardait donc le focus et son accent : JuneI l'a lu à l'écran comme une
   couleur qui ne revenait pas. C'est le motif usuel des onglets (GTK, WAI-ARIA) et du contrôle segmenté de
   macOS. L'anneau de focus entoure toute la barre, ce qui supprime son chevauchement avec le segment voisin.
 - **Logique des sélections.** Trois sélections, en plus de `none` : `active` (fond d'accent, la sélection d'une
@@ -1738,7 +1738,7 @@ et leur raison.
   image dans le thème hérité AdwaitaLegacy avant que le repli de Quickshell n'intervienne. `Icone` reste telle
   quelle, le test vérifie l'adresse demandée, et les contrôles cochés n'emploient pas d'icône pleine : la coche
   et le point du radio sont dessinés, la position du bouton de l'interrupteur porte l'indice non coloré.
-- **Formes à la macOS, au fil des validations.** À la première validation, Nicolas a jugé les contrôles trop
+- **Formes à la macOS, au fil des validations.** À la première validation, JuneI a jugé les contrôles trop
   basiques et demandé de s'inspirer largement de macOS ; la passe reprend les formes et les proportions seules,
   le liseré et l'ombre restant à L2-04, l'animation des positions à L2-06 (conception, § 7.10).
   - *Première validation* : rangées en pastille arrondie, en retrait des bords ; bouton `principal`, rempli
@@ -1749,7 +1749,7 @@ et leur raison.
   - *Deuxième* : la coche d'Adwaita ne convenait pas, elle est **dessinée** par un tracé vectoriel
     (`QtQuick.Shapes`), comme le point du nouveau contrôle **radio** ; **jauge** sans disque, sur le modèle du
     Centre de contrôle ; **champ sans anneau** de focus, le curseur clignotant suffisant à dire où est le focus.
-    Les couleurs brun-orange desservant les contrôles, Nicolas demande des thèmes statiques clair et sombre, en
+    Les couleurs brun-orange desservant les contrôles, JuneI demande des thèmes statiques clair et sombre, en
     feature distincte menée juste après (L2-40).
   - *Troisième* : jauge à l'accent du thème, onglets en rectangles arrondis au lieu de la pilule, anneau de focus
     autour de toute la barre ; ajouts des **pastilles** de fenêtre, du **compteur** (stepper de macOS), du **menu
@@ -1783,7 +1783,7 @@ et leur raison.
     luminosité propres aux pastilles, plus francs que ceux d'un fond de contrôle, pour que repos, survol et
     pression se distinguent sur un disque de 12 px ;
   - dans `motion.toml`, `[delays]` `tooltip` (500 ms de survol continu avant une infobulle, la valeur de
-    l'annexe E de la bible et de L2-21 : Nicolas l'a préférée aux 700 ms de macOS d'abord retenues), `[periods]`
+    l'annexe E de la bible et de L2-21 : JuneI l'a préférée aux 700 ms de macOS d'abord retenues), `[periods]`
     `spinner` (1 200 ms, un cycle de la vague des trois grains de l'indicateur d'activité) et `[spinner]`, la
     pose de repos d'un grain (`rest_scale` 0,6, `rest_opacity` 0,35) et la courbe de chaque étape (`easing`,
     InOutSine, écrite par son nom). Ce ne sont pas des ressorts, donc ni des `transitions` ni des `rules` ;
@@ -1804,7 +1804,7 @@ et leur raison.
   vérifie. `warning` pressé sort un peu du gamut sRGB et s'écrête ; c'est assumé, l'écart restant net à l'œil.
 - **Retour au repos sur `in`.** La bible dit que la sortie vaut environ 70 % de l'entrée, sans dire si la fin
   d'un survol ou le relâchement d'une pression est une sortie (point ouvert de L2-34). La planche a porté un
-  interrupteur entre les ressorts `in` et `out` de `transitions.state` ; Nicolas a choisi **`in`** à l'œil, le
+  interrupteur entre les ressorts `in` et `out` de `transitions.state` ; JuneI a choisi **`in`** à l'œil, le
   23 octobre. `ColorSpring` n'a plus qu'un ressort, `params`, et le réglage provisoire `Reglage` est retiré avec
   son interrupteur.
 - **Constat mémoire et processeur.** Le chargement à la demande plafonne le pic, il ne fait pas redescendre la
@@ -1824,7 +1824,7 @@ et leur raison.
   plateforme `offscreen` et y synthétise touches et mouvements du pointeur par le `TestEvent` de QtTest, pour
   éprouver focus, tabulation, clignotement et survol. Celle-ci journalise sa plateforme dès son chargement et ne
   construit sa fenêtre que sous `offscreen` : lancée ailleurs, elle n'ouvre rien, et le test échoue en nommant
-  la plateforme, pour qu'aucune touche synthétique n'atteigne jamais le bureau de Nicolas. Les deux restent
+  la plateforme, pour qu'aucune touche synthétique n'atteigne jamais le bureau de JuneI. Les deux restent
   comme outils de non-régression de la coque.
 
 *Touché : carnet (« La bibliothèque de composants »), backlog (L2-01, L2-02, L2-03, L2-19, ajout de L2-40 à
@@ -1859,7 +1859,7 @@ détail ; voici le contrat révisé, les choix et leur raison. Il remplace le co
   `resolve()` reste la seule résolution des couleurs. Ajouter un moment ou une famille ne demande qu'un bloc TOML.
 - **Le rôle `knob`.** Un seul rôle pour le disque de l'interrupteur et la poignée du curseur. En nuit, il prend
   `text-emphasis` : le disque de nuit change donc légèrement (`#f5e6dd` devient `#fff2ea` ; désactivé `#777574`
-  devient `#848280`), la poignée ne change pas. Arbitrage du contrôleur, soumis à Nicolas à l'écran et accepté :
+  devient `#848280`), la poignée ne change pas. Arbitrage du contrôleur, soumis à JuneI à l'écran et accepté :
   un rôle unique valait mieux que deux rôles qui divergent. En jour, il est blanc pur (`knob.lightness`, qui
   l'emporte sur `knob.role`) et son état désactivé se rapproche de `border-default`, faute de quoi un bouton
   blanc éteint vers un contrôle blanc ne changerait pas.
@@ -1881,10 +1881,10 @@ détail ; voici le contrat révisé, les choix et leur raison. Il remplace le co
   (alors en silence), vide ou portant un nom inconnu (alors signalé une fois au journal de Quickshell), il vaut
   le défaut (`thematisee`, `nuit`). `dunei-theme` l'écrit par fichier temporaire et renommage. La bascule s'applique d'un bloc, sans
   animation : `ColorSpring` reconnaît un changement de thème à l'identité de l'objet des tokens.
-- **Valeurs tranchées à l'écran par Nicolas.** Chaque valeur de jour de la conception était un point de départ ;
+- **Valeurs tranchées à l'écran par JuneI.** Chaque valeur de jour de la conception était un point de départ ;
   six passes l'ont corrigé.
   - *Nuit thématisée, chroma neutre 0,020 puis 0,014* : les surfaces étaient trop thématisées, la dominante
-    brun-orange desservant les contrôles. Nicolas a levé pour cela la contrainte « la nuit au bit près » de la
+    brun-orange desservant les contrôles. JuneI a levé pour cela la contrainte « la nuit au bit près » de la
     conception : les cibles des applications (GTK, KDE, terminal, Hyprland, CSS) suivent la nuit thématisée,
     puisqu'elles en dérivent, et restent cohérentes avec la coque. Coût si faux : revenir à 0,020 et régénérer.
   - *Nuit dominante, surfaces et contrôle descendus de 0,03* (échelons 0 à 4, textes inchangés) : la dominante de
@@ -1894,10 +1894,10 @@ détail ; voici le contrat révisé, les choix et leur raison. Il remplace le co
   - *Jour, accent muet du modificateur `inactive` à 0,78* : à 0,53 (la luminosité de l'accent), il assombrissait
     tout le panneau ; l'accent muet est resté dans la gamme claire (0,70 d'abord, puis 0,78).
     **Seconde dérogation à la bible, bornée, valant pour les deux thèmes de jour** : le sur-accent blanc y tient
-    Lc 41 (Lc 55 à 0,70, 79 la nuit), un état inactif volontairement atténué. La valeur reste celle de Nicolas ;
+    Lc 41 (Lc 55 à 0,70, 79 la nuit), un état inactif volontairement atténué. La valeur reste celle de JuneI ;
     la mesure `on-accent-muted` la borne par un plancher de 79 (base, nuit) et de 41
     (`[moments.jour.meta.planchers]`), de sorte qu'un réglage qui la ferait descendre rend `make check` rouge.
-  - *Jour, contrôles blancs cernés*, d'après la remarque de Nicolas : « le tout blanc fonctionne sur des items où
+  - *Jour, contrôles blancs cernés*, d'après la remarque de JuneI : « le tout blanc fonctionne sur des items où
     il y a un contour ». Le radio, la case et le champ, déjà cernés, étaient « très joli » ; les boutons,
     l'interrupteur éteint, l'onglet coché et la poignée ne l'étaient pas.
   - *Jour, fenêtre à 0,968 et panneau à 0,98* (départ 0,955 et 0,975) : sur 0,955 aucun texte ne dépasse Lc 97,
@@ -1922,7 +1922,7 @@ détail ; voici le contrat révisé, les choix et leur raison. Il remplace le co
 
 ### D84 · Le jour thématisé déroge à la règle du corps de texte : Lc 69 à 76, sur une base colorée
 
-2026-10-25. **Dérogation accordée par Nicolas, à l'écran, propre à un seul thème** : la famille thématisée au
+2026-10-25. **Dérogation accordée par JuneI, à l'écran, propre à un seul thème** : la famille thématisée au
 moment du jour. La bible (chapitre 2, « Contraste ») fixe la cible du corps de texte à Lc 90 et le plancher de
 rejet à Lc 75. Dans ce thème, le corps de texte (`text-primary`, `text-emphasis`) tient Lc 69 à 76 selon la
 teinte et le fond. Les trois autres thèmes gardent la règle (au seul écart près de l'état inactif, voir D83) ; un test
@@ -1930,7 +1930,7 @@ teinte et le fond. Les trois autres thèmes gardent la règle (au seul écart pr
 un plancher de rôle hors des dérogations listées.
 
 - **Raison.** Sur un fond presque blanc, la chroma ne se voit pas : le jour thématisé était indiscernable de la
-  dominante, malgré une chroma relevée de 0,006 à 0,015. Nicolas a demandé que le jour thématisé « tire tout
+  dominante, malgré une chroma relevée de 0,006 à 0,015. JuneI a demandé que le jour thématisé « tire tout
   l'avantage d'avoir des couleurs ». La seule façon de le faire sans trahir la famille est une base colorée : la
   fenêtre passe de 0,968 à 0,82 (`#ffaf78` à la teinte 55), le bureau à 0,79, le panneau à 0,845 et E3 à 0,88, et
   chaque gris est teinté (facteurs de chroma de 7,5 à 1,5 sur 0,020, avant rabattement dans la gamme). Plus le
@@ -1962,7 +1962,7 @@ Les fenêtres d'applications (E1) restent opaques dans tous les cas. La transluc
 fenêtre de coque, pas du niveau : seul le compositeur floute ce qui se trouve derrière une surface Wayland, et un
 en-tête E2 dessiné dans une fenêtre opaque n'a rien à flouter.
 
-- **Raison.** En séance de conception, Nicolas avait retenu le verre sur E2 et E3 (option C), contre le tout opaque
+- **Raison.** En séance de conception, JuneI avait retenu le verre sur E2 et E3 (option C), contre le tout opaque
   (A) et le flou sur E3 seulement (B). À la recette, après avoir comparé à l'écran les deux rendus dans chaque
   moment, il a tranché : « sur des fonds sombres, les surfaces opaques sont plus belles ; sur des fonds clairs, je
   préfère le verre ». Le verre est teinté par le thème parce que, sans teinte, il prenait la couleur délavée du fond
@@ -2029,7 +2029,7 @@ carnet (« L'élévation »), direction, `tokens.toml` (`[glass]`, `[moments.jou
 de la matière ; il est fermé comme non retenu. Le tramage de L2-05 reste, parce qu'il est invisible et ne sert qu'à
 effacer le banding du sheen.
 
-- **Raison.** Nicolas attend « un système pro et joli, les jeux de couleur sont bien organisés, pas de bruit ». La
+- **Raison.** JuneI attend « un système pro et joli, les jeux de couleur sont bien organisés, pas de bruit ». La
   matière naît de la hiérarchie des couleurs, des liserés, des ombres et du flou, jamais d'une texture. Le verre
   dépoli ne contredit pas ce refus : « un effet de flou n'est pas du bruit ».
 - **Coût si faux.** Une texture se rouvrirait comme un élément du lot 3 ; le shader du matériau, qui porte déjà un
@@ -2042,12 +2042,12 @@ effacer le banding du sheen.
 2026-10-25. **La règle « un champ est plus sombre que son conteneur » vaut pour les fonds sombres.** En mode clair,
 le champ de saisie prend l'échelon 3, clair, et s'enfonce par une ombre interne (`inset_shadow = true` dans
 `[moments.jour.elevation.field]`), à la manière de macOS. La nuit, il reste à E0 et porte aussi l'ombre interne,
-que Nicolas a jugée réussie (« top »). L'ombre interne reprend la teinte des ombres ; sa force
+que JuneI a jugée réussie (« top »). L'ombre interne reprend la teinte des ombres ; sa force
 (`inset_shadow_opacity`, 0,22) et sa profondeur (`inset_shadow_depth`, 4 px logiques, `material.insetDepth`) sont des
 jetons de `[surface_material]` : la profondeur a son jeton propre, car un jeton d'espacement ne doit pas porter une
 ombre.
 
-- **Raison.** Nicolas a choisi sur maquettes la variante claire et creusée, contre un champ plus sombre que son
+- **Raison.** JuneI a choisi sur maquettes la variante claire et creusée, contre un champ plus sombre que son
   panneau : sur un fond clair, l'assombrissement paraît sale, et c'est l'ombre qui dit le creux. Le jeton de jour
   `field.step = 3` existait déjà : ce choix ne revient pas sur les commits de L2-40.
 - **Coût si faux.** `inset_shadow` à faux dans `[moments.jour.elevation.field]` et un `step` plus bas, puis
@@ -2061,7 +2061,7 @@ ombre.
 retourner ; la coque le serre elle-même dans l'écran.** Un menu contextuel ouvert au point de clic n'a pas d'écart.
 Dans un menu, la rangée courante ne montre jamais de contour de focus.
 
-- **L'écart.** À la recette, menu et popover touchaient leur bouton, l'infobulle seule s'en écartait. Nicolas a
+- **L'écart.** À la recette, menu et popover touchaient leur bouton, l'infobulle seule s'en écartait. JuneI a
   demandé le même écart pour tous, comme sur macOS.
 - **Glissement plutôt que retournement vertical.** La fenêtre d'un overlay déborde de son cadre de la marge
   d'ombre ; pour que le cadre visible, et non la fenêtre, tombe à sa place, le rectangle d'ancrage compense cette
@@ -2088,7 +2088,7 @@ Dans un menu, la rangée courante ne montre jamais de contour de focus.
 2026-10-26. **La barre n'a aucun fond, de nuit comme de jour, dans les deux familles de thèmes. Elle ne porte plus la
 couleur franche du thème machine.** Elle remplace la ligne de la bible qui la voulait opaque la nuit, en verre le jour.
 
-- **Raison.** La référence de Nicolas est la barre des menus de macOS Tahoe : « on reprend la barre macOS :
+- **Raison.** La référence de JuneI est la barre des menus de macOS Tahoe : « on reprend la barre macOS :
   transparente ». Sur les maquettes `barre-v1.html` et `barre-v2.html`, le fond coloré et le verre alourdissaient
   la rangée ; le texte posé sur le bureau est plus léger et suit la direction « macOS » voulue pour la coque.
 - **Conséquence pour la matière.** La barre ne pose donc pas d'`OmbreElevation` : l'ombre E2 de la barre sous le
@@ -2107,7 +2107,7 @@ backlog (L2-45).*
 thème ; la coque la lit dans `~/.config/dunei/bureau.json`, qu'elle surveille.** Aucun échantillonnage de l'écran,
 aucune minuterie.
 
-- **Raison.** Comme sur macOS, le texte doit rester lisible quel que soit le fond. Nicolas a posé la condition d'un
+- **Raison.** Comme sur macOS, le texte doit rester lisible quel que soit le fond. JuneI a posé la condition d'un
   recalcul sur événement (« via des hooks ou autres »), sans coût continu.
 - **Un fichier d'état réinscriptible, hors de `generated/`.** `generated/` ne s'édite jamais (D77) et `make install`
   le recopie : le fond du bureau y serait écrasé. `bureau.json` porte `{ "origine", "fond" }`. `deploy.py` l'écrit
@@ -2157,7 +2157,7 @@ ne s'affiche pas.**
 (jeu clair) ou plus clair (jeu foncé) ; appuyé, puis tant que son menu est ouvert, il prend `accentStandalone`.**
 Seul le bouton jour/nuit est cliquable (il appelle `dunei-theme bascule`).
 
-- **Raison.** Nicolas a écarté la capsule, « pas très joli », sur les maquettes. Le survol sans changement de teinte
+- **Raison.** JuneI a écarté la capsule, « pas très joli », sur les maquettes. Le survol sans changement de teinte
   garde le texte du bureau neutre ; l'appui à l'orange d'accent (`#ee8b3e` la nuit) dit sans ambiguïté qu'un élément
   est actif. Les transitions suivent le ressort d'état existant (`transitions.state.in`) par `ColorSpring`.
 - **Seuls les cliquables réagissent.** Les autres indicateurs ne changent ni au survol ni à l'appui, pour ne pas
@@ -2216,7 +2216,7 @@ du lot 1 (session), conception de la barre système (§ 7 et 8).*
 2026-10-26. **La barre passe de 32 à 28 px (hauteur et zone exclusive). Les icônes nommées sont à 16 px
 (`icons.sizes.dense`), le logo Arch à 20 px (`sizes.default`), le texte à l'échelon 3 (15 px).**
 
-- **Raison.** À la recette, Nicolas a voulu rapprocher les fenêtres du haut de l'écran. Le dessin du logo Arch laisse
+- **Raison.** À la recette, JuneI a voulu rapprocher les fenêtres du haut de l'écran. Le dessin du logo Arch laisse
   du vide : à 20 px il rend environ 16 px d'encre, comme les autres glyphes. Le texte de 15 px s'accorde à ces icônes.
   La bible et la spec fixaient 32 px : ils sont corrigés.
 - **Défaut trouvé et corrigé : une sous-propriété de `font` supplantait la liaison.** Poser `font.features` sur une
@@ -2224,7 +2224,7 @@ du lot 1 (session), conception de la barre système (§ 7 et 8).*
   de l'application (12 px). La correction est `Theme.police(echelon, moyen, tabulaire)` et l'entrée `tabulaire` de
   `Texte` ; `Icone` gagne l'entrée `image` pour le logo. **Règle : ne jamais poser une sous-propriété de `font` sur
   une instance dont le composant lie `font` en entier** ; passer par une entrée du composant.
-- **Recette à l'écran validée par Nicolas le 2026-10-26** : survol et appui du bouton jour/nuit, bascule du thème,
+- **Recette à l'écran validée par JuneI le 2026-10-26** : survol et appui du bouton jour/nuit, bascule du thème,
   Wi-Fi et Bluetooth coupés puis rétablis (forme barrée), secteur débranché, « ne pas déranger » de dunst. Rendu jugé
   « parfait ». **Le VPN n'est pas éprouvé** : aucun VPN n'est configuré sur caladan. Non couvert, à éprouver quand
   un VPN existera (recette sans artifice).
@@ -2241,7 +2241,7 @@ conception de la barre système (v1.2).*
 `gestures.workspace_swipe_create_new = false` dans `modules/entree.lua` ; la molette `e+1` / `e-1` ne crée jamais de
 bureau.**
 
-- **Raison.** Nicolas change de bureau très souvent et veut une presqu'île petite et fixe : quatre points, toujours
+- **Raison.** JuneI change de bureau très souvent et veut une presqu'île petite et fixe : quatre points, toujours
   les mêmes. Un cinquième bureau, créé par un geste ou par la molette, la ferait grandir sans qu'il l'ait demandé.
 - **Ce qui est livré.** Le jeton, les deux fichiers générés, le réglage du geste, et la bascule bornée de la molette
   (de 1 à 4, sans rebouclage). Recette du 2026-10-31 : `Super+5` est inerte, le balayage ne crée aucun bureau.
@@ -2271,7 +2271,7 @@ est la couche haute, sa matière est E3.**
 - **Plusieurs écrans.** Chaque presqu'île suit le bureau actif et l'état du spécial de son propre écran ; les clics
   passent par les bureaux globaux de Hyprland (sur deux écrans, rejoindre le bureau n peut déplacer vers l'écran qui
   le porte). Accepté : caladan n'a qu'un écran.
-- **Recette du 2026-10-31, validée à l'écran par Nicolas** : forme, couleurs lisibles de jour, mouvement de la
+- **Recette du 2026-10-31, validée à l'écran par JuneI** : forme, couleurs lisibles de jour, mouvement de la
   pilule y compris en rafale, courbes, raccourcis, bureau spécial, clic, molette, survol, plein écran (la presqu'île
   disparaît avec la barre), spécial déjà ouvert au démarrage de la coque. Seul réglage demandé : la hauteur.
 - **Ressources, au repos sur 30 s.** `qs` à 0,0 % de processeur, PSS 178,3 Mio (RSS 349,8 Mio) ; repère de D94 et
@@ -2312,7 +2312,7 @@ pendant environ 10 s après la reprise.** L'unité (`Type=exec`, `Before=sleep.t
 de la garde.
 
 - **Raison.** Au réveil par le bouton marche (T14s Gen 3 AMD, `s2idle`), logind reçoit parfois un second « Power key
-  pressed short » 1 à 7 s après la reprise, sans geste de Nicolas ; `HandlePowerKey=suspend` rendort alors la
+  pressed short » 1 à 7 s après la reprise, sans geste de JuneI ; `HandlePowerKey=suspend` rendort alors la
   machine, parfois pendant la saisie du mot de passe dans `hyprlock`, en boucle. `HoldoffTimeoutSec=` de logind ne
   couvre que le couvercle (`man logind.conf`, systemd 262), alors que le verrou bas niveau `handle-power-key` est
   toujours respecté.
@@ -2352,7 +2352,7 @@ couleur de survol que si `element.cliquable && element.hovered`.
   `wlp1s0`), la rangée glisse d'une case vers la gauche et le masque reste une case trop à droite, sur le Wi-Fi. Il ne
   se recale qu'au prochain changement de géométrie propre de l'interrupteur, par exemple quand le texte de la
   batterie voisine change : d'où la barre qui « recommence à fonctionner » au bout d'un moment.
-- **Constaté.** Nicolas rapporte une barre inerte au survol et au clic gauche, surtout après un réveil, où seul le
+- **Constaté.** JuneI rapporte une barre inerte au survol et au clic gauche, surtout après un réveil, où seul le
   Wi-Fi semble « détecté ». Au réveil de 10:56:24, NetworkManager fait passer `wlp1s0` de « unmanaged » à
   « unavailable ». À 11:22, la position réelle du curseur (`hyprctl cursorpos`) enregistrée pendant une capture
   `grim` de la zone droite (eDP-1, 1920 × 1200, échelle 1,25) : lune en x logique 1439 à 1452, Wi-Fi 1462 à 1477 ; le
@@ -2362,7 +2362,7 @@ couleur de survol que si `element.cliquable && element.hovered`.
   `ElementBarre.qml` : un `T.AbstractButton` désactivé reçoit tout de même le survol. La couleur de survol est donc
   conditionnée à `cliquable`.
 - **Vérification.** Un balayage par `hyprctl dispatch movecursor` ne déclenche aucun survol : la méthode ne vaut pas
-  pour tester un survol. Validé à l'écran par Nicolas après un redémarrage de la coque, situation qui reproduisait le
+  pour tester un survol. Validé à l'écran par JuneI après un redémarrage de la coque, situation qui reproduisait le
   défaut : la lune s'allume au survol.
 - **Écarté.** Garder `item:` et forcer le recalcul sur `xChanged` de la rangée, en émettant un signal de la `Region`
   depuis le QML : dépend d'un détail interne de Quickshell.
@@ -2383,7 +2383,7 @@ SVG Phosphor versionnés sous `icones/phosphor/` (dossiers `bold` et `fill`, ave
 sous `<nom>-symbolic.svg` et `<nom>-fill-symbolic.svg`, soit 100 fichiers. Le nom du thème et son héritage
 (`Adwaita,breeze-dark,hicolor`) sont lus dans `tokens.toml` (`[icons]`), jamais écrits en dur ailleurs.
 
-- **Raison.** Nicolas voulait que le popover réseau (L2-11) soit dessiné avec ses vraies icônes, et non avec celles
+- **Raison.** JuneI voulait que le popover réseau (L2-11) soit dessiné avec ses vraies icônes, et non avec celles
   d'Adwaita à remplacer ensuite. La partie de L4-12 qui sert la coque passe donc avant L2-11 ; le reste de L4-12
   (objets bicolores, grand lot par fréquence d'apparition, Qt) demeure au backlog.
 - **Sources.** `@phosphor-icons/core` 2.1.1, licence MIT, archive npm épinglée par sha256. Les SVG sont versionnés
@@ -2400,7 +2400,7 @@ sous `<nom>-symbolic.svg` et `<nom>-fill-symbolic.svg`, soit 100 fichiers. Le no
   chaîne `make generes`, `make install` et le crochet pre-commit régénèrent le thème. Les tests vérifient que chaque
   nom demandé par `icones.js` et par les QML de production a sa ligne dans la table : un nom oublié fait échouer
   `make test` au lieu de retomber en silence sur Adwaita.
-- **Graisse.** Nicolas a jugé la graisse regular « creuse et fine » face aux boutons et aux reliefs pleins de la
+- **Graisse.** JuneI a jugé la graisse regular « creuse et fine » face aux boutons et aux reliefs pleins de la
   coque. Une comparaison regular, bold et fill a été faite à l'écran ; il a retenu **bold pour toutes les tailles**
   : la graisse est écrite à un seul endroit qui commande, `[source].graisse` de `icones/correspondances.toml`
   (lue par `phosphor.py` et `generate_icones.py`). `tokens.toml` (`[icons].variants = ["bold", "fill"]`) n'en est que le
@@ -2408,13 +2408,13 @@ sous `<nom>-symbolic.svg` et `<nom>-fill-symbolic.svg`, soit 100 fichiers. Le no
   à 2,25 px, soit la valeur du bold de Phosphor sur la grille de 24. Le principe de la bible, contour au repos et plein à l'état actif,
   est conservé avec un trait plus épais. Le trait de Phosphor n'est pas calé sur un nombre entier de pixels aux
   tailles de la barre (les contours sont aplatis à l'échelle libre, `snap_stroke_to_pixel` ne s'y applique pas) :
-  écart accepté par Nicolas après validation à l'écran.
-- **Écarté.** MacTahoe, thème façon macOS (GPL-3.0), envisagé puis écarté par Nicolas : Phosphor suffit et suit la
+  écart accepté par JuneI après validation à l'écran.
+- **Écarté.** MacTahoe, thème façon macOS (GPL-3.0), envisagé puis écarté par JuneI : Phosphor suffit et suit la
   bible. SF Symbols est exclu par sa licence.
-- **Hors périmètre : Qt.** Nicolas veut à terme la voie large, un thème de plateforme Qt pour toute la session
+- **Hors périmètre : Qt.** JuneI veut à terme la voie large, un thème de plateforme Qt pour toute la session
   (`QT_QPA_PLATFORMTHEME`, qui touche aussi polices, couleurs et dialogues ; Dolphin est la seule application Qt).
   Elle est reportée à la ligne L2-49 du backlog ; aucun paquet n'est ajouté.
-- **Vérifié.** Recette du 2026-10-31 : barre validée à l'écran par Nicolas, sélecteur de fichiers GTK de Firefox
+- **Vérifié.** Recette du 2026-10-31 : barre validée à l'écran par JuneI, sélecteur de fichiers GTK de Firefox
   validé (« c'est nickel »). Retour arrière éprouvé : `gsettings` remis sur Adwaita, puis `make install` remet DuneI.
   Au repos sur 30 s, la coque consomme 0,1 % de processeur et 186,4 Mio de PSS (RSS 224,1 Mio), contre 178,3 Mio au
   dernier relevé (D100).
@@ -2436,7 +2436,7 @@ de thème et l'extraction de teinte, s'il trouve alors une palette juste.
 
 - **Raison.** Les essais de la refonte visuelle du réseau (L2-11) ont montré que le jour thématisé ne tient pas :
   `surfaceRaised` et `controlRaised` y valent tous deux la couleur de E3, si bien qu'une carte posée sur un
-  popover disparaît, et aucune sélection neutre n'y est visible. Nicolas a jugé ces rendus « immondes » et préfère ne
+  popover disparaît, et aucune sélection neutre n'y est visible. JuneI a jugé ces rendus « immondes » et préfère ne
   pas arbitrer une palette qu'il ne maîtrise pas encore : « Theme dominante jour fera l'affaire ».
 - **Conséquences.** Les composants n'ont plus à être éprouvés que sur trois thèmes. La dérogation au corps de texte
   accordée en D84 pour le jour thématisé tombe avec lui. Le retrait lui-même (jetons, `dunei-theme`, planche,
@@ -2457,7 +2457,7 @@ de thème et l'extraction de teinte, s'il trouve alors une palette juste.
 la nuit, sans sheen ni liseré.** La nuit n'est plus opaque pour E3 (dérogation à D85, qui reste vraie pour E2).
 
 - **Raison.** La refonte du popover réseau (L2-11) part des deux popovers du dossier d'inspiration `anhphong` :
-  « info sobre, ne prend pas bcp de place et est carré », un peu transparents. Nicolas a demandé le verre aux deux
+  « info sobre, ne prend pas bcp de place et est carré », un peu transparents. JuneI a demandé le verre aux deux
   moments, puis l'a fait descendre de 85 à 70, puis à 60 %. Le liseré clair du haut de E3, la nuit, se lisait sur le
   verre comme un éclat (« l'effet bizarre sur le haut ») : E3 perd liseré et sheen la nuit, comme le jour.
 - **Seuil du flou.** `glass.ignore_alpha` passe de 0,6 à 0,58 : il doit rester au-dessus du voile (0,55) et de
@@ -2466,7 +2466,7 @@ la nuit, sans sheen ni liseré.** La nuit n'est plus opaque pour E3 (dérogation
   sur un verre posé devant un fond sombre, la surface devient plus foncée que tout gris opaque. Nouveau jeton
   `material.glassLine` (`surface_material.glass_line_opacity = 0.12`), la couleur de `text-primary` en translucide :
   il fonce ou éclaircit ce qui est dessous, quel que soit le fond. Les textes d'appoint sur le verre montent d'un ton
-  (`text-secondary` au lieu de `text-tertiary`), sur la remarque de Nicolas : « si c'est très pâle, tu prends un
+  (`text-secondary` au lieu de `text-tertiary`), sur la remarque de JuneI : « si c'est très pâle, tu prends un
   ton au-dessus dans les tokens ».
 - **Ombre évidée.** Sous un verre translucide, l'ombre portée dessinée sous toute la surface transparaît et
   l'assombrit ; l'ombre tirée de la silhouette floutée formait de plus une bande uniforme coupée net sous le popover.
@@ -2490,7 +2490,7 @@ règles de calque, filet), coque d'essai des composants, bible (chapitre 5, anne
   réseau joint), `medallion = 32` (diamètre du médaillon d'icône), `medallion_glyph = 18` (glyphe du médaillon),
   `text_column = 56` (colonne du texte et retrait du filet), `sidebar_inset = 8` (retrait du plateau détaché),
   `tab_height = 48` (barre d'onglets).
-- **Rayons.** Décision de Nicolas : la fenêtre garde `radius.window` (12) comme toutes les fenêtres. Le plateau de la
+- **Rayons.** Décision de JuneI : la fenêtre garde `radius.window` (12) comme toutes les fenêtres. Le plateau de la
   barre latérale et les cartes prennent le `radius.panel` (10) existant, pour rester sous le coin de la fenêtre (règle
   d'imbrication). Aucun jeton de rayon nouveau.
 - **Complément : cotes de la fenêtre Réseau (relecture finale de L2-11).** Cinq jetons s'ajoutent à `[reglages]` pour ne
@@ -2509,16 +2509,16 @@ latérale à trois onglets (Wi-Fi, Filaire, VPN), des cartes de réglages et une
 popover (direction D5, L2-11) en est le raccourci : « Réglages réseau… » l'ouvre, comme `qs ipc call reseau ouvrir`.
 
 - **Trois onglets.** Wi-Fi, Filaire et VPN, parce que ce sont les trois familles de connexion de NetworkManager que
-  Nicolas manipule ; la liste unique de profils d'avant mélangeait des réglages qui n'ont rien en commun.
-- **Sous-page pour les profils enregistrés (Nicolas).** Un clic sur un réseau enregistré qui n'est pas le réseau joint
+  JuneI manipule ; la liste unique de profils d'avant mélangeait des réglages qui n'ont rien en commun.
+- **Sous-page pour les profils enregistrés (JuneI).** Un clic sur un réseau enregistré qui n'est pas le réseau joint
   ouvre une sous-page « ‹ Wi-Fi » (mot de passe, connexion automatique, priorité, facturation, IPv4 fixe, Se connecter,
   Oublier), fermée par Échap. Le réseau joint garde en carte ses réglages fréquents et une rangée « Détails… » vers sa
   sous-page. Raison : la page reste lisible, et la saisie d'un réglage dense ne se mêle pas à la liste.
-- **VPN minimal, VPN complet reporté en L2-51 (Nicolas).** L'onglet liste les connexions `vpn` et `wireguard` connues de
+- **VPN minimal, VPN complet reporté en L2-51 (JuneI).** L'onglet liste les connexions `vpn` et `wireguard` connues de
   NetworkManager, chacune avec son interrupteur, et montre sous la rangée le refus de nmcli. L'import d'un fichier, les
   identifiants et la sous-page d'un VPN sont laissés en chantier exprès : l'import attend le portail de sélection de
-  fichiers, et Nicolas n'a pas encore d'accès VPN pour tester. Le repérage est consigné dans le plan et au backlog.
-- **Angle de la fenêtre gardé à 12, cartes à `radius.panel` (Nicolas).** Toutes les fenêtres gardent `radius.window` ;
+  fichiers, et JuneI n'a pas encore d'accès VPN pour tester. Le repérage est consigné dans le plan et au backlog.
+- **Angle de la fenêtre gardé à 12, cartes à `radius.panel` (JuneI).** Toutes les fenêtres gardent `radius.window` ;
   le plateau latéral et les cartes prennent `radius.panel` (10), sous le coin de la fenêtre (règle d'imbrication). Aucun
   jeton de rayon ni règle Hyprland nouveaux (D104).
 - **Priorité par le Compteur de la bible.** La pilule « − n + » de l'essai est écartée : la bible fait du Compteur le
@@ -2530,20 +2530,20 @@ popover (direction D5, L2-11) en est le raccourci : « Réglages réseau… » l
 - **Balayage demandé pour toute la vie de la fenêtre.** Le panneau demande le balayage Wi-Fi dès l'ouverture et le rend
   à sa destruction, quel que soit l'onglet. Mesure : écrire `scannerEnabled` bloque le fil graphique pendant environ 0,5
   s ; le lier à la page Wi-Fi visible gelait donc l'interface à chaque bascule vers ou depuis Wi-Fi. Le coût d'un
-  balayage pendant que Nicolas est sur Filaire ou VPN est négligeable ; l'écriture se fait une fois, après la première
+  balayage pendant que JuneI est sur Filaire ou VPN est négligeable ; l'écriture se fait une fois, après la première
   image.
 - **Pages gardées en vie, secrets effacés au masquage.** Les trois pages sont construites à l'ouverture et seulement
   montrées ou cachées (changement d'onglet ramené de 300 à 600 ms à moins de 10 ms). Une page vivante garde ses saisies
   : tout secret (mot de passe saisi, secret révélé) est donc effacé quand la page se cache, pour qu'aucun ne survive à
   un changement d'onglet.
 - **Contour de focus après une touche seulement.** Tant qu'aucune touche n'a été frappée dans la fenêtre, l'arrivée du
-  focus sur la liste des onglets cache le contour : Qt 6.12 n'expose pas la raison du focus, et Nicolas ne veut pas
+  focus sur la liste des onglets cache le contour : Qt 6.12 n'expose pas la raison du focus, et JuneI ne veut pas
   d'anneau à l'ouverture à la souris. Contrepartie : une fenêtre ouverte au clavier depuis le popover ne montre le
   contour qu'à la première touche.
 - **Adresses multiples, une par ligne.** Chaque adresse d'un champ multiple (IPv6, DNS) a sa ligne, copiable ; rien ne
   déborde de la carte, au prix d'une rangée plus haute.
 - **Reporté.** Les couleurs et le jour thématisé sont renvoyés au lot 4 (D102, L2-50), qui suit la fusion de L2-11 dans
-  sa propre branche. L'idée de Nicolas d'un popover dédié au thème et à la luminosité est inscrite au backlog (L2-52).
+  sa propre branche. L'idée de JuneI d'un popover dédié au thème et à la luminosité est inscrite au backlog (L2-52).
 
 *Touché : `coque/Reseau/` (panneau, pages, fiches, Jonction, BlocSecret, popover, Groupe, Ligne, Section),
 `coque/Composants/` (Carte, Medaillon, ReglageLigne, Valeur), `tests/test_reseau.py`, `tests/test_reglages.py`, bible
@@ -2562,7 +2562,7 @@ logind reprend la main et D44 s'applique telle quelle. Le verrouillage reste à 
 
 - **Raison.** D99 supposait l'appui fantôme collé au réveil. Le 2026-11-02, la garde a bien absorbé un appui à
   18:40:30, une seconde après la reprise de 18:40:29, mais logind en a reçu un autre à 18:42:10, 1 min 41 s après la
-  reprise, pendant que Nicolas naviguait sans toucher au bouton, et a mis la machine en veille. L'historique en montre
+  reprise, pendant que JuneI naviguait sans toucher au bouton, et a mis la machine en veille. L'historique en montre
   d'autres loin du réveil : 42 s le 2026-10-31 à 16:16:38, plus de 6 min le 2026-11-01 à 09:38:06. Aucune durée de
   garde ne couvre ce cas.
 - **Origine.** Le compteur `/sys/firmware/acpi/interrupts/ff_pwr_btn` est à 0 depuis le démarrage : tous les appuis,
@@ -2579,7 +2579,7 @@ logind reprend la main et D44 s'applique telle quelle. Le verrouillage reste à 
   rend le bouton à logind au lieu de le laisser muet. La politique polkit `inhibit-handle-power-key` l'accorde à la
   session active sans mot de passe.
 - **Écarté.** Allonger la garde de D99 : les fantômes arrivent jusqu'à plusieurs minutes après le réveil. Bouton =
-  verrouillage seul : Nicolas verrouille déjà par SUPER + L, et perdrait la veille au bouton. Appui long : impossible,
+  verrouillage seul : JuneI verrouille déjà par SUPER + L, et perdrait la veille au bouton. Appui long : impossible,
   voir plus haut.
 - **D99 conservée.** La garde ne sert plus pendant la session, puisque logind n'y agit plus sur le bouton ; elle couvre
   encore l'écran de connexion, où l'appui court reste `suspend`.
@@ -2600,10 +2600,10 @@ sans squelette partagé dans `Composants/`.** Il porte la bascule de la radio, �
 déconnecter, oublier) et « Appareils à proximité » (recherche, appairage), avec les transitions et le gel du tri du
 popover réseau.
 
-- **Raison.** Le besoin est né d'une urgence : un casque à connecter, appairé le 2026-11-02 par `bluetoothctl`. Nicolas
+- **Raison.** Le besoin est né d'une urgence : un casque à connecter, appairé le 2026-11-02 par `bluetoothctl`. JuneI
   juge le popover réseau « très bien fait » et veut le même. Claude a proposé d'extraire l'en-tête, la section de
   recherche, la liste animée et le pied dans des composants partagés, pour les popovers à venir (audio, énergie,
-  thème) ; Nicolas l'a refusé : « 500 lignes, c'est pas grand-chose ». La liste animée devient un composant interne
+  thème) ; JuneI l'a refusé : « 500 lignes, c'est pas grand-chose ». La liste animée devient un composant interne
   au fichier, employé deux fois.
 - **Appairage dans le popover.** La recherche et l'appairage, prévus en L3-09, entrent dans ce popover pour les
   appareils sans code (casques, enceintes, souris) : `pair()`, puis confiance (`trusted`, pour la reconnexion
@@ -2627,7 +2627,7 @@ popover réseau.
   voie de BlueZ pour choisir le transport, est expérimentale et désactivée. L'appairage passe donc par
   `dunei-bluetooth-appairer <adresse> <transport>` (`config/bin/`), qui tient l'agent `NoInputNoOutput` le temps de
   l'appairage, recherche avec le transport voulu (`bredr` pour un appareil audio, `auto` sinon), appaire, marque de
-  confiance et connecte. Nicolas a choisi cette voie, plutôt qu'un agent permanent (`bt-agent` de `bluez-tools`, qui
+  confiance et connecte. JuneI a choisi cette voie, plutôt qu'un agent permanent (`bt-agent` de `bluez-tools`, qui
   accepterait toute demande voisine) ou qu'un agent propre (prévu avec L3-09). La recherche du popover se suspend
   pendant l'appairage, car BlueZ fusionne les filtres de ses clients.
 - **Recette : connecté sans son.** Après l'appairage par l'exécutable, le popover disait le Bose connecté, mais le
@@ -2654,12 +2654,12 @@ popover réseau.
 
 2026-11-03. **Ouvrir un popover de la barre ferme celui qui l'était ; un popover de la barre se ferme quand le pointeur
 l'a quitté, lui et son icône, depuis 1,5 seconde (`motion.delays.dismiss`).** Les deux comportements sont demandés par
-Nicolas et vivent dans le code partagé, en option : `Overlay.exclusif` (registre `Overlays`, emplacement `popover`, à
+JuneI et vivent dans le code partagé, en option : `Overlay.exclusif` (registre `Overlays`, emplacement `popover`, à
 côté de l'attention) et `Overlay.fermeAuDepart`, que suspend `Overlay.retenu`. Les popovers réseau et Bluetooth les
 activent.
 
 - **Raison.** Sans exclusion, un clic sur une seconde icône laissait deux popovers côte à côte. La fermeture au départ
-  de la souris « manquait », selon Nicolas.
+  de la souris « manquait », selon JuneI.
 - **Exclusion en option.** Elle n'est pas une règle de la famille « contextuel » : une liste déroulante ouverte dans
   un popover est aussi un contextuel, et fermerait son propre popover.
 - **Quand le compte part.** Le compte à rebours ne démarre qu'une fois le pointeur vu sur le popover ou sur son icône :
@@ -2750,13 +2750,13 @@ montré, `out` à la fermeture.
 ### D112 · Le ressort `overlay` passe à 1, 600, 50 ; la table `[popover]`
 
 2026-11-04. **`[transitions.overlay]` de `motion.toml` passe à `mass = 1.00`, `stiffness = 600`, `dampening = 50`, le
-réglage que Nicolas a validé dans l'essai sous le nom `reveal`.** Une nouvelle table `[popover]` porte
+réglage que JuneI a validé dans l'essai sous le nom `reveal`.** Une nouvelle table `[popover]` porte
 `icon_travel_px = 3`, `rest_threshold_px = 0.5` et `passage_content_at = 0.65` ; `dunei_motion/checks.py` les exige et
 les borne, et le golden suit.
 
 - **Raison.** Un popover est une surface de couche 3 : il relève d'`overlay`, non de `reveal`, qui sert à l'apparition
   d'éléments dans le flux. Le premier réglage d'`overlay` paraissait lent, surtout en fin de mouvement ; le réglage
-  plus rapide est « parfait » selon Nicolas.
+  plus rapide est « parfait » selon JuneI.
 - **Calques de Hyprland.** Le changement vaut aussi pour les éléments que Hyprland anime au ressort `overlay`
   (`layersIn`, `layersOut`, `fadeLayersIn`, `fadeLayersOut`, `specialWorkspace*`). Il est validé à l'écran, calques de
   Hyprland compris (lanceur, menus), le 2026-11-04. Aucun rattachement à une autre transition n'a donc été nécessaire ;
@@ -2799,11 +2799,11 @@ nouveau popover, au ressort `in`.**
 - L'ancien contenu s'efface tout de suite ; le nouveau attend que le cadre ait fait 65 % de son trajet
   (`motion.popover.passage_content_at`), puis apparaît. Sans trajet réel, il apparaît aussitôt.
 - **Le disque de la bascule d'en-tête n'est jamais éteint.** L'ancien reste plein jusqu'à ce que le nouveau, posé
-  au-dessus, l'ait entièrement recouvert : le glyphe passe en fondu enchaîné. Raison de Nicolas : « C'est bien mieux
+  au-dessus, l'ait entièrement recouvert : le glyphe passe en fondu enchaîné. Raison de JuneI : « C'est bien mieux
   pour aider l'œil ». Une bascule de couleur différente (radio coupée) passe en fondu de la même façon.
 - **Aller-retour A, B, A.** Le disque est tenu pendant l'aller-retour et pendant une fermeture en plein passage ; une
   troisième icône en plein passage repart de la forme courante, sans file d'attente.
-- Validé par Nicolas avec de vrais gestes sur la version propre en mouvement normal : ouverture, passage, clic à
+- Validé par JuneI avec de vrais gestes sur la version propre en mouvement normal : ouverture, passage, clic à
   l'extérieur, Échap, départ de la souris, mot de passe.
 
 *Touché : `coque/Barre/CadrePopovers.qml`, `forme.js` (`contenuPermis`, `opaciteDisque`).*
@@ -2824,7 +2824,7 @@ commande `dunei-mouvement` la change, sur le modèle de `dunei-theme` ; l'interf
   nouvelle forme, les contenus se croisent en fondu court et le disque garde sa règle (D114).
 - **Raison de la préférence unique.** Deux sources (coque et Hyprland) se contrediraient ; une seule, lue par les deux,
   ne le peut pas.
-- **Statut.** Le code est écrit et testé ; la recette à l'écran est validée par Nicolas le 2026-11-04.
+- **Statut.** Le code est écrit et testé ; la recette à l'écran est validée par JuneI le 2026-11-04.
 
 *Touché : `coque/Theme/Ressort.qml`, `Theme.qml`, `config/bin/dunei-mouvement`, `coque/Barre/*`, `coque/Presquile/Bureaux.qml`,
 `coque/Composants/Activite.qml`, carnet.*
@@ -2835,7 +2835,7 @@ commande `dunei-mouvement` la change, sur le modèle de `dunei-theme` ; l'interf
 2026-11-04. **Le mouvement des popovers a été mesuré par la coque sur `caladan` : sur 37 mouvements et 906 images (10
 cycles), la première image suit le clic de 34 ms au plus, et 5 images dépassent 33 ms (34, 34, 34, 39 et 87 ms).** Le
 blocage de la fermeture du popover Wi-Fi a disparu. Le budget de la conception (aucune image au-delà de 33 ms) n'est
-donc pas tenu à la lettre ; l'écart, soumis à Nicolas à la recette, est accepté.
+donc pas tenu à la lettre ; l'écart, soumis à JuneI à la recette, est accepté.
 
 - **`scannerEnabled` écarté.** L'écriture de `scannerEnabled` était soupçonnée du blocage de 62 à 82 ms. Mesurée sur
   cette machine, elle prend de 2 à 15 ms, contre une demi-seconde dans l'ancienne note d'`EtatReseau.qml`. La mesure
@@ -2844,7 +2844,7 @@ donc pas tenu à la lettre ; l'écart, soumis à Nicolas à la recette, est acce
 - **Cause du blocage trouvé.** Une boucle de liaison sur `reste`, dans `CadrePopovers`, en fin de passage ; corrigée
   (commit « suppression de la boucle de liaison en fin de passage »).
 - **Les cinq images au-delà de 33 ms.** Cause non identifiée, rare (5 sur 906) ; elles ne bloquent pas la fusion,
-  conformément à la conception (cause hors de portée mesurée et consignée), à condition que Nicolas n'y voie pas de
+  conformément à la conception (cause hors de portée mesurée et consignée), à condition que JuneI n'y voie pas de
   gêne. Si une saccade occasionnelle se voit, elle est à reprendre ; l'image de 87 ms est la seule vraiment longue.
 - **Limite de la mesure.** Série relevée sur une seule machine, écran calme, après deux séries invalides écartées.
 
@@ -2853,7 +2853,7 @@ donc pas tenu à la lettre ; l'écart, soumis à Nicolas à la recette, est acce
 
 ### D117 · Pas de lien entre les animations et le profil d'énergie dans ce lot
 
-2026-11-04. **Les animations ne dépendent pas du profil d'énergie (décision de Nicolas).** Couper les animations
+2026-11-04. **Les animations ne dépendent pas du profil d'énergie (décision de JuneI).** Couper les animations
 décoratives longues en `power-saver` reste une idée, gardée pour L2-13 (indicateur d'énergie et son popover).
 
 - **Raison.** Les mouvements d'un popover sont courts et ne coûtent rien au repos (D109, D113) ; un second réglage
@@ -2866,7 +2866,7 @@ décoratives longues en `power-saver` reste une idée, gardée pour L2-13 (indic
 2026-11-04. **À l'ouverture du popover réseau, le cadre attend `motion.delays.liste` (30 ms) avant de se déployer, et les
 réseaux revenus pendant cette attente paraissent d'emblée.** L'icône réagit aussitôt : seule la forme attend. Le contrat
 est générique : un contenu hébergé peut exposer `pretAMontrer`, que `CadrePopovers` lit ; sans cette propriété, il est
-prêt tout de suite. Défaut signalé par Nicolas à la recette de L2-06.
+prêt tout de suite. Défaut signalé par JuneI à la recette de L2-06.
 
 - **Raison.** Du Bluetooth (319 px) au Wi-Fi (381 px), le cadre raccourcissait puis s'allongeait. Comme le contenu reste
   construit (D113) et que la liste se vide à l'arrêt du balayage, le panneau Wi-Fi fermé ne mesurait que 189 px ; ses
@@ -2895,14 +2895,14 @@ règles par `~/.codex/AGENTS.md`, relié depuis `codex/AGENTS.md` de `dunei-atel
   ses instructions globales dans tous les dossiers, même ceux auxquels il n'a pas accordé sa confiance : c'est le seul
   endroit qui le couvre partout.
 - **Règle d'installation.** Une dépendance va d'abord dans le projet. Si elle doit aller sur le système, Codex s'arrête et
-  propose une ligne pour `paquets.toml`, avec sa raison ; Nicolas décide. `~/DuneI` et `~/dunei-atelier` sont en lecture
+  propose une ligne pour `paquets.toml`, avec sa raison ; JuneI décide. `~/DuneI` et `~/dunei-atelier` sont en lecture
   seule pour lui, sauf demande explicite.
 - **Écartés.** Le script officiel échappe à `paquets.toml` sans rien apporter : le paquet (0.166.0) est plus récent que la
   dernière version indexée par la documentation (0.165.0). Relier `config.toml` mêlerait à l'atelier les dossiers de
   confiance que Codex y écrit lui-même ; `auth.json` reste de toute façon hors de l'atelier.
 - **rtk.** Le crochet `rtk hook codex` est posé par `codex/hooks.json`, relié comme les instructions, et la consigne de
   lecture des sorties entre directement dans `codex/AGENTS.md`. `rtk init --codex` n'est pas lancé : il écrirait à travers
-  le lien une référence en chemin absolu, propre à la machine. Codex exige en plus que Nicolas approuve le crochet une fois ;
+  le lien une référence en chemin absolu, propre à la machine. Codex exige en plus que JuneI approuve le crochet une fois ;
   cette approbation reste locale à la machine et se refait après une réinstallation.
 
 *Touché : `paquets.toml`, `atelier.toml`, `tests/test_atelier.py`, `dunei-atelier` (`codex/AGENTS.md`, `codex/hooks.json`, README), backlog,
@@ -2913,7 +2913,7 @@ carnet, notes de direction.*
 ### D120 · La fenêtre du double appui du bouton marche passe de 1 s à 0,4 s
 
 2026-11-05. **Le second appui ne met en veille que s'il suit le premier de 0,4 s au plus.** Le reste de D106 ne change
-pas. Défaut signalé par Nicolas : veille non voulue à 14:08:13, 36 s après une reprise.
+pas. Défaut signalé par JuneI : veille non voulue à 14:08:13, 36 s après une reprise.
 
 - **Raison.** Le journal montre cinq appuis en 19 s après cette reprise, dont les deux derniers à 0,501 s d'écart. Le même
   motif a produit les veilles non voulues du 2026-11-03 à 20:50:07 (0,751 s) et du 2026-11-04 à 21:10:25 (0,752 s). D106
@@ -2931,7 +2931,7 @@ pas. Défaut signalé par Nicolas : veille non voulue à 14:08:13, 36 s après u
 - **Écartés.** SUPER + bouton marche, immunisé contre les fantômes, mais qui prend deux mains : gardé en réserve si le
   défaut revient. Une garde après le réveil : D106 a relevé des fantômes à plus de 6 min. Exiger un silence avant le
   premier appui : un double appui volontaire a suivi un autre appui de 2 s le 2026-11-03 à 13:55.
-- **Recette.** Nicolas a validé à l'écran le 2026-11-05 : l'appui de 0,281 s met en veille, et une paire à 0,480 s reste
+- **Recette.** JuneI a validé à l'écran le 2026-11-05 : l'appui de 0,281 s met en veille, et une paire à 0,480 s reste
   sans effet. Si des doubles appuis volontaires échouent à l'usage, la fenêtre se relève sans dépasser 0,5 s.
 - **BIOS.** `caladan` est en 1.25 (2022), EC 1.22. Une recherche n'a trouvé aucun correctif documenté de ce symptôme, sur
   des journaux de versions lus en partie seulement ; la mise à jour devient L1-27.
@@ -2945,14 +2945,14 @@ pas. Défaut signalé par Nicolas : veille non voulue à 14:08:13, 36 s après u
 
 2026-11-06. **L'image du bureau est affichée par un module `Fond` de la coque Quickshell, dans une `PanelWindow` par écran
 au niveau `Background`, et choisie par la commande `dunei-fond`.** Le démon que L2-27 prévoyait de déclarer dans
-`session.toml` n'existe pas. C'est le choix de Nicolas, à qui awww a été présenté.
+`session.toml` n'existe pas. C'est le choix de JuneI, à qui awww a été présenté.
 
-- **Raison.** L'harmonie entre DuneI et le fond d'écran compte pour Nicolas, et le geste de changement doit être animé
+- **Raison.** L'harmonie entre DuneI et le fond d'écran compte pour JuneI, et le geste de changement doit être animé
   avec le vocabulaire de la bible. Le calque emploie le `Ressort` de la coque, publie le fond réellement affiché et ne
   demande aucun paquet ni aucune ligne dans la session.
 - **Conséquence acceptée.** Si la coque tombe, l'aplat `surface-base` du compositeur reparaît jusqu'à sa relance.
 - **Transition.** La nouvelle image part du bas de l'écran et monte jusqu'à couvrir l'ancienne, qui ne bouge pas. Le
-  ressort est `spectacle`, réglage `out`, retenu par Nicolas à l'écran parmi trois durées ; aucun jeton de mouvement n'est
+  ressort est `spectacle`, réglage `out`, retenu par JuneI à l'écran parmi trois durées ; aucun jeton de mouvement n'est
   créé. L'interruption pendant une montée relève de D123. Au démarrage de la coque, l'image se pose d'un coup, grâce à la règle de calque `no_anim` générée pour `dunei-fond`, et à
   `Theme.bureauLu`, sans lequel la lecture asynchrone de `bureau.json` déclencherait une montée.
 - **Mouvement réduit.** Deux ressorts séparés : `montee` pour le déplacement, et `apparition`, qui déclare
@@ -2966,12 +2966,12 @@ au niveau `Background`, et choisie par la commande `dunei-fond`.** Le démon que
   (+42 Mo), à comparer à 381 Mo pour une coque en service depuis longtemps avant la relance, dont l'origine n'a pas été
   recherchée. Processeur au repos, une fois l'image posée : 1 puis 2 tics sur 10 s, contre 6 tics sur 10 s sur l'aplat ;
   le calque n'ajoute donc aucun coût mesurable au repos.
-- **Recette.** Nicolas a validé à l'écran le 2026-11-06 : montée, bascule du texte de la barre, pose sans animation après
+- **Recette.** JuneI a validé à l'écran le 2026-11-06 : montée, bascule du texte de la barre, pose sans animation après
   une relance de la coque, verre vivant sur l'image, réveil de veille et reprise après réouverture de session. Claude a
   essayé le mouvement réduit : sur six captures rapprochées, l'image ne se déplace pas, mais aucune ne montre un état
   intermédiaire du fondu, qui reste prouvé par `test_mouvement_reduit` avec des ressorts ralentis. L'écran externe n'a pas
   été éprouvé, faute d'écran branché.
-- **Écarté.** awww, présenté à Nicolas, qui a préféré le calque ; aucun autre démon n'a été retenu à l'essai.
+- **Écarté.** awww, présenté à JuneI, qui a préféré le calque ; aucun autre démon n'a été retenu à l'essai.
 
 *Touché : `coque/Fond/`, `coque/shell.qml`, `coque/Theme/`, `config/bin/dunei-fond`, `tokens.toml`, émetteurs Quickshell et
 Hyprland, `deploy.py`, tests, fiche et plan du 2026-11-06, bible (chapitre 2, annexe E), backlog (L2-27, L2-60 à L2-62),
@@ -2998,11 +2998,11 @@ sinon donné un texte clair sur un fond clair. Le seuil et les deux jeux de text
 
 ### D123 · La montée est interruptible, et `dunei-fond` n'accepte que ce que la coque affiche
 
-2026-11-07, après la relecture finale. Nicolas a tranché les deux points qu'elle soulevait.
+2026-11-07, après la relecture finale. JuneI a tranché les deux points qu'elle soulevait.
 
 **La montée s'interrompt.** La fiche v0.2 laissait une demande attendre la fin du vol, ce que contredit la bible,
 chapitre 6 : « Toute animation est interruptible […] Jamais de file d'attente. » Une exception écrite lui a été proposée, et
-Nicolas a préféré se conformer à la bible.
+JuneI a préféré se conformer à la bible.
 
 - **Comportement.** L'image demandée pendant une montée décode dans une couche cachée, puis monte du bas de l'écran
   par-dessus celle qui vole, qui finit sa course dessous. Rien ne disparaît ni ne coupe, y compris pour revenir à l'image
@@ -3013,7 +3013,7 @@ Nicolas a préféré se conformer à la bible.
   la dernière demande compte : elle remplace celle qui décodait, sans file d'attente.
 - **Premier essai, écarté à l'écran.** Remplacer à la même hauteur l'image qui monte : le décodage de la suivante prend
   plusieurs centaines de millisecondes, si bien que le remplacement tombait en fin de course, et un retour à l'image en
-  place faisait disparaître la montée d'un coup. Nicolas l'a vu le 2026-11-07 et a choisi la montée par-dessus, qu'il a
+  place faisait disparaître la montée d'un coup. JuneI l'a vu le 2026-11-07 et a choisi la montée par-dessus, qu'il a
   validée à l'écran le même jour.
 
 **Les formats sont déclarés.** Pillow lit des formats que Qt n'affiche pas : `dunei-fond x.webp` annonçait un succès, la
@@ -3035,7 +3035,7 @@ minuteur…) : la presqu'île ne sait toujours rien de son contenu (D98).
   jeton `presquile.sortie` (0,50), il est cédé à un conteneur de départ, découpé à la forme, où il finit son fondu
   pendant que la forme s'étire déjà : il reste centré et ne déborde pas de l'encoche qui change de taille.
 - **Raison du chevauchement.** La première version attendait que l'ancien contenu ait entièrement disparu avant
-  d'étirer la forme. À la recette, Nicolas a trouvé l'ouverture trop lente : il fallait attendre la disparition des points
+  d'étirer la forme. À la recette, JuneI a trouvé l'ouverture trop lente : il fallait attendre la disparition des points
   des bureaux. Le seuil est un jeton pour rester réglable à l'écran.
 - **Reprise de vitesse.** À la cession, le ressort de départ reprend l'opacité **et la vitesse** de l'ancien, par la
   nouvelle fonction `Ressort.reprendre(x, v)` : poser seulement la valeur faisait repartir la vitesse de zéro, et le fondu
@@ -3065,11 +3065,11 @@ droite : elle couvre toute la largeur de l'écran, et l'encoche se centre dedans
 grande taille visée, reste fixe pendant le mouvement, et ne redescend qu'à l'arrêt du ressort.**
 
 - **Raison.** La surface suivait la taille animée de l'encoche. À l'ouverture, elle s'élargissait d'un coup et l'encoche
-  se recentrait une image avant que Hyprland ne recentre la surface : Nicolas voyait la forme décalée à gauche, puis
+  se recentrait une image avant que Hyprland ne recentre la surface : JuneI voyait la forme décalée à gauche, puis
   grandir. À la rétractation, elle changeait de taille à chaque image, et chaque image attendait l'aller-retour de
   configuration avec le compositeur : la rétractation était saccadée.
 - **Clics et flou.** Le masque de saisie suit toujours le seul corps de l'encoche : le reste de la surface est
-  transparent et laisse passer les clics vers la barre et les fenêtres. Nicolas l'a vérifié à l'écran.
+  transparent et laisse passer les clics vers la barre et les fenêtres. JuneI l'a vérifié à l'écran.
 - **Dépassement.** Le léger dépassement du ressort `window` (moins d'un pixel) n'agrandit pas la surface : il déborde
   dans la marge réservée à l'ombre.
 
@@ -3080,7 +3080,7 @@ grande taille visée, reste fixe pendant le mouvement, et ne redescend qu'à l'a
 2026-11-07 (L2-60). **SUPER + W ouvre, dans la presqu'île de l'écran actif, le module `coque/Galerie/Galerie.qml`, qui
 montre `~/Documents/Images/Wallpapers` en bande de vignettes ; Entrée ou un clic appliquent l'image par `dunei-fond`.**
 Le module suit le contrat de D98 ; `coque/Galerie/Ouvreuse.qml`, unique dans `shell.qml`, choisit la presqu'île, gère
-l'exclusivité avec les popovers de la barre (D108) et applique le choix. Les décisions de Nicolas prises sur maquettes
+l'exclusivité avec les popovers de la barre (D108) et applique le choix. Les décisions de JuneI prises sur maquettes
 sont dans la fiche du 2026-11-07.
 
 - **Raccourci par IPC plutôt que `GlobalShortcut`.** L'ouvreuse porte un `IpcHandler` de cible `galerie`, avec
@@ -3094,14 +3094,14 @@ sont dans la fiche du 2026-11-07.
   d'opacité 0,30, et aucune couleur n'est recalculée. Échelle et voile suivent un ressort `state`.
 - **Vignettes.** Une `Image` asynchrone sans cache, décodée à la taille affichée multipliée par l'échelle de la fenêtre
   (D82, D121), recadrée au centre, rotation EXIF appliquée. Aucun cache de miniatures sur disque : les mesures de la
-  fiche (« Les vignettes ») en décident avec Nicolas.
+  fiche (« Les vignettes ») en décident avec JuneI.
 - **Mesures, 2026-11-07, sur une coque d'essai (plateforme offscreen).** Sur le dossier réel (4 images, 9 Mo), les trois
   vignettes centrales sont décodées environ 275 à 290 ms après la commande, au début du fondu d'entrée. Sur trente
   images lourdes générées (JPEG 6000 × 4000 et PNG 3840 × 2160, 467 Mo), elles le sont 830 à 910 ms après la commande,
   bien après la fin de l'étirement : les vignettes paraissent d'abord à l'échelon de la presqu'île. La mémoire PSS de
   la coque d'essai passe de 59 Mo à environ 100 Mo pendant la galerie et ne redescend pas après la fermeture, mais reste
   stable d'une ouverture à l'autre (cinq ouvertures), et aucune galerie ne survit à sa fermeture. Processeur au repos
-  après fermeture : 0,2 à 0,3 %. Ces deux constats sont soumis à Nicolas avant tout cache de miniatures.
+  après fermeture : 0,2 à 0,3 %. Ces deux constats sont soumis à JuneI avant tout cache de miniatures.
 
 *Touché : `coque/Galerie/`, `coque/shell.qml`, `coque/Presquile/Presquile.qml` (fenêtre exposée au grab),
 `config/hypr/donnees/raccourcis.lua`, `tokens.toml` (`[galerie]`), émetteur Quickshell, tests, fiche et plan du
@@ -3132,7 +3132,7 @@ ne charge sa vignette, par un `Loader`, qu'à moins d'un pas de la partie visibl
 `WlrKeyboardFocus.None` ; sa levée, par un clic en dehors, referme la galerie.** C'est le motif d'`Overlay`.
 
 - **Raison.** La fiche demandait d'éprouver que les flèches arrivent dès l'ouverture, sans clic préalable, avant de
-  décider s'il fallait passer la presqu'île en focus exclusif le temps de l'ouverture. Nicolas l'a constaté à l'écran le
+  décider s'il fallait passer la presqu'île en focus exclusif le temps de l'ouverture. JuneI l'a constaté à l'écran le
   2026-11-07 : les flèches répondent aussitôt. Le focus exclusif n'est donc pas employé.
 - **Délai et focus.** Quand la presqu'île entre en phase d'entrée, le module prend le focus et le délai d'abandon de
   deux secondes repart de zéro : tout le délai court une fois la bande visible, et non pendant l'étirement.
@@ -3147,7 +3147,7 @@ actif est l'écran de Quickshell dont le nom vaut `Hyprland.focusedMonitor.name`
 - **Plein écran.** `HyprlandWorkspace.hasFullscreen` existe dans Quickshell 0.3.2, notifié par l'événement `fullscreen`
   de Hyprland, et concorde avec `hyprctl -j workspaces`. Sans lui, la presqu'île, sur la couche `Top`, serait cachée par
   la fenêtre tout en prenant le clavier. Le cas vrai n'a pas été éprouvé sur la machine, faute de pouvoir passer une
-  fenêtre de Nicolas en plein écran pendant les essais ; l'essai automatique le simule.
+  fenêtre de JuneI en plein écran pendant les essais ; l'essai automatique le simule.
 - **Écran actif par son nom.** La fiche prévoyait `Hyprland.monitorFor(écran) === Hyprland.focusedMonitor`. Éprouvée dans
   une coque de sonde, cette liaison reste nulle après le remplissage de `focusedMonitor` : elle ne se réévalue pas. La
   comparaison par nom, déjà employée par `Overlay`, se réévalue bien.
@@ -3157,12 +3157,12 @@ actif est l'écran de Quickshell dont le nom vaut `Hyprland.focusedMonitor.name`
 
 ### D130 · `navigate` devient un ressort posé, d'environ 0,35 s, sans rebond
 
-2026-11-07, décision de Nicolas à la recette de la galerie. **`[transitions.navigate]` passe à masse 1, raideur 400,
+2026-11-07, décision de JuneI à la recette de la galerie. **`[transitions.navigate]` passe à masse 1, raideur 400,
 amortissement 41 : ζ ≈ 1,02, aucun dépassement, établissement à ±1 % en 353 ms au lieu de 186 ms.**
 
-- **Raison.** Nicolas trouvait le glissement de la bande trop rapide et brut, et la bascule des bureaux aussi. Il a
+- **Raison.** JuneI trouvait le glissement de la bande trop rapide et brut, et la bascule des bureaux aussi. Il a
   demandé un mouvement « posé, 0,35 s, sans rebond », pour les deux. Parmi les réglages voisins simulés (360/38, 380/40,
-  420/42), 400/41 est le plus proche de 0,35 s avec une marge d'amortissement. Nicolas l'a validé à l'écran : « top, on
+  420/42), 400/41 est le plus proche de 0,35 s avec une marge d'amortissement. JuneI l'a validé à l'écran : « top, on
   le garde ».
 - **Portée.** Le même ressort sert au glissement de la galerie et aux éléments `workspacesIn` et `workspacesOut` de
   Hyprland, dont la courbe est identique puisque la masse vaut 1. Il reste symétrique (bible, chapitre 6).
@@ -3171,11 +3171,11 @@ amortissement 41 : ζ ≈ 1,02, aucun dépassement, établissement à ±1 % en 3
 
 ### D131 · Valider met le choix en valeur avant de refermer
 
-2026-11-07, décision de Nicolas à la recette de la galerie. **À la validation, les vignettes non choisies s'effacent en
+2026-11-07, décision de JuneI à la recette de la galerie. **À la validation, les vignettes non choisies s'effacent en
 fondu, la choisie reste seule `galerie.tenue` millisecondes (200), puis la presqu'île se rétracte. La montée du fond
 part dès la validation.**
 
-- **Raison.** La première version refermait aussitôt : Nicolas trouvait la validation sans mise en valeur. Il a choisi
+- **Raison.** La première version refermait aussitôt : JuneI trouvait la validation sans mise en valeur. Il a choisi
   « les autres s'effacent », la choisie restant environ 0,2 s pendant la montée, puis la rétractation.
 - **Déroulé.** La galerie émet `choisi(chemin)` dès la validation, sur lequel l'ouvreuse appelle `dunei-fond`, puis
   `fini(chemin)` après l'effacement (`reveal` sortant, environ 200 ms) et la tenue, sur lequel elle referme : environ
@@ -3195,7 +3195,7 @@ taille : sa hauteur est un plancher, l'entrée `reserve` de la scène, égal à 
 mouvement et ne redescend plus à son arrêt.** La largeur pleine de D125 est conservée.
 
 - **Raison.** D125 faisait monter la surface au départ d'un mouvement et la rabaissait à l'arrêt du ressort de
-  hauteur. Nicolas a relevé deux défauts, qui ont une seule cause : le changement de taille de la surface de calque.
+  hauteur. JuneI a relevé deux défauts, qui ont une seule cause : le changement de taille de la surface de calque.
   Quickshell envoie `set_size` au polissage d'une image, avant que Qt n'ait un tampon de la nouvelle taille, et
   Hyprland 0.57 étire le tampon courant dans la boîte de la couche. À la fermeture, le tampon de 138 px est écrasé dans
   48 px pendant une image, la boîte repasse à 138 px pendant deux images, puis à 48 : l'encoche s'écrase et se redresse,
@@ -3215,7 +3215,7 @@ mouvement et ne redescend plus à son arrêt.** La largeur pleine de D125 est co
   non mesuré côté processeur graphique.
 - **Résultat mesuré.** Deux `set_size(0, 138)` en tout, à la création ; aucun pendant les ouvertures et fermetures ;
   la couche mesure 1536 × 138 sur tous les relevés ; plus aucune image ni échange de plus de 20 ms à la fermeture
-  (contre 33 et 51 ms) ; première et deuxième ouvertures identiques à la milliseconde près. Nicolas l'a validé à l'écran :
+  (contre 33 et 51 ms) ; première et deuxième ouvertures identiques à la milliseconde près. JuneI l'a validé à l'écran :
   première ouverture fluide, plus de rebond.
 
 *Touché : `coque/Presquile/Scene.qml` (`reserve`, `tenir`), `coque/Presquile/Presquile.qml`, `coque/Galerie/Ouvreuse.qml`
@@ -3238,11 +3238,11 @@ place, la forme qui se rétracte la découpant par le bas.**
   refait, voulu.
 - **Raison de la hauteur figée.** L'ancien contenu restait lié au centre vertical de la scène : pendant que la forme
   s'étirait, il descendait de la moitié de l'étirement (45 px) alors qu'il s'effaçait encore, et paraissait remonter
-  par rapport au bord bas de la forme. Nicolas voyait les points des bureaux « bouger verticalement ». Figée, sa position
+  par rapport au bord bas de la forme. JuneI voyait les points des bureaux « bouger verticalement ». Figée, sa position
   reste à 0,00 px d'écart à chaque image, aux deux ouvertures. Sans risque : un contenu en sortie ne revient jamais, le
   module suivant est toujours une instance neuve.
 - **Changement visible à la fermeture.** La galerie sortante ne remonte plus avec la forme ; elle reste en place et la
-  forme la découpe par le bas pendant son fondu. Nicolas l'a validé à l'écran.
+  forme la découpe par le bas pendant son fondu. JuneI l'a validé à l'écran.
 - **Précision sur D124.** Le chevauchement des trois temps est inchangé ; seul le placement vertical de l'ancien contenu
   change.
 
@@ -3255,7 +3255,7 @@ place, la forme qui se rétracte la découpant par le bas.**
 géantes de 2 Mo à la coque que si elle les demande explicitement (`MADV_HUGEPAGE`), ce que ni Quickshell ni jemalloc ne
 font. Le reste du système garde le réglage du noyau.**
 
-- **Constat.** Nicolas a remarqué que la coque ne rendait pas la mémoire après la galerie. Sur une coque d'essai, la
+- **Constat.** JuneI a remarqué que la coque ne rendait pas la mémoire après la galerie. Sur une coque d'essai, la
   mémoire PSS passait de 66 à 103 Mo et ne redescendait pas ; sur la coque réelle, la PSS atteignait environ 1 Go.
 - **Cause établie par la mesure.** Ni objets QML survivants, ni cache de pixmaps, ni allocateur seul : `qs` est lié à
   jemalloc 5.4, qui rend bien au noyau les pages libérées (son bilan interne retombe de 42 à 11 Mio), mais `caladan`
@@ -3268,7 +3268,7 @@ font. Le reste du système garde le réglage du noyau.**
   son tas) : sans objet.
 - **Mesures.** Sur la coque d'essai avec un PNG 4K : retenu +32 Mo par défaut, +2 Mo en madvise ; au repos, 66 Mo
   contre 34 Mo. Sur le dossier réel, +37 contre +7 Mo ; sur trente images lourdes, +33 contre +6 Mo. **Sur la coque réelle
-  de Nicolas, après redémarrage : 971 Mo de PSS dont 811 Mo en pages géantes, contre 160 Mo et aucune page géante.**
+  de JuneI, après redémarrage : 971 Mo de PSS dont 811 Mo en pages géantes, contre 160 Mo et aucune page géante.**
 - **`madvise` plutôt que `disable`.** Même gain mesuré (vérifié avec `systemd-run` : 62 Mio de pages géantes sur 64 en
   `inherit`, aucune en `madvise` et en `disable`), et un composant qui demanderait explicitement des pages géantes les
   obtiendrait encore. Il faut systemd 260 ou plus ; `caladan` a la 262.
@@ -3280,25 +3280,25 @@ font. Le reste du système garde le réglage du noyau.**
 
 ### D135 · Le gros dossier d'images est accepté tel quel ; le cache de vignettes et les pages géantes du système vont au backlog
 
-2026-11-07, décision de Nicolas à la fin de la recette de la galerie. **Sur un gros dossier d'images lourdes (trente
-images, 467 Mo), les vignettes centrales arrivent environ 0,6 s après la fin de l'étirement : Nicolas l'accepte. Le
+2026-11-07, décision de JuneI à la fin de la recette de la galerie. **Sur un gros dossier d'images lourdes (trente
+images, 467 Mo), les vignettes centrales arrivent environ 0,6 s après la fin de l'étirement : JuneI l'accepte. Le
 cache de miniatures sur disque, qui rendrait l'ouverture instantanée et la mémoire basse, devient L2-63. Passer tout le
 système en pages géantes `madvise` devient L2-64, à trancher.**
 
 - **Raison.** Le correctif de D134 a ramené la mémoire à un niveau sans commune mesure avec le coût de crête du décodage
-  (+6 Mo retenus sur le dossier lourd) ; le dossier réel de Nicolas, de quatre images, affiche ses vignettes au début du
+  (+6 Mo retenus sur le dossier lourd) ; le dossier réel de JuneI, de quatre images, affiche ses vignettes au début du
   fondu d'entrée. Le cache de miniatures reste utile, car le décodage pleine taille d'un PNG 4K a une crête de 32 Mio et le
   retard sur un gros dossier disparaîtrait, mais il n'est plus pressé. Il lève ce que D126 laissait à trancher
   « d'après les mesures ».
 - **Pages géantes du système.** Régler `/sys/kernel/mm/transparent_hugepage/enabled` sur `madvise`, ou
   `transparent_hugepage=madvise` sur la ligne du noyau, profiterait sans doute aux autres processus à jemalloc ou à tas
-  épars. C'est un choix de machine, hors de la galerie et plus large que l'unité de la coque : Nicolas le tranchera.
+  épars. C'est un choix de machine, hors de la galerie et plus large que l'unité de la coque : JuneI le tranchera.
 
 *Touché : backlog (L2-63, L2-64), fiche du 2026-11-07.*
 
 ### D136 · La colonne d'une fenêtre de réglages est une bande de verre pleine hauteur, sans plateau détaché (écart à D104)
 
-2026-11-08, décision de Nicolas à la recette du verre du jour (L2-61). **La barre latérale d'une fenêtre de réglages
+2026-11-08, décision de JuneI à la recette du verre du jour (L2-61). **La barre latérale d'une fenêtre de réglages
 n'est plus un plateau détaché, retiré de 8 px et arrondi : c'est une colonne `surfacePanel` qui occupe toute la hauteur,
 collée au bord gauche de la fenêtre, sans rayon propre. Son opacité est portée par un jeton à part,
 `glass.sidebar_opacity` : 0,90 le jour, la colonne étant alors du verre flouté par le compositeur ; 1,0 la nuit, la
@@ -3306,7 +3306,7 @@ colonne restant opaque. La zone de contenu, à droite, garde `surfaceWindow` opa
 
 - **Raison.** Le jour, la colonne et le contenu, tous deux très clairs, se confondaient : le faible contraste ne séparait
   pas la navigation de la page. Les essais du 2026-11-06 avaient retenu la combinaison colonne de verre à 90 % et contenu
-  opaque ; Nicolas l'a validée à l'écran le 2026-11-08, devant son fond d'écran et devant un terminal noir. Il a voulu
+  opaque ; JuneI l'a validée à l'écran le 2026-11-08, devant son fond d'écran et devant un terminal noir. Il a voulu
   que la nuit prenne la même forme, pour uniformiser : seule l'opacité change d'un moment à l'autre.
 - **Mise en œuvre.** La fenêtre de coque est transparente ; son fond est dessiné par deux surfaces, la colonne en verre
   et le contenu opaque. `Surface` reçoit `cleVerre`, la clé du jeton de verre à lire (par défaut son élévation), et
@@ -3323,12 +3323,12 @@ bible (chapitres 5 et 7), backlog (L2-61).*
 
 ### D137 · Le verre de la presqu'île a son propre jeton, séparé de E3 : 0,82 le jour, 0,60 la nuit
 
-2026-11-08, décision de Nicolas à la recette du verre du jour (L2-61). **La presqu'île ne lit plus l'opacité de E3 : elle
+2026-11-08, décision de JuneI à la recette du verre du jour (L2-61). **La presqu'île ne lit plus l'opacité de E3 : elle
 lit `glass.presquile_opacity`, à 0,82 le jour et 0,60 la nuit. Les popovers et les menus restent sur E3, à 0,60 jour et
 nuit : leur verre est validé tel quel, ce qui tranche la question que D103 laissait ouverte.**
 
 - **Raison.** Le jour, à 60 %, la presqu'île prenait trop la couleur du fond d'écran et ses points se lisaient mal. Les
-  essais du 2026-11-06 avaient retenu 82 % ; Nicolas l'a validé à l'écran le 2026-11-08. La nuit, 0,60 convenait déjà.
+  essais du 2026-11-06 avaient retenu 82 % ; JuneI l'a validé à l'écran le 2026-11-08. La nuit, 0,60 convenait déjà.
 - **Contrôle Hyprland.** `presquile_opacity` est une couche de verre : il entre dans le plafond que
   `glass.ignore_alpha` (0,58) doit rester sous, au même titre que E2 et E3.
 
@@ -3358,7 +3358,7 @@ coque. Aucun sondage de `wpctl` ni de `pw-dump`.**
 
 ### D139 · La presqu'île devient une jauge : forme, ressort, jointures et glissements
 
-2026-11-08, décision de Nicolas aux maquettes (variante D) puis à la recette 1 de L2-12. **À chaque changement de volume,
+2026-11-08, décision de JuneI aux maquettes (variante D) puis à la recette 1 de L2-12. **À chaque changement de volume,
 la presqu'île s'élargit à 240 px et se remplit d'accent de gauche à droite : l'icône du seuil à gauche, le pourcentage à
 droite, le tout posé sur le remplissage. La surface ne change pas de taille (D132) ; seule la forme dessinée s'étire.**
 
@@ -3368,7 +3368,7 @@ droite, le tout posé sur le remplissage. La surface ne change pas de taille (D1
   pour n'en dupliquer aucune courbe.
 - **Jointures (recette 1).** Le remplissage couvre aussi les évasements de l'encoche, sans en déborder : le gauche est
   teint dès 1 %, le droit seulement à 100 % ou à la pleine largeur, par un fondu d'opacité de nature « state ». Le premier
-  essai teignait le droit progressivement sur sa dernière largeur ; Nicolas l'a jugé moins net que l'apparition d'un seul
+  essai teignait le droit progressivement sur sa dernière largeur ; JuneI l'a jugé moins net que l'apparition d'un seul
   coup à 100 %.
 - **Pourcentage en `text-secondary`.** La maquette approuvée l'écrit ainsi ; l'encre sur accent (`onAccent`) devenait
   illisible de jour dès que le chiffre tombait hors du remplissage, sur le verre à 82 % (D137).
@@ -3384,7 +3384,7 @@ droite, le tout posé sur le remplissage. La surface ne change pas de taille (D1
 
 ### D140 · Le son ne se rétablit que par F1 ou par l'icône de la jauge ; le message « Son actif » devient un genre à part
 
-2026-11-08, décision de Nicolas au cadrage puis à la recette 1 de L2-12. **Seuls F1 et un clic sur l'icône de la jauge du
+2026-11-08, décision de JuneI au cadrage puis à la recette 1 de L2-12. **Seuls F1 et un clic sur l'icône de la jauge du
 popover rétablissent une sortie coupée. F2 et F3 changent le niveau d'une sortie coupée sans la rétablir, et glisser dans
 la jauge du popover non plus. La coupure et le rétablissement sont annoncés par le genre « son » de `annonce`, avec
 « Coupé » centré sur gris, puis « Son actif » centré sur accent.**
@@ -3396,7 +3396,7 @@ la jauge du popover non plus. La coupure et le rétablissement sont annoncés pa
   les entrées. Un changement de niveau pendant un état rétabli rend la jauge ordinaire ; pendant un état coupé, il garde
   « Coupé » centré, le remplissage suivant le niveau en gris.
 - **Rétablissement de WirePlumber.** Quand WirePlumber rétablit lui-même le volume ou la sourdine d'une nouvelle sortie,
-  c'est la garde de liaison de D141 qui l'écarte ; « Son actif » ne répond donc qu'à un geste de Nicolas.
+  c'est la garde de liaison de D141 qui l'écarte ; « Son actif » ne répond donc qu'à un geste de JuneI.
 - **Textes.** `annonce.texte` porte les libellés de ces genres à titre descriptif ; `Volume.qml` écrit ses propres
   littéraux, à unifier un jour (mineur noté à la revue finale).
 
@@ -3404,7 +3404,7 @@ la jauge du popover non plus. La coupure et le rétablissement sont annoncés pa
 
 ### D141 · Toute source de changement ouvre la presqu'île, avec une garde de liaison et le silence du popover
 
-2026-11-08, décision de Nicolas au cadrage de L2-12. **La presqu'île s'ouvre pour tout changement de volume ou de
+2026-11-08, décision de JuneI au cadrage de L2-12. **La presqu'île s'ouvre pour tout changement de volume ou de
 sourdine de la sortie par défaut, et de sourdine de l'entrée par défaut, quelle qu'en soit la source : touches, boutons du
 Bose NC 700, application. Le déclenchement se lit dans `volumesChanged` et `mutedChanged`, sans exception pour les
 touches.**
@@ -3428,7 +3428,7 @@ touches.**
 
 ### D142 · Les changements de sortie et de micro s'annoncent par comparaison au dernier nœud non nul, avec une fusion de 150 ms
 
-2026-11-08, décision de Nicolas au cadrage de L2-12, calée sur les mesures de la tâche 1 (Bose allumé puis éteint).
+2026-11-08, décision de JuneI au cadrage de L2-12, calée sur les mesures de la tâche 1 (Bose allumé puis éteint).
 **Quand la sortie par défaut change d'elle-même, la presqu'île annonce le nouvel appareil (icône pleine, nom, fond
 accent, remplissage glissant jusqu'à la pleine largeur). Il en va de même du micro. Sortie et entrée qui basculent vers le
 même appareil ne font qu'une annonce, celle de la sortie.**
@@ -3441,10 +3441,10 @@ même appareil ne font qu'une annonce, celle de la sortie.**
 - **Fusion symétrique.** L'entrée arrivant avant la sortie, son annonce est retenue 150 ms (`attenteEntree`) et annulée si
   une annonce de sortie survient dans l'intervalle ou vient de passer dans la seconde précédente. Coût : 150 ms de
   retard pour un changement de micro seul (casque filaire branché). Le rallumage du Bose n'avait pas été mesuré ; le
-  supposé symétrique a été validé à l'écran par Nicolas.
+  supposé symétrique a été validé à l'écran par JuneI.
 - **Résultat à l'extinction.** Exactement une annonce « Haut-parleurs », sans annonce de micro ni volume rétabli.
 - **Bascule à la connexion du Bose.** Elle reste à WirePlumber, qui rejoue le défaut configuré mémorisé ; DuneI n'écrit rien
-  à la connexion. Nicolas l'a validée à la recette 1.
+  à la connexion. JuneI l'a validée à la recette 1.
 
 *Touché : `EtatAudio.qml`, `audio.js` (`fusionner`, `annonce`), spec (décisions 13 et 14).*
 
@@ -3467,7 +3467,7 @@ bureaux, jamais un volume périmé.**
 
 ### D144 · La jauge a une icône cliquable, la rangée active n'a pas de coche, les listes ne sont pas filtrées, le popover a un `disque`
 
-2026-11-08, décisions de Nicolas au cadrage de L2-12 et rulings d'exécution. **Composants (bible, chapitre 7) : `Jauge`
+2026-11-08, décisions de JuneI au cadrage de L2-12 et rulings d'exécution. **Composants (bible, chapitre 7) : `Jauge`
 gagne un signal `iconeCliquee()` et un état `coupe` (remplissage gris, icône rouge, en fondu) ; `Rangee` marque l'appareil
 actif sans coche, par l'icône en graisse pleine et en accent autonome, le nom en gras et en `text-emphasis`.**
 
@@ -3484,7 +3484,7 @@ actif sans coche, par l'icône en graisse pleine et en accent autonome, le nom e
 - **Contrat `disque`.** `CadrePopovers` accepte un popover sans bascule ronde (`disque: false`). Le popover Son n'a pas de
   rond dans l'en-tête ; sans ce contrat, l'hôte retenait le disque du popover Réseau ou Bluetooth qu'il remplaçait, et
   celui-ci mettait trop longtemps à disparaître (recette 1).
-- **Icône de la barre.** Seuils 33 et 66 conservés (`speaker-none`, `speaker-low`, `speaker-high`). Nicolas a essayé puis
+- **Icône de la barre.** Seuils 33 et 66 conservés (`speaker-none`, `speaker-low`, `speaker-high`). JuneI a essayé puis
   abandonné une icône à trois ondes et des quartiles : une troisième onde ne tient pas dans la boîte de 256 de Phosphor
   sans altérer `speaker-high`. Avant la première liaison, la barre montre quelques millisecondes `audio-volume-muted`
   (mémoire à 0) ; acceptable.
@@ -3495,13 +3495,13 @@ actif sans coche, par l'icône en graisse pleine et en accent autonome, le nom e
 
 ### D145 · Le popover d'énergie donne le temps restant et le choix du profil ; aucune bascule automatique, aucun lien avec les animations
 
-2026-11-08, décisions de Nicolas au cadrage de L2-13. **Un clic sur la batterie de la barre ouvre un popover hébergé qui
+2026-11-08, décisions de JuneI au cadrage de L2-13. **Un clic sur la batterie de la barre ouvre un popover hébergé qui
 donne le pourcentage, suivi sur la même ligne du temps restant (« 7 h 40 restantes », « Plein dans 1 h 10 »), puis le
 choix du profil d'énergie (Économie, Équilibré, Performance) dans un contrôle segmenté. Le profil ne change que par ce
 choix : ni le branchement, ni un seuil de batterie ne le basculent. L'économie ne touche que le système : DuneI ne coupe
 aucune animation en `power-saver`, ce qui referme l'idée gardée pour L2-13 par D117.**
 
-- **Moment fondateur.** Nicolas, en cours, sans chargeur : il veut d'un geste passer en économie et savoir combien de
+- **Moment fondateur.** JuneI, en cours, sans chargeur : il veut d'un geste passer en économie et savoir combien de
   temps il tiendra. Les deux réponses sont donc dans le même popover, sans menu.
 - **Disposition.** Maquette A retenue à l'écran (pourcentage en grand, segments en texte seul), puis, à la recette,
   l'estimation placée à la suite du pourcentage, alignée sur sa ligne de base, au lieu de dessous.
@@ -3510,16 +3510,16 @@ aucune animation en `power-saver`, ce qui referme l'idée gardée pour L2-13 par
 - **Estimation inconnue.** Une estimation nulle, négative ou de moins d'une minute s'affiche « Estimation en cours… »,
   jamais « 0 min ».
 - **Pleine charge.** UPower reste en « charging » à 100 %, quelques secondes avant le plein : chargée, en charge à
-  100 % ou à moins d'une minute du plein, le popover dit « Pleine charge » (recette de Nicolas).
+  100 % ou à moins d'une minute du plein, le popover dit « Pleine charge » (recette de JuneI).
 - **Estimation en rouge.** Sur batterie seulement, à 20 % ou moins (seuil faible d'`energie.toml`), l'estimation
-  s'écrit en `error` ; en charge, elle garde `text-secondary` (décision de Nicolas).
+  s'écrit en `error` ; en charge, elle garde `text-secondary` (décision de JuneI).
 
 *Touché : `coque/Energie/` (`EtatEnergie`, `SuiviEnergie`, `PopoverEnergie`, `energie.js`), `Barre/Batterie.qml`,
 `Barre/Barre.qml`, spec et plan du 2026-11-08, backlog (L2-13).*
 
 ### D146 · L'alerte de batterie passe par la presqu'île, à 20 % puis à 5 %, retenue derrière la galerie et le plein écran
 
-2026-11-08, décisions de Nicolas au cadrage de L2-13. **Sur batterie, la presqu'île s'ouvre une fois à 20 % sur le
+2026-11-08, décisions de JuneI au cadrage de L2-13. **Sur batterie, la presqu'île s'ouvre une fois à 20 % sur le
 symbole d'attention et « Batterie faible » en `warning`, puis une fois à 5 % sur le symbole et « Branchez le chargeur »
 en `error`. Rien ne se répète entre les deux ; le branchement efface l'alerte et réarme les deux paliers. Une alerte qui
 tombe en plein écran ou derrière la galerie de l'écran actif attend, puis s'affiche pour son délai entier (4 s, jeton
@@ -3579,11 +3579,11 @@ l'énergie.*
 
 ### D149 · La page Wi-Fi s'ouvre sur la liste : recherche, réseau joint déplié, autres réseaux, réseaux connus repliés
 
-2026-11-09, décision de Nicolas après les maquettes `colonne-v3` à `colonne-v6` de L2-65. **La page Wi-Fi se lit de haut en
+2026-11-09, décision de JuneI après les maquettes `colonne-v3` à `colonne-v6` de L2-65. **La page Wi-Fi se lit de haut en
 bas dans cet ordre : la recherche, le réseau joint déplié (courbe de débit vivante et tuiles), les autres réseaux à
 portée, puis les réseaux connus en fin de page, repliés.**
 
-- **Pourquoi une liste d'abord.** Nicolas gère ses connexions depuis le popover du réseau ; il ouvre la fenêtre pour
+- **Pourquoi une liste d'abord.** JuneI gère ses connexions depuis le popover du réseau ; il ouvre la fenêtre pour
   regarder en détail, et la première chose qu'il cherche est un réseau précis ou une adresse. La page précédente
   commençait par une grande carte résumée, puis une colonne de droite chargée et mal ordonnée : « ça ne donne pas envie ».
 - **Pourquoi les connus en fin de page.** Ils servent peu : on les consulte pour oublier un réseau ou régler sa priorité,
@@ -3596,14 +3596,14 @@ L2-65.*
 
 ### D150 · Les réglages courants vivent dans le dépliant ; la priorité est un compteur ; la sous-page se réduit à « Réglages avancés… »
 
-2026-11-09, décision de Nicolas. **Les réglages qu'on change vraiment (connexion automatique, priorité, données limitées)
+2026-11-09, décision de JuneI. **Les réglages qu'on change vraiment (connexion automatique, priorité, données limitées)
 se trouvent dans le dépliant du réseau, sur la grille des tuiles. La priorité individuelle d'un profil est un compteur.
 Les libellés sont « Connexion automatique » et « Données limitées ». La sous-page du profil se réduit à « Réglages
 avancés… ».**
 
 - **Grille alignée sur les tuiles.** Les réglages et les tuiles partagent les mêmes trois colonnes : l'œil lit une seule
   grille au lieu de deux mises en page qui se côtoient.
-- **Priorité en compteur, refus des trois crans.** Nicolas a refusé de ramener la priorité à trois crans (basse,
+- **Priorité en compteur, refus des trois crans.** JuneI a refusé de ramener la priorité à trois crans (basse,
   normale, haute) : NetworkManager accepte un entier, et trois crans en cacheraient l'échelle réelle. Il a aussi refusé
   une priorité donnée par l'ordre des profils, qui rend le réglage indirect et fragile. Le compteur du composant
   existant écrit l'entier sans détour.
@@ -3617,17 +3617,17 @@ la fenêtre Réseau.*
 
 ### D151 · La fenêtre Réseau se ferme en « cachant puis détruisant » ; le gel résiduel est accepté, D80 est maintenu
 
-2026-11-09, mesures de la tâche 10 de L2-65 et accord de Nicolas. **La fermeture cache la fenêtre aussitôt, puis la
+2026-11-09, mesures de la tâche 10 de L2-65 et accord de JuneI. **La fermeture cache la fenêtre aussitôt, puis la
 détruit : la fermeture visible dure 76 à 85 ms, au lieu de 650 à 830 ms auparavant. La destruction gèle encore le fil de
-la coque de 73 à 135 ms (quatre mesures sur dix dépassent 100 ms), et l'ouverture jusqu'à 222 ms. Nicolas accepte cet
+la coque de 73 à 135 ms (quatre mesures sur dix dépassent 100 ms), et l'ouverture jusqu'à 222 ms. JuneI accepte cet
 état. Le repli « fenêtre gardée cachée » est écarté, et D80 est maintenu.**
 
 - **Mesures finales.** Fermeture visible 76 à 85 ms ; destruction 60 à 119 ms ; ouverture 187 à 215 ms ; gel du fil de la
   coque pendant la destruction 73 à 135 ms.
 - **Pourquoi D80 tient.** D80 retient Quickshell avec sobriété et sans budget de mémoire permanent. Garder la fenêtre
-  cachée supprimerait le gel, mais en laissant en mémoire une fenêtre que Nicolas n'ouvre qu'à l'occasion : l'économie
+  cachée supprimerait le gel, mais en laissant en mémoire une fenêtre que JuneI n'ouvre qu'à l'occasion : l'économie
   de quelques dizaines de millisecondes ne vaut pas ce coût permanent.
-- **Allègement tenté, puis abandonné.** Nicolas avait d'abord demandé de « chercher à alléger ». Une mesure
+- **Allègement tenté, puis abandonné.** JuneI avait d'abord demandé de « chercher à alléger ». Une mesure
   de l'ouverture (environ 230 ms avant comme après l'allègement de l'arborescence) n'a montré aucun gain ; devant les
   chiffres finaux, il a conclu : « la c'est très ok la vitesse, on peut valider ». L'agent d'allègement a été arrêté et
   la sonde temporaire retirée.
@@ -3637,7 +3637,7 @@ la coque de 73 à 135 ms (quatre mesures sur dix dépassent 100 ms), et l'ouvert
 ### D152 · L'animation de la fenêtre et la double disparition n'appellent aucune correction de Hyprland ; SUPER + glisser est validé
 
 2026-11-09, diagnostic de la tâche 10 de L2-65. **Aucune règle ni aucun correctif de Hyprland n'est nécessaire pour
-l'animation d'ouverture (popin) ni pour la double disparition de la fenêtre. SUPER + glisser, validé par Nicolas à la
+l'animation d'ouverture (popin) ni pour la double disparition de la fenêtre. SUPER + glisser, validé par JuneI à la
 souris, ne demande rien non plus.**
 
 - **Double disparition.** La fenêtre semblait disparaître deux fois parce que la coque la détruisait pendant qu'elle
@@ -3647,14 +3647,14 @@ souris, ne demande rien non plus.**
   visible.
 - **SUPER + glisser.** Le geste ne s'injecte pas par script ; une première hypothèse (un clic à deux doigts du pavé
   tactile, lu comme un clic droit et donc un redimensionnement) a été écartée quand le geste a échoué aussi à la souris.
-  Nicolas l'a ensuite refait et validé : « c'est bon aussi le glissement, j'étais pas concentré ». Les échecs
+  JuneI l'a ensuite refait et validé : « c'est bon aussi le glissement, j'étais pas concentré ». Les échecs
   venaient d'un manque d'attention, pas du compositeur. La sonde `sonde-glisser.sh` prévue devient inutile.
 
 *Touché : aucun fichier de configuration ; diagnostic consigné dans la fiche de L2-65.*
 
 ### D153 · La fenêtre Son est détachée de L2-65 et devient L2-66
 
-2026-11-09, décision de Nicolas. **L2-65 ne livre plus que la fenêtre Réseau allégée. La fenêtre Son, qui devait naître de
+2026-11-09, décision de JuneI. **L2-65 ne livre plus que la fenêtre Réseau allégée. La fenêtre Son, qui devait naître de
 sa copie, devient l'élément L2-66 du backlog, sur le même lot et avec la même priorité.**
 
 - **Pourquoi la séparer.** Le chantier Réseau s'est révélé assez gros à lui seul : repérage, maquettes, composants
@@ -3668,20 +3668,20 @@ sa copie, devient l'élément L2-66 du backlog, sur le même lot et avec la mêm
 
 ### D154 · Arbitrages de construction de L2-65, à valider à la recette
 
-2026-11-09, choix de Claude pendant la construction, relevés au registre de la feature. Aucun n'a été soumis à Nicolas
+2026-11-09, choix de Claude pendant la construction, relevés au registre de la feature. Aucun n'a été soumis à JuneI
 avant le code ; **chacun change un comportement visible et se juge à l'écran à la recette. S'il déplaît, le retour est
 d'une propriété ou de quelques lignes.**
 
 - **« Détails… » du popover déplie le réseau dans la page.** Pour un profil Wi-Fi (y compris un réseau caché ajouté), le
   lien ouvre la page Wi-Fi, déplie le réseau (le joint, ou le connu dont la section s'ouvre) et y fait défiler, au lieu
-  d'ouvrir la sous-page avancée, qui n'a plus les réglages courants (D150). Le filaire garde la sous-page. Si Nicolas
+  d'ouvrir la sous-page avancée, qui n'a plus les réglages courants (D150). Le filaire garde la sous-page. Si JuneI
   préfère les réglages avancés, le retour est simple.
 - **En-tête « Réseaux connus » au style de la section dépliable de la bible.** Texte primaire, ouverture sans animation
   de hauteur, plutôt que le petit titre d'accent animé de la maquette `colonne-v6` : la bible prime pour un composant
   qu'elle décrit déjà. Si le titre d'accent est préféré, il devient une option de style de `Depliable`.
 - **Adresses des tuiles dans la police de l'interface.** La fiche demande l'échelon 3, graisse moyenne et chiffres
   tabulaires ; elle prime sur le brief de la tâche (police à chasse fixe). `Valeur` reçoit pour cela l'option `mono`,
-  fausse dans les tuiles ; la copie au clic est gardée. Si Nicolas préférait la chasse fixe, le retour tient en une ligne.
+  fausse dans les tuiles ; la copie au clic est gardée. Si JuneI préférait la chasse fixe, le retour tient en une ligne.
 - **Profils filaires inactifs dépliables comme les réseaux connus.** La revue finale a relevé que ces profils n'avaient
   aucun réglage courant ; ils se déplient désormais avec connexion automatique, priorité, « Réglages avancés… » et
   « Oublier ce réseau », et « Rejoindre » n'apparaît que si le câble est branché.
@@ -3695,7 +3695,7 @@ d'une propriété ou de quelques lignes.**
 
 ### D155 · Les réglages avancés se déplient dans le dépliant ; la sous-page de profil disparaît
 
-2026-11-10, retour de Nicolas à la recette (« le clic sur Réglages avancés est très désagréable […] mets-le en dépliant
+2026-11-10, retour de JuneI à la recette (« le clic sur Réglages avancés est très désagréable […] mets-le en dépliant
 qui augmente seulement la surface du menu actuel, et anime ça »), arbitré par le coordinateur.
 
 - **« Réglages avancés » est une section dépliable du dépliant d'un réseau**, posée sous la grille des réglages et
@@ -3721,7 +3721,7 @@ coques d'essai et `tests/test_reseau.py`, fiche de L2-65.*
 
 ### D156 · La page Wi-Fi s'allège : réseau joint replié, tuiles réduites, aides retirées
 
-2026-11-10, retours de Nicolas à la recette, arbitrés par le coordinateur.
+2026-11-10, retours de JuneI à la recette, arbitrés par le coordinateur.
 
 - **Le réseau joint s'ouvre replié.** « Détails… » du popover continue de le déplier.
 - **Son nom est mis en valeur** dans la tête de son dépliant détaillé (et dans celle de la connexion filaire active) :
@@ -3730,7 +3730,7 @@ coques d'essai et `tests/test_reseau.py`, fiche de L2-65.*
   depuis » ne paraît que si la sonde la connaît). Le signal et ses barres, la bande (Wi-Fi) et le débit du lien
   (filaire) passent dans les réglages avancés. **DNS et adresse matérielle n'y forment pas de tuile** : le détail de la
   connexion, juste dessous, les donne déjà en entier et copiables ; une tuile de plus les aurait dits deux fois dans la
-  même section. Coût si Nicolas veut la tuile : une ligne dans `TuilesConnexion`. Une rangée de tuiles incomplète est
+  même section. Coût si JuneI veut la tuile : une ligne dans `TuilesConnexion`. Une rangée de tuiles incomplète est
   complétée de cellules vides, pour que deux tuiles gardent la grille de trois colonnes.
 - **Mot de passe d'un réseau ouvert** : la valeur « Aucun (réseau ouvert) », à l'échelon 3 en graisse moyenne et au
   texte primaire, comme « Sécurité », remplace la phrase en texte secondaire. Le champ d'un réseau protégé garde sa
@@ -3745,7 +3745,7 @@ coques d'essai et `tests/test_reseau.py`, fiche de L2-65.*
 
 ### D157 · Section dépliable, interrupteur, pastilles et médaillon passent par un ressort
 
-2026-11-10, retours de Nicolas à la recette (« dépliage des réseaux connus pas agréable », « les toggle switch sont
+2026-11-10, retours de JuneI à la recette (« dépliage des réseaux connus pas agréable », « les toggle switch sont
 toujours pas animés », pastilles qui changent de couleur d'un coup, icône d'onglet trop brute), arbitrés par le
 coordinateur. Aucune durée n'est écrite en dur : tout passe par les transitions de `motion.json`.
 
@@ -3769,7 +3769,7 @@ coordinateur. Aucune durée n'est écrite en dur : tout passe par les transition
 
 ### D158 · Deuxième machine, arrakis-core : DuneI seul, sans configuration générique
 
-2026-11-10, demande de Nicolas : installer DuneI au plus vite sur un second portable déjà sous Arch et Hyprland 0.57,
+2026-11-10, demande de JuneI : installer DuneI au plus vite sur un second portable déjà sous Arch et Hyprland 0.57,
 porteur d'une configuration primitive. Le relevé sur la machine (nom d'hôte, version de Hyprland, dépôts, carte
 graphique, écran) fixe trois arbitrages.
 
@@ -3781,7 +3781,7 @@ graphique, écran) fixe trois arbitrages.
 - **`multilib` désactivé.** Aucun paquet n'en était installé ; ses deux lignes sont commentées dans
   `/etc/pacman.conf`, pour que `make paquets` accepte la machine (D56).
 - **Échelle 1,25.** La dalle de 15,6 pouces en 1920 × 1080 donne environ 141 points par pouce, contre 162 sur
-  caladan. L'échelle 1, d'abord retenue pour garder des pixels entiers, a été refusée par Nicolas à l'écran ; 1,25,
+  caladan. L'échelle 1, d'abord retenue pour garder des pixels entiers, a été refusée par JuneI à l'écran ; 1,25,
   celle de caladan (D27), est validée, pour une surface logique de 1536 × 864. Clavier en disposition française.
 
 Matériel AMD sur les deux plans (processeur et graphique), donc dans le cas déjà prouvé par `paquets.toml`.
@@ -3790,7 +3790,7 @@ Matériel AMD sur les deux plans (processeur et graphique), donc dans le cas dé
 
 ### D159 · Les touches de bureau sont liées par leur code physique
 
-2026-11-10, relevé de Nicolas sur `arrakis-core`, clavier en disposition française : `SUPER` suivi d'un chiffre ne
+2026-11-10, relevé de JuneI sur `arrakis-core`, clavier en disposition française : `SUPER` suivi d'un chiffre ne
 change pas de bureau. En AZERTY, la rangée du haut produit `&`, `é`, `"`… sans Maj, et une liaison écrite sur le
 symbole `1` ne se déclenche donc jamais.
 
@@ -3803,7 +3803,7 @@ symbole `1` ne se déclenche donc jamais.
 
 ### D160 · La touche Compose quitte la configuration commune pour le fichier machine
 
-2026-11-10, relevé de Nicolas sur `arrakis-core`, clavier en disposition française : les symboles placés derrière AltGr
+2026-11-10, relevé de JuneI sur `arrakis-core`, clavier en disposition française : les symboles placés derrière AltGr
 (`@`, `#`, `{`, `[`…) sont inaccessibles. `modules/entree.lua` imposait à toute machine `compose:ralt` (D36), qui fait
 d'AltGr droite la touche Compose et lui retire donc son rôle de troisième niveau. Sur le QWERTY britannique de
 caladan, c'était voulu ; sur un AZERTY, cela prive le clavier de la moitié de ses symboles.
@@ -3828,7 +3828,7 @@ dans ses propres options.
 Raison : sur arrakis-core, à l'échelle 1,25, Steam et RimWorld étaient flous, et RimWorld, jeu Unity, recevait en
 plein écran des clics décalés par rapport à son dessin : les boutons s'enfonçaient sans rien déclencher, jusqu'à
 « Quitter ». L'échelle 1 corrigeait tout, ce qui désignait la mise à l'échelle de XWayland ; l'échelle 1,25 avec
-`force_zero_scaling = true` et le jeu relancé est validée à l'écran par Nicolas (2026-11-10). Le réglage est commun aux
+`force_zero_scaling = true` et le jeu relancé est validée à l'écran par JuneI (2026-11-10). Le réglage est commun aux
 deux machines, dont les écrans ont presque la même densité (141 et 162 points par pouce).
 
 *Touché : `config/hypr/modules/ecrans.lua`, `config/hypr/machines/arrakis-core.lua`, `config/hypr/machines/caladan.lua`,
@@ -3844,7 +3844,7 @@ e3, maquette validée), `Empilement` (placement et mouvement par `Ressort`), `Fe
 (`NotificationServer`). Les valeurs vivent dans la section `[notifications]` de `tokens.toml` : `largeur` 340, `marge`
 8, `ecart` 8, `plafond` 5, `duree` 5000, `icone` 36, `interieur` 12, `lignes` 3, `reprise` 1000.
 
-Décisions de Nicolas (fiche `docs/superpowers/specs/2026-11-13-notifications-design.md`, « Décisions de Nicolas » 1 à
+Décisions de JuneI (fiche `docs/superpowers/specs/2026-11-13-notifications-design.md`, « Décisions de JuneI » 1 à
 10) : un clic ferme la carte, avec une sortie animée ; aucune fusion, rien n'est perdu ; les popovers passent
 au-dessus ; les actions sont des libellés en texte, à droite, au survol, « Ouvrir » étant l'action `default` et
 n'apparaissant que si l'application la fournit ; une notification urgente a le titre en rouge ; en plein écran, les
@@ -3864,7 +3864,7 @@ Arbitrages de Claude :
 Retours de la recette à l'écran (2026-11-13) : l'icône est centrée sur la hauteur du texte ; le titre passe à 15 px,
 le 13 px de la maquette ne se distinguant pas du corps dans la coque ; le corps a un interligne de 1,45 en hauteur
 fixe ; une carte sortante fige sa position (en rafale, des cartes partaient vers le haut) ; la file attend une
-seconde (`reprise`) après la fin d'un plein écran. Nicolas a validé la forme, le clic, le popover au-dessus, les
+seconde (`reprise`) après la fin d'un plein écran. JuneI a validé la forme, le clic, le popover au-dessus, les
 thèmes, une rafale de vingt entièrement vue, le survol qui suspend et le plein écran.
 
 *Touché : `coque/Notifications/`, `coque/Barre/` (cloche), `tokens.toml`, `paquets.toml`, la fiche et le plan du
@@ -3872,13 +3872,13 @@ thèmes, une rafale de vingt entièrement vue, le survol qui suspend et le plein
 
 ### D163 · Les fenêtres de réglages attendent ; la fenêtre Réseau sera refaite de zéro
 
-Nicolas reporte à plus tard L2-66 (la fenêtre Son) et toute feature qui ouvre une fenêtre du genre de la fenêtre
+JuneI reporte à plus tard L2-66 (la fenêtre Son) et toute feature qui ouvre une fenêtre du genre de la fenêtre
 Réseau. Il juge la fenêtre Réseau livrée par L2-65 « pas du tout » satisfaisante : elle sera refaite de zéro, mais pas
 maintenant. L2-65 passe donc de « Fait » à « À refaire de zéro », et ce que D149 à D157 y ont établi reste consigné
 comme état de départ de cette refonte.
 
-Raison : la fenêtre Réseau « ne va pas du tout » (Nicolas) ; une fenêtre Son bâtie sur le même modèle hériterait de
-ses défauts. Nicolas a choisi de passer aux notifications (L2-19) ; leur suite, la cloche avec pastille, l'historique et
+Raison : la fenêtre Réseau « ne va pas du tout » (JuneI) ; une fenêtre Son bâtie sur le même modèle hériterait de
+ses défauts. JuneI a choisi de passer aux notifications (L2-19) ; leur suite, la cloche avec pastille, l'historique et
 « ne pas déranger » (L2-67), devient la prochaine étape.
 
 *Touché : backlog (version 1.53), notes de direction (version 1.49).*
@@ -3889,7 +3889,7 @@ Claude Code reçoit le plugin officiel `pyright-lsp` (activé dans `enabledPlugi
 paquet `pyright` (outils de `paquets.toml`). Claude trouve ainsi la définition, les références et le type d'un
 symbole Python par une requête, au lieu de chercher par grep puis de lire plusieurs fichiers.
 
-Raison : Nicolas cherchait à réduire la consommation de jetons. Aucun chiffre officiel n'existe ; la seule mesure
+Raison : JuneI cherchait à réduire la consommation de jetons. Aucun chiffre officiel n'existe ; la seule mesure
 indépendante (CircleCI, juin 2026) donne une économie modeste et variable selon la tâche, et les diagnostics
 injectés après chaque édition ont un coût propre. Le Python (98 fichiers, environ 23 000 lignes) est le terrain où
 le gain est le plus probable et où le serveur est le plus fiable. Le gain se jugera avec `/usage` sur une feature
@@ -3912,7 +3912,7 @@ des Réglages d'iOS et de macOS : une barre latérale (recherche, pages groupée
 sont livrées, Wi-Fi, Filaire et VPN. Ajouter une page revient à l'inscrire au registre (`coque/Parametres/Registre.qml`)
 et à écrire son fichier, qui suit le contrat de page (`conteneur`, `atteindre`, `implicitHeight`).
 
-Les priorités sont celles de Nicolas, dans l'ordre : l'expérience d'usage, puis les animations, puis le dessin. Ses
+Les priorités sont celles de JuneI, dans l'ordre : l'expérience d'usage, puis les animations, puis le dessin. Ses
 griefs contre l'ancienne fenêtre fixaient le cahier des charges : ouverture lente et saccadée, défilement rigide,
 partage de connexion introuvable, réseau qui saute en tête sans transition après la connexion, trois points
 défectueux, popover de la barre sans le partage et mal animé, trop de réseaux listés.
@@ -3922,7 +3922,7 @@ la coque et n'est construite qu'au clic (`LazyLoader.activeAsync`), plutôt qu'u
 processus à part. Mesure à l'écran : `openwindow` en 57 à 59 ms en médiane, 94 à 100 ms à froid. La molette est lissée
 (pas de 110 px, 260 ms) ; le pavé tactile défile au pixel.
 
-Dessin : la maquette v4, au relief « Doux », validée par Nicolas après une première version jugée trop en relief
+Dessin : la maquette v4, au relief « Doux », validée par JuneI après une première version jugée trop en relief
 (cartes à peine soulevées, lueur d'en-tête à mi-force, vignettes en verre givré la nuit et en verre clair le jour).
 
 *Touché : `coque/Parametres/`, `coque/Composants/` (Carte, Medaillon, Materiau), `tokens.toml`, `motion.toml`, la fiche
@@ -4011,11 +4011,11 @@ Arbitrages de Claude, à revoir à l'écran si l'un d'eux déplaît :
 
 ### D170 · Recette de l'application Paramètres, deuxième tour : réseau ouvert sans marque, fluidité mesurée
 
-16 novembre 2026 · Suite de D169, après le deuxième passage de Nicolas à l'écran.
+16 novembre 2026 · Suite de D169, après le deuxième passage de JuneI à l'écran.
 
 - **Réseau ouvert.** Le mot « Ouvert » disparaît de la rangée d'un réseau sans mot de passe : seul le cadenas marque
   un réseau protégé, comme sur iOS et macOS. Un cadenas ouvert se distinguait mal du cadenas fermé à cette taille, et
-  un avertissement dramatisait un Wi-Fi d'hôtel. Choix de Nicolas, sur trois propositions.
+  un avertissement dramatisait un Wi-Fi d'hôtel. Choix de JuneI, sur trois propositions.
 - **Fluidité.** Le banc de la page Wi-Fi reçoit une sonde (`DUNEI_IMAGES=1`, images de plus de 25 ms journalisées),
   une longue liste (`peupler`) et un balayage agité (`agiter`). Sur quarante-sept réseaux, « Afficher les N autres
   réseaux » coûtait une image de 70 ms. Deux causes : chaque rangée bâtissait son indicateur d'activité, même au
@@ -4035,7 +4035,7 @@ Arbitrages de Claude, à revoir à l'écran si l'un d'eux déplaît :
 
 ### D171 · Le flou suit l'opacité des fenêtres ; la fenêtre Paramètres retrouve son animation d'ouverture
 
-16 novembre 2026 · Nicolas tient à l'animation d'ouverture : l'apparition instantanée de D169 (`no_anim`) est
+16 novembre 2026 · JuneI tient à l'animation d'ouverture : l'apparition instantanée de D169 (`no_anim`) est
 abandonnée, et l'écart noté en D170 est levé.
 
 Le défaut d'origine (le flou d'arrière-plan visible seul, puis le fond de la fenêtre) venait du réglage par défaut
@@ -4050,7 +4050,7 @@ compositeur, donc le verre de la coque (D136), qui passe par l'alpha de ses prop
 
 ### D172 · La fenêtre Paramètres entre par le bas de l'écran
 
-16 novembre 2026 · À la demande de Nicolas, la fenêtre Paramètres n'entre plus par l'expansion commune aux fenêtres
+16 novembre 2026 · À la demande de JuneI, la fenêtre Paramètres n'entre plus par l'expansion commune aux fenêtres
 (`popin`) mais par une translation depuis le bas de l'écran : la règle `fenetre-parametres` porte
 `animation = "slide bottom"`. Le mouvement garde le ressort d'ouverture des fenêtres et le fondu de D171 ; rien ne
 change pour les autres fenêtres. Vérifié en rafale de captures.
@@ -4060,7 +4060,7 @@ change pour les autres fenêtres. Vérifié en rafale de captures.
 ### D173 · La fenêtre Paramètres sort sur place
 
 16 novembre 2026 · La règle `animation = "slide bottom"` de D172 valait aussi pour la fermeture : la fenêtre
-repartait vers le bas, ce que Nicolas lit comme une fenêtre réduite dans une barre des tâches. Une règle de fenêtre de
+repartait vers le bas, ce que JuneI lit comme une fenêtre réduite dans une barre des tâches. Une règle de fenêtre de
 Hyprland ne distingue pas l'entrée de la sortie ; le module des règles écoute donc `window.open` et, une fois la
 fenêtre Paramètres ouverte, lui rend le style de sortie commun aux fenêtres (`windowsOut` du mouvement généré, par
 `hl.dsp.window.set_prop`). Elle entre par le bas, puis disparaît au centre, en fondu et en léger retrait. Vérifié en
@@ -4071,7 +4071,7 @@ rafale de captures.
 ### D174 · La fenêtre Paramètres attend le repli du popover
 
 16 novembre 2026 · Ouverte par l'IPC, la fenêtre paraissait d'un trait ; ouverte par « Réglages réseau… » du popover
-de la barre, son entrée saccadait, et le repli du popover aussi (constat de Nicolas). Les deux se disputaient le fil
+de la barre, son entrée saccadait, et le repli du popover aussi (constat de JuneI). Les deux se disputaient le fil
 de l'interface de la coque : la construction de la fenêtre, lourde, tombait pendant l'animation de repli. Le registre
 `Overlays` compte désormais les cadres de popovers encore déployés ou en repli (`deployes`, tenu par
 `CadrePopovers`), et `FenetreParametres` ne construit la fenêtre qu'une fois ce compte retombé à zéro. Le popover se
@@ -4085,11 +4085,11 @@ s'ouvre ensuite. Essai : `test_attend_le_repli_du_popover`.
 
 16 novembre 2026 · Depuis D171, le flou d'une fenêtre suit son opacité. Pendant le fondu d'entrée, mené par le
 ressort d'ouverture des fenêtres, le fond restait donc lisible à travers la colonne en verre de la fenêtre
-Paramètres, puis se floutait : Nicolas voyait la partie gauche « s'actualiser » à chaque ouverture. Le fondu d'entrée
+Paramètres, puis se floutait : JuneI voyait la partie gauche « s'actualiser » à chaque ouverture. Le fondu d'entrée
 (`fadeIn`) prend le ressort des changements d'état (`state`), stabilisé en une centaine de millisecondes : la fenêtre
 est opaque, et son verre flouté, dès les premières images, tandis que son déplacement garde le ressort des fenêtres.
 Le réglage vaut pour toutes les fenêtres ; le fondu de sortie ne change pas. Vérifié en rafale de captures, validé à
-l'écran par Nicolas.
+l'écran par JuneI.
 
 *Touché : `motion.toml`, `generated/motion.lua`, `tests/golden/motion/motion.lua`.*
 
@@ -4099,7 +4099,7 @@ l'écran par Nicolas.
 (`expire()`) : la notification reste suivie par le serveur et passe dans l'attente que montre le panneau de la cloche.
 Cliquer une entrée déclenche son action `default`, ses autres actions restent utilisables, et une notification que
 son application retire elle-même quitte le panneau seule. L'autre voie, une copie morte du texte, aurait fait un
-journal sans « Ouvrir » fiable et aurait laissé un mail lu ailleurs affiché comme à lire, ce que Nicolas ne voulait
+journal sans « Ouvrir » fiable et aurait laissé un mail lu ailleurs affiché comme à lire, ce que JuneI ne voulait
 pas (« Si pas effacées, pas traitées »). Contrepartie : un programme qui attend la fermeture de sa notification attend
 qu'elle soit traitée, et rien ne survit à la fin de la session. Épreuve sur bus privé avant la fiche : une action
 invoquée vingt secondes après la carte est reçue par `notify-send --wait`. Essais : `PileTest`, `AttenteTest`,
@@ -4146,7 +4146,7 @@ déclaré avant le Centre, et sa liste est typée (`list<int>`). Essai : `Centre
 
 17 novembre 2026 · L2-67. Le panneau des notifications prend la forme de la presqu'île, couchée contre le bord droit
 sous la barre : même verre (`glass.presquile`), mêmes évasements et même rayon, mêmes ressorts et seuils d'ouverture
-(D124). Il n'est pas visible au repos et garde une hauteur minimale de 320 px, même vide (choix de Nicolas sur la
+(D124). Il n'est pas visible au repos et garde une hauteur minimale de 320 px, même vide (choix de JuneI sur la
 maquette `cloche/panneau-v1`). Le tracé latéral est celui de l'encoche du haut, transposé point par point
 (`encoche.js`, `tracerLateral`) : aucune courbe recopiée. La fenêtre de calque garde une taille constante, seule la
 forme bouge (D132, D134). Comme `PanelWindow` ne se compile pas sous la plateforme offscreen des essais, la fenêtre vit
@@ -4159,7 +4159,7 @@ dans son propre fichier (`CalquePanneau`), créé à la demande par la logique (
 
 ### D181 · Recette de la cloche : un libellé d'état, rien sur la cloche sous « ne pas déranger »
 
-17 novembre 2026 · L2-67, recette à l'écran. Nicolas juge confus le libellé de la bascule du panneau : un titre
+17 novembre 2026 · L2-67, recette à l'écran. JuneI juge confus le libellé de la bascule du panneau : un titre
 « Ne pas déranger » en gras au-dessus de « Désactivé » ou de « Activé : les cartes sont retenues » se lit comme l'état
 présent alors que les notifications sont actives. La bascule ne porte plus qu'un libellé, l'état présent :
 « Notifications actives » ou « Ne pas déranger », passant de l'un à l'autre en fondu croisé ; la page de Paramètres dit
@@ -4176,7 +4176,7 @@ reviendra au besoin. Essais : `PanneauTest.test_bascule`, `PageNotificationsTest
 
 ### D182 · La bascule du panneau dit les notifications, pas « ne pas déranger »
 
-17 novembre 2026 · L2-67, retour après fusion. Nicolas trouve la bascule à glyphe du panneau peu intuitive : allumée,
+17 novembre 2026 · L2-67, retour après fusion. JuneI trouve la bascule à glyphe du panneau peu intuitive : allumée,
 elle signifiait « ne pas déranger », sous une lune, alors qu'une bascule allumée se lit comme un service qui marche
 (« activé doit impliquer notifications activées, sinon ne pas déranger »). Elle dit désormais les notifications :
 allumée quand elles sont actives, sous la cloche ; éteinte sous « ne pas déranger », sous la cloche barrée, le glyphe
@@ -4193,7 +4193,7 @@ backlog (version 1.57), notes de direction (version 1.52).*
 
 ### D183 · Le panneau mène aux réglages des notifications
 
-17 novembre 2026 · L2-67, retour après fusion. Nicolas relève que la page Notifications de Paramètres n'est pas
+17 novembre 2026 · L2-67, retour après fusion. JuneI relève que la page Notifications de Paramètres n'est pas
 accessible depuis le panneau. Le panneau prend un pied, comme le popover de réglage rapide (D105) : sous un filet
 translucide (`material.glassLine`), l'action en texte seul « Réglages des notifications… », qui ouvre la page
 Notifications et demande la fermeture du panneau. La fenêtre Paramètres attend le repli du panneau, contextuel du
@@ -4208,7 +4208,7 @@ bascule, en haut, et le pied, en bas ; la rangée suit « Tout effacer » dans l
 
 17 novembre 2026 · L2-67, retour après fusion. Une fois la bascule du panneau retournée (D182), l'interrupteur
 « Ne pas déranger » de la page Notifications de Paramètres restait allumé quand le mode était actif : un même état
-aurait été allumé à un endroit et éteint à l'autre. Nicolas veut le même sens partout. L'interrupteur quitte sa carte
+aurait été allumé à un endroit et éteint à l'autre. JuneI veut le même sens partout. L'interrupteur quitte sa carte
 pour la carte d'en-tête, comme celui du Wi-Fi : allumé, les notifications sont actives, et la phrase d'état dit
 « Actives » ; éteint, elle dit « Ne pas déranger ». La carte « Ne pas déranger » et son texte d'aide disparaissent ;
 la recherche « Ne pas déranger » mène à l'en-tête. La phrase d'état de la carte d'en-tête passe désormais de l'une à
@@ -4224,11 +4224,11 @@ la construction, et ne fondent jamais deux textes identiques. Essais : `PageNoti
 
 ### D185 · La voix des notifications est celle de KDE Ocean ; la voix propre de DuneI attend le lot 5
 
-17 novembre 2026 · L2-68. Nicolas voulait une voix inspirée de Dune et de l'introduction de *The Odyssey* : une
+17 novembre 2026 · L2-68. JuneI voulait une voix inspirée de Dune et de l'introduction de *The Odyssey* : une
 corde ancienne, grave, sablonneuse. Quatre tours de synthèse ont été écoutés : des cordes pincées en Karplus-Strong
 (« trop guitare »), puis une lyre en boyau, à la frisure de chevalet et au grain de sable, en trois registres (« trop
 aigu », « beaucoup trop grave », puis « on n'y est pas »). Le timbre et la brièveté plaisaient ; la synthèse n'a pas
-convaincu. Nicolas s'est arrêté sur KDE Ocean, du paquet `ocean-sound-theme` (CC-BY-SA-4.0, non copié dans le dépôt).
+convaincu. JuneI s'est arrêté sur KDE Ocean, du paquet `ocean-sound-theme` (CC-BY-SA-4.0, non copié dans le dépôt).
 À la première écoute réelle dans la coque, il a inversé les deux voix : `dialog-warning`, bref et discret, devient
 l'Arrivée ; `message-new-instant`, plus long et plus intéressant, l'Urgence, parce qu'il donne envie d'aller voir.
 La maquette, les générateurs et les pistes (cielago, sietch, dunes chantantes, une tonalité par machine…) sont gardés
@@ -4263,7 +4263,7 @@ son propre son le demande ainsi. Essais : `SonTest.test_suppress_sound`, `Centre
 
 ### D188 · Un repli finit d'un seul geste
 
-17 novembre 2026 · L2-68, recette de la carte « Son ». Nicolas a refusé trois fois le repli de la rangée Volume :
+17 novembre 2026 · L2-68, recette de la carte « Son ». JuneI a refusé trois fois le repli de la rangée Volume :
 sans animation, puis en deux temps, puis « la ligne se replie, puis la barre grise de séparation disparaît ». Il a
 vu le même défaut au repli du réseau actuel de la page Wi-Fi. Trois causes : dans une carte, la mise en page
 (`ColumnLayout`) lit la hauteur implicite, pas la hauteur, et la carte sautait à la fin ; le ressort `reveal`, presque
@@ -4279,7 +4279,7 @@ et de Paramètres, bible (section dépliable, 0.39).*
 ### D189 · « Ouvrir » sans action de l'application : amener ou lancer, sur une identification sûre
 
 17 novembre 2026 · L2-69. Quand une application n'envoie pas d'action `default`, la coque propose son propre
-« Ouvrir ». Nicolas a retenu trois choses. D'abord l'ordre : L2-69 avant le lanceur (L2-16), parce que le module qui
+« Ouvrir ». JuneI a retenu trois choses. D'abord l'ordre : L2-69 avant le lanceur (L2-16), parce que le module qui
 trouve, amène et lance une application lui sert ensuite tel quel. Ensuite, si l'application est déjà ouverte, sa
 fenêtre la plus récemment utilisée reçoit le focus au lieu d'une seconde instance. Enfin, l'identification est
 prudente (approche A) : id de l'entrée de bureau, `StartupWMClass`, puis nom affiché égal à `appName`, sans casse.
@@ -4293,7 +4293,7 @@ asynchrone : le module les amorce dès sa création, et la carte relit son « Ou
 
 La relecture a montré que le relevé d'usage de Hyprland (`focusHistoryID`) n'est relu par Quickshell qu'au
 rafraîchissement : la coque tient donc elle-même la liste des fenêtres activées, la plus récente en tête, et ne
-retombe sur le relevé de Hyprland que pour une fenêtre qu'elle n'a pas vue passer. En recette, Nicolas a perdu une
+retombe sur le relevé de Hyprland que pour une fenêtre qu'elle n'a pas vue passer. En recette, JuneI a perdu une
 notification d'un clic malencontreux : D162 voulait qu'un clic ferme la carte. Désormais, un clic sur la carte ouvre
 l'application (son action `default` ou l'« Ouvrir » de DuneI) ; sans rien à ouvrir, la carte finit comme à
 l'échéance, et une notification gardée passe au panneau au lieu d'être perdue. Fermer une carte sans l'ouvrir passe
@@ -4307,7 +4307,7 @@ par l'échéance, en attendant une petite croix au survol (L2-70).
 ### D190 · Le lanceur d'applications de la coque remplace wofi
 
 19 novembre 2026 · L2-16. `SUPER + R` ouvre désormais le lanceur de la coque (overlay d'attention, voile, clavier
-exclusif), appelé par `qs ipc -c dunei call lanceur basculer` depuis le rôle `lanceur` de `roles.lua`. Nicolas voulait
+exclusif), appelé par `qs ipc -c dunei call lanceur basculer` depuis le rôle `lanceur` de `roles.lua`. JuneI voulait
 plus qu'une liste : un lieu mis en scène d'où l'on lance une application, retrouve une fenêtre, exécute une commande
 DuneI ou fait un calcul et une conversion, sans quitter le clavier. Les maquettes v1, jugées « un peu trop sobres », ont
 cédé la place à la v3 : l'accueil de la mise en scène S (« Fréquentes », « Suggestions ») et la scission de la mise en
@@ -4326,14 +4326,14 @@ pertinence de préfixe, les résultats de simple sous-séquence sont écartés. 
 
 ### D191 · L'accent de sélection n'appartient qu'à l'élément sous le curseur
 
-20 novembre 2026 · L2-16, recettes 2 et 3. Nicolas a relevé deux façons de montrer le curseur dans une même vue, et un
+20 novembre 2026 · L2-16, recettes 2 et 3. JuneI a relevé deux façons de montrer le curseur dans une même vue, et un
 accent posé sur des éléments qui n'étaient pas sélectionnés. La règle, qui vaut pour toute la coque et non pour le seul
 lanceur : l'accent de sélection n'appartient qu'à l'élément sous le curseur, et une vue montre le curseur d'une seule
 façon. Dans le lanceur, les médaillons et les puces sont marqués de la même manière ; les boutons de l'aperçu sont
 neutres et ne portent aucun curseur quand la sélection est dans la liste ; la ligne retenue, quand le curseur passe
 dans l'aperçu, reste visible en fond neutre (le « sélectionné inactif » de la bible). Les indicateurs ne sont pas des
 sélections et gardent leur accent : le point d'une application dont une fenêtre est ouverte, les lettres trouvées par
-la recherche (Nicolas a confirmé ces oranges à la recette 3). Le rouge de confirmation reste, c'est une action
+la recherche (JuneI a confirmé ces oranges à la recette 3). Le rouge de confirmation reste, c'est une action
 destructrice (bible). Les autres modules de la coque n'ont pas été revus contre cette règle : c'est une ligne de
 backlog (L2-73).
 
@@ -4342,7 +4342,7 @@ backlog (L2-73).
 ### D192 · Le calque d'attention apparaît en fondu, porté par le compositeur
 
 20 novembre 2026 · L2-16, recette 2. Le flou du fond s'allumait d'un bloc dès que l'opacité du calque franchissait le
-seuil `ignore_alpha` : Nicolas voyait un flou brut avant que le cadre ne paraisse. La cause : le style d'apparition
+seuil `ignore_alpha` : JuneI voyait un flou brut avant que le cadre ne paraisse. La cause : le style d'apparition
 `popin` de Hyprland, qui étendait le flou avec le calque. Le calque `dunei-attention` reçoit donc le style `fade`
 (`glass.fondu`), et le compositeur porte seul le fondu d'entrée et de sortie, flou compris. La règle touche aussi
 `FenetreAttention` (la galerie de fonds), qui perd son `popin` : le coût est accepté, la cohérence des overlays
@@ -4373,7 +4373,7 @@ désactiver et piloter la saisie par IPC sans prendre le clavier de la machine.
 
 ### D195 · Les plaques de sélection du lanceur n'ont pas d'ombre
 
-20 novembre 2026 · L2-16, recette 2. Nicolas a vu l'ombre des plaques tomber vers le bas seulement. Le choix était
+20 novembre 2026 · L2-16, recette 2. JuneI a vu l'ombre des plaques tomber vers le bas seulement. Le choix était
 entre aucune ombre et une ombre tout autour ; la sobriété a tranché : aucune. Le relief se limite au reflet et au
 liseré de la matière « Doux ». Le coût est un relief un peu moins marqué.
 
@@ -4383,7 +4383,7 @@ liseré de la matière « Doux ». Le coût est un relief un peu moins marqué.
 
 20 novembre 2026 · L2-16, recette 1. Dans la scission, les flèches suivent l'ordre visuel : → depuis la liste entre dans
 l'aperçu, ← au bord de l'aperçu ramène la sélection à la liste, au ressort, et ↑ ↓ passent d'une rangée à l'autre ; Tab,
-Maj+Tab et Échap restent des chemins de retour. Les vignettes de fenêtres sont lues par rangée logique. Nicolas a aussi
+Maj+Tab et Échap restent des chemins de retour. Les vignettes de fenêtres sont lues par rangée logique. JuneI a aussi
 demandé de pouvoir ouvrir une seconde fenêtre de n'importe quelle application : l'aperçu porte un bouton « Nouvelle
 fenêtre », qui lance l'action `new-window` de l'entrée de bureau si elle la déclare, sinon relance l'application, et
 Ctrl+Entrée le déclenche depuis la liste. Coût : un bouton de plus, et un rappel « Ctrl ↵ » affiché tant que le curseur
@@ -4397,9 +4397,9 @@ reproduite en six passages.
 
 ### D197 · Un arbitre du curseur par vue, une seule marque : la plaque d'accent plate
 
-21 novembre 2026 · L2-73, recette avec Nicolas. D191 posait la règle ; L2-73 l'applique à toute la coque et la loge
+21 novembre 2026 · L2-73, recette avec JuneI. D191 posait la règle ; L2-73 l'applique à toute la coque et la loge
 dans les composants partagés, pour que les modules suivants, le sélecteur de fenêtres (L2-17) en tête, la respectent
-d'office. Nicolas a retenu l'option A : la marque du curseur est, partout, la plaque d'accent du lanceur (aplat
+d'office. JuneI a retenu l'option A : la marque du curseur est, partout, la plaque d'accent du lanceur (aplat
 `color.accent`, texte et icône en `onAccent`, icône en variante pleine), plate et sans ombre (D195), que le curseur
 vienne de la souris ou du clavier. Le survol et le focus clavier ne se montrent donc plus de deux façons : l'anneau
 de focus (`AnneauFocus`) et les contours intérieurs des rangées disparaissent, le fond neutre du survol aussi. Une vue
@@ -4453,12 +4453,12 @@ de la galerie tiendrait en une ligne.
 
 ### D199 · Popovers et panneau des notifications sans plaque autour des petits contrôles ; texte des rangées sans retard
 
-21 novembre 2026 · L2-73, recette avec Nicolas. À l'écran, la plaque d'accent posée autour d'un petit glyphe, d'une
+21 novembre 2026 · L2-73, recette avec JuneI. À l'écran, la plaque d'accent posée autour d'un petit glyphe, d'une
 bascule ou d'une jauge dans un popover s'est révélée lourde et masquait le contrôle qu'elle devait désigner. Dans les
 popovers Audio, Bluetooth et Réseau, et dans le panneau des notifications, ces contrôles ne portent donc aucune plaque,
 ni au survol ni à la pression : leur `ZoneCurseur` prend `marque: false`, n'est plus qu'une enveloppe neutre, ne prend
 pas le curseur de la vue et ne relaie plus la pression du contrôle, qui garde son propre survol. Les rangées de ces
-popovers gardent la plaque. Compromis accepté par Nicolas : ces contrôles n'ont plus de marque visible au focus
+popovers gardent la plaque. Compromis accepté par JuneI : ces contrôles n'ont plus de marque visible au focus
 clavier (tabulation) ; les popovers se pilotent d'abord à la souris, et la navigation au clavier n'y a pas été ajoutée
 (fiche, non-objectifs). Pour la même raison, `Bouton` reçoit `marque: false` : « Tout effacer », en haut du panneau
 des notifications, redevient un lien rouge en texte seul, sans plaque, car la plaque pleine collait au bord de
@@ -4502,7 +4502,7 @@ tomber la coque de la session. La coque d'essai n'en déclare donc aucun et se p
 
 ### D201 · Dérogation du geste tenu ; `SUPER + SHIFT + Tab` non lié ; neutre pur limité à l'image
 
-21 novembre 2026 · L2-17, tranché par Nicolas. La grammaire des raccourcis de la bible veut que `SUPER` agisse ou
+21 novembre 2026 · L2-17, tranché par JuneI. La grammaire des raccourcis de la bible veut que `SUPER` agisse ou
 aille d'un seul appui. Le sélecteur y déroge : `SUPER + Tab` ouvre un geste tenu, où SUPER reste enfoncé, chaque Tab
 avance d'une vignette et le relâchement de SUPER amène la fenêtre choisie. La dérogation est accordée parce que c'est
 le geste que la main connaît de macOS et qu'il fait de l'aller-retour entre deux fenêtres le geste le plus court de la
@@ -4519,7 +4519,7 @@ aucune couleur nouvelle n'est introduite.
 
 ### D202 · Une seule marque du curseur sans arbitre, survol gardé, lanceur retenu, calque invisible pendant le délai
 
-21 novembre 2026 · L2-17, construction et relecture, recette validée par Nicolas. Cinq choix de construction
+21 novembre 2026 · L2-17, construction et relecture, recette validée par JuneI. Cinq choix de construction
 précisent la fiche.
 
 - **Une seule marque du curseur, sans `VueCurseur`.** La plaque d'accent plate suit `Selecteur.index` ; le survol de la
@@ -4545,7 +4545,7 @@ précisent la fiche.
 Les jetons validés en recette sont `delays.selecteur = 150` dans `motion.toml`, et la table `[selecteur]` de
 `tokens.toml` : hauteur des vignettes 140, largeur minimale 100, largeur maximale 320, écart 16. Recette à l'écran le
 21 novembre sur caladan, bureaux 1 à 4 : tap bref, geste tenu, `SHIFT + Tab`, Échap, clic sur le voile, souris et
-aspect ; verdict de Nicolas : « tout est bon », sans correction.
+aspect ; verdict de JuneI : « tout est bon », sans correction.
 
 *Touché : `coque/Selecteur/` (`Selecteur.qml`, `FenetreSelecteur.qml`, `CadreSelecteur.qml`, `selecteur.js`, essais),
 `coque/Composants/VignetteFenetre.qml` (ex-`coque/Lanceur/Vignette.qml`), `coque/Lanceur/Lanceur.qml`,
@@ -4555,7 +4555,7 @@ aspect ; verdict de Nicolas : « tout est bon », sans correction.
 
 ### D203 · Pas de sélecteur de bureaux
 
-23 novembre 2026 · L2-18, retiré avant toute conception. Nicolas ne veut pas de sélecteur de bureaux : `SUPER + 1…4`
+23 novembre 2026 · L2-18, retiré avant toute conception. JuneI ne veut pas de sélecteur de bureaux : `SUPER + 1…4`
 reste la seule façon de changer de bureau, et les quatre bureaux restent sans teinte. La palette catégorielle garde
 ses autres usages (étiquettes, coloration syntaxique, séries de données, types de périphériques). Le menu de
 déconnexion (L2-23) devient la prochaine étape et reprend seul le moule du sélecteur de fenêtres.
@@ -4578,8 +4578,8 @@ s'y rebrancheront à la reprise du sélecteur, plutôt que de recopier le moule 
 
 ### D205 · Menu sans plaque : bouton agrandi et teinté accent, autres gris, double appui, lettres
 
-23 novembre 2026 · L2-23, maquette refaite deux fois et validée par Nicolas. La fiche prévoyait la plaque d'accent plate
-du curseur sous le bouton choisi, comme le sélecteur de fenêtres. Nicolas l'a rejetée à l'écran : « le fond orange »
+23 novembre 2026 · L2-23, maquette refaite deux fois et validée par JuneI. La fiche prévoyait la plaque d'accent plate
+du curseur sous le bouton choisi, comme le sélecteur de fenêtres. JuneI l'a rejetée à l'écran : « le fond orange »
 l'insupporte. Le menu n'a donc **aucune plaque** : le bouton sous le curseur, survolé ou choisi au clavier, est agrandi
 de 1,15 autour de son centre et teinté `color.accent` dans le verre (recette de `material.thumb`), sans pousser ses
 voisins ; les autres boutons sont gris, de même taille, en verre neutre (fond `color.controlOff` le jour, glyphe
@@ -4610,7 +4610,7 @@ respectée : un seul appui. Échap, un clic sur le voile ou l'ouverture d'un aut
 
 ### D207 · `SUPER + ALT + M` gardé comme issue de secours
 
-23 novembre 2026 · L2-23, à la demande de Nicolas. `SUPER + ALT + M` (« Quitter la session », `uwsm stop` en un appui)
+23 novembre 2026 · L2-23, à la demande de JuneI. `SUPER + ALT + M` (« Quitter la session », `uwsm stop` en un appui)
 reste tel quel. Le menu est un composant de la coque : si Quickshell est tombé ou bloqué, il n'existe plus. Une issue
 qui ne dépend pas de la coque est donc conservée, protégée d'un appui accidentel par la touche `ALT` (grammaire des
 actions système de la bible).
@@ -4621,23 +4621,23 @@ actions système de la bible).
 
 23 novembre 2026 · L2-23. Les commandes « Redémarrer » et « Éteindre » du lanceur n'exécutent plus `systemctl` derrière
 un double Entrée : elles ouvrent le menu par l'IPC `deconnexion ouvrir(action)`, avec le bouton déjà sous le curseur et
-armé. Le chemin de Nicolas reste `SUPER + R`, « etei », Entrée, Entrée, mais la confirmation montrée est celle du menu.
+armé. Le chemin de JuneI reste `SUPER + R`, « etei », Entrée, Entrée, mais la confirmation montrée est celle du menu.
 Le mécanisme de confirmation du lanceur, sans client, disparaît : la puce perd sa variante `danger`, et le lanceur
 résout ses commandes par `Sources.ligne(id)`, qui rend la ligne de commande d'une commande DuneI. Le calque qui apparaît
 sous un pointeur immobile ne déplace pas le curseur, sans quoi l'ouverture armée aurait été désarmée à l'insu de
-Nicolas.
+JuneI.
 
 *Touché : `coque/Lanceur/` (`commandes.json`, `Puce.qml`, `Sources`), `coque/Deconnexion/`, tests `test_lanceur`,
 fiche du lanceur (1.3).*
 
 ### D209 · Apparition depuis le centre et interface agrandie
 
-23 novembre 2026 · L2-23, demandes de Nicolas à la recette de la maquette. Le menu n'est pas une liste posée en bas de
+23 novembre 2026 · L2-23, demandes de JuneI à la recette de la maquette. Le menu n'est pas une liste posée en bas de
 l'écran comme le lanceur : il apparaît **depuis le centre**, de l'échelle 0,92 à 1 au ressort `window`, en fondu, et ne
 monte plus. `Scene` gagne l'option `montee`, vraie par défaut (lanceur, sélecteur), que le menu pose à `false`.
-L'interface est agrandie : cote 128, glyphe 56, libellés à l'échelon 4. Nicolas avait demandé un écart de 36 ; la bible
+L'interface est agrandie : cote 128, glyphe 56, libellés à l'échelon 4. JuneI avait demandé un écart de 36 ; la bible
 borne l'espacement aux échelons de `spacing.scale`, dont 36 est absent, et l'écart est ramené à 32, au prix de quatre
-pixels que l'œil ne distingue pas. Si Nicolas tient au 36, il faudra l'ajouter à l'échelle plutôt que le poser en dur.
+pixels que l'œil ne distingue pas. Si JuneI tient au 36, il faudra l'ajouter à l'échelle plutôt que le poser en dur.
 
 *Touché : `coque/Composants/Scene.qml`, `coque/Composants/FenetreScene.qml`, `tokens.toml` (`[deconnexion]`), tests
 `test_scene`, `test_deconnexion`.*
@@ -4645,7 +4645,7 @@ pixels que l'œil ne distingue pas. Si Nicolas tient au 36, il faudra l'ajouter 
 ### D210 · « Quitter Hyprland » remplace « Déconnexion »
 
 23 novembre 2026 · L2-23, à la recette. L'action `deconnexion` du menu devient `quitter`, libellé « Quitter Hyprland »,
-lettre Q. Nicolas n'aura jamais plusieurs sessions utilisateur : l'action ne ramène pas à un écran de connexion où
+lettre Q. JuneI n'aura jamais plusieurs sessions utilisateur : l'action ne ramène pas à un écran de connexion où
 choisir un autre compte, elle quitte réellement Hyprland par `uwsm stop`, et le libellé le dit. Le lanceur la trouve par
 « quitter » ou « hyprland » (la commande garde les mots-clés session et logout). Son glyphe est le logo de Hyprland,
 qui n'est pas dans Phosphor : la table des icônes gagne une section `[externes]`, que `make phosphor` ne touche pas et
@@ -4661,11 +4661,11 @@ saisie de la barre (logo et engrenage des Réglages), et noté qu'une icône neu
 
 ### D211 · Marquage du curseur du sélecteur : agrandi, les autres grisés
 
-23 novembre 2026 · L2-80. La plaque d'accent orange sous la vignette choisie disparaît : Nicolas l'avait rejetée sur le
+23 novembre 2026 · L2-80. La plaque d'accent orange sous la vignette choisie disparaît : JuneI l'avait rejetée sur le
 menu de déconnexion (D205, « le fond orange » l'insupporte) et le sélecteur la portait encore. La vignette choisie
 grandit à 1,15 (`selecteur.agrandi`) autour de son centre, sans pousser ses voisines, et s'affiche en pleine image ; les
 autres sont grisées par une opacité de 0,5 (`selecteur.estompe`), animée au ressort `state`. C'est la logique du menu de
-déconnexion, choisie par Nicolas parmi trois options. Écartées : l'agrandissement accompagné d'un liseré d'accent, qui
+déconnexion, choisie par JuneI parmi trois options. Écartées : l'agrandissement accompagné d'un liseré d'accent, qui
 ramène l'orange ; l'agrandissement seul, le moins lisible quand les Tab s'enchaînent. Ce choix assouplit D201 : le
 « neutre pur, l'image seule » vaut désormais pour la vignette choisie, les autres recevant une opacité réduite, sans
 teinte ni couleur ajoutée. La légende (titre et « bureau n ») prend les libellés clairs du menu de déconnexion (D205), posée sur le voile, et non plus `text-primary` et `text-secondary`. Conséquence à juger à l'écran : l'estompe par opacité laisse voir le fond à travers les
@@ -4755,7 +4755,7 @@ galerie, qui garde seule `dunei-attention` (g). `make install` est nécessaire p
 24 novembre 2026 · L2-74 a. La sélection retenait une position : quand une fenêtre changeait de titre ou se fermait, ou
 quand le calcul répondait, la liste glissait dessous et Entrée pouvait lancer le voisin de ce que l'on visait. Elle
 retient désormais la clé du résultat (`suivre`, dans `lanceur.js`), et, dans l'aperçu, l'adresse de la fenêtre dont la
-vignette est choisie. Nicolas a choisi, entre trois règles, la première : elle suit toujours le résultat, sauf un calcul
+vignette est choisie. JuneI a choisi, entre trois règles, la première : elle suit toujours le résultat, sauf un calcul
 arrivé en tête, qui prend la sélection tant que rien n'a bougé depuis la dernière frappe. Écartées : la suivre sans
 exception, qui obligeait à remonter d'un cran pour prendre un calcul arrivé après ; rester en tête tant que l'on n'a
 pas bougé, qui laissait un nouveau venu prendre Entrée de vitesse. Une frappe remet la sélection en tête ; un résultat
@@ -4785,7 +4785,7 @@ inventées, noté L2-82. `make install` est nécessaire pour les nouveaux jetons
 
 24 novembre 2026 · L2-82. qalc lit un mot inconnu comme une suite d'unités et de variables et répond toujours :
 « 5 asdfg » valait 432 qg·s², mais aussi « 3 pieds en m » 2,56 s, « 5 jours en h » 1,39 × 10⁻³⁰ B·h·u, et une
-conversion impossible (« 5 m en s ») rendait la valeur de départ. Nicolas a choisi de comprendre les unités françaises
+conversion impossible (« 5 m en s ») rendait la valeur de départ. JuneI a choisi de comprendre les unités françaises
 plutôt que de se taire devant elles, et une table propre à DuneI (`coque/Lanceur/unites.js`) qui fait autorité : un mot
 absent fait taire le calcul, et les deux côtés d'une conversion ou d'une somme doivent avoir la même grandeur, unités
 composées comprises. Conséquences assumées : une unité rare reste muette jusqu'à ce qu'on ajoute sa ligne ; « livre »
@@ -4809,7 +4809,7 @@ répond en dollars quand la langue du système est américaine : réglé par D21
 ### D219 · Un montant garde sa monnaie
 
 24 novembre 2026 · L2-83. qalc convertit de lui-même tout montant dans la monnaie de la langue du système : sous
-`LANG=en_US.UTF-8`, « 3 * 5 € » répondait « $16,41 » et « 20 € + 10 % » « $24,07 ». Nicolas veut des euros : le lanceur
+`LANG=en_US.UTF-8`, « 3 * 5 € » répondait « $16,41 » et « 20 € + 10 % » « $24,07 ». JuneI veut des euros : le lanceur
 lui passe `currency conversion off`, si bien qu'un montant reste dans la monnaie saisie et qu'une conversion ne se fait
 que si on la demande (« 20 € en $ »). Écarté : changer la langue du système, qui touche bien plus que le lanceur.
 
@@ -4817,7 +4817,7 @@ que si on la demande (« 20 € en $ »). Écarté : changer la langue du systè
 
 ### D220 · La presqu'île glisse hors du bord haut et y rentre
 
-24 novembre 2026 · fin de L2-48. Nicolas a choisi que la presqu'île bouge seule, sans la barre, et par glissement :
+24 novembre 2026 · fin de L2-48. JuneI a choisi que la presqu'île bouge seule, sans la barre, et par glissement :
 l'encoche descend du bord haut au démarrage et à la sortie d'un plein écran, et y remonte à l'entrée. Écartées : la
 rétractation en îlot, trop longue au départ et qui remonterait le module à chaque fois, et la couche overlay, qui
 reviendrait sur D97 et laisserait une surface au-dessus des jeux et des vidéos.
@@ -4852,7 +4852,7 @@ visible.
 
 24 novembre 2026 · L2-24, précise D50. Aucun agent polkit ne tournait : toute demande de droits hors d'un terminal échouait.
 L'agent de Quickshell (`Quickshell.Services.Polkit`) est chargé dans la coque. Claude recommandait un second processus, un
-plantage connu (#1016) pouvant emporter la coque ; Nicolas a préféré la voie la plus courte, systemd relançant la coque en
+plantage connu (#1016) pouvant emporter la coque ; JuneI a préféré la voie la plus courte, systemd relançant la coque en
 une seconde (essai réel 4a). Il n'entre donc pas dans `session.toml` : il démarre avec `dunei-coque`. Il ne se charge que si
 `autorisation.active` vaut vrai et si `/etc/pam.d/polkit-1` porte la marque de DuneI ; seule la coque de session appelle
 `demarrer()`, jamais une coque d'essai.
@@ -4868,7 +4868,7 @@ terminée et non annulée.
 ### D223 · Une demande polkit annulée ne compte plus comme un échec
 
 24 novembre 2026 · L2-24. polkit 128 rompt la conversation PAM à l'annulation, et `pam_faillock` la comptait comme un
-mauvais mot de passe (polkit #713, correctif #719 non publié) : une sonde a ainsi verrouillé le compte de Nicolas.
+mauvais mot de passe (polkit #713, correctif #719 non publié) : une sonde a ainsi verrouillé le compte de JuneI.
 `systeme/etc/pam.d/polkit-1`, propre à polkit, reprend la pile `auth` de `system-auth` en toutes lettres et arrête
 `pam_unix` sur `authtok_err` et `conv_err`, avant `authfail`. Prouvé sur caladan : demandes annulées, demandeurs et coque
 tués, aucun échec ; un mauvais mot de passe compte toujours. `preauth` reste `required` : en `requisite`, l'échec immédiat
@@ -4878,7 +4878,7 @@ ferait boucler Quickshell. Si `system-auth` change, `make install` le signale sa
 
 ### D224 · Cinq mots de passe faux avant le verrou, au lieu de trois
 
-24 novembre 2026 · L2-24, demande de Nicolas. `deny = 5` dans `systeme/etc/security/faillock.conf` ; l'intervalle (quinze
+24 novembre 2026 · L2-24, demande de JuneI. `deny = 5` dans `systeme/etc/security/faillock.conf` ; l'intervalle (quinze
 minutes) et le verrou (dix minutes) gardent leurs défauts. La règle vaut pour `sudo`, la connexion, hyprlock et polkit, qui
 partagent le même compteur. Le paquet livre ce fichier tout en commentaires : `make install` reprend désormais un fichier
 étranger qui ne règle rien, et refuse toujours les autres. Le verrou au cinquième échec n'a pas été éprouvé en vrai.
@@ -4887,7 +4887,7 @@ partagent le même compteur. Le paquet livre ce fichier tout en commentaires : `
 
 ### D225 · La demande d'autorisation sort de la presqu'île
 
-24 novembre 2026 · L2-24. La première carte, centrée, n'a pas plu ; après trois maquettes, Nicolas a choisi une île
+24 novembre 2026 · L2-24. La première carte, centrée, n'a pas plu ; après trois maquettes, JuneI a choisi une île
 (v3, G1) sans bouton « Annuler », Échap suffisant. La fenêtre de l'agent la dessine elle-même, à la forme de la presqu'île,
 qui s'efface dessous : la vraie ne prend pas le clavier, perd sa prise à un clic à côté et passe sous un plein écran. L'île
 annonce pendant la garde de frappe (400 ms sans touche avant que le champ n'accepte la saisie), s'ouvre, puis se replie sur
@@ -4900,13 +4900,13 @@ annonce pendant la garde de frappe (400 ms sans touche avant que le champ n'acce
 
 ### D226 · `hyprlock` reste le verrouilleur, et le bloc tombe nu
 
-*Remplacée par D236 le 27 novembre 2026 : à l'écran, Nicolas a vu les deux coutures de la voie A (deux horloges superposées pendant la cession, puis le passage du rendu de `hyprlock` à celui de la coque). La coque verrouille elle-même, `hyprlock` ne reste qu'un secours.*
+*Remplacée par D236 le 27 novembre 2026 : à l'écran, JuneI a vu les deux coutures de la voie A (deux horloges superposées pendant la cession, puis le passage du rendu de `hyprlock` à celui de la coque). La coque verrouille elle-même, `hyprlock` ne reste qu'un secours.*
 
-26 novembre 2026 · L2-22, précise D41 et D51. Voie A, décidée par Nicolas : `hyprlock` est gardé, parce qu'il est éprouvé,
+26 novembre 2026 · L2-22, précise D41 et D51. Voie A, décidée par JuneI : `hyprlock` est gardé, parce qu'il est éprouvé,
 qu'il a sa pile PAM et qu'il tient aussi lieu d'écran de connexion (D51) ; un verrouilleur écrit dans la coque
 (`WlSessionLock`) laisserait l'écran de secours d'Hyprland au premier plantage de la coque, et il faudrait refaire ce que
 `hyprlock` fait déjà sûrement. La coque lui donne le spectacle : un bloc opaque à l'image du fond d'écran tombe du haut
-vers le bas, sans flou, et cache la session entièrement. Le relais est nu, aussi voulu par Nicolas : le bloc tombe sans
+vers le bas, sans flou, et cache la session entièrement. Le relais est nu, aussi voulu par JuneI : le bloc tombe sans
 contenu, `hyprlock` le relaie nu, et le contenu apparaît ensuite au-dessus du verrou. Un relais complet aurait été plus
 simple à accorder, mais il n'offrait pas d'apparition ; un verrou lancé avant la chute aurait fait tomber le bloc sur du
 noir, Hyprland cachant la session aussitôt. Le relais a été mesuré au banc : dix entrées et dix sorties, environ 3 900
@@ -4921,17 +4921,17 @@ en fondant ; la date, la pastille, le nom et le champ suivent aux délais des je
 `spectacle` (environ 0,57 s) et non par la courbe CSS de la maquette v2 : le jeton de mouvement fait foi, la maquette
 l'approximait. Si la recette le juge trop vif, la retouche est un jeton. L'écart d'anticrénelage de l'horloge est accepté :
 le seuil de 0,2 fixé pour la différence entre l'horloge de la coque et celle de `hyprlock` n'est pas tenu (0,21 et 0,53
-mesurés), l'écart vient de l'anticrénelage seul et aucune translation ne l'améliore. À juger à l'écran par Nicolas, à la
+mesurés), l'écart vient de l'anticrénelage seul et aucune translation ne l'améliore. À juger à l'écran par JuneI, à la
 recette : au pire, un léger scintillement des chiffres à la cession.
 
 *Touché : `coque/Verrou/Contenu.qml`, `tokens.toml` (section du verrou).*
 
 ### D228 · La presqu'île est taillée dans l'image du bloc
 
-26 novembre 2026 · L2-22, variante 2 choisie par Nicolas : la presqu'île reste pendue au bord bas du bloc « comme si
+26 novembre 2026 · L2-22, variante 2 choisie par JuneI : la presqu'île reste pendue au bord bas du bloc « comme si
 c'était un prolongement », dessinée par le bloc lui-même, à la forme de la vraie, qui s'efface dessous comme l'île
 d'autorisation (D225). Verre au repos, elle fond vers l'image au départ du bloc, puis revient au verre une fois le bloc
-remonté, avant que la vraie reprenne : à la condition posée par Nicolas, elle retrouve sa couleur d'origine, l'animation
+remonté, avant que la vraie reprenne : à la condition posée par JuneI, elle retrouve sa couleur d'origine, l'animation
 finie. Sous mouvement réduit, elle ne change pas de matière. Le flou du calque `dunei-verrou` ne sert qu'à ce verre au
 repos : il a été mesuré (cadence côté client pendant cinq chutes et cinq remontées, deux configurations d'écran) sans
 coût mesurable, et le namespace est donc déclaré dans `glass.namespaces`.
@@ -4968,7 +4968,7 @@ façon, et le seul coût est un journal bavard.
 
 ### D231 · Un verrou qui échoue en cours de session laisse la session ouverte
 
-26 novembre 2026 · L2-22, décision de Nicolas. Après trois lancements sans verrou tenu (deux essais, puis le repli
+26 novembre 2026 · L2-22, décision de JuneI. Après trois lancements sans verrou tenu (deux essais, puis le repli
 `hyprlock.conf`), à l'ouverture de session le lanceur ferme la session par `uwsm stop`, comme avant (D51). En cours de
 session, la session reste ouverte, le bloc remonte et une notification critique « Verrouillage impossible » s'affiche : un
 travail non enregistré vaut plus qu'une fermeture imprévue, et le cas est rare (aucun échec de `hyprlock` au journal depuis
@@ -5055,7 +5055,7 @@ Le confort de la chute l'emporte sur cette mémoire, sans budget fixé pour la c
 
 ### D236 · La coque verrouille elle-même : la voie B remplace D226
 
-27 novembre 2026 · L2-22, remplace D226 et fait tomber D232 à D234. Décidée par Nicolas à l'écran, après avoir vu la
+27 novembre 2026 · L2-22, remplace D226 et fait tomber D232 à D234. Décidée par JuneI à l'écran, après avoir vu la
 voie A : tant que deux programmes dessinent le même écran, la couture entre l'horloge de la coque (Qt) et celle de
 `hyprlock` (Pango), puis entre leurs deux rendus au déverrouillage, s'atténue sans disparaître. La coque devient donc le
 verrouilleur (`WlSessionLock` et `PamContext` de Quickshell) et dessine seule, de la chute à la remontée ; `hyprlock`
@@ -5074,7 +5074,7 @@ session sur vingt reprises. Le détail est dans la fiche (2.4, « Ce qui a été
 Coût : refaire le dialogue PAM dans la coque (le choix de D238 en limite la dépense), garder `hyprlock` en secours avec
 son relais et ses gardes (D237), et une **limite connue** : si la coque plante pendant la chute, avant qu'aucun verrou
 soit tenu, la session se voit 8 à 13 images jusqu'à la première image de `hyprlock` ; un rideau, plus lent à démarrer,
-n'y changerait rien. La contrainte « aucune image de session » vaut donc pour une coque qui plante verrou tenu. Nicolas en
+n'y changerait rien. La contrainte « aucune image de session » vaut donc pour une coque qui plante verrou tenu. JuneI en
 est informé.
 
 *Touché : `coque/Verrou/`, `config/hypr/scripts/dunei-verrou`, `coque/Rideau/`, `config/hypr/hyprlock.conf`, fiche du
@@ -5130,7 +5130,7 @@ changement de fichier suivant. Un rechargement forcé à chaque déverrouillage 
 
 ### D238 · Champ caché, pile PAM de `hyprlock`, garde de 10 s et média sous la date
 
-28 novembre 2026 · L2-22, précise D236. **Champ caché.** Nicolas : « je suis chaud de ne pas montrer la barre du mdp tant
+28 novembre 2026 · L2-22, précise D236. **Champ caché.** JuneI : « je suis chaud de ne pas montrer la barre du mdp tant
 que je n'ai rien écrit et la bulle "junei" ne sert fondamentalement pas à grand-chose ». La pastille et le nom
 disparaissent (L2-85 tombe avec elles) ; le champ n'existe qu'à la première touche, depuis un rond, et se referme après
 8 s sans frappe, à Échap ou au retrait du dernier point. **Pile PAM partagée.** Le `PamContext` lit
@@ -5138,7 +5138,7 @@ disparaissent (L2-85 tombe avec elles) ; le champ n'existe qu'à la première to
 (choix de Claude, à corriger au besoin). **Garde de 10 s.** Une vérification PAM qui ne rend rien en 10 s est tenue pour
 un échec (« Vérification impossible ») et le champ reste utilisable : l'interface n'attend jamais sans fin une réponse de
 PAM. **Deux messages** : « Mot de passe incorrect » à un refus ; un message d'erreur de PAM (compte bloqué par `faillock`)
-s'affiche tel quel ; il reste 3 s, une nouvelle frappe l'efface. **Média.** Nicolas : « juste savoir ce qu'il se passe et
+s'affiche tel quel ; il reste 3 s, une nouvelle frappe l'efface. **Média.** JuneI : « juste savoir ce qu'il se passe et
 quand rien ne joue il n'y a rien », « sous la date ». Une ligne : pochette, titre, « · artiste », du premier lecteur MPRIS
 qui joue ; rien en pause ; lecture seule, aucun contrôle. Le mot de passe n'est gardé que le temps de la vérification.
 Non éprouvé avant la recette : PAM sur le vrai compte et MPRIS (aucun bus au banc).
@@ -5147,7 +5147,7 @@ Non éprouvé avant la recette : PAM sur le vrai compte et MPRIS (aucun bus au b
 
 ### D239 · L'horloge du verrou passe à Fraunces, police variable livrée dans le dépôt
 
-28 novembre 2026 · L2-22, amende la règle « pas de troisième famille » de la bible (§ 4). **Raison.** Nicolas juge Source
+28 novembre 2026 · L2-22, amende la règle « pas de troisième famille » de la bible (§ 4). **Raison.** JuneI juge Source
 Sans 3 trop banale à 700 px. Huit polices ont été comparées sur la maquette v5 (`verrou-v5.html`) : Fraunces, Cormorant
 Garamond, Instrument Serif, Mona Sans, Bricolage Grotesque, Syne, Unbounded et Outfit ; Fraunces est choisie. **Réglages
 validés sur maquette** : axes `wght` 300, `SOFT` 100, `opsz` 144, interlettrage -24 px (remplace -8), même corps (700 px),
@@ -5163,7 +5163,7 @@ texte.
 
 ### D240 · Un mauvais mot de passe se dit par des points rouges, sans message
 
-28 novembre 2026 · L2-22, remplace les « deux messages » de D238. Nicolas, à la recette : « l'affiche de "mot de passe
+28 novembre 2026 · L2-22, remplace les « deux messages » de D238. JuneI, à la recette : « l'affiche de "mot de passe
 incorrect" est pas dingue, mets simplement les symboles du mdp en rouge et secoue le mdp ». À un refus, le texte est vidé
 de la mémoire comme avant, mais le champ reste ouvert avec autant de points que de caractères tapés, en `color.error`,
 pendant la secousse ; il se referme après `delays.verrouRefus` (900 ms), ou dès la touche suivante, qui repart d'un point.
@@ -5181,7 +5181,7 @@ un modèle qui ne gagne ou ne perd que la différence fait grandir le seul point
 28 novembre 2026 · L2-37, clôt D46. **Le doigt est un chemin de plus, jamais le seul.** Dans la coque, un second
 `PamContext` écoute le doigt sur sa propre pile (`dunei-empreinte`) pendant que le champ attend le mot de passe : les deux
 chemins courent en parallèle et le premier qui réussit déverrouille (approche A de la fiche). Il n'y a ni mode « doigt »
-ni mode « mot de passe » à choisir, rien ne se bascule : Nicolas pose le doigt ou tape, comme il l'entend. Le même principe
+ni mode « mot de passe » à choisir, rien ne se bascule : JuneI pose le doigt ou tape, comme il l'entend. Le même principe
 vaut pour l'îlot d'autorisation (D245), pour `sudo` (D243) et pour le secours `hyprlock` (D248). **Le doigt ne déverrouille
 jamais le disque** : `fprintd` vit en espace utilisateur, bien après l'initramfs, et la phrase de passe reste demandée à
 chaque démarrage (carnet, « Lecteur d'empreinte »).
@@ -5229,7 +5229,7 @@ aurait bloqué le compte en cinq doigts mal posés.*
 placée après `preauth` ; viennent ensuite, écrites en toutes lettres, les lignes `auth` de `system-auth` (D248 dit pourquoi
 elles ne sont plus incluses). **Raison.** Ici le doigt est un raccourci, pas une condition : réussi, il suffit ; refusé,
 expiré ou absent, la pile continue sur le mot de passe sans autre geste. `sufficient` convient donc, alors que le verrou,
-qui n'a que le doigt dans sa pile, exige `requisite` (D242). **Dix secondes** : choix de Nicolas, le même délai dans l'îlot
+qui n'a que le doigt dans sa pile, exige `requisite` (D242). **Dix secondes** : choix de JuneI, le même délai dans l'îlot
 et dans `sudo`. Plus court, il aurait demandé de se hâter ; plus long, il aurait fait attendre celui qui tape déjà son mot
 de passe.
 
@@ -5241,7 +5241,7 @@ du mot de passe ; il suffit de taper, l'invite arrive d'elle-même (D245 fait de
 
 ### D244 · Le doigt refusé se dit par un glyphe d'empreinte sous la date, rien au repos
 
-28 novembre 2026 · L2-37. Nicolas a retenu l'**option 2** de la fiche pour dire que le lecteur a refusé. **Au repos, rien** : l'écran
+28 novembre 2026 · L2-37. JuneI a retenu l'**option 2** de la fiche pour dire que le lecteur a refusé. **Au repos, rien** : l'écran
 verrouillé reste le décor sobre de D238, sans icône de plus. **Sur un refus**, un glyphe d'empreinte Phosphor bold
 (`fingerprint`, icône `dunei-empreinte` de la section `[verrou]` de `icones/correspondances.toml`, bold par D101) paraît sous
 la date, à la taille `medallionGlyph` (18) et en `color.error`, avec la secousse du champ, puis s'efface au ressort fondu
@@ -5249,7 +5249,7 @@ la date, à la taille `medallionGlyph` (18) et en `color.error`, avec la secouss
 reconnue » tiendrait mal sous une horloge monumentale et dirait en mots ce que la secousse et la couleur disent déjà.
 
 - **Raison.** Un indice permanent aurait promis une écoute que le verrou ne garantit pas (compte bloqué, lecteur absent) ;
-  un verrou muet quand le doigt est refusé aurait laissé Nicolas sans réponse. Le refus est le seul moment où l'information
+  un verrou muet quand le doigt est refusé aurait laissé JuneI sans réponse. Le refus est le seul moment où l'information
   est utile. Le blocage du compte ne fait pas paraître le glyphe : aucun doigt n'a été lu, et le message de PAM sous le
   champ le dit déjà.
 - **Coût.** Rien n'indique, au repos, que le doigt est lu : il faut le savoir. Si l'usage le réclamait, un indice discret
@@ -5346,7 +5346,7 @@ l'abandon, sans effet sur le compteur.
 
 ### D249 · Limites assumées de l'empreinte
 
-29 novembre 2026 · L2-37. Recette validée à l'écran par Nicolas ; les limites suivantes sont connues, dites et acceptées.
+29 novembre 2026 · L2-37. Recette validée à l'écran par JuneI ; les limites suivantes sont connues, dites et acceptées.
 
 - **Le disque** n'est jamais déverrouillé par le doigt (D241).
 - **Reprise après veille** : non câblée explicitement ; une touche ou le pointeur relancent l'écoute (D246).
@@ -5442,7 +5442,7 @@ tourne déjà ; sinon il garde le mot de passe pour l'ouverture de session, qui 
 verrouiller une fois, puis déverrouiller au mot de passe (étape du carnet) ; `make check` signale l'absence de
 `~/.local/share/keyrings/login.keyring` par la note `trousseau-absent`.
 
-- **Raison.** C'est le seul moment où le mot de passe de Nicolas est tapé sans que le disque soit chiffré. La ligne est `optional` :
+- **Raison.** C'est le seul moment où le mot de passe de JuneI est tapé sans que le disque soit chiffré. La ligne est `optional` :
   sans démon, l'authentification réussit quand même.
 - **Épreuve** sur un banc PAM (`pam_exec` à la place de `pam_unix`, `faillock` temporaire) : sans démon, `auth` rend 0 ; avec démon,
   « login » est créé ; un faux mot de passe compte un seul échec ; un trousseau verrouillé est rouvert. Sur la machine,
@@ -5475,7 +5475,7 @@ attend »).
 
 ### D258 · Limites assumées du trousseau
 
-29 novembre 2026 · L2-25. Connues, dites à Nicolas et acceptées.
+29 novembre 2026 · L2-25. Connues, dites à JuneI et acceptées.
 
 - **Une fin d'invite reçue juste après une réponse compte comme réussite** (« Autorisé »), même si le client abandonne : le
   protocole de `gcr` ne distingue pas les deux cas.
@@ -5499,13 +5499,13 @@ attend »).
 - **`gh`.** Migration à la main : `gh auth logout && gh auth login` ; le jeton passe dans le trousseau (« (keyring) ») et
   `hosts.yml` n'a plus de `oauth_token`.
 - **Raison.** Les quatre sont des réglages d'utilisateur, jamais des secrets : le dépôt n'en porte aucun. Respecter la valeur
-  existante de `git` évite d'écraser un choix de Nicolas.
+  existante de `git` évite d'écraser un choix de JuneI.
 
 *Touché : `session.toml`, `config/uwsm/env.d/dunei-ssh-agent`, `config/electron-flags.conf`, `deploy.py`, `tests/test_deploy.py`.*
 
 ### D260 · Recette du trousseau : bouton « Créer », message du démon gardé en anglais
 
-29 novembre 2026 · L2-25. Recette validée à l'écran par Nicolas le 29 novembre : ouverture, échec (« Mot de passe incorrect. »),
+29 novembre 2026 · L2-25. Recette validée à l'écran par JuneI le 29 novembre : ouverture, échec (« Mot de passe incorrect. »),
 création avec écart et « Autorisé » capturés sur l'îlot réel ; la clé SSH est couverte par les tests, seul le titre diffère.
 Deux choix à la recette.
 
@@ -5519,7 +5519,7 @@ Deux choix à la recette.
 
 ### D261 · Le thème se propage par un démon à la demande : une unité `.path`, un service `oneshot`
 
-30 novembre 2026 · L2-26. Choix B de Nicolas parmi trois formes de démon (chef d'orchestre, démon à la demande, démon permanent sur D-Bus).
+30 novembre 2026 · L2-26. Choix B de JuneI parmi trois formes de démon (chef d'orchestre, démon à la demande, démon permanent sur D-Bus).
 
 - **Forme.** `dunei-theme.path` surveille `theme.json` et `bureau.json` et lance `dunei-theme-appliquer.service` (`Type=oneshot`),
   qui régénère les sorties, recharge les applications, mémorise l'état appliqué puis s'éteint. Aucun processus de DuneI ne vit
@@ -5539,9 +5539,9 @@ Deux choix à la recette.
 
 ### D262 · La teinte appartient au fond d'écran, et le fond inconnu se propose
 
-30 novembre 2026 · L2-26. Choix C de Nicolas parmi trois politiques (imposée, proposée à chaque fois, liée au fond).
+30 novembre 2026 · L2-26. Choix C de JuneI parmi trois politiques (imposée, proposée à chaque fois, liée au fond).
 
-- **Liée au fond.** Chaque fond d'écran garde la teinte que Nicolas a acceptée pour lui. Le service range la teinte appliquée
+- **Liée au fond.** Chaque fond d'écran garde la teinte que JuneI a acceptée pour lui. Le service range la teinte appliquée
   sous l'entrée du fond courant de `teintes.json`, qu'elle vienne d'une proposition adoptée, gardée ou d'un choix à la main ;
   revenir sur un fond rend sa dernière teinte. Le fond du thème a sa propre entrée, de clé `theme` (55 au départ).
 - **Clé.** L'empreinte SHA-256 du contenu de l'image, non son chemin : un fond renommé ou déplacé reste reconnu, pour un coût de
@@ -5552,14 +5552,14 @@ Deux choix à la recette.
   Ignorer la proposition la laisse en place jusqu'au prochain changement de fond.
 - **Accent de la pastille.** `proposition.json` porte l'accent du thème actif à la teinte proposée, calculé par le service : la
   coque ne calcule jamais de couleur.
-- **Raison.** Imposer une teinte sans la montrer prive Nicolas du contrôle (principe du projet) ; la proposer à chaque fois
+- **Raison.** Imposer une teinte sans la montrer prive JuneI du contrôle (principe du projet) ; la proposer à chaque fois
   l'importune. Une teinte rappelée sans question après la première acceptation concilie les deux.
 
 *Touché : `dunei_theme/appliquer/fond.py`, `etat.py`, `config/bin/dunei-theme`, `coque/Presquile/`, fiche L2-26.*
 
 ### D263 · Une teinte qui fait tomber un plancher de contraste est interdite, et la bible est corrigée
 
-30 novembre 2026 · L2-26. Décision de Nicolas, à la relecture de la fiche.
+30 novembre 2026 · L2-26. Décision de JuneI, à la relecture de la fiche.
 
 - **Constat.** Le plancher de contraste de chaque rôle (D83) ne tient pas à toutes les teintes : 22 teintes sur 72 en font tomber
   au moins un (10, 75, 80, 135 à 185, 215, 280 à 305, 350), alors que la construction se contentait d'avertir.
@@ -5580,7 +5580,7 @@ Deux choix à la recette.
 
 - **Propriété.** `coque-tokens.json` et `hyprland-tokens.lua` sont désormais des sorties du démon, écrites à la teinte choisie.
   `make install` cesse de les copier depuis `generated/`, qui reste la référence à la teinte par défaut (tests, planche), et
-  lance le service : une installation ne rétablit plus la teinte 55 par-dessus la teinte de Nicolas. Au tout premier passage,
+  lance le service : une installation ne rétablit plus la teinte 55 par-dessus la teinte de JuneI. Au tout premier passage,
   où le fichier manque, les jetons sont semés.
 - **Générateur à l'exécution.** `make install` copie le paquet `dunei_theme` et `tokens.toml` dans `$XDG_DATA_HOME/dunei/theme/` :
   le service ne dépend pas de l'emplacement du dépôt (règle 5).
@@ -5592,7 +5592,7 @@ Deux choix à la recette.
 
 ### D265 · Le portail d'apparence est servi par `xdg-desktop-portal-gtk` ; `tokens.css` et `appearance-portal.conf` disparaissent
 
-30 novembre 2026 · L2-26. Choix A de Nicolas ; constat : aucun fournisseur de `org.freedesktop.portal.Settings` sur la machine
+30 novembre 2026 · L2-26. Choix A de JuneI ; constat : aucun fournisseur de `org.freedesktop.portal.Settings` sur la machine
 (`ReadOne` répondait « No such interface »).
 
 - **Choix.** `xdg-desktop-portal-gtk` sert `color-scheme` depuis `gsettings org.gnome.desktop.interface`, qui est écrit à chaque
@@ -5727,7 +5727,7 @@ ne disait à quel groupe appartenait aucune liaison.
 ### D273 · Sur `arrakis-core`, l'aide-mémoire est lié à `SUPER + SHIFT + code:60`
 
 1er décembre 2026 · L2-28. Constat : sous la disposition `fr`, « / » se tape `Maj + :`, et la touche suit le symbole « / » de chaque
-clavier (choix de Nicolas).
+clavier (choix de JuneI).
 
 - **Décision.** `machines/arrakis-core.lua` remplace la liaison par `SUPER + SHIFT + code:60` (`remplacer("SUPER + slash", …)`).
   `caladan`, en disposition `gb`, garde `SUPER + slash`.
@@ -5735,7 +5735,7 @@ clavier (choix de Nicolas).
   `m_xkbSymState`, qui ne reçoit que le groupe, v0.57.2, `src/keybinds/Manager.cpp` et `src/devices/IKeyboard.cpp`) : Maj + « : »
   donne `colon`, jamais `slash`, et `SUPER + SHIFT + slash` ne se déclencherait pas. Un raccourci `code:` compare le code physique, quelle
   que soit la disposition (D159). Lu dans les sources de Hyprland et dans la keymap (`xkbcli compile-keymap --layout fr` : `<AB09> = 60`) ;
-  le banc imbriqué n'a pas pu être monté sans siège (aucun dorsal), donc **non éprouvé sur le matériel : recette de Nicolas sur
+  le banc imbriqué n'a pas pu être monté sans siège (aucun dorsal), donc **non éprouvé sur le matériel : recette de JuneI sur
   `arrakis-core`**.
 - **Conséquence.** Le panneau affiche cette liaison « Super + Shift + : » : la table de noms de `raccourcis.js` porte une entrée
   `60 → « : »` propre à la disposition `fr` (essai `test_azerty`).
@@ -5797,7 +5797,7 @@ clavier (choix de Nicolas).
   `material.edgeLight` en haut, texte `textSecondary` 12 px `weightMedium`, 20 px de haut, 22 px de large au minimum, marge de 6 px) ; le
   jour, les contrôles clairs prennent le contour d'un pixel et l'ombre de la bible. La touche Super porte un glyphe dessiné, quatre
   carrés pleins égaux séparés d'un jour, en `color.textEmphasis` (`GlypheSuper.qml`, 11 px, jeton `raccourcis.glyphe`).
-- **Raison.** Le `windows-logo` de Phosphor est l'ancien drapeau en perspective, alors que Nicolas a le logo moderne gravé sur ses
+- **Raison.** Le `windows-logo` de Phosphor est l'ancien drapeau en perspective, alors que JuneI a le logo moderne gravé sur ses
   claviers. Les dimensions de la maquette deviennent la table `[raccourcis]` de `tokens.toml`, émise dans `coque-tokens.json`.
 
 *Touché : `coque/Raccourcis/Capuchon.qml`, `coque/Raccourcis/GlypheSuper.qml`, `tokens.toml`.*
@@ -5891,7 +5891,7 @@ minute plus tôt, images comprises.
 - **Rejets.** `wl-clip-persist`, qui relit et réoffre toutes les copies, y compris celles que leur application marque sensibles ;
   Quickshell seul, dont `clipboardText` ne voit que le texte et n'offre aucune veille.
 - **Raison.** Changer d'outil, c'est réécrire ce seul script : la coque ne connaît que ses sous-commandes (règle de modularité). La
-  mémoire seule tient la promesse faite à Nicolas qu'aucune copie, même brève, ne touche le disque.
+  mémoire seule tient la promesse faite à JuneI qu'aucune copie, même brève, ne touche le disque.
 
 *Touché : `config/bin/dunei-presse-papiers`, `config/systemd/user/dunei-presse-papiers.service`, `paquets.toml`, `session.toml`, fiche L2-31 (0.3).*
 
@@ -5906,7 +5906,7 @@ l'image » dans Firefox, l'image entrait deux fois dans l'historique : un fragme
 - **Coût accepté.** Une copie qui offre à la fois un texte riche et une image (des cellules de tableur, par exemple) ne garde que
   l'image.
 - **Raison.** C'est la seule combinaison essayée qui produit une entrée unique et juste pour la copie d'image de Firefox, qui est le
-  cas courant de Nicolas.
+  cas courant de JuneI.
 
 *Touché : `config/bin/dunei-presse-papiers`, fiche L2-31 (0.3).*
 
@@ -5929,14 +5929,14 @@ installée n'a ni `list -fields` ni `-max-store-size`.
 
 2 décembre 2026 · L2-31.
 
-- **Décision.** La surface est une encoche du bord gauche, centrée en hauteur (maquette v2, variante G2, choisie par Nicolas). Pour la
+- **Décision.** La surface est une encoche du bord gauche, centrée en hauteur (maquette v2, variante G2, choisie par JuneI). Pour la
   tracer, l'`Encoche` de la presqu'île apprend le côté « gauche » (`tracerGauche`, miroir de `tracerLateral`). Calque
   `dunei-presse-papiers`, verre des autres surfaces, cible IPC `pressepapiers`, table `[pressepapiers]` de `tokens.toml`.
   « Remettre » refait de la copie choisie la copie courante (`cliphist decode | wl-copy --type <mime>`) sans simuler de collage :
-  Nicolas colle avec `Ctrl+V`. « Oublier » (Suppr) retire l'entrée ; sur l'entrée de tête, il vide aussi le presse-papiers
+  JuneI colle avec `Ctrl+V`. « Oublier » (Suppr) retire l'entrée ; sur l'entrée de tête, il vide aussi le presse-papiers
   (`wl-copy --clear`). La surface reste ouverte et le curseur suit `curseurApresOubli`.
 - **Rejet.** Le collage simulé : peu fiable d'une application à l'autre, et le terminal colle avec `Ctrl+Maj+V`.
-- **Raison.** Remettre la copie sans coller laisse à Nicolas le choix du moment et de l'application ; vider la copie courante à
+- **Raison.** Remettre la copie sans coller laisse à JuneI le choix du moment et de l'application ; vider la copie courante à
   l'oubli empêche que l'entrée « oubliée » reste collable.
 
 *Touché : `coque/PressePapiers/`, `coque/Presquile/Encoche.qml`, `coque/Presquile/encoche.js`, `tokens.toml`.*
@@ -5944,10 +5944,10 @@ installée n'a ni `list -fields` ni `-max-store-size`.
 ### D286 · Bitwarden ne marque pas ses copies : garde-fou de mémoire seule, de sortie après cinq copies et de Suppr
 
 2 décembre 2026 · L2-31. Constat : `wl-clipboard` 2.3 sait lire le marqueur `x-kde-passwordManagerHint`, que KeePassXC ou Klipper
-posent pour dire qu'une copie est sensible. Bitwarden, le gestionnaire de Nicolas, ne le pose pas, et Wayland ne dit pas de quelle
+posent pour dire qu'une copie est sensible. Bitwarden, le gestionnaire de JuneI, ne le pose pas, et Wayland ne dit pas de quelle
 application vient une copie.
 
-- **Décision.** Un mot de passe copié depuis Bitwarden entre dans l'historique. Nicolas accepte ce risque avec un garde-fou : la
+- **Décision.** Un mot de passe copié depuis Bitwarden entre dans l'historique. JuneI accepte ce risque avec un garde-fou : la
   mémoire seule (D282), la sortie après cinq nouvelles copies, et Suppr, qui oublie l'entrée et vide la copie courante (D285).
 - **Raison.** Aucun moyen fiable de reconnaître la source d'une copie n'existe ; un filtre devinerait. Le garde-fou rend l'oubli
   immédiat quand il importe.
@@ -5982,7 +5982,7 @@ application vient une copie.
 
 ### D289 · Dix copies au lieu de cinq ; plus de pied d'aide
 
-2 décembre 2026 · L2-31, à la recette. Nicolas a éprouvé l'historique à l'écran et trouvé le fonctionnement juste.
+2 décembre 2026 · L2-31, à la recette. JuneI a éprouvé l'historique à l'écran et trouvé le fonctionnement juste.
 
 - **Décision.** L'historique garde dix copies (`ENTREES = 10`, et la recherche des doublons porte aussi sur dix). Les touches 1 à 9
   choisissent les neuf premières, la touche 0 la dixième ; la dixième rangée s'affiche « 0 », comme sa touche, ce qui garde la
@@ -5997,7 +5997,7 @@ application vient une copie.
 ### D290 · La coque porte la luminosité : touches par IPC, repli `brightnessctl`, écriture par logind
 
 2 décembre 2026 · L2-29. Constat : les touches de luminosité agissaient, sous le verrou compris, mais rien ne s'affichait, et
-chaque pas s'appliquait d'un coup. Nicolas a retenu l'approche A de la fiche : la coque devient maîtresse de la luminosité.
+chaque pas s'appliquait d'un coup. JuneI a retenu l'approche A de la fiche : la coque devient maîtresse de la luminosité.
 
 - **Décision.** `XF86MonBrightnessUp` et `XF86MonBrightnessDown` appellent la coque, `qs -c dunei ipc call luminosite monter`
   (ou `baisser`), avec un repli `brightnessctl -e2.2 -n2 set 5%+` (ou `5%-`) si la coque est absente : même courbe, sans fondu ni
@@ -6025,7 +6025,7 @@ chaque pas s'appliquait d'un coup. Nicolas a retenu l'approche A de la fiche : l
   pure vit dans `coque/Luminosite/luminosite.js` (`versBrut`, `versPercu`, `pasSuivant`, `etatsClavier`), testée sans Quickshell.
 - **Rejet.** L'exposant 4 du lot 1, pour la raison du constat.
 - **Raison.** L'exposant 2,2 est la correction gamma usuelle : des pas égaux en pourcentage y paraissent à peu près égaux à l'œil,
-  ce qui rapproche le réglage de celui de Windows que Nicolas prenait pour modèle.
+  ce qui rapproche le réglage de celui de Windows que JuneI prenait pour modèle.
 
 *Touché : `coque/Luminosite/luminosite.js`, `config/hypr/donnees/raccourcis.lua` (repli), `tests/test_luminosite.py`.*
 
@@ -6114,7 +6114,7 @@ et laissait la forme du rebond au jugement de l'écran.
   clavier changé par le micrologiciel (`Fn + Espace`).
 - **`Jauge.iconeCliquable`.** Une propriété nouvelle, vraie par défaut ; fausse, l'icône n'est qu'un symbole et le clic revient à
   la jauge. Elle solde la promesse de D144.
-- **Pas de popover.** Décision de Nicolas : la luminosité rejoindra le popover du thème (L2-52), sans popover propre.
+- **Pas de popover.** Décision de JuneI : la luminosité rejoindra le popover du thème (L2-52), sans popover propre.
 - **Coût accepté.** La recherche des Paramètres propose « Luminosité » et « Rétroéclairage du clavier » même sur une machine qui n'a
   pas ces périphériques, car `EtatParametres.presents` n'est alimenté par aucun service (L2-88). Une carte masquée parce que le
   matériel apparaît ou disparaît à chaud change sans animation.
@@ -6127,18 +6127,18 @@ et laissait la forme du rebond au jugement de l'écran.
 
 3 décembre 2026 · L2-29, recette.
 
-- **Constat.** À la recette, Nicolas met 4 s à aller d'un bout à l'autre de l'échelle, touche tenue. La coque n'est pas en cause :
+- **Constat.** À la recette, JuneI met 4 s à aller d'un bout à l'autre de l'échelle, touche tenue. La coque n'est pas en cause :
   vingt appels rapprochés atteignent l'écran moins de 0,6 s après le dernier. Les touches de luminosité de `caladan` passent par le
   bus vidéo ACPI (`video-bus`), qui envoie chaque appui déjà relâché : la répétition de Hyprland ne s'y applique pas, et c'est le
   micrologiciel qui renvoie un appui toutes les 240 ms environ tant que la touche est tenue (sonde du 3 décembre 2026). Vingt pas de
   5 points à ce rythme font près de 5 s. Un premier seuil de 90 ms, calé sur la répétition du clavier, ne se déclenchait jamais.
 - **Décision.** `EtatLuminosite` retient l'instant de chaque appui ; un appui qui suit le précédent de moins de 300 ms (`RAFALE`,
-  `luminosite.js`) avance de 10 points (`PAS_RAFALE`) au lieu de 5, qu'il vienne d'une touche tenue ou d'une rafale tapée (Nicolas
+  `luminosite.js`) avance de 10 points (`PAS_RAFALE`) au lieu de 5, qu'il vienne d'une touche tenue ou d'une rafale tapée (JuneI
   juge bonne la vitesse d'une rafale de 3 à 5 appuis par seconde). Le premier appui, et tout appui isolé, gardent le pas fin de 5.
   La grille reste celle des multiples de 5 : une valeur hors grille s'y arrondit d'abord, quelle que soit la taille du pas. Touche
   tenue, le trajet complet passe d'environ 4,8 s à environ 2,4 s.
 - **Écartés.** Raccourcir le délai de répétition de Hyprland, qui vaut aussi pour la frappe ; raccourcir le fondu d'un pas isolé,
-  que Nicolas juge bon tel quel.
+  que JuneI juge bon tel quel.
 - **Raison.** Le pas fin sert au réglage précis, la touche tenue au trajet long ; seule la cadence des appuis distingue les deux.
 
 *Touché : `coque/Luminosite/luminosite.js`, `coque/Luminosite/EtatLuminosite.qml`, `tests/test_luminosite.py`.*
@@ -6177,7 +6177,7 @@ et laissait la forme du rebond au jugement de l'écran.
 - **Décision.** Chaque champ retient la valeur que `restaurer` y a posée (`poses`). Une relecture ne recale un champ que si son
   texte est encore cette valeur, ou s'il dit déjà le réglage lu, à la mise en forme près (écriture réussie) ; sinon la saisie
   reste. `choixFixe` garde Fixe tant que le profil lu est automatique, jusqu'au clic sur Automatique ou à l'écriture réussie
-  de la méthode manuelle. Nicolas a choisi qu'une adresse refusée reste dans son champ, l'erreur dessous, Fixe toujours choisi.
+  de la méthode manuelle. JuneI a choisi qu'une adresse refusée reste dans son champ, l'erreur dessous, Fixe toujours choisi.
 - **Écartés.** Revenir sur la valeur lue après un refus, comme avant : la faute de frappe était à retaper en entier ; protéger
   seulement le champ qui a le focus, ce qui laisserait perdre une saisie abandonnée par un clic ailleurs.
 - **Raison.** Une relecture rend l'état du profil, elle ne juge pas une saisie en cours. Le profil enregistré ne change
@@ -6221,7 +6221,7 @@ et laissait la forme du rebond au jugement de l'écran.
 - **Décision.** Le nom est `Capture_AAAA-MM-JJ_HH-MM-SS.png`, dans `~/Documents/Images/Captures`, que `dunei-capture chemin`
   crée au besoin. Si le nom est déjà pris dans la même seconde, le fichier reçoit le suffixe `_2`, puis `_3`, au lieu d'écraser
   le premier. Le dossier se change par `DUNEI_CAPTURES`, pour les essais.
-- **Raison.** Un nom sans espace se trie par ordre alphabétique comme par date, et se manipule sans guillemets. Nicolas l'a
+- **Raison.** Un nom sans espace se trie par ordre alphabétique comme par date, et se manipule sans guillemets. JuneI l'a
   demandé à la relecture de la fiche. Ne rien écraser vaut mieux que de perdre une capture pour une seconde partagée.
 
 *Touché : `config/bin/dunei-capture`, `tests/test_dunei_capture.py`.*
@@ -6231,7 +6231,7 @@ et laissait la forme du rebond au jugement de l'écran.
 3 décembre 2026 · L2-30.
 
 - **Constat.** Zone et fenêtre demandent à la coque d'ouvrir son calque par IPC. Si la coque est tombée ou en cours de
-  redémarrage, l'appel échoue, et une capture réclamée par Nicolas se perdrait sans bruit.
+  redémarrage, l'appel échoue, et une capture réclamée par JuneI se perdrait sans bruit.
 - **Décision.** Quand l'appel IPC échoue, ou qu'une coque figée ne répond pas en deux secondes (`timeout 2`), `dunei-capture` capture l'écran actif entier avec `grim`, au même dossier, avec la
   même copie et la même annonce. Le repli n'appelle pas `slurp`, pour ne montrer aucune sélection hors charte. `CTRL + Print`
   fonctionne de la même façon dans tous les cas, sans calque. Sans écran actif lisible, `grim` capture sans `-o`.
@@ -6308,7 +6308,7 @@ et laissait la forme du rebond au jugement de l'écran.
   `tooltipTitle`, sinon `id` ; les éléments passifs restent affichés ; un élément sans menu s'active au clic.
 - **Raison.** Aucun paquet ni démon de plus, et le même processus que le reste de la coque. Garder la lecture dans la seule coque
   principale évite que deux coques, la réelle et une coque d'essai, se disputent le nom du veilleur. Le protocole XEmbed et
-  `xembedsniproxy` restent écartés : aucune application de Nicolas n'en dépend, et ce mandataire fait planter Quickshell
+  `xembedsniproxy` restent écartés : aucune application de JuneI n'en dépend, et ce mandataire fait planter Quickshell
   (bogue #1129).
 
 *Touché : `coque/ZoneEtat/EtatZone.qml`, `coque/ZoneEtat/zone.js`, `coque/Barre/Barre.qml`, `coque/shell.qml`.*
@@ -6325,7 +6325,7 @@ et laissait la forme du rebond au jugement de l'écran.
   plateforme (L2-49) n'est pas réglé. La cascade, une fenêtre de calque par niveau : placement aux bords et fermeture en chaîne à
   entretenir. Le dépliage sur place : la hauteur du popover varierait pendant le mouvement, contre la règle de surface constante
   (D132, D134).
-- **Raison.** Tout le reste de la coque est dessiné par DuneI, et Nicolas veut tout contrôler. La pile garde une seule surface de
+- **Raison.** Tout le reste de la coque est dessiné par DuneI, et JuneI veut tout contrôler. La pile garde une seule surface de
   largeur constante, que le cadre redimensionne par transformation et non par redimensionnement du calque. `QsMenuOpener` charge
   l'arbre entier d'un coup : un sous-menu s'ouvre sans nouvel aller-retour vers l'application. Une relecture complète
   (`updateLayout()`) suit chaque clic sur une case ou un bouton radio, car une mise à jour partielle remet `buttonType` à `None`
@@ -6381,7 +6381,7 @@ et laissait la forme du rebond au jugement de l'écran.
   demande d'attention (`NeedsAttention`) se signale par la boule de la pastille de la cloche (`Theme.cloche.boule`, 8 px, en
   (10, −2) depuis le coin de l'image), à l'encre de la barre, avec le fondu et l'échelle de `PastilleCloche`. La boule est pleine :
   elle ne suit pas l'opacité de 82 % de l'icône.
-- **Raison.** Les deux variantes, le filet et la pastille, ont été choisies par Nicolas sur la maquette. Réutiliser la boule de la
+- **Raison.** Les deux variantes, le filet et la pastille, ont été choisies par JuneI sur la maquette. Réutiliser la boule de la
   cloche donne une seule façon de dire « quelque chose attend » dans la barre ; l'icône d'attention elle-même ne sert pas de
   signal, car son adresse `image://qspixmap/…` ne change pas d'un état à l'autre. Le masque de saisie limité aux icônes laisse
   passer les clics qui tombent sur le filet.
@@ -6398,7 +6398,7 @@ et laissait la forme du rebond au jugement de l'écran.
   le curseur, au clavier comme à la souris, même quand aucune ligne n'est active. L'en-tête du menu montre l'icône de
   l'application (20 px, avec l'ombre de D309) et son nom en graisse moyenne ; au niveau d'un sous-menu, il devient « ‹ » et le
   libellé parent, et ramène en arrière au clic.
-- **Raison.** Variante C1 de la maquette, choisie par Nicolas. Elle respecte la règle « un seul curseur par vue » et le
+- **Raison.** Variante C1 de la maquette, choisie par JuneI. Elle respecte la règle « un seul curseur par vue » et le
   gabarit du popover sobre (compact, actions en texte).
 
 *Touché : `coque/ZoneEtat/MenuZone.qml`.*
@@ -6447,10 +6447,10 @@ et laissait la forme du rebond au jugement de l'écran.
 
 - **Décision.** Le dépôt `multilib` est activé dans `/etc/pacman.conf` de `caladan`, et on y installe `steam`, `bitwarden`,
   `lib32-vulkan-radeon` et `lib32-mesa`. L'option « Enable tray icon » de Bitwarden (App settings, all accounts) reste
-  désactivée par défaut, et Nicolas l'active pour la recette. Une application lancée automatiquement à l'ouverture de session doit
+  désactivée par défaut, et JuneI l'active pour la recette. Une application lancée automatiquement à l'ouverture de session doit
   l'être après la coque : libappindicator, sans veilleur au lancement, bascule sur XEmbed, invisible sous Wayland. Aucune
   application n'est lancée automatiquement aujourd'hui.
-- **Raison.** Steam et Bitwarden sont les deux applications de Nicolas qui vivent dans la zone d'état ; l'épreuve et la recette
+- **Raison.** Steam et Bitwarden sont les deux applications de JuneI qui vivent dans la zone d'état ; l'épreuve et la recette
   se font sur elles, non sur des factices seuls. Leur installation reste une opération de machine, consignée au carnet, et
   `paquets.toml` n'est pas touché.
 
@@ -6462,7 +6462,7 @@ et laissait la forme du rebond au jugement de l'écran.
 `delays.tooltip` de 500 ms, fermeture au clic et au départ du pointeur) et ne servait qu'à quatre endroits : la
 recherche des popovers Réseau et Bluetooth, et les deux boutons de la proposition de teinte de la presqu'île. La
 feature consistait à le déployer sur la barre, les icônes tierces et les boutons à glyphe des Paramètres. Interrogé
-sur le moment où il s'était trouvé devant un élément sans savoir ce qu'il fait, Nicolas a répondu « jamais » : il a
+sur le moment où il s'était trouvé devant un élément sans savoir ce qu'il fait, JuneI a répondu « jamais » : il a
 conçu chaque élément de DuneI, une bulle ne lui apprendrait rien et ajouterait du bruit, contre le silence visuel de
 la bible. Même les icônes tierces, seules à ne pas être dessinées pour DuneI, n'en reçoivent pas : le point (c) de
 L2-89 tombe avec L2-21. Le composant et ses quatre emplois restent ; la ligne de l'annexe E de la bible décrit
@@ -6479,8 +6479,8 @@ session. À la souris, un cran vers le haut envoie `Scroll(1, "vertical")`, comm
 est gardé, et `IconeTierce.defiler` ne change pas.
 
 - **Raison.** Un geste doit aller dans le même sens sur une icône que dans une page ; inverser le pavé ici seul
-  ferait de la zone d'état une exception au réglage que Nicolas a choisi pour toute la session.
-- **Reste ouvert.** Un glissé court au pavé produit une vingtaine de crans. Aucune application de Nicolas n'en fait
+  ferait de la zone d'état une exception au réglage que JuneI a choisi pour toute la session.
+- **Reste ouvert.** Un glissé court au pavé produit une vingtaine de crans. Aucune application de JuneI n'en fait
   usage aujourd'hui (Steam et Bitwarden ignorent la molette sur leur icône) ; l'amplitude est notée en L2-89 (e),
   à traiter quand une application s'en servira.
 
@@ -6488,8 +6488,8 @@ est gardé, et `IconeTierce.defiler` ne change pas.
 
 ### D317 · Un seul repère du curseur : la plaque neutre K2, l'accent en touche sur l'icône (P2)
 
-4 décembre 2026 · L2-32, maquette v2 validée par Nicolas le jour même. Jusqu'ici, la marque du curseur variait d'une
-surface à l'autre (plaque d'accent, agrandissement, relief), et Nicolas ne supportait plus l'aplat orange sur les
+4 décembre 2026 · L2-32, maquette v2 validée par JuneI le jour même. Jusqu'ici, la marque du curseur variait d'une
+surface à l'autre (plaque d'accent, agrandissement, relief), et JuneI ne supportait plus l'aplat orange sur les
 éléments fins : « l'orange était pénible sur des éléments fins », mais « tu peux mettre une couleur accent, pas la
 spammer ». Parmi les variantes de la maquette, il a retenu **P2 pour toute la coque** : sous le curseur, une plaque
 neutre, l'icône seule à l'accent autonome, le libellé dans sa couleur neutre. La plaque est **K2**, le gris de survol
@@ -6577,14 +6577,14 @@ focus avec la raison `Qt.OtherFocusReason`, que Qt ne compte pas comme du clavie
 > avalée ; elle montre le curseur en le déplaçant, ce qui ne change aucun état. Entrée et Espace y restent avalés.
 
 - **Raison.** Une surface ouverte à la souris doit rester nue ; la feature échouerait si une marque paraissait sans que
-  Nicolas ait touché le clavier (anti-objectif de la fiche).
+  JuneI ait touché le clavier (anti-objectif de la fiche).
 - **Reste ouvert.** Aucun : `Maj + Tab` révèle la marque depuis l'amendement ci-dessus.
 
 *Documents touchés : bible (0.64), spécification (0.6).*
 
 ### D322 · La barre et la presqu'île restent hors du clavier ; L2-89 (a) est abandonné et `auClavier` retiré
 
-4 décembre 2026 · L2-32. Nicolas ne cherche pas à piloter la barre au clavier : macOS ne le fait que derrière un
+4 décembre 2026 · L2-32. JuneI ne cherche pas à piloter la barre au clavier : macOS ne le fait que derrière un
 réglage caché (`Ctrl + F2`, `Ctrl + F8`), et la barre comme la presqu'île sont des surfaces d'état. Le point (a) de
 L2-89, « ouvrir une icône tierce au clavier », est donc abandonné, et la propriété `auClavier` de `PopoverZone` et de
 `MenuZone`, qu'aucun raccourci ne câblait, est retirée. Aucun raccourci n'ouvre non plus les popovers
@@ -6610,10 +6610,10 @@ depuis un membre, ce qui a été corrigé.
 
 ### D324 · Capture d'écran : le choix de fenêtre se fait au clavier, la sélection de zone au glisser reste à la souris
 
-4 décembre 2026 · L2-32, tâche 7. Nicolas veut toutes les fonctions au clavier : le choix d'une fenêtre à capturer
+4 décembre 2026 · L2-32, tâche 7. JuneI veut toutes les fonctions au clavier : le choix d'une fenêtre à capturer
 reçoit un chemin clavier (les flèches ou Tab parcourent les fenêtres, marque P2, Entrée capture, Échap annule). La
 sélection d'une zone, elle, est un geste de pointage continu (tracer un rectangle) ; la rendre au clavier demanderait de
-déplacer et de redimensionner un cadre pas à pas, sans que Nicolas en ait exprimé l'usage. **Exception** à la règle « tout se
+déplacer et de redimensionner un cadre pas à pas, sans que JuneI en ait exprimé l'usage. **Exception** à la règle « tout se
 fait au clavier » de la bible : la sélection de zone au glisser reste à la souris.
 
 - **Coût si faux.** Un retrait du chemin clavier de la fenêtre, ou l'ajout d'un cadre déplaçable plus tard.
@@ -6623,7 +6623,7 @@ fait au clavier » de la bible : la sélection de zone au glisser reste à la so
 ### D325 · `SUPER + Home` ouvre Paramètres ou va vers sa fenêtre
 
 4 décembre 2026 · L2-32, tâche 8. `Home` seul n'est jamais lié : relevé par `wev` le 4 décembre 2026, la touche
-« Home » du clavier de Nicolas envoie le `Home` ordinaire, que toutes les applications emploient (début de ligne dans
+« Home » du clavier de JuneI envoie le `Home` ordinaire, que toutes les applications emploient (début de ligne dans
 un éditeur, un terminal, un navigateur). Avec `SUPER`, elle suit la grammaire de la bible (`SUPER` agit ou va).
 `SUPER + Home` appelle `qs ipc -c dunei call parametres montrer` : Paramètres s'ouvre sur la dernière page vue, ou,
 s'il est déjà ouvert, la coque va vers sa fenêtre, même sur un autre bureau, par la focalisation par adresse
@@ -6651,7 +6651,7 @@ l'ordre de Tab, il vient après le groupe des réseaux. Une glissade accompagne 
 
 ### D327 · `GroupeClavier` relit ses membres une fois par tour de boucle, et leur ordre à la flèche seulement
 
-4 décembre 2026 · L2-32, recette. Nicolas a trouvé l'ouverture et la fermeture de Paramètres par `SUPER + Home` lentes
+4 décembre 2026 · L2-32, recette. JuneI a trouvé l'ouverture et la fermeture de Paramètres par `SUPER + Home` lentes
 de plusieurs secondes, et les pages et popovers Wi-Fi et Bluetooth saccadés. Mesure : ouvrir Paramètres sur la page
 Wi-Fi bloquait le fil principal de la coque 11,9 s, et la fermer 1 s, contre 70 ms pour la page Notifications (sonde :
 l'action IPC, puis des appels répétés à un accesseur bon marché, `deconnexion etat`, dont la plus longue attente mesure
@@ -6671,7 +6671,7 @@ Après correction : 0,3 s à l'ouverture sur Wi-Fi, moins de 0,1 s à la fermetu
 
 ### D328 · Paramètres s'ouvre sur Notifications ; le groupe « Système » passe avant « Réseau »
 
-4 décembre 2026 · L2-32, recette, à la demande de Nicolas. La page par défaut de Paramètres était Wi-Fi, la plus lourde à
+4 décembre 2026 · L2-32, recette, à la demande de JuneI. La page par défaut de Paramètres était Wi-Fi, la plus lourde à
 construire ; elle devient Notifications, et la barre latérale range le groupe « Système » (Notifications, Écran) avant
 « Réseau » (Wi-Fi, Filaire, VPN). Rouvrir Paramètres rend toujours la dernière page vue de la session.
 
@@ -6681,10 +6681,10 @@ construire ; elle devient Notifications, et la barre latérale range le groupe �
 
 ### D329 · La recherche Bluetooth ne part qu'au bouton, comme celle du Wi-Fi
 
-4 décembre 2026 · L2-32, recette, à la demande de Nicolas. Le popover Bluetooth lançait la recherche des appareils
+4 décembre 2026 · L2-32, recette, à la demande de JuneI. Le popover Bluetooth lançait la recherche des appareils
 voisins (`discovering`) dès son ouverture et jusqu'à sa fermeture. Elle ne part plus qu'au bouton « Rechercher les
 appareils », popover ouvert et radio allumée, et s'arrête d'elle-même au bout de 10 s (`dureeRecherche`) ou à la
-fermeture. La durée de 10 s est un choix de Claude, à confirmer par Nicolas.
+fermeture. La durée de 10 s est un choix de Claude, à confirmer par JuneI.
 
 - **Raison.** Une sonde ne coûte qu'à la demande, comme le balayage Wi-Fi ; l'ouverture du popover reste légère.
 - **Contrepartie.** « Appareils à proximité » ne montre, avant une recherche, que les appareils déjà connus de BlueZ.
@@ -6693,7 +6693,7 @@ fermeture. La durée de 10 s est un choix de Claude, à confirmer par Nicolas.
 
 ### D330 · Recette de la marque P2 : jauge à l'accent pressé, chevron des dépliants à l'accent, trois choix confirmés
 
-4 décembre 2026 · L2-32, recette de Nicolas. De jour, la jauge du son marquée au clavier se lisait par son icône ; Nicolas
+4 décembre 2026 · L2-32, recette de JuneI. De jour, la jauge du son marquée au clavier se lisait par son icône ; JuneI
 préfère que **la partie remplie de la jauge passe à l'accent pressé** de son état (`stateColors(rôle, sélection,
 "pressed")`), comme le glyphe des notifications sous le pointeur ; l'icône garde sa couleur sur accent (amende D320).
 **Le chevron d'un dépliant passe à l'accent autonome sous le curseur**, par un seul ressort. Trois choix sont
@@ -6709,9 +6709,9 @@ garde ses couleurs ; les icônes d'application en couleur gardent les leurs.
 4 décembre 2026 · L2-20, retiré avant toute conception. Un clic droit sur le bureau ne fait rien : le calque
 `dunei-fond` (module `Fond`) a un masque vide et laisse passer tous les clics. Sous tuilage, le fond ne se voit
 d'ailleurs que sur un bureau vide, dans les interstices de 4 à 8 px entre les fenêtres ou autour d'une fenêtre
-flottante. La proposition soumise à Nicolas faisait du menu un index des gestes courants pour la souris : terminal,
+flottante. La proposition soumise à JuneI faisait du menu un index des gestes courants pour la souris : terminal,
 fichiers, navigateur, capture, galerie de fonds, Paramètres et aide des raccourcis, chacun avec son raccourci affiché à
-droite, sans icônes ni sous-menu. Interrogé sur un clic droit fait par réflexe sur le bureau, Nicolas n'y a vu aucun
+droite, sans icônes ni sous-menu. Interrogé sur un clic droit fait par réflexe sur le bureau, JuneI n'y a vu aucun
 intérêt : toutes ces actions passent déjà par le clavier, et il n'attend rien de ce geste. Le calque du fond garde son
 masque vide et ne prend aucun clic. La primitive `Overlay` garde sa famille contextuelle et son ouverture au point de
 clic (D88), qui servent aux listes déroulantes et aux popovers de la coque ; la ligne « Menu contextuel » de la bible
@@ -6723,7 +6723,7 @@ décrit toujours la surface, et non une obligation de la poser sur le bureau.
 
 4 décembre 2026 · L2-91 (b), suite de L2-32. De jour, un contrôle blanc est cerné d'un filet `border-default`. Sous le
 curseur, l'`Onglet` fondait ce filet dans la plaque K2, tandis que le `Bouton` le gardait : deux règles pour une même
-marque. Nicolas a retenu la première : sous le curseur, souris ou clavier, le filet du `Bouton` se fond lui aussi dans la
+marque. JuneI a retenu la première : sous le curseur, souris ou clavier, le filet du `Bouton` se fond lui aussi dans la
 plaque, et revient en fondu quand le curseur part. La plaque neutre reste ainsi la seule marque, comme le veut P2 (D317).
 
 - **Raison.** Garder le filet partout aurait cerné le segment coché d'une barre d'onglets (popover Énergie) sans cerner
@@ -6752,7 +6752,7 @@ conforme à P2, lit son accent dans son état au lieu de le coder en dur, sans c
 4 décembre 2026 · L2-90 (d), clos. Un toast de notification ne prend jamais le clavier (`WlrKeyboardFocus.None`) :
 lui donner un arrêt de Tab exigerait de prendre le clavier à l'application active à chaque notification. Une
 notification gardée (non éphémère, d'urgence non basse) passe dans le panneau à l'expiration de son toast, et ses actions
-y deviennent des contrôles secondaires que le clavier atteint par → (D323). Nicolas a écarté le raccourci d'ouverture du
+y deviennent des contrôles secondaires que le clavier atteint par → (D323). JuneI a écarté le raccourci d'ouverture du
 panneau qui lui était proposé (`SUPER + N`, libre) : le panneau s'ouvre toujours à la cloche.
 
 - **Raison.** Une surface d'état qui vole le clavier contredit D322 (la barre et la presqu'île restent hors du clavier),
@@ -6787,7 +6787,7 @@ détruit. La déliaison ne tolère plus que l'erreur de type que lève un élém
 
 - **Réouverture.** Un popover fermé ou une page quittée cache son contenu, et ses groupes se vident : rouvert, chacun
   repart de son premier membre, et non du membre qui occupe l'ancienne place, peut-être un autre élément après un tri.
-  Nicolas l'a retenu le 5 décembre 2026 : chaque ouverture est une nouvelle visite. Pendant une même ouverture, sortir
+  JuneI l'a retenu le 5 décembre 2026 : chaque ouverture est une nouvelle visite. Pendant une même ouverture, sortir
   d'un groupe au Tab puis y revenir ramène toujours au dernier membre visité (D318).
 - **Limites.** Pour un délégué détruit, un déplacement par transformation (translation, échelle) n'est pas suivi, ni un
   changement de parent après qu'il est devenu courant. Dans une liste, une rangée qui sort garde le focus pendant son
@@ -6831,7 +6831,7 @@ ancrée en haut seulement étant une erreur de protocole.
 
 ### D339 · L'exécutable d'appairage vit dans son propre groupe de processus et n'y laisse aucun survivant
 
-5 décembre 2026 · L2-57, approche C de la fiche, validée par Nicolas. La relecture finale de L2-14 avait relevé trois
+5 décembre 2026 · L2-57, approche C de la fiche, validée par JuneI. La relecture finale de L2-14 avait relevé trois
 défauts de `dunei-bluetooth-appairer` : une adresse en minuscules faisait échouer l'appairage, un INT ou un TERM
 l'arrêtait sans ménage, et `bluetoothctl` pouvait survivre au script.
 
@@ -6914,7 +6914,7 @@ INT ou un HUP déclencherait le piège : le ménage a lieu dans tous les cas.
 
 ### D341 · L'état Bluetooth suit les appareils par l'`ObjectModel`, pour la justesse et non pour la vitesse
 
-5 décembre 2026 · L2-57, approche A de la fiche, validée par Nicolas. L'`Instantiator` de `EtatBluetooth`, qui surveille
+5 décembre 2026 · L2-57, approche A de la fiche, validée par JuneI. L'`Instantiator` de `EtatBluetooth`, qui surveille
 l'état de chaque appareil pour l'issue d'une connexion demandée, prenait pour modèle le tableau `appareils`, reconstruit
 à chaque changement de la liste, et recréait alors toutes ses connexions de suivi. Il prend désormais
 l'`ObjectModel` de l'adaptateur (`adaptateur.devices`), dont le seul rôle est `modelData` : un appareil ajouté ou retiré
@@ -6940,7 +6940,7 @@ linéaire par laquelle le popover retrouvait l'appareil de chaque ligne. Le tri 
 
 ### D342 · La relance du balayage Wi-Fi est écrite une fois, dans `Jonction`
 
-5 décembre 2026 · L2-53, validé par Nicolas. Le popover réseau et la page Wi-Fi de Paramètres portaient chacun la
+5 décembre 2026 · L2-53, validé par JuneI. Le popover réseau et la page Wi-Fi de Paramètres portaient chacun la
 relance du balayage (`nmcli device wifi rescan`), son état, sa fin au retour de la liste des réseaux et sa borne
 (`motion.delays.scan`). Ces quatre morceaux passent dans `Jonction`, que chaque vue possède déjà : `rechercher()`
 relance le balayage et passe `rechercheEnCours` à vrai ; `actualiser()`, appelée à chaque nouvelle liste, y met fin par
@@ -6961,11 +6961,11 @@ au survol pendant la recherche, marque du clavier conservée. D326 et D335 reste
 
 ### D343 · Les écouteurs LE Audio seuls attendent un appareil pour être éprouvés
 
-5 décembre 2026 · L2-57, report validé par Nicolas. L'exécutable d'appairage force le transport `bredr` pour tout
+5 décembre 2026 · L2-57, report validé par JuneI. L'exécutable d'appairage force le transport `bredr` pour tout
 appareil audio (D107) : des écouteurs qui ne parlent que LE Audio restent donc introuvables par le popover. Le point est
 reporté en L3-27, « à éprouver avec un appareil ».
 
-- **Raison.** Nicolas n'en a pas et n'en prévoit pas. Choisir le transport exigerait de lire les services annoncés par
+- **Raison.** JuneI n'en a pas et n'en prévoit pas. Choisir le transport exigerait de lire les services annoncés par
   l'appareil, et une erreur ferait appairer en LE le Bose NC 700, appareil double : la panne de D107, qui avait obligé
   à effacer la liste d'appareils du casque. Sans appareil pour l'éprouver, le risque l'emporte sur le gain.
 
@@ -7019,7 +7019,7 @@ place, et ce glissement est la suite du clic. Formule : `gel: deplie !== "" || (
 - **Contrepartie.** Comme dans la page Wi-Fi, un appareil trouvé pendant que le pointeur est sur les listes n'apparaît
   qu'à son départ.
 - **Reste.** `occupe` compte aussi une reconnexion automatique, qui lève donc le gel, alors que la fiche ne visait que
-  les demandes de Nicolas. La ligne d'un appareil qui disparaît pendant le gel, d'abord laissée en réserve pour la
+  les demandes de JuneI. La ligne d'un appareil qui disparaît pendant le gel, d'abord laissée en réserve pour la
   recette, est réglée par D351.
 
 *Touché : `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Bluetooth/essai/popover/shell.qml`,
@@ -7039,7 +7039,7 @@ une activation y est sans effet, et il ne prend aucune plaque au survol, `Bouton
 
 ### D348 · Pendant une recherche, les grains du bouton sont en sourdine hors du curseur
 
-5 décembre 2026 · L2-57, décision de Nicolas. Pendant une recherche, l'icône du bouton de recherche s'efface sous
+5 décembre 2026 · L2-57, décision de JuneI. Pendant une recherche, l'icône du bouton de recherche s'efface sous
 l'indicateur d'activité, dont les grains étaient à l'accent : le curseur du clavier posé sur le bouton devenait
 invisible, dans le popover Bluetooth comme dans le popover réseau. Dans les deux, les grains de cet indicateur sont
 désormais à l'accent atténué (`activeMuted`, le mode `inactive` d'`Activite`) hors du curseur, et à l'accent plein quand
@@ -7087,7 +7087,7 @@ ne concerne qu'un appareil sans « Oublier ») était fausse ; la fiche passe en
   purge la connexion suivie et appelle `forget()` comme avant. L'adresse quitte `appairages` à la fin du processus,
   comme avant : la recherche reste suspendue jusqu'à ce que la session `bluetoothctl` soit close. `finAppairage` ne
   lève aucun échec pour un appairage muet, et ignore un second appel pour une adresse déjà sortie.
-- **Raison.** L'oubli est un geste de Nicolas : rien ne doit rester de l'appareil, ni processus ni message.
+- **Raison.** L'oubli est un geste de JuneI : rien ne doit rester de l'appareil, ni processus ni message.
 - **Épreuve.** Un scénario de la coque d'essai lance une commande qui attend 5 s puis sort en 2, et en 143 sur TERM,
   et oublie l'appareil pendant l'attente : l'appairage n'est plus suivi en moins de 3 s, et aucun échec n'est émis.
   Avant le correctif, l'appairage restait suivi, et « Connexion impossible » arrivait à la sortie de la commande.
@@ -7097,7 +7097,7 @@ ne concerne qu'un appareil sans « Oublier ») était fausse ; la fiche passe en
 
 ### D351 · Pendant le gel, la ligne d'un appareil disparu reste en place, inerte
 
-6 décembre 2026 · L2-57, arbitrage de Claude à la relecture finale, validé par Nicolas à la recette du 6 décembre 2026.
+6 décembre 2026 · L2-57, arbitrage de Claude à la relecture finale, validé par JuneI à la recette du 6 décembre 2026.
 BlueZ retire ses appareils temporaires 30 s après la fin d'une recherche (`TemporaryTimeout`). Si le pointeur reposait
 alors sur les listes figées (D346), la ligne de l'appareil disparu se refermait et ses voisines remontaient sous lui :
 un clic pouvait lancer l'appairage du voisin, contre l'objectif 4 de la fiche. Pendant le gel, cette ligne reste
@@ -7105,7 +7105,7 @@ désormais à sa place, avec l'instantané de son nom, de son icône, de son sta
 aucun changement d'aspect ; aucune action ne part d'elle (clic, Entrée, chevron), et elle se referme au ressort au
 dégel, avec les autres changements en attente.
 
-- **Exception.** Les lignes des appareils que Nicolas vient d'oublier, un ou plusieurs dans un même gel, se referment
+- **Exception.** Les lignes des appareils que JuneI vient d'oublier, un ou plusieurs dans un même gel, se referment
   aussitôt : c'est la suite de son propre geste. Ces adresses sont tenues ensemble (adresse → vrai) et effacées au
   dégel, pour qu'un appareil réappairé plus tard retrouve sa ligne.
 - **En-tête.** « Mes appareils » suit les lignes montrées de sa liste, et non plus son ordre figé : il ne reste pas
@@ -7118,7 +7118,7 @@ dégel, avec les autres changements en attente.
   dangereuse, puisqu'elle met un autre appareil sous le clic. L'instantané garde aussi son contenu à une ligne qui se
   referme, qui montrait jusque-là un nom vide pendant sa sortie.
 - **Contrepartie.** Pendant le gel, une ligne peut montrer un appareil qui n'existe plus ; un clic n'y fait rien. Si
-  Nicolas préfère la voir partir, la retouche tient à une propriété de la ligne (`montre`).
+  JuneI préfère la voir partir, la retouche tient à une propriété de la ligne (`montre`).
 - **Correctif de la relecture ciblée.** La première version ne retenait qu'une adresse oubliée : deux oublis dans un
   même gel faisaient revenir la ligne du premier en fantôme inerte, et l'en-tête restait pour elle. L'ensemble
   d'adresses le corrige, et un test de régression l'éprouve, vu rouge puis vert. Dans la même reprise, l'indicateur
@@ -7132,7 +7132,7 @@ dégel, avec les autres changements en attente.
 
 ### D352 · Le cadre d'une surface surgissante se déploie depuis son ancre, et sa fenêtre ne meurt qu'au repos
 
-6 décembre 2026 · L2-58, approche A de la fiche, choisie par Claude sur délégation de Nicolas, qui a confié la fiche, le
+6 décembre 2026 · L2-58, approche A de la fiche, choisie par Claude sur délégation de JuneI, qui a confié la fiche, le
 plan et leur exécution. **Un `Overlay` non hébergé, contextuel ou infobulle, ne s'ouvre et ne se ferme plus par sa
 fenêtre entière : sa `PopupWindow` garde sa taille, et trois ressorts (gauche, droite, hauteur) animent le rectangle où
 le `Cadre` dessine sa Surface et son ombre, du segment de l'ancre, à hauteur nulle, jusqu'à la forme pleine, et retour.
@@ -7145,7 +7145,7 @@ La fenêtre n'est détruite qu'une fois le cadre replié et une image vide prés
   d'une seconde. Il fond en revanche sa fermeture, et le flou se coupe dès la première image : le verre (60 %) passe
   sous le seuil `ignore_alpha` (0,58), comme D111 l'avait relevé pour les popovers. La première image de la fermeture a
   une luminance de 119,1, soit une fenêtre à 77 % de son opacité, et une netteté de 57,8, au-delà de ce qu'un mélange
-  de la bulle floutée et des raies nues permettrait (50,1) : les raies sont vues nettes à travers le verre. Nicolas ne
+  de la bulle floutée et des raies nues permettrait (50,1) : les raies sont vues nettes à travers le verre. JuneI ne
   l'avait jamais remarqué ; le défaut se voit peu sur un vrai fond d'écran.
 - **Raison du choix.** C'est la règle des popovers (D111) : la forme bouge, jamais la transparence du verre. Elle vaut
   sans réglage de Hyprland, dont toute retouche (couper `fadePopupsOut`, abaisser `ignore_alpha`) aurait touché toutes
@@ -7201,7 +7201,7 @@ sans autre changement.
 
 ### D354 · Une surface qui se ferme finit sa sortie dans le mode de mouvement où elle a commencé
 
-6 décembre 2026 · L2-59, fiche validée par Nicolas le jour même. **Si la préférence de mouvement réduit change pendant
+6 décembre 2026 · L2-59, fiche validée par JuneI le jour même. **Si la préférence de mouvement réduit change pendant
 la fermeture d'un popover de la barre, d'une infobulle, d'une liste déroulante ou d'un menu ouvert au point de clic, la
 fermeture se termine dans le mode où elle a commencé.** Un objet sans rendu du module `Theme`, `MouvementFige`, porte la
 règle : tant que la surface est ouverte, il suit la préférence ; à la fermeture, il en retient la valeur jusqu'à la
@@ -7244,7 +7244,7 @@ retenu le garde plein jusqu'à ce que son propre contenu le soit, comme pendant 
 
 ### D357 · Fichiers de préférence en 0644, et lecture du mouvement par Hyprland tolérante aux autres clés
 
-6 décembre 2026 · L2-59, avec l'accord de Nicolas pour étendre la correction à `dunei-theme`. **`dunei-mouvement` et
+6 décembre 2026 · L2-59, avec l'accord de JuneI pour étendre la correction à `dunei-theme`. **`dunei-mouvement` et
 `dunei-theme` écrivent leur fichier en 0644, comme tout fichier de configuration du dossier, et non plus en 0600, hérité
 de `mktemp`.** Le service `dunei-theme-appliquer`, qui réécrit `theme.json` dès qu'il apprend une teinte de fond, le
 remettait en 0600 par `tempfile.mkstemp` : son écriture atomique pose désormais 0644 sur tous les fichiers qu'il écrit
@@ -7261,7 +7261,7 @@ cas ne sort de `dunei-mouvement`, seul à écrire ce fichier.
 
 ### D358 · Deux remarques de la relecture de L2-06 closes sans code
 
-6 décembre 2026 · L2-59, avec l'accord de Nicolas. **La largeur et la position du cadre des popovers restent figées à
+6 décembre 2026 · L2-59, avec l'accord de JuneI. **La largeur et la position du cadre des popovers restent figées à
 l'affichage, et l'image isolée de 87 ms relevée en novembre n'est pas recherchée.**
 
 - **Largeur figée.** `CadrePopovers` ne lit la largeur du contenu qu'à l'ouverture. Aucun effet aujourd'hui : tous les
@@ -7272,7 +7272,7 @@ l'affichage, et l'image isolée de 87 ms relevée en novembre n'est pas recherch
 
 ### D359 · Les miniatures de la galerie sont fabriquées hors de la coque, sous un nom qui porte leur invalidation
 
-6 décembre 2026 · L2-63, approche choisie par Nicolas. **La galerie de fonds lit désormais des miniatures WebP
+6 décembre 2026 · L2-63, approche choisie par JuneI. **La galerie de fonds lit désormais des miniatures WebP
 précalculées dans `${XDG_CACHE_HOME:-~/.cache}/dunei/vignettes`, et ne décode plus l'image pleine taille que pour une
 image pas encore traitée.** Un script, `dunei-vignettes`, fabrique chaque miniature une fois, hors du processus de la
 coque et à la priorité 19 : redressée selon l'EXIF, recadrée au centre en 16:9, au double des dimensions des jetons
@@ -7290,7 +7290,7 @@ pas de l'UTF-8, que la galerie ne montre pas, est sautée. Pillow, déjà instal
 thème et la capture d'écran, devient aussi une dépendance d'usage de la galerie.
 
 - **Raison.** Le décodage pleine taille d'un PNG 4K avait une crête de 32 Mio dans la coque, et, sur un gros dossier, les
-  vignettes arrivaient environ 0,6 s après l'étirement (D135). Une miniature pèse 5 à 9 Kio : les six fonds de Nicolas
+  vignettes arrivaient environ 0,6 s après l'étirement (D135). Une miniature pèse 5 à 9 Kio : les six fonds de JuneI
   tiennent en 40 Kio, et une ouverture ne lit plus que les miniatures visibles, aucune image du dossier (relevé par
   `inotify` sur la coque en service). La galerie ne change pas à l'œil : l'écart moyen avec une capture d'avant le
   changement reste sous un niveau sur 255.
@@ -7311,7 +7311,7 @@ coque d'essai), `tests/test_dunei_vignettes.py`, `tests/test_galerie.py`, fiche 
 
 ### D360 · La page Son porte trois sections, Sortie, Micro et Applications, et une rangée par flux de lecture
 
-8 décembre 2026 · L2-66, décision de Nicolas sur le contenu. **La page « Son » de l'application Paramètres montre, sous
+8 décembre 2026 · L2-66, décision de JuneI sur le contenu. **La page « Son » de l'application Paramètres montre, sous
 sa carte d'en-tête, trois sections : « Sortie », « Micro » et « Applications ».** Tout le reste est hors de la première
 version et inscrit au backlog comme suites de L2-66 (L2-92 à L2-95) : l'égaliseur et les effets, le profil d'une carte,
 la balance gauche-droite et la sortie sur plusieurs appareils. La section « Applications » compte **une rangée par flux
@@ -7337,7 +7337,7 @@ Notifications (L2-68).
 
 ### D361 · Chaque jauge de volume de la page Son montre le niveau en direct de ce qu'elle règle
 
-8 décembre 2026 · L2-66, décision de Nicolas : le niveau vivant se dessine dans la jauge elle-même, à la façon de KDE
+8 décembre 2026 · L2-66, décision de JuneI : le niveau vivant se dessine dans la jauge elle-même, à la façon de KDE
 Plasma, pour toutes les jauges de la page, micro et applications compris, plutôt qu'en une rangée de segments à part
 comme le « Niveau d'entrée » de macOS. **Un `PwNodePeakMonitor` par jauge fournit la crête ; elle passe en décibels sur
 une échelle cubique, de −60 dB (bande vide) à 0 dB (bande pleine), monte instantanément et retombe en 1000 ms, et la
@@ -7365,7 +7365,7 @@ sort. Elle suit toujours le son en mouvement réduit, parce qu'elle porte une in
 
 ### D362 · Sixième teinte de la palette catégorielle, et une teinte propre à chaque page de Paramètres
 
-8 décembre 2026 · L2-66, décision de Nicolas : la page Son prend une teinte nouvelle, à mi-chemin entre celles de
+8 décembre 2026 · L2-66, décision de JuneI : la page Son prend une teinte nouvelle, à mi-chemin entre celles de
 Notifications et d'Écran. **`categorical.hue_offsets` gagne `-30`, soit une sixième teinte décalée de −30° de l'accent,
 entre Notifications (0°) et Écran (−60°) ; la règle générale devient que chaque page de Paramètres porte une teinte
 catégorielle qui lui est propre, à au moins 30° de toutes les autres.** La page Son est la sixième teinte
@@ -7405,7 +7405,7 @@ sorties Bluetooth, elles, sont écoutées et portent leur bande.**
 
 ### D364 · Un geste fait dans la page Son n'est pas annoncé par la presqu'île, les touches de volume le sont toujours
 
-8 décembre 2026 · L2-66, décision de Claude, à vérifier par Nicolas. **Quand on glisse une jauge ou qu'on clique une
+8 décembre 2026 · L2-66, décision de Claude, à vérifier par JuneI. **Quand on glisse une jauge ou qu'on clique une
 sourdine dans la page, la presqu'île n'annonce pas le changement ; les touches de volume et de sourdine annoncent
 toujours, page ouverte ou non.** La page signale chacun de ses gestes à `EtatAudio` (`poserGardeGeste`), qui se souvient
 de sa fin (`memoire.finGeste`) et tait pendant une garde courte les annonces que ce geste provoque, à la manière de la
@@ -7421,7 +7421,7 @@ garde de liaison.
 
 ### D365 · Vie des rangées d'application : présence de 500 ms, gel sous le pointeur, repli à partir de sept flux
 
-8 décembre 2026 · L2-66, décisions de Claude, à vérifier par Nicolas, dont la dernière s'écarte de la fiche.
+8 décembre 2026 · L2-66, décisions de Claude, à vérifier par JuneI, dont la dernière s'écarte de la fiche.
 
 - **Présence.** Un flux ne paraît qu'après une présence continue de 500 ms (jeton `son.presence`) : un son bref ne fait
   jamais clignoter la carte. Les flux déjà lisibles pendant le premier délai qui suit l'ouverture sont antidatés et
@@ -7436,7 +7436,7 @@ garde de liaison.
   cachée sous « Afficher… » est retirée comme les autres.
 - **Repli à partir de sept flux.** La carte montre au plus six rangées ; la rangée « Afficher les N autres… » n'existe
   qu'à partir de sept flux. **Avec exactement six flux, ils sont tous montrés** : « Afficher les 1 autres… » aurait pris
-  la place de la rangée cachée. Cela s'écarte de « au-delà de cinq flux » de la fiche, et Nicolas le validera à la
+  la place de la rangée cachée. Cela s'écarte de « au-delà de cinq flux » de la fiche, et JuneI le validera à la
   recette. La page Wi-Fi a le même défaut (« Afficher les 1 autres réseaux ») : il est inscrit au backlog (L2-96).
 - **Rangée vide.** « Aucune application ne joue de son. » ne se replie pas visiblement à l'ouverture quand une lecture
   est déjà en cours : elle est posée sans animation.
@@ -7446,7 +7446,7 @@ garde de liaison.
 
 ### D366 · Les rangées de la page Son sont des `Ligne`, avec un texte sur une seule ligne et un clavier sans entrée perdue
 
-8 décembre 2026 · L2-66, décisions de Claude, à vérifier par Nicolas.
+8 décembre 2026 · L2-66, décisions de Claude, à vérifier par JuneI.
 
 - **`Ligne` plutôt que `ReglageLigne`.** Les rangées d'appareils et d'applications emploient `Ligne` (module `Reseau`),
   comme la page Wi-Fi : `ReglageLigne` n'a ni clic, ni appartenance à un groupe clavier, ni filet. Les médaillons, le
@@ -7469,9 +7469,9 @@ garde de liaison.
 
 ### D367 · Recette de la page Son : validée, et le creux du jour devient une feature à part
 
-8 décembre 2026 · L2-66, recette à l'écran de Nicolas.
+8 décembre 2026 · L2-66, recette à l'écran de JuneI.
 
-- **Validé.** Nicolas a validé la page Son en nuit : sections, jauges et bandes de niveau, arrivée et départ des
+- **Validé.** JuneI a validé la page Son en nuit : sections, jauges et bandes de niveau, arrivée et départ des
   applications, ouverture pendant une lecture, clavier. Les arbitrages de Claude sont acceptés : le repli « Afficher les
   N autres… » à partir de sept applications (D365), l'ordre des micros tel que PipeWire le donne, la teinte de la page,
   qui tourne avec l'accent comme toute la palette catégorielle (D362).
@@ -7479,7 +7479,7 @@ garde de liaison.
   lisibles de la maquette (« Haut-parleurs », « Micro numérique ») ; la question reste au backlog (L2-96, point d).
 - **Creux du jour.** Le jour, le fond de la jauge se lit blanc sur blanc. La cause n'est pas propre à la page : la
   primitive `field`, fond de tout contrôle qui se creuse (`Jauge`, `Onglets`, `Champ`, `Compteur`, `Materiau`), prend le
-  jour le même palier de surface que la carte d'une page de réglages, et la page Écran avait déjà le défaut. Nicolas
+  jour le même palier de surface que la carte d'une page de réglages, et la page Écran avait déjà le défaut. JuneI
   demande d'aligner tout le système. macOS ne donne jamais au fond d'un contrôle une couleur de surface opaque : il prend
   la couleur du texte à faible opacité (ses couleurs « fill »), qui fonce ce qu'il y a dessous le jour et l'éclaircit la
   nuit, quel que soit le support ; DuneI suit déjà ce principe pour les filets posés sur le verre (D103). La correction
@@ -7490,12 +7490,12 @@ garde de liaison.
 
 ### D368 · Creux du jour : la piste éteinte devient le jour la couleur du texte à faible opacité
 
-8 décembre 2026 · L2-97, fiche validée par Nicolas, recette du jour validée à l'écran.
+8 décembre 2026 · L2-97, fiche validée par JuneI, recette du jour validée à l'écran.
 
 - **Le défaut.** Le jour, la barre de la `Jauge` prenait le fond `field`, à l'échelon 3, le blanc pur, comme la carte
   d'une page de réglages : posée sur une carte, elle se lisait blanc sur blanc (D367). Le défaut tenait au système, et
   non à la page Son.
-- **Le remplissage (approche 1, choisie par Nicolas).** Le jour, le rôle `control-off` et les états de sa sélection
+- **Le remplissage (approche 1, choisie par JuneI).** Le jour, le rôle `control-off` et les états de sa sélection
   `none` deviennent la couleur de `text-primary` à faible opacité, à la manière des couleurs « fill » de macOS et du
   filet posé sur le verre (D103) : 0,16 au repos et au désactivé, 0,21 au survol, 0,24 à la pression
   (`off_fill_opacity`, `off_fill_hover_opacity`, `off_fill_pressed_opacity` du moment jour). Sur une carte blanche, ces
@@ -7503,7 +7503,7 @@ garde de liaison.
   verre, la piste fonce ce qu'il y a dessous au lieu de s'en détacher en plus clair. Le modèle garde un rôle opaque,
   composé sur le blanc, pour les contrôles de contraste (le plancher `knob-off` s'y mesure, cas le moins favorable),
   et l'émetteur donne à la coque la couleur translucide elle-même. Les sélections allumées restent opaques.
-- **Périmètre (option A, choisie par Nicolas).** Seules les pistes changent : interrupteur et bascule éteints, rail des
+- **Périmètre (option A, choisie par JuneI).** Seules les pistes changent : interrupteur et bascule éteints, rail des
   onglets, barre de la jauge, et, par décision de Claude acceptée à la recette, piste du curseur et de la barre de
   progression, qui auraient sinon gardé un gris plus clair que celui de l'interrupteur voisin. Les champs de saisie
   gardent leur fond clair creusé (D87), la case et la radio leur blanc cerné.
@@ -7516,8 +7516,8 @@ garde de liaison.
   le bouton gris du menu de déconnexion, est posée sur le voile sombre, où la piste translucide se perdait : elle garde
   le rôle opaque (`material.thumb.neutralGround`).
 - **La nuit est inchangée.** La planche avant/après a montré la variante translucide sous le plancher `knob-off`
-  (Lc 93,8 et 95,6 contre 98). Claude a lu la validation de Nicolas comme le maintien du creux sombre d'aujourd'hui, et
-  Nicolas ne l'a pas contesté.
+  (Lc 93,8 et 95,6 contre 98). Claude a lu la validation de JuneI comme le maintien du creux sombre d'aujourd'hui, et
+  JuneI ne l'a pas contesté.
 
 *Touché : `tokens.toml`, `dunei_theme/color.py`, `dunei_theme/model.py`, `dunei_theme/emitters/quickshell.py`,
 `generated/coque-tokens.json`, `tests/golden/`, `coque/Theme/ColorSpring.qml`, `coque/Composants/Interrupteur.qml`,
@@ -7529,17 +7529,17 @@ garde de liaison.
 
 ### D369 · Recette des jauges : sans plaque dans les Paramètres, survol sans retard, barre qui fonce au survol
 
-8 décembre 2026 · L2-97, recette à l'écran de Nicolas.
+8 décembre 2026 · L2-97, recette à l'écran de JuneI.
 
 - **Pas de plaque autour des jauges.** La plaque K2 de la `ZoneCurseur` d'une jauge isolée débordait de la barre ;
-  Nicolas l'a jugée laide. L'exception des popovers (D199) s'étend aux jauges des Paramètres : la page Écran, la rangée
+  JuneI l'a jugée laide. L'exception des popovers (D199) s'étend aux jauges des Paramètres : la page Écran, la rangée
   « Volume » et les rangées d'application de la page Son posent une zone neutre (`marque` faux), et la jauge se marque
   elle-même au focus du clavier par sa partie remplie (`marquePropre`, D320).
-- **Le survol sans retard.** Nicolas trouvait que la couleur de survol mettait quelques centaines de millisecondes à
+- **Le survol sans retard.** JuneI trouvait que la couleur de survol mettait quelques centaines de millisecondes à
   venir. La partie remplie de la jauge visait le ressort de couleur de son `Etat` : deux ressorts en chaîne, le second
   partant de la valeur en vol du premier. Elle vise désormais la cible de l'`Etat` (`Etat.fondCible`, nouvelle
   sortie), comme le texte d'une rangée vise `Etat.texteCible` ; un ressort de couleur ne vise jamais un autre ressort.
-- **Toute la jauge réagit au survol (option 1, choisie par Nicolas).** Le survol restait peu visible : seule la partie
+- **Toute la jauge réagit au survol (option 1, choisie par JuneI).** Le survol restait peu visible : seule la partie
   remplie changeait, d'un écart d'accent trop faible. Le jour, la barre prend désormais les états `controlOff` de la
   sélection `none` à l'interaction de la jauge, au pas de la piste d'un interrupteur éteint, en fondu ; la nuit, elle
   garde le creux sombre (`elevation.field.fill`), fixe.
@@ -7551,10 +7551,10 @@ garde de liaison.
 
 ### D370 · Barre de défilement : le comportement de l'essai, validé à l'écran
 
-12 décembre 2026 · L2-33, essai validé à l'écran par Nicolas.
+12 décembre 2026 · L2-33, essai validé à l'écran par JuneI.
 
 Aucune vue de la coque ne montrait qu'elle défilait : une page de Paramètres plus longue que la fenêtre, une liste de
-notifications ou de réseaux ne disaient pas qu'il y avait une suite. Nicolas ne savait pas dire ce qu'il voulait ; une
+notifications ou de réseaux ne disaient pas qu'il y avait une suite. JuneI ne savait pas dire ce qu'il voulait ; une
 proposition calquée sur macOS lui a été faite et montée en essai jetable dans la page Son (branche locale
 `essai/barre-defilement`, jamais poussée), qu'il a validée à l'écran le 12 décembre 2026.
 
@@ -7572,7 +7572,7 @@ proposition calquée sur macOS lui a été faite et montée en essai jetable dan
   (D372).
 - **Les cotes de l'essai deviennent les jetons** (`defilement.fine`, `large`, `retrait`, `minimum`, `zone`) et le
   délai de 800 ms est tenu pour validé à l'usage : l'annexe C de la bible ne le compte plus parmi les points ouverts.
-- **Arbitrages de Claude, à vérifier par Nicolas.** Le saut dans la piste avance d'une hauteur de vue entière, sans
+- **Arbitrages de Claude, à vérifier par JuneI.** Le saut dans la piste avance d'une hauteur de vue entière, sans
   recouvrement, et ne se répète pas quand on garde le bouton enfoncé. Tirer la pilule arrête l'élan d'une molette en
   cours. La couleur de la piste est celle de la barre d'une jauge, piste éteinte le jour (D368), creux `field` la nuit :
   l'essai n'a été vu qu'à la nuit, le jour se juge à la recette.
@@ -7583,7 +7583,7 @@ fiche et plan du 12 décembre 2026, bible de design (version 0.72).*
 
 ### D371 · Barre de défilement : un composant propre plutôt que la `ScrollBar` de Qt
 
-12 décembre 2026 · L2-33, choix de Nicolas (approche A).
+12 décembre 2026 · L2-33, choix de JuneI (approche A).
 
 Deux façons de construire ont été comparées, après lecture de la documentation de Qt 6 (`Flickable`, `ScrollBar`) et de
 deux coques Quickshell publiques, caelestia et end-4.
@@ -7608,7 +7608,7 @@ deux coques Quickshell publiques, caelestia et end-4.
 
 ### D372 · Barre de défilement : barre complète ou témoin selon la surface, zone ramenée à la marge libre
 
-12 décembre 2026 · L2-33, choix de Nicolas (option B) ; arbitrages de Claude signalés.
+12 décembre 2026 · L2-33, choix de JuneI (option B) ; arbitrages de Claude signalés.
 
 - **Deux modes (option B).** La **barre complète**, qu'on saisit, dans Paramètres et le panneau des notifications ; le
   **témoin**, la pilule seule à 8 px, qui paraît au défilement et s'efface mais ne s'élargit pas et ne prend jamais le
@@ -7631,7 +7631,7 @@ deux coques Quickshell publiques, caelestia et end-4.
   registre des pages grandira.
 - **Observé, hors du périmètre.** La liste des pages de la barre latérale n'est pas interactive : le jour où elle
   dépassera, la molette ne la fera pas défiler, seul le clavier y descendra, et le témoin montrera une suite qu'on ne
-  peut pas atteindre à la souris. Le comportement est antérieur à L2-33 et reste à arbitrer par Nicolas.
+  peut pas atteindre à la souris. Le comportement est antérieur à L2-33 et reste à arbitrer par JuneI.
 
 *Touché : `coque/Lanceur/Liste.qml`, `coque/Lanceur/CadreLanceur.qml`, `coque/Reseau/PopoverReseau.qml`,
 `coque/Bluetooth/PopoverBluetooth.qml`, `coque/Parametres/BarreLaterale.qml`, `coque/Parametres/ConteneurPage.qml`,
@@ -7642,9 +7642,9 @@ deux coques Quickshell publiques, caelestia et end-4.
 
 ### D373 · Barre latérale de Paramètres : défilement à la molette, par un composant `Molette` commun
 
-13 décembre 2026 · reliquat de L2-33 (constat de D372), choix de Nicolas ; mise en œuvre de Claude.
+13 décembre 2026 · reliquat de L2-33 (constat de D372), choix de JuneI ; mise en œuvre de Claude.
 
-- **La décision.** Nicolas a choisi de solder tout de suite le constat laissé par D372, plutôt que d'attendre que la
+- **La décision.** JuneI a choisi de solder tout de suite le constat laissé par D372, plutôt que d'attendre que la
   liste des pages dépasse la barre latérale. La liste des pages et celle des résultats de recherche défilent désormais
   à la molette, lissée comme la page, et au pixel au pavé tactile. Elles ne se tirent toujours pas au pointeur
   (`interactive: false`), pour qu'un clic un peu glissé reste un clic. Le témoin (D372) ne montre donc plus une suite
@@ -7681,15 +7681,15 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
 
 ### D374 · Fenêtre active : une ombre marquée, une ombre légère pour toutes les autres
 
-13 décembre 2026 · L2-35, choix de Nicolas ; mise en œuvre de Claude.
+13 décembre 2026 · L2-35, choix de JuneI ; mise en œuvre de Claude.
 
 - **Le besoin.** Sous tuilage, rien ne montrait quelle tuile reçoit le clavier. La bordure a été retirée au lot 1
-  (D29), une lueur intérieure essayée puis rejetée par Nicolas, et le modificateur `inactive` (D82) ne joue que sur le
+  (D29), une lueur intérieure essayée puis rejetée par JuneI, et le modificateur `inactive` (D82) ne joue que sur le
   chrome des applications de DuneI : Firefox, kitty et les autres ne disaient rien.
-- **La décision.** Nicolas a retenu la variante B, à la manière de la fenêtre de premier plan sur macOS : la fenêtre
+- **La décision.** JuneI a retenu la variante B, à la manière de la fenêtre de premier plan sur macOS : la fenêtre
   active, tuile ou flottante, porte l'ombre des fenêtres flottantes de D30, inchangée (portée 16, décalage vertical 4,
   puissance 2, noir à 36 %, `shade_opacity`) ; toutes les autres portent la même ombre, noire à 8 %. Les valeurs ont
-  été appliquées à chaud sur la session, sur deux kitty du bureau 4, et validées à l'écran par Nicolas. Le passage de
+  été appliquées à chaud sur la session, sur deux kitty du bureau 4, et validées à l'écran par JuneI. Le passage de
   l'ombre d'une fenêtre à l'autre suit la feuille d'animation `fadeShadow`, déjà déclarée au ressort `state` (et à
   `dunei-reduced` en mouvement réduit) : rien n'est ajouté au mouvement.
 - **Approches écartées.** A : une seule ombre à l'écran, celle de la fenêtre active (`color_inactive` transparent) ;
@@ -7720,7 +7720,7 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
   nouvelle passe devant ; sur un contenu blanc, l'écart est de 13 niveaux sur 255, sur 8 px. Il est accepté.
 - **Limite connue.** Une ombre noire ne se voit pas sur du noir (constat de D30). La nuit, sur des applications
   sombres, le débord sur la voisine ne se voit plus : le repère tient à la gouttière, plus foncée autour de la tuile
-  active. Sur le fond uni bleu de Nicolas (`#4090e0`), elle passe de (59, 133, 206) autour d'une tuile inactive à
+  active. Sur le fond uni bleu de JuneI (`#4090e0`), elle passe de (59, 133, 206) autour d'une tuile inactive à
   (45, 101, 157) autour de la tuile active ; sur un fond d'écran sombre, le repère s'efface presque.
 - **Épreuve.** `test_hyprland` vérifie `color_inactive` dans la sortie générée, pour les valeurs du dépôt et pour un
   jeu d'autres valeurs ; `test_shadow_rejects_inactive_above_active` refuse 0,5 et -0,1, une valeur écrite `true` ou
@@ -7729,7 +7729,7 @@ coque (composants, Paramètres, Réseau, panneau des notifications), `tests/test
   référence (`tests/golden/`) sont régénérés.
 - **Vérification sur la session** (13 décembre 2026, après `make install` et `hyprctl reload`). `getoption` donne
   `5c000000` pour `decoration:shadow:color` et `14000000` pour `color_inactive` ; une tuile rend `no_shadow` faux et
-  garde son rayon de 12 ; une fenêtre en plein écran rend `no_shadow` vrai et un rayon de 0. Nicolas a validé la
+  garde son rayon de 12 ; une fenêtre en plein écran rend `no_shadow` vrai et un rayon de 0. JuneI a validé la
   recette à l'écran le même jour : deux tuiles, le passage animé de l'ombre, une flottante inactive qui garde une
   ombre légère, le plein écran nu. Il a validé avec elle les trois décisions de Claude de la fiche : le renommage de
   la section, la borne de `inactive_opacity` à `shade_opacity`, la clôture sans code du flou des tuiles translucides.
@@ -7746,29 +7746,29 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 
 ### D375 · Localiser le pointeur : Ctrl gauche tenu 0,5 s, ondes à l'accent, halo figé
 
-14 décembre 2026 · L2-36, choix de Nicolas ; mise en œuvre de Claude. Amende D35 (« une seconde »).
+14 décembre 2026 · L2-36, choix de JuneI ; mise en œuvre de Claude. Amende D35 (« une seconde »).
 
-- **Le besoin.** Retrouver d'un geste un pointeur perdu de vue. L'idée du halo est celle de Nicolas (D35), et la touche
+- **Le besoin.** Retrouver d'un geste un pointeur perdu de vue. L'idée du halo est celle de JuneI (D35), et la touche
   était réservée depuis L1-16 sans rien de lié. Sans elle, rien ne casse : on secoue la souris.
-- **Le déclenchement (approche A, retenue par Nicolas).** Le repérage du code de Hyprland 0.57.2 a montré que le drapeau
+- **Le déclenchement (approche A, retenue par JuneI).** Le repérage du code de Hyprland 0.57.2 a montré que le drapeau
   `long_press` se déclenche au délai de répétition du clavier, sans délai propre à la liaison, que toute autre touche, un
   bouton de souris ou la molette l'annulent, et qu'il ne prend pas l'appui de Ctrl, que l'application reçoit toujours.
   La liaison de `Control_L` porte donc `long_press` et `non_consuming` (ce dernier par précaution : l'issue #16804 montre
   que la prise de la touche a déjà changé une fois), et `input.repeat_delay` passe de 600 à 500 ms, la valeur par défaut
   de GNOME, qui fixe le délai à 0,5 s. Le prix : toute touche tenue commence à se répéter un dixième de seconde plus tôt.
-  Nicolas accepte le faux déclenchement, un halo qui paraît quand Ctrl est tenu plus d'une demi-seconde avant un clic ou
+  JuneI accepte le faux déclenchement, un halo qui paraît quand Ctrl est tenu plus d'une demi-seconde avant un clic ou
   une molette, tant que tous les raccourcis et tous les usages de Ctrl restent intacts. La liaison appelle
   `qs ipc -c dunei call pointeur montrer`, sans argument, si bien que l'appel sert aussi depuis un terminal. Elle
   reste hors de l'aide-mémoire (`groupe = false`), comme la réservation qu'elle remplace : décision de Claude, que
-  Nicolas peut renverser. Elle n'a pas le drapeau `locked` : sous le verrou, elle ne fait rien.
+  JuneI peut renverser. Elle n'a pas le drapeau `locked` : sous le verrou, elle ne fait rien.
 - **Approches écartées.** B : une minuterie Lua de 0,5 s sur l'événement `input.keyboard.key`, qui gardait la répétition
   intacte mais exécutait une fonction Lua dans Hyprland à chaque frappe, et qui ne voyait pas les clics, donc ne les
-  annulait pas. La tape de Ctrl, à la manière de GNOME, qui évite les faux déclenchements : Nicolas a gardé l'appui
+  annulait pas. La tape de Ctrl, à la manière de GNOME, qui évite les faux déclenchements : JuneI a gardé l'appui
   tenu.
-  Un halo qui suit le pointeur : il faudrait interroger Hyprland une soixantaine de fois par seconde, et Nicolas l'a
+  Un halo qui suit le pointeur : il faudrait interroger Hyprland une soixantaine de fois par seconde, et JuneI l'a
   écarté comme trop lourd.
-- **La forme.** Trois maquettes animées ont été montrées sur les fonds d'écran de Nicolas, ondes, anneau qui se resserre
-  et lueur, chacune à l'accent ou au clair : Nicolas a choisi les ondes à l'accent, contre la recommandation de Claude,
+- **La forme.** Trois maquettes animées ont été montrées sur les fonds d'écran de JuneI, ondes, anneau qui se resserre
+  et lueur, chacune à l'accent ou au clair : JuneI a choisi les ondes à l'accent, contre la recommandation de Claude,
   qui proposait l'anneau. Trois anneaux de 3 px à l'accent du thème, sur un liseré `material.shade` (noir à 0,36) d'un
   pixel de chaque côté, qui les garde lisibles sur un fond clair ; chacun s'élargit de 8 à 72 px autour de la pointe au
   ressort `spectacle`, son opacité allant de 0,9 à zéro avec sa progression, le deuxième et le troisième partant
@@ -7806,7 +7806,7 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   `dunei-capture ecran` l'appelle avant `grim`, puis laisse 50 ms à la coque pour présenter une image sans elles ;
   sans coque, ou si elle ne répond pas en une demi-seconde, la capture part sans attendre. Le coût, environ 0,1 s, ne
   se voit pas à côté des 0,5 s de `grim`. Sur la session, quatre salves éteintes 0,05 à 0,35 s après leur départ
-  n'ont laissé aucun anneau dans la capture, quand les témoins sans extinction les montraient tous. Nicolas a choisi
+  n'ont laissé aucun anneau dans la capture, quand les témoins sans extinction les montraient tous. JuneI a choisi
   de limiter la correction à `CTRL + Print` : une zone ou une fenêtre capturée dans la demi-seconde qui suit un halo
   voulu montre les anneaux figés à l'écran pendant la sélection, si bien qu'on peut annuler, et l'appel préalable
   retarderait de 70 ms le gel de toutes les captures de zone et de fenêtre.
@@ -7826,13 +7826,13 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   Overlay) ; `pointeur etat` rend la position réelle du pointeur ; `getoption` rend 500 pour `input:repeat_delay` ; la
   liaison de `Control_L` porte `longPress`, `non_consuming` et le masque de Ctrl, sans `locked`. Des captures `grim` à
   120, 250 et 450 ms d'une salve sont conformes à la maquette, et la coque revient à 0 % de processeur après elle.
-  Nicolas a tenu Ctrl gauche lui-même : Hyprland a publié les salves 5 à 10, un guet `grim` a capturé les ondes autour
+  JuneI a tenu Ctrl gauche lui-même : Hyprland a publié les salves 5 à 10, un guet `grim` a capturé les ondes autour
   de son pointeur, et un clic a traversé le calque. Le verrou n'a pas été éprouvé à chaud, pour ne pas imposer de
-  verrouillage à Nicolas : la liaison n'y est pas active, et le calque passe sous la surface du verrou.
+  verrouillage à JuneI : la liaison n'y est pas active, et le calque passe sous la surface du verrou.
 - **Limite connue.** Sur un fond noir, comme celui d'un terminal, les anneaux restent nets mais plus discrets, et le
   liseré ne se voit plus : un liseré noir ne se voit pas sur du noir, comme l'ombre de D374. À revoir seulement si
-  Nicolas le demande à l'usage.
-- **Recette.** Nicolas a validé la recette à l'écran le 14 décembre 2026 : Ctrl gauche tenu seul sur un fond clair et
+  JuneI le demande à l'usage.
+- **Recette.** JuneI a validé la recette à l'écran le 14 décembre 2026 : Ctrl gauche tenu seul sur un fond clair et
   sur un fond sombre, en jour et en nuit, au-dessus d'une fenêtre en plein écran, une relance pendant les ondes,
   l'anneau unique du mouvement réduit, la frappe ordinaire et les raccourcis à Ctrl intacts, et un Ctrl tenu avant
   Print dont la capture ne contient pas le halo. Il a validé du même coup l'anneau unique du mouvement réduit, décision
@@ -7851,28 +7851,28 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 
 ### D376 · L'avis des mises à jour : un paquet à pastille avant la cloche, au délai de quatre jours ou sur un paquet sensible
 
-17 décembre 2026 · L2-38, choix de Nicolas ; mise en œuvre de Claude.
+17 décembre 2026 · L2-38, choix de JuneI ; mise en œuvre de Claude.
 
 - **Le besoin.** Depuis D57, `dunei-precharge` télécharge chaque jour les mises à jour dans le cache de pacman et
-  `dunei-maj` les installe en une commande ; mais rien ne disait à Nicolas que des paquets l'attendaient, si bien que la
+  `dunei-maj` les installe en une commande ; mais rien ne disait à JuneI que des paquets l'attendaient, si bien que la
   machine pouvait prendre du retard, correctifs de sécurité compris.
-- **Quand l'avis paraît (choix de Nicolas).** Dès qu'un paquet sensible attend, ou dès que quatre jours ont passé depuis
+- **Quand l'avis paraît (choix de JuneI).** Dès qu'un paquet sensible attend, ou dès que quatre jours ont passé depuis
   la dernière mise à jour complète réussie, s'il y a au moins un paquet en attente. Hors de ces cas, rien dans la barre :
   Arch publie presque chaque jour, et un avis permanent contredirait le silence visuel de la barre. Le délai, d'abord
-  proposé à sept jours, est ramené à quatre par Nicolas. Les motifs sensibles (noyaux, `linux-firmware*`, microcodes,
+  proposé à sept jours, est ramené à quatre par JuneI. Les motifs sensibles (noyaux, `linux-firmware*`, microcodes,
   `glibc`, `systemd`) et le délai sont des jetons de la section `[maj]` de `tokens.toml`, lus sous `Theme.maj.*`.
 - **L'aspect (choisi sur maquette).** Le glyphe Phosphor `package` en graisse bold (D101), sous le nom freedesktop
   `software-update-available`, posé avant la cloche, premier élément du groupe de droite. Il porte la pastille de la
   cloche (L2-67), même composant, mêmes jetons, deux chiffres puis « 99+ », sans la boule. Il paraît et disparaît en
   fondu, en échelle et en largeur au ressort `state`, si bien que ses voisins glissent. À « 99+ », la pilule, plus large,
-  mord sur la gauche de la cloche ; Nicolas l'a vue à la recette et l'a gardée.
-- **Le clic (choix de Nicolas).** Un terminal flottant de 860 × 540, centré, qui monte depuis le bas comme la fenêtre
+  mord sur la gauche de la cloche ; JuneI l'a vue à la recette et l'a gardée.
+- **Le clic (choix de JuneI).** Un terminal flottant de 860 × 540, centré, qui monte depuis le bas comme la fenêtre
   Paramètres (D172), « comme dans une démo d'app macOS », lance `dunei-maj --attendre`. L'option nouvelle affiche à la fin,
   réussie ou non, « Entrée pour fermer. » et garde le code de sortie ; sans elle, rien ne change au terminal. Si le
-  terminal est déjà ouvert, un second clic le focalise par son adresse Hyprland, ce qui fait sauter Nicolas sur son
+  terminal est déjà ouvert, un second clic le focalise par son adresse Hyprland, ce qui fait sauter JuneI sur son
   bureau. La règle de fenêtre `fenetre-maj` (flottante, centrée, `slide bottom`) vit dans `regles.lua`, sa taille vient
   du jeton `[maj] terminal` par la génération des règles (`fenetre-maj-taille`).
-- **L'architecture (voie A, choix de Nicolas).** Le système tient un fichier d'état, `/var/lib/dunei/maj.json`, que la
+- **L'architecture (voie A, choix de JuneI).** Le système tient un fichier d'état, `/var/lib/dunei/maj.json`, que la
   coque surveille par `FileView`, sans jamais interroger : le script `dunei-maj-etat` l'écrit d'un seul renommage, en
   0644, après chaque préchargement réussi et, par la règle pacman `dunei-maj-etat.hook`, après chaque transaction. Il
   liste les paquets en attente d'après la base durable du préchargement (`pacman -Qu --dbpath`, jamais `checkupdates`,
@@ -7890,7 +7890,7 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   ramène), `tests/test_hyprland*.py`, `tests/test_icones.py`, `tests/test_quickshell_emitter.py` ; références
   régénérées. Suite complète : 2548 tests, verte.
 - **Recette.** Sur `caladan`, le 17 décembre 2026, le préchargement a trouvé 172 paquets, la dernière mise à jour
-  complète datait du 10 décembre : l'avis a paru, « 99+ », avant la cloche. Nicolas a validé la recette à l'écran le
+  complète datait du 10 décembre : l'avis a paru, « 99+ », avant la cloche. JuneI a validé la recette à l'écran le
   même jour, PR #108.
 - **Reliquats notés par la relecture, non traités.** Les icônes voisines sautent de quelques pixels quand l'espacement de
   la rangée s'ajoute ou s'efface d'un coup ; l'expression de focus recopie `commandeFocus` d'`applications.js` ; la clé
@@ -7929,10 +7929,10 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 
 ### D378 · Les miroirs triés chaque semaine par reflector, au score et sans mesure de débit
 
-17 décembre 2026 · L2-39 ; voie choisie par Nicolas, mise en œuvre confiée à Claude. Solde D75.
+17 décembre 2026 · L2-39 ; voie choisie par JuneI, mise en œuvre confiée à Claude. Solde D75.
 
-- **Le choix de Nicolas.** Entre un tri unique à l'installation, un tri hebdomadaire automatique et un tri avant chaque
-  préchargement, Nicolas a retenu le tri hebdomadaire, et confié le reste à Claude, la feature étant purement technique.
+- **Le choix de JuneI.** Entre un tri unique à l'installation, un tri hebdomadaire automatique et un tri avant chaque
+  préchargement, JuneI a retenu le tri hebdomadaire, et confié le reste à Claude, la feature étant purement technique.
 - **L'outil.** `reflector`, outil officiel du dépôt extra, lit l'état des miroirs publié par archlinux.org (environ
   0,5 Mo), fournit un service durci et un minuteur hebdomadaire, et échoue sans toucher la liste quand l'état est
   injoignable ou qu'aucun miroir ne reste. `rate-mirrors`, qui mesure le débit réel, coûterait plusieurs dizaines de Mo
@@ -7952,7 +7952,7 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
   points connus : une liste absente ne peut pas être créée par le service du paquet (`ReadWritePaths` exige le
   fichier), et une mise à jour de `reflector` qui changerait sa configuration laisserait un `reflector.conf.pacnew`.
 - **Le relevé.** Sur `caladan`, le premier tri a remplacé en une seconde les 89 miroirs alphabétiques par dix miroirs,
-  allemands en tête, et une synchronisation passe ensuite sans erreur en cinq secondes. Nicolas a validé la recette le
+  allemands en tête, et une synchronisation passe ensuite sans erreur en cinq secondes. JuneI a validé la recette le
   17 décembre 2026 : en-tête de `reflector`, dix miroirs, minuteur prévu le lundi suivant.
 
 *Touché : `systeme/etc/xdg/reflector/reflector.conf`, `systeme/etc/systemd/system/reflector.service.d/10-dunei.conf`,
@@ -7961,7 +7961,7 @@ fiche et plan (`docs/superpowers/`), bible, backlog, carnet, notes de direction.
 
 ### D379 · Les applications Qt parlent la langue de DuneI par le thème de plateforme KDE et Breeze
 
-18 décembre 2026 · L2-49 ; périmètre posé par Nicolas (« même langue », Dolphin gardant sa disposition), voie
+18 décembre 2026 · L2-49 ; périmètre posé par JuneI (« même langue », Dolphin gardant sa disposition), voie
 choisie avec lui après essai sur `caladan`. La revue complète, avec Darkly et une nouvelle disposition, est L4-28.
 
 - **Le constat.** Dolphin s'ouvrait en Breeze clair malgré le thème sombre : aucune session ne posait de thème de
@@ -7975,7 +7975,7 @@ choisie avec lui après essai sur `caladan`. La revue complète, avec Darkly et 
   soixantaine de paquets de Plasma. `dunei-sans-portail-kde`, paquet vide construit par `makepkg` depuis
   `paquets/dunei-sans-portail-kde/PKGBUILD`, fournit ce portail sans rien installer. `paquets.toml` passe au
   format 0.2.0 avec une table `[locaux]` ; `make paquets` construit et pose un paquet local par `pacman -U` avant tout
-  `pacman -S`, seulement si sa version installée diffère, et s'arrête si `makepkg` échoue. Validé par Nicolas le
+  `pacman -S`, seulement si sa version installée diffère, et s'arrête si `makepkg` échoue. Validé par JuneI le
   17 décembre 2026.
 - **La coque à l'écart.** L'unité `dunei-coque.service` retire la variable (`UnsetEnvironment`) : la coque dessine
   elle-même couleurs, polices et icônes, et le thème KDE n'y ajouterait que du poids et des palettes concurrentes.
@@ -7993,7 +7993,7 @@ choisie avec lui après essai sur `caladan`. La revue complète, avec Darkly et 
 - **Le relevé.** Sur `caladan`, le 18 décembre 2026 : Dolphin aux couleurs de DuneI en nuit et en jour, bascule et
   changement de teinte suivis sans relance, icônes comprises, dialogue « Ouvrir » de KDE, texte de la taille de
   Paramètres, coque sans la variable, Dolphin ouvert depuis le lanceur thématisé lui aussi. Le texte de Dolphin paraît un peu plus épais que celui de la coque, par la
-  différence de rendu entre les widgets et Qt Quick. Nicolas a validé la recette.
+  différence de rendu entre les widgets et Qt Quick. JuneI a validé la recette.
 - **Laissé.** `make paquets` refuse `caladan` depuis D314, le dépôt `multilib` y étant activé pour Steam : le paquet
   local a été posé à la main cette fois, et le cas devient un élément du backlog. Les pictogrammes de dossiers restent
   ceux de Breeze (L4-12).
@@ -8004,7 +8004,7 @@ choisie avec lui après essai sur `caladan`. La revue complète, avec Darkly et 
 
 ### D380 · Une machine admet ses propres dépôts, et `make paquets` les active
 
-18 décembre 2026 · L2-98 ; Nicolas a choisi que `make paquets` active lui-même le dépôt et confié le reste à Claude, la
+18 décembre 2026 · L2-98 ; JuneI a choisi que `make paquets` active lui-même le dépôt et confié le reste à Claude, la
 feature étant purement technique.
 
 - **Le constat.** Depuis D314, `multilib` était activé à la main sur `caladan` pour Steam, et `make paquets` refusait la
@@ -8036,19 +8036,19 @@ feature étant purement technique.
 - **Le relevé.** Sur `caladan`, `python3 paquets.py --dry-run` passe de nouveau : rien à installer, `wl-clipboard` et
   `xdg-utils` à marquer explicites, et en excédent libre `7zip`, `arduino-ide-bin`, `azahar`, `azahar-debug`, `nano`, `npm`
   et `qt6ct`, plus 17 orphelins. À la recette, le 18 décembre 2026, `make paquets` a passé, marqué `wl-clipboard` et
-  `xdg-utils`, et retiré sur l'accord de Nicolas ces 24 paquets avec leurs dépendances, 53 en tout (2,4 Go, `gcc`,
+  `xdg-utils`, et retiré sur l'accord de JuneI ces 24 paquets avec leurs dépendances, 53 en tout (2,4 Go, `gcc`,
   `clang` et `llvm` compris) ; les outils de DuneI restent, `makepkg` venant du paquet `pacman`. Le plan suivant ne
-  propose plus que `graphviz` et `ninja`, libérés par ce retrait. Nicolas a validé la recette.
+  propose plus que `graphviz` et `ninja`, libérés par ce retrait. JuneI a validé la recette.
 
 *Touché : `paquets.py`, `paquets.toml`, `tests/test_paquets.py`, backlog, carnet, notes de direction.*
 
 ### D381 · Les pastilles de fenêtre vivent dans un encart de la coque, et non dans une barre de titre
 
-18 décembre 2026 · L2-42 ; Nicolas a choisi la voie de la coque, la place en haut à gauche, la plaque de verre et la
+18 décembre 2026 · L2-42 ; JuneI a choisi la voie de la coque, la place en haut à gauche, la plaque de verre et la
 maquette `l2-42-pastilles-v1.html`.
 
 - **Le besoin.** Sous tuilage, aucune fenêtre tierce ne portait de pastilles : fermer, détacher ou agrandir une fenêtre
-  ne passait que par le clavier. Nicolas voulait les trois pastilles de DuneI sur chaque fenêtre, à la manière de macOS,
+  ne passait que par le clavier. JuneI voulait les trois pastilles de DuneI sur chaque fenêtre, à la manière de macOS,
   sans qu'elles mangent le contenu dessous.
 - **La voie.** L'encart est un calque Overlay de la coque (`dunei-encart`), posé à la demande d'après la géométrie que
   Hyprland donne au moment du survol, et caché à tout événement de fenêtre ou de bureau. Il ne dépend que de l'IPC
@@ -8065,9 +8065,9 @@ maquette `l2-42-pastilles-v1.html`.
   elle les garde lisibles sur n'importe quel contenu. Le calque est flouté par une règle de calque générée, comme les
   autres calques de verre de la coque. L'encart paraît au ressort `overlay`, en opacité avec une échelle de 0,96 à 1,
   en fondu seul en mouvement réduit.
-- **Toujours en couleur.** L'encart ne paraît que sur une intention de Nicolas, et le clic agit quelle que soit la
+- **Toujours en couleur.** L'encart ne paraît que sur une intention de JuneI, et le clic agit quelle que soit la
   fenêtre active : il ne prend donc jamais le neutre des fenêtres inactives. En pratique, `follow_mouse` fait déjà de
-  la fenêtre visée la fenêtre active dès que le pointeur entre dans sa gouttière, ce que Nicolas veut.
+  la fenêtre visée la fenêtre active dès que le pointeur entre dans sa gouttière, ce que JuneI veut.
 - **Les jetons.** `[encart]` de `tokens.toml` porte l'épaisseur des zones (8), la longueur de la bande haute (96) et de
   la bande gauche (48), et la marge de la plaque (6) ; `motion.toml` porte la grâce de 250 ms avant l'effacement, qui
   laisse passer le pointeur de la zone à la plaque.
@@ -8077,7 +8077,7 @@ maquette `l2-42-pastilles-v1.html`.
 
 ### D382 · L'encart se révèle par la gouttière, et les flottantes ont leur propre bande
 
-18 décembre 2026 · L2-42 ; Nicolas a choisi la gouttière, et une zone propre pour les flottantes.
+18 décembre 2026 · L2-42 ; JuneI a choisi la gouttière, et une zone propre pour les flottantes.
 
 - **Le problème.** Une révélation au survol de la fenêtre elle-même aurait caché le contenu sous l'encart au moment
   même où l'on veut y accéder. La gouttière, elle, n'a pas d'usage : l'essai du 18 décembre 2026 a montré qu'un calque
@@ -8095,7 +8095,7 @@ maquette `l2-42-pastilles-v1.html`.
   calque du fond ne reçoit plus rien, alors qu'un calque Top le reçoit encore.
 - **Les exclusions.** Pas d'encart sur les fenêtres de la coque (classe `org.quickshell`), qui portent leurs propres
   pastilles, ni en plein écran vrai, ni sur l'accueil : aucune zone n'est posée sur un bureau spécial, et l'encart se
-  cache à son entrée, à la demande de Nicolas.
+  cache à son entrée, à la demande de JuneI.
 - **La géométrie.** Aucun événement de Hyprland ne signale un redimensionnement ni un réagencement des tuiles, et
   `lastIpcObject` n'est à jour qu'après `refreshToplevels()`. La coque relit donc les fenêtres et les écrans à chaque
   entrée dans une zone et aux événements de fenêtre et de bureau, sans jamais sonder. La cible est posée tout de suite
@@ -8114,7 +8114,7 @@ maquette `l2-42-pastilles-v1.html`.
 
 ### D383 · L'orange bascule entre flottante et tuile, le vert agrandit
 
-18 décembre 2026 · L2-42 ; Nicolas a demandé l'orange en bascule fenêtrée/tuilée et le vert au comportement du
+18 décembre 2026 · L2-42 ; JuneI a demandé l'orange en bascule fenêtrée/tuilée et le vert au comportement du
 clavier.
 
 - **Le rouge** ferme la fenêtre visée. Dans Paramètres, il garde `fermer()` : la fenêtre se détruit elle-même (D80), une
@@ -8125,7 +8125,7 @@ clavier.
   tuile montre « détacher », un coin de cadre d'où sort une flèche ; une flottante montre « tuiler », un cadre partagé
   en deux. Les tracés de la maquette sont la référence.
 - **Le vert** agrandit la fenêtre comme `SUPER + M` (`hl.dsp.window.fullscreen`, `mode = "maximized"`), et non en plein
-  écran vrai : Nicolas a demandé le même comportement qu'au clavier, et le clavier n'a que l'agrandissement. Une
+  écran vrai : JuneI a demandé le même comportement qu'au clavier, et le clavier n'a que l'agrandissement. Une
   fenêtre agrandie garde ses marges ; l'encart s'y révèle donc encore, et la ramener à sa tuile se fait à la souris.
 - **Une seule source.** Les trois commandes, et la normalisation des adresses, vivent dans
   `coque/Composants/commandes.js`, que `PastillesFenetre` (Paramètres) et l'état de l'encart partagent ; ce qui
@@ -8137,7 +8137,7 @@ clavier.
 
 ### D384 · Firefox et les applications GTK perdent leurs boutons de fenêtre
 
-18 décembre 2026 · L2-42 ; Nicolas a choisi « plus de croix ».
+18 décembre 2026 · L2-42 ; JuneI a choisi « plus de croix ».
 
 - **Le constat.** Firefox et les applications GTK dessinent leur propre barre, avec leurs boutons ; sans capacité de
   réduction annoncée, elles n'en montrent que deux. Repeindre ces boutons en pastilles n'aurait donné que le rouge et
@@ -8145,14 +8145,14 @@ clavier.
 - **La décision.** Leurs boutons sont retirés, et l'encart sert partout : un seul geste, trois pastilles. `deploy.py`
   pose `gtk-decoration-layout=:` dans les `settings.ini` de GTK 3 et 4 qu'il écrit déjà, et règle par `gsettings`
   `org.gnome.desktop.wm.preferences button-layout` à `:`, lu par Firefox et par les applications sous portail.
-  L'épreuve sur Firefox et zenity, validée par Nicolas, a suffi : le repli prévu par `browser.tabs.inTitlebar` n'a
+  L'épreuve sur Firefox et zenity, validée par JuneI, a suffi : le repli prévu par `browser.tabs.inTitlebar` n'a
   pas servi.
 
 *Touché : `deploy.py`, `tests/test_deploy.py`, carnet.*
 
 ### D385 · L'encart ne répond qu'à ce qui touche sa fenêtre, et les bandes s'effacent sous ce qui les couvre
 
-18 décembre 2026 · L2-100, suites de la relecture finale de L2-42 (D382) ; Nicolas a choisi de découper les bandes
+18 décembre 2026 · L2-100, suites de la relecture finale de L2-42 (D382) ; JuneI a choisi de découper les bandes
 plutôt que de les retirer, et confié le reste à Claude, la feature étant purement technique.
 
 - **Les bandes découpées.** Une flottante plus récente qui couvre une partie de la bande haute ou gauche d'une plus
@@ -8180,8 +8180,8 @@ plutôt que de les retirer, et confié le reste à Claude, la feature étant pur
 
 ### D386 · La bascule jour/nuit se fait par une onde à crête, après la fin des rechargements
 
-18 décembre 2026 · L2-86. Forme choisie par Nicolas sur une maquette animée tournant sur deux vraies captures de son
-écran (`vague-v1`, puis `vague-v2` au rendu réel) ; moment du départ et règle de courbe tranchés par Nicolas.
+18 décembre 2026 · L2-86. Forme choisie par JuneI sur une maquette animée tournant sur deux vraies captures de son
+écran (`vague-v1`, puis `vague-v2` au rendu réel) ; moment du départ et règle de courbe tranchés par JuneI.
 
 - **Le principe.** À l'appui sur le glyphe jour/nuit de la barre, ou sur « Thème jour » et « Thème nuit » du lanceur,
   chaque écran est figé par une capture (`ScreencopyView`) dans un calque Overlay ; le thème bascule dessous ; une onde
@@ -8193,18 +8193,18 @@ plutôt que de les retirer, et confié le reste à Claude, la feature étant pur
   arrivée amortie. Le cercle simple et le terminateur planétaire ont été écartés au profit de l'onde, la forme la plus
   proche du mot « vague ».
 - **Le rendu réel.** Le calque est au-dessus de l'écran : il peut déformer l'image figée, pas l'écran révélé. Derrière
-  le front, l'écran paraît net, sous la frange ; seule l'ancienne image se soulève. Nicolas a validé ce rendu
+  le front, l'écran paraît net, sous la frange ; seule l'ancienne image se soulève. JuneI a validé ce rendu
   (maquette v2) avant le code.
 - **Le départ attend la fin.** L'onde ne part qu'une fois `applique.json` réécrit par le service de thème avec le
   moment visé, plus une marge de redessin de 150 ms, avec un plafond de 2 s. Un délai fixe court aurait laissé une
   application en retard changer de couleur derrière la crête, ce que la vague doit cacher. Le service ne change pas :
   il écrivait déjà `applique.json` après ses rechargements.
-- **Le chargement s'anime.** À la recette, Nicolas a trouvé que la seconde d'attente, écran immobile, faisait croire
+- **Le chargement s'anime.** À la recette, JuneI a trouvé que la seconde d'attente, écran immobile, faisait croire
   à un défaut. Sur la maquette `vague-v3`, il a retenu la crête qui respire : dès l'appui, la crête se forme en anneau
   de 34 px autour du glyphe et respire entre 50 % et 100 % de son éclat (période 1,1 s), sans rien révéler ; l'onde
   part ensuite de ce rayon. L'onde qui s'amorce aussitôt, bornée au coin de la barre, a été écartée : elle révélait un
   coin d'écran peut-être pas encore rechargé.
-- **Une courbe à durée fixe, réservée à `spectacle`.** Tout le mouvement de DuneI est fait de ressorts ; Nicolas a
+- **Une courbe à durée fixe, réservée à `spectacle`.** Tout le mouvement de DuneI est fait de ressorts ; JuneI a
   préféré ajouter une règle plutôt qu'approcher l'onde par un ressort, qui démarre vite et aurait changé le mouvement
   jugé sur la maquette. La table `[vague]` de `motion.toml` porte la durée et la courbe ; `generate_motion.py` refuse
   une courbe linéaire et toute courbe à durée fixe hors de `spectacle`.
@@ -8215,7 +8215,7 @@ chapitres 2 et 6, fiche et plan de L2-86.*
 
 ### D387 · Les règles de conduite de la vague, tranchées par Claude
 
-18 décembre 2026 · L2-86. Décisions prises par Claude dans la fiche, à vérifier par Nicolas à la recette.
+18 décembre 2026 · L2-86. Décisions prises par Claude dans la fiche, à vérifier par JuneI à la recette.
 
 - **Saisie.** De l'appui au repos, le calque prend toute la surface et le clavier en exclusivité : aucun clic ni
   aucune frappe ne tombe, à l'aveugle, sur une application cachée sous l'image figée. Le carré du glyphe jour/nuit
@@ -8232,7 +8232,7 @@ chapitres 2 et 6, fiche et plan de L2-86.*
 - **Mesures.** Le service écrit `applique.json` environ 800 ms après l'appui ; le terminal a fini de changer de
   couleur bien avant. Firefox, lui, ne se redessine qu'environ 0,9 s après ce signal : il suit le réglage
   `color-scheme` par le portail, sans signal de fin propre (mesure sur caladan, barre d'outils relevée par grim).
-  La marge, d'abord de 150 ms, passe donc à 1 100 ms à la recette : Nicolas préfère une attente animée plus longue à un
+  La marge, d'abord de 150 ms, passe donc à 1 100 ms à la recette : JuneI préfère une attente animée plus longue à un
   Firefox qui bascule d'un coup derrière l'onde, le changement de moment étant rare. L'attente d'un écran stable est
   écartée : une vidéo ou une animation ne le laisse jamais stable. L'onde part environ 2 s après l'appui.
 - **Plusieurs écrans.** Chaque écran part de son propre glyphe, toutes les vagues ensemble ; l'origine est relevée à
@@ -8269,18 +8269,18 @@ détruire. Le prochain écran ajouté, interne rallumé ou externe revenu, fait 
 ### D389 · Le bureau demandé vient sur l'écran sous le pointeur, par l'échange natif de Hyprland
 
 18 décembre 2026 · L2-101. À la recette de L1-09 avec écran externe, `SUPER + 1` tapé sur l'écran externe envoyait
-Nicolas sur l'écran interne, qui passait au bureau 1. Le contrôle suit le pointeur, sans écran principal : `SUPER + n`,
+JuneI sur l'écran interne, qui passait au bureau 1. Le contrôle suit le pointeur, sans écran principal : `SUPER + n`,
 `SUPER` + molette, le clic et la molette sur les points de la presqu'île passent désormais `on_current_monitor` à
 `hl.dsp.focus`. Le bureau vient sur l'écran courant ; s'il est affiché par l'autre écran, les deux échangent leurs
 bureaux. `SUPER + Maj + n` ne change pas.
 
-- **Voies écartées.** Des bureaux propres à chaque écran (greffons `split-monitor-workspaces`, `hyprsplit`) : Nicolas
+- **Voies écartées.** Des bureaux propres à chaque écran (greffons `split-monitor-workspaces`, `hyprsplit`) : JuneI
   veut une seule rangée partagée. Le même bureau sur deux écrans par la recopie de Hyprland (`mirror`), d'abord
   demandé : éprouvé sur un Hyprland imbriqué, l'écran copié sort de la disposition, le pointeur et le clavier ne
   l'atteignent plus, et l'activer bascule le bureau de la source ; l'échange couvre le besoin.
 - **Capot fermé.** L'écran externe affiche aussitôt le bureau que montrait l'écran interne : Hyprland y range les
   bureaux de l'écran interne, mais derrière celui qu'il affiche, et les fenêtres semblaient rester sur l'écran éteint.
-  Nicolas a d'abord demandé de retirer cette reprise, la transition lui paraissant laide ; le retrait n'avait en fait
+  JuneI a d'abord demandé de retirer cette reprise, la transition lui paraissant laide ; le retrait n'avait en fait
   pas été appliqué, la laideur venait du plantage de la coque (D388), et, l'essai refait sans plantage, il la garde. À
   la réouverture, les deux écrans peuvent se retrouver échangés, ce qu'il accepte.
 - **Suite.** L'agencement des écrans, L3-10, est avancé au lot 2 (L2-102) : DuneI ira sur une machine à deux écrans.
@@ -8294,7 +8294,7 @@ bureaux. `SUPER + Maj + n` ne change pas.
 bureau. La page Écran des Paramètres montre désormais les écrans sur un plan où on les fait glisser, et règle pour
 chacun l'allumage, la résolution, la fréquence, l'échelle et la rotation.
 
-- **Moteur propre à DuneI.** Nicolas a choisi un module Lua de Hyprland (`modules/agencement.lua`) qui lit un fichier
+- **Moteur propre à DuneI.** JuneI a choisi un module Lua de Hyprland (`modules/agencement.lua`) qui lit un fichier
   d'état écrit par la coque, plutôt qu'un outil tiers : `hyprctl keyword` est refusé sous la configuration en Lua, et une
   seule fonction émet les règles au démarrage comme à chaud.
 - **Par ensemble d'écrans.** Les positions sont retenues pour chaque combinaison d'écrans branchés, désignés par leur
@@ -8317,7 +8317,7 @@ aussitôt ; tout autre réglage ouvre le dialogue « Garder ce réglage ? » et 
   réouverture. L'extinction par le capot ne s'écrit jamais.
 - **Dialogue modal.** Premier emploi du composant de la bible : centré, anneau de décompte en haut, voile sur la fenêtre
   seule ; un clic sur le voile ne ferme pas, Entrée confirme, Échap rétablit.
-- **Recette** (19 décembre 2026). Nicolas a validé à l'écran, TERRA branché. La coque tuée pendant l'essai et le
+- **Recette** (19 décembre 2026). JuneI a validé à l'écran, TERRA branché. La coque tuée pendant l'essai et le
   redémarrage de Hyprland n'ont pas été joués avec lui : ils sont couverts par les tests et par la mesure du minuteur.
 
 *Touché : `coque/Ecrans/EtatEcrans.qml`, `coque/Composants/DialogueModal.qml`, `coque/Ecrans/AnneauDecompte.qml`.*
@@ -8347,7 +8347,7 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
 
 ### D394 · Le calcul du lanceur lit `log` comme le logarithme décimal et comprend davantage de français
 
-19 décembre 2026 · L2-84, décision de Claude, validée par Nicolas à la recette.
+19 décembre 2026 · L2-84, décision de Claude, validée par JuneI à la recette.
 
 - **`log`.** qalc y voit le logarithme népérien ; en français et sur une calculatrice, c'est le décimal. `ln` reste le népérien.
 - **Vocabulaire.** Chevaux (le cheval métrique, 735,5 W ; « hp » reste l'anglais), « kwh », million et milliard, « carrée », « au
@@ -8360,7 +8360,7 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
 
 ### D395 · Un geste commencé pendant le fondu du précédent le tient pour acquis ; les appareils internes ont un nom court
 
-19 décembre 2026 · L2-79 et L2-96, décisions de Claude, validées par Nicolas à la recette.
+19 décembre 2026 · L2-79 et L2-96, décisions de Claude, validées par JuneI à la recette.
 
 - **Sélecteur de fenêtres.** La scène abandonne l'action en attente quand elle est rouverte (D204). Pour `SUPER + Tab`, la fenêtre
   choisie au geste précédent était perdue : elle passe maintenant en tête de la liste, comme si elle était déjà active, et Échap
@@ -8375,7 +8375,7 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
 
 ### D396 · Le lot 2 se ferme avant d'ouvrir le lot 3, après un tri de ses vingt lignes restantes
 
-19 décembre 2026. Choix de Nicolas, sur un tri proposé par Claude.
+19 décembre 2026. Choix de JuneI, sur un tri proposé par Claude.
 
 - **À faire avant l'étiquette `lot2`.** Nettoyage technique, puis L2-70, L2-52, L2-43, L2-72 et la recette de sortie.
 - **Sortis du lot.** Vers le lot 3 : L2-51, L2-64, L2-71, L2-93. Après la 1.0 : L2-92, L2-94, L2-95. En veille : L2-99 et L2-90 (a).
@@ -8387,7 +8387,7 @@ Repeater dans une barre Onglets, le défaut n'apparaissant que dans la vraie fen
 
 ### D397 · La croix d'une carte efface la notification pour de bon
 
-19 décembre 2026 · L2-70, choix de Nicolas. Depuis D189, un clic sur une carte ouvre l'application ; s'en débarrasser demandait
+19 décembre 2026 · L2-70, choix de JuneI. Depuis D189, un clic sur une carte ouvre l'application ; s'en débarrasser demandait
 d'attendre son échéance, que le survol suspend.
 
 - **Le geste.** Au survol, une croix prend en fondu la place de l'heure, en haut à droite. Grise, elle passe à l'accent sous le
@@ -8416,14 +8416,14 @@ d'attendre son échéance, que le survol suspend.
 
 ### D399 · Une page « Apparence » remplace le popover du thème, et les pages d'un groupe ont des teintes voisines
 
-19 décembre 2026 · L2-52, choix de Nicolas sur maquette.
+19 décembre 2026 · L2-52, choix de JuneI sur maquette.
 
-- **Pas de popover.** Nicolas n'en veut plus. Le bouton jour/nuit de la barre garde sa bascule en un clic, et la luminosité reste
+- **Pas de popover.** JuneI n'en veut plus. Le bouton jour/nuit de la barre garde sa bascule en un clic, et la luminosité reste
   dans la page « Écran » ; D296, qui l'annonçait dans ce popover, est révisée.
 - **La page.** Groupe « Système », après Écran : le thème, le fond d'écran et le mouvement réduit. Le thème se choisit par deux
   vignettes, Jour et Nuit, et un interrupteur « Nuit thématisée », préféré à trois vignettes. Le choix du moment joue la vague, depuis
   le bouton de la barre. Le choix de la teinte attend le panneau de thème (L4-11).
-- **Teintes voisines.** Règle de Nicolas, suivie jusqu'ici sans être écrite : les pages d'un même groupe ont des teintes voisines sur
+- **Teintes voisines.** Règle de JuneI, suivie jusqu'ici sans être écrite : les pages d'un même groupe ont des teintes voisines sur
   le cercle. Elle s'ajoute à D362. Apparence reçoit une septième teinte, à −90° de l'accent, à 30° de celle d'Écran : Système se lit
   de l'orange au mauve, Réseau du jaune au cyan. Une icône neutre et l'orange partagé avec Notifications sont écartés.
 - **Taille de l'image.** `dunei-fond` l'écrit dans `bureau.json`. Un fond posé avant ce changement n'affiche pas la sienne jusqu'au
@@ -8435,7 +8435,7 @@ d'attendre son échéance, que le survol suspend.
 
 ### D400 · Le curseur est celui de Bibata Modern, attente de macOS comprise dans son anneau, et il suit le moment
 
-20 décembre 2026 · L2-43, choix de Nicolas sur maquette, validé à l'écran. Aucun thème de curseurs n'était réglé : le pointeur
+20 décembre 2026 · L2-43, choix de JuneI sur maquette, validé à l'écran. Aucun thème de curseurs n'était réglé : le pointeur
 était l'Adwaita par défaut, en images matricielles floues à l'échelle 1,25, sans garantie que GTK, Qt, XWayland et Firefox montrent
 le même.
 
@@ -8456,7 +8456,7 @@ le même.
 
 ### D401 · DuneI fabrique ses curseurs depuis les sources, sous un nom stable, et les change au passage de la vague
 
-20 décembre 2026 · L2-43, validé à l'écran par Nicolas.
+20 décembre 2026 · L2-43, validé à l'écran par JuneI.
 
 - **Fabrication par DuneI.** Aucun paquet de thème tiers. Les sources de Bibata 2.0.7 et d'`apple_cursor` 2.0.1 (GPL-3.0) sont
   épinglées par leur somme sha256 et téléchargées à la main par `make sources-curseurs` (`curseurs.py`) dans `curseurs/sources/`.
@@ -8471,14 +8471,14 @@ le même.
 - **GSettings posé par le démon.** Le démon de thème repointe le lien d'un bloc ; hors vague, il lance
   `hyprctl setcursor <nom réel> 24` et pose lui-même `cursor-theme` au nom réel dans GSettings. Hyprland 0.57 ne l'y recopie pas,
   malgré `cursor:sync_gsettings_theme` et contrairement à sa documentation : écart relevé sur `caladan`.
-- **Au passage de la vague.** Nicolas a jugé « moche » le curseur qui changeait sous l'image figée, avant l'onde. Avec la vague
+- **Au passage de la vague.** JuneI a jugé « moche » le curseur qui changeait sous l'image figée, avant l'onde. Avec la vague
   (L2-86), `EtatVague` écrit le témoin `~/.local/state/dunei/curseur-vague` (le moment visé) avant de lancer `dunei-theme` ; tant
   que ce témoin a moins de 10 secondes, le démon ne change que le lien. Au départ de l'onde, la coque lit le pointeur et les écrans
   (`hyprctl cursorpos`, `hyprctl monitors`), calcule l'instant où le front passe sous le pointeur (`vague.js`, `delaiCurseur`) et
   lance alors `dunei-theme-appliquer --curseur <moment>`. Échap ou une capture le montrent aussitôt ; une interruption l'annule ;
   sous mouvement réduit, il change à mi-fondu.
 - **Écarts relevés en recette.** `hyprcursor-util` s'interrompt (SIGABRT) si son dossier de sortie n'existe pas : il est créé
-  d'avance. `grim -c` ne capture pas le pointeur sur `caladan` (curseur matériel) : la recette visuelle repose sur l'œil de Nicolas.
+  d'avance. `grim -c` ne capture pas le pointeur sur `caladan` (curseur matériel) : la recette visuelle repose sur l'œil de JuneI.
 
 *Touché : `curseurs/`, `generate_curseurs.py`, `curseurs.py`, `Makefile`, `deploy.py`, `.githooks/pre-commit`, `paquets.toml`, `config/uwsm/env.d/dunei-curseurs`,
 `dunei_theme/appliquer/curseur.py`, `coque/Vague/` (`EtatVague`, `vague.js`), carnet, backlog, bible, tests.*
@@ -8487,15 +8487,15 @@ le même.
 
 ### D402 · Le sélecteur d'émojis est un module de la presqu'île, qui montre d'abord les habituels et ne fait que copier
 
-21 décembre 2026 · L2-72, choix de Nicolas sur les maquettes `emojis-v1` et `emojis-v2`.
+21 décembre 2026 · L2-72, choix de JuneI sur les maquettes `emojis-v1` et `emojis-v2`.
 
-- **Des récents d'abord, une recherche pour le reste.** Nicolas se sert « 90 % du temps des mêmes » émojis : la bande s'ouvre sur
+- **Des récents d'abord, une recherche pour le reste.** JuneI se sert « 90 % du temps des mêmes » émojis : la bande s'ouvre sur
   eux, sans rien taper, et le champ de recherche sert aux autres.
-- **Un classement fréquent et récent.** Nicolas avait d'abord parlé d'un qLRU ; présenté avec un score qui monte à chaque usage et
+- **Un classement fréquent et récent.** JuneI avait d'abord parlé d'un qLRU ; présenté avec un score qui monte à chaque usage et
   s'érode avec le temps, il a choisi ce dernier. Chaque copie ajoute un point, le poids vaut le nombre d'usages multiplié par
   0,5 puissance l'âge en demi-vies de 14 jours, comme dans le lanceur. La rangée des récents montre les seize premiers poids
   non nuls.
-- **La copie seule.** Choisir un émoji le copie dans le presse-papiers par `wl-copy` ; Nicolas colle lui-même. L'insertion
+- **La copie seule.** Choisir un émoji le copie dans le presse-papiers par `wl-copy` ; JuneI colle lui-même. L'insertion
   directe par frappe simulée et le collage simulé par Hyprland ont été présentés et écartés. Qu'un émoji prenne une place de
   l'historique du presse-papiers (L2-31) ne le gêne pas.
 - **La presqu'île s'étend en bande compacte (variante D).** Écartées : une fenêtre centrée façon lanceur, une encoche du bord
@@ -8608,7 +8608,7 @@ la concerne (fonds, aperçu, application du fond), les émojis leur `OuvreuseEmo
 
 ### D407 · L'échéance de hyprlock est lue une seule fois par tour de garde
 
-21 décembre 2026 · L2-104, choix de Nicolas de le corriger avant l'étiquette `lot2`.
+21 décembre 2026 · L2-104, choix de JuneI de le corriger avant l'étiquette `lot2`.
 
 `test_sans_onlocklocked_relais_a_l_echeance` échouait environ une fois sur quarante. Sous une charge forcée sur tous les
 cœurs, l'échec revenait trois fois sur trente, et la trace montrait toujours le même chemin : hyprlock tué par `kill -KILL`
@@ -8627,10 +8627,10 @@ la voyait pas encore et laissait passer une coque qui tient, et le kill la voyai
 
 ### D408 · Les reliquats de l'élévation partent en entier au lot 4
 
-21 décembre 2026 · L2-45, choix de Nicolas. Claude proposait de juger les points visibles à la recette de sortie du lot 2
+21 décembre 2026 · L2-45, choix de JuneI. Claude proposait de juger les points visibles à la recette de sortie du lot 2
 et de reporter le reste.
 
-Nicolas reporte la ligne entière au lot 4, l'accord visuel, où la bible devient opposable partout : liserés qui ne suivent
+JuneI reporte la ligne entière au lot 4, l'accord visuel, où la bible devient opposable partout : liserés qui ne suivent
 pas l'arc des coins, ombre de la presqu'île non évidée sous le verre du jour, dettes de tests, de robustesse et de forme.
 Rien n'en est jugé à la recette de sortie du lot 2.
 
@@ -8638,7 +8638,7 @@ Rien n'en est jugé à la recette de sortie du lot 2.
 
 ### D409 · Le bouton marche ne met plus en veille, nulle part
 
-22 décembre 2026 · L2-105, demande de Nicolas avant la recette de sortie du lot 2. Remplace D99, D106 et D120, et la part de
+22 décembre 2026 · L2-105, demande de JuneI avant la recette de sortie du lot 2. Remplace D99, D106 et D120, et la part de
 D44 qui touche le bouton.
 
 La machine s'endormait encore sans qu'il l'ait voulu. Sur `caladan`, le lecteur d'empreinte est logé dans le bouton marche :
@@ -8656,9 +8656,9 @@ sépare ces appuis d'un geste voulu.
 
 ### D410 · À l'ouverture de session, un écran nu tient le verrou jusqu'à la coque
 
-22 décembre 2026 · L2-105, demande de Nicolas.
+22 décembre 2026 · L2-105, demande de JuneI.
 
-La coque met environ quatre secondes à se charger au démarrage, et hyprlock garde la session en attendant : Nicolas voyait
+La coque met environ quatre secondes à se charger au démarrage, et hyprlock garde la session en attendant : JuneI voyait
 donc l'écran de secours, avec sa propre horloge, puis le vrai. Attendre la coque sans verrou est exclu, la session étant déjà
 ouverte derrière.
 
@@ -8676,7 +8676,7 @@ ouverte derrière.
 
 ### D411 · fprintd est arrêté à chaque réveil
 
-22 décembre 2026 · L2-105, demande de Nicolas.
+22 décembre 2026 · L2-105, demande de JuneI.
 
 Après une veille, l'empreinte échouait souvent jusqu'au mot de passe. Quand la machine s'endort pendant que la coque attend un
 doigt, fprintd annonce « Cannot run while suspended », ne parvient pas à rendre le lecteur, et refuse ensuite chaque lecture ;
@@ -8690,7 +8690,7 @@ lecture une seconde plus tard, et D-Bus démarre un fprintd neuf. Faire abandonn
 
 ### D412 · L'heure est relue chaque seconde, et le glyphe du doigt refusé passe à 56 px
 
-22 décembre 2026 · L2-105, demandes de Nicolas.
+22 décembre 2026 · L2-105, demandes de JuneI.
 
 - **L'heure.** `SystemClock`, à la minute, arme un minuteur jusqu'à la minute suivante, et ce minuteur ne compte pas le temps
   de veille : au réveil, l'heure d'avant restait affichée jusqu'à une minute, dans la barre comme sur le verrou. À la seconde,
@@ -8700,3 +8700,16 @@ lecture une seconde plus tard, et D-Bus démarre un fprintd neuf. Faire abandonn
   `verrou.empreinte`, à 56 px.
 
 *Touché : `Horloge.qml`, `Contenu.qml`, `tokens.toml`, bible (verrouillage), backlog (L2-105).*
+
+### D413 · Le projet dit « JuneI », et ses commits portent l'adresse anonyme de GitHub
+
+22 décembre 2026 · demande de JuneI.
+
+Le dépôt est public, et JuneI ne veut pas y lire son prénom. « JuneI » le remplace partout : documents, commentaires, essais,
+instructions et mémoire de l'atelier. Seules les données d'émojis gardent un mot-clé homonyme, qui désigne une fête. Les
+commits des deux dépôts sont désormais signés de l'adresse `users.noreply.github.com` du compte, par un réglage propre à chaque
+dépôt, pour ne pas toucher aux autres projets de la machine ; ce réglage est à reposer après un nouveau clonage.
+
+L'historique git déjà publié et les anciennes descriptions de PR ne sont pas modifiés par cette décision.
+
+*Touché : tout le dépôt, l'atelier, la configuration git locale.*

@@ -6,7 +6,7 @@ Version 1.0 · 6 décembre 2026 · branche `feat/suites-mouvement`
 
 L2-59 solde les remarques laissées par la relecture finale de L2-06 le 4 novembre 2026. Ses onze points ont été
 vérifiés le 6 décembre 2026 contre le code tel qu'il est après L2-58 : neuf restent vrais, et deux sont clos sans code.
-Nicolas a validé ce périmètre le même jour, ainsi que la correction, au passage, des droits du fichier écrit par
+JuneI a validé ce périmètre le même jour, ainsi que la correction, au passage, des droits du fichier écrit par
 `dunei-theme`, qui ont le même défaut que ceux de `mouvement.json`.
 
 L'enjeu visible est modeste mais réel : trois sauts d'opacité ou de place, dans les deux cadres qui portent toutes
@@ -96,7 +96,7 @@ Une seule voie sensée pour chaque point ; les autres sont écartées :
 
 ## 7. Recette à l'écran
 
-En jour, par Nicolas :
+En jour, par JuneI :
 
 1. Un popover de la barre et une infobulle, en mouvement normal puis réduit : ouverture et fermeture inchangées.
 2. En mouvement réduit, un balayage Wi-Fi et une recherche Bluetooth : une ligne qui disparaît fond avant que sa
@@ -108,4 +108,4 @@ En jour, par Nicolas :
 
 | Version | Date | Changement |
 |---|---|---|
-| 1.0 | 2026-12-06 | Fiche courte de L2-59, validée par Nicolas le jour même. |
+| 1.0 | 2026-12-06 | Fiche courte de L2-59, validée par JuneI le jour même. |

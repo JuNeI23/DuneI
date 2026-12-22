@@ -1,20 +1,20 @@
 # Les thèmes statiques : deux familles, le jour et la nuit
 
-Version 0.3 · 2026-10-25 · backlog L2-40 · s'appuie sur D81 (tokens de la coque) et D82 (composants) ; consignée en D83 et D84 · statut : implémentée, validée à l'écran par Nicolas
+Version 0.3 · 2026-10-25 · backlog L2-40 · s'appuie sur D81 (tokens de la coque) et D82 (composants) ; consignée en D83 et D84 · statut : implémentée, validée à l'écran par JuneI
 
 ## 1. Objet et raison
 
 La coque ne connaît aujourd'hui qu'un thème : sombre, et dont les gris sont infusés de la teinte du fond
 d'écran (chroma 0,020 dans les neutres). Avec la teinte 55 de `caladan`, cette infusion donne aux contrôles une
-dominante brun-orange qui les dessert ; Nicolas l'a relevé pendant la validation de L2-01 (D82) et a demandé
+dominante brun-orange qui les dessert ; JuneI l'a relevé pendant la validation de L2-01 (D82) et a demandé
 des thèmes à gris neutres, et un mode clair.
 
 L2-40 fait du thème un choix entre quatre combinaisons, rangées en deux familles qui ont chacune un jour et
-une nuit. La teinte continue de venir du fond d'écran ou du choix de Nicolas, dans les quatre thèmes. La
+une nuit. La teinte continue de venir du fond d'écran ou du choix de JuneI, dans les quatre thèmes. La
 feature construit aussi le mécanisme de bascule à chaud et la commande qui le pilote, sur laquelle le futur
 bouton jour/nuit et les futurs paramètres s'appuieront.
 
-## 2. Ce que Nicolas a fixé
+## 2. Ce que JuneI a fixé
 
 - **Quatre thèmes, deux familles, deux moments.**
 
@@ -142,7 +142,7 @@ l'écran, elle était trop claire à côté de la thématisée. La nuit thémati
    toute bordure.
 3. **La proximité de la nuit.** Entre les deux premières exigences, le jour vise des Lc proches de ceux de
    la nuit, pour que le passage de l'un à l'autre ne change pas la hiérarchie à l'œil. Ce n'est pas une règle
-   testée : Nicolas tranche à l'écran.
+   testée : JuneI tranche à l'écran.
 
 **Écarts au départ.** Sur une fenêtre à 0,955, aucun texte ne dépasse Lc 97 : le plancher de `text-emphasis`
 (98) n'est atteignable que sur une fenêtre plus claire, la fenêtre étant la surface la plus sombre et bornant le
@@ -160,7 +160,7 @@ lui, repose sur une **base colorée** (D84) : le bureau, la fenêtre, le panneau
 0,845 et 0,88 (fenêtre `#ffaf78` à la teinte 55) et portent des facteurs de 7,5, 7,5, 7,0 et 6,0 sur 0,020,
 dégressifs jusqu'à 1,5 pour le texte ; chaque gris y est teinté, E3 et `control-raised` ne sont plus blancs.
 Le prix est un corps de texte à Lc 69 à 76 dans ce seul thème, sous la règle de la bible, dérogation
-accordée par Nicolas et bornée par des planchers propres (D84). La nuit thématisée descend, elle, à une
+accordée par JuneI et bornée par des planchers propres (D84). La nuit thématisée descend, elle, à une
 chroma neutre de 0,014 (D83).
 
 ### 5.3 Les rôles qui changent de sens au jour
@@ -236,7 +236,7 @@ régénération.
 { "famille": "dominante", "moment": "jour" }
 ```
 
-Ce fichier appartient à la machine et à Nicolas, pas à la chaîne de génération : `make install` ne l'écrit ni
+Ce fichier appartient à la machine et à JuneI, pas à la chaîne de génération : `make install` ne l'écrit ni
 ne l'écrase jamais, et il n'entre pas dans le dépôt. Absent, illisible ou portant un nom inconnu, il vaut le
 défaut des tokens ; une valeur inconnue est signalée dans le journal de Quickshell, jamais par un plantage.
 
@@ -283,7 +283,7 @@ introuvables. Elle ne relance rien : la coque suit le fichier.
 ## 8. Validation à l'écran
 
 La planche (`coque/outils/planche`) gagne la bascule : `planche.sh theme <famille> <moment>` appelle
-`dunei-theme` sur son brouillon. Nicolas valide les quatre thèmes à l'écran, sur la planche, aux teintes de
+`dunei-theme` sur son brouillon. JuneI valide les quatre thèmes à l'écran, sur la planche, aux teintes de
 référence et à celle de `caladan`. Le calibrage de l'échelle de jour, de l'infusion claire et de la matière
 au jour se fait dans ces passes : les valeurs du § 5 sont un point de départ, non un acquis.
 
@@ -306,6 +306,6 @@ au jour se fait dans ces passes : les valeurs du § 5 sont un point de départ, 
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.1 | 2026-10-24 | Version initiale : quatre thèmes en deux familles et deux moments, bascule par commande, `knob` presque blanc (Nicolas) ; contraste invariant par rôle, tout précalculé, fichier du choix hors de la chaîne (Claude) |
+| 0.1 | 2026-10-24 | Version initiale : quatre thèmes en deux familles et deux moments, bascule par commande, `knob` presque blanc (JuneI) ; contraste invariant par rôle, tout précalculé, fichier du choix hors de la chaîne (Claude) |
 | 0.2 | 2026-10-24 | Après relecture : planchers de contraste au lieu d'un contraste égal, impossible entre les deux moments ; accent autonome, sémantiques et catégorielles sous la même règle ; pastilles hors du moment ; `knob` de nuit identique à l'écran actuel (Claude) |
-| 0.3 | 2026-10-25 | Après implémentation et validation à l'écran : échelles de jour retenues et jour thématisé sur base colorée (D84) ; surcharge croisée famille × moment ; `knob` de nuit identique pour le disque et la poignée, rôle `control-off` et plancher `knob-off`, contours et ombre des contrôles du jour ; nuit thématisée à 0,014, nuit dominante −0,03 (D83) (Claude, valeurs de Nicolas) |
+| 0.3 | 2026-10-25 | Après implémentation et validation à l'écran : échelles de jour retenues et jour thématisé sur base colorée (D84) ; surcharge croisée famille × moment ; `knob` de nuit identique pour le disque et la poignée, rôle `control-off` et plancher `knob-off`, contours et ombre des contrôles du jour ; nuit thématisée à 0,014, nuit dominante −0,03 (D83) (Claude, valeurs de JuneI) |

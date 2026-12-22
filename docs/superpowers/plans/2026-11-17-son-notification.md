@@ -218,7 +218,7 @@ Côté `Centre` :
 - [ ] **Étape 2 :** lancer la classe. Attendu : échec.
 - [ ] **Étape 3 : écrire `Voix.qml`** et brancher `Centre`.
 - [ ] **Étape 4 :** relancer la classe. Attendu : réussite.
-- [ ] **Étape 5 : écoute réelle sur caladan, avec Nicolas.** Après `make install`, envoyer
+- [ ] **Étape 5 : écoute réelle sur caladan, avec JuneI.** Après `make install`, envoyer
   `notify-send "Essai L2-68"`, puis `notify-send -u critical "Essai L2-68"` : les deux voix s'entendent.
 - [ ] **Étape 6 :** commit « Son : la coque fait entendre la voix des notifications (L2-68) ».
 
@@ -255,7 +255,7 @@ se replie au ressort « reveal » quand le son est coupé. L'aperçu `Voix.jouer
 - [ ] **Étape 3 : écrire la carte et l'entrée du registre.**
 - [ ] **Étape 4 :** relancer la classe. Attendu : réussite.
 - [ ] **Étape 5 : confronter la maquette à l'écran.** Faire `make install`, ouvrir Paramètres › Notifications et
-  capturer au grim, le jour puis la nuit. Comparer au croquis de la fiche, puis faire valider par Nicolas.
+  capturer au grim, le jour puis la nuit. Comparer au croquis de la fiche, puis faire valider par JuneI.
 - [ ] **Étape 6 :** commit « Paramètres : la carte Son de la page Notifications (L2-68) ».
 
 ### Tâche 6 : documents, suite complète, PR
@@ -273,7 +273,7 @@ se replie au ressort « reveal » quand le son est coupé. L'aperçu `Voix.jouer
 
 - [ ] **Étape 1 :** écrire les documents, chacun avec sa version et son historique.
 - [ ] **Étape 2 :** `make test`. Attendu : tout passe, ou les échecs connus sur main sont signalés.
-- [ ] **Étape 3 :** relecture finale de la branche, puis recette de la fiche avec Nicolas (points 1 à 9).
+- [ ] **Étape 3 :** relecture finale de la branche, puis recette de la fiche avec JuneI (points 1 à 9).
 - [ ] **Étape 4 :** pousser la branche et ouvrir la PR.
-- [ ] **Étape 5 :** après la validation de Nicolas, `gh pr merge <n> --merge`, puis la procédure d'après fusion
+- [ ] **Étape 5 :** après la validation de JuneI, `gh pr merge <n> --merge`, puis la procédure d'après fusion
   (D32).

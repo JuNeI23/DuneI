@@ -14,7 +14,7 @@ import "../Composants"
 // que la fermeture de l'ancienne libère sa demande, et la presqu'île ne repasse jamais par les bureaux entre les deux.
 // Pendant l'ouverture, un HyprlandFocusGrab sur la fenêtre de la presqu'île prend le clavier ; sa levée (clic en
 // dehors) referme le module. Quand la presqu'île passe en phase « entree », le module monté est relancé (relancer, qui
-// fait repartir son délai d'abandon) et prend le focus : Nicolas dispose de tout le délai une fois le module visible.
+// fait repartir son délai d'abandon) et prend le focus : JuneI dispose de tout le délai une fois le module visible.
 // À la fin du module (signal fini), l'ouvreuse se referme. Une presqu'île retirée (écran débranché) pendant
 // l'ouverture remet l'ouvreuse à l'état fermé.
 // Contrat d'un module ouvert par elle : un FocusScope, avec required property var ecran, function relancer() et

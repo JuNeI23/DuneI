@@ -6,7 +6,7 @@ Version 0.1, 2026-12-21.
 > superpowers:executing-plans, tâche par tâche. Les étapes se cochent (`- [ ]`).
 
 **But :** un sélecteur d'émojis dans la presqu'île, ouvert par SUPER + F12 (étoile), qui montre d'abord les émojis
-habituels de Nicolas, cherche en français sans accents ni ligatures, et copie l'émoji choisi.
+habituels de JuneI, cherche en français sans accents ni ligatures, et copie l'émoji choisi.
 
 **Architecture :** une chaîne de données épinglée sur le modèle des curseurs (D401) produit `generated/emojis.json`,
 déployé à côté des jetons. La logique pure (recherche, usage, bande) vit en JavaScript, l'usage étant mis en commun avec
@@ -283,11 +283,11 @@ d'émojis (L2-72) ; la touche étoile émet XF86Favorites sans Fn, F12 avec. »)
 - [ ] **Étape 2 :** `df -h /run/user/1000`, puis `make check` complet : vert.
 - [ ] **Étape 3 :** relecture finale du diff entier par un sous-agent (découpée si le diff est gros), contre la fiche,
   ce plan et la bible ; corriger ce qu'elle trouve.
-- [ ] **Étape 4 :** recette 1 à 7 de la fiche avec Nicolas, à l'écran.
+- [ ] **Étape 4 :** recette 1 à 7 de la fiche avec JuneI, à l'écran.
 
 ### Task 7: documentation
 
-- [ ] Journal : décisions de L2-72 (numéros Dxx relus sur `origin/main` avant d'écrire) : choix de Nicolas, `data.json`,
+- [ ] Journal : décisions de L2-72 (numéros Dxx relus sur `origin/main` avant d'écrire) : choix de JuneI, `data.json`,
   fenêtre glissante, ouvreuse généralisée, partage de `usage.js`.
 - [ ] Backlog : L2-72 fait. Notes de direction : état, correction de « la PR #123 reste à fusionner », dernier
   paragraphe nommant la prochaine étape (recette de sortie du lot 2, étiquette `lot2`).
@@ -299,4 +299,4 @@ d'émojis (L2-72) ; la touche étoile émet XF86Favorites sans Fn, F12 avec. »)
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.1 | 2026-12-21 | Première rédaction, d'après la fiche 0.2 et le plan validé par Nicolas |
+| 0.1 | 2026-12-21 | Première rédaction, d'après la fiche 0.2 et le plan validé par JuneI |

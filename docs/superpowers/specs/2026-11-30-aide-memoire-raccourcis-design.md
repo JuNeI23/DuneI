@@ -4,18 +4,18 @@ Version 0.3 — 2026-11-30
 
 ## Intention
 
-Nicolas ouvre l'aide-mémoire dès qu'il a oublié une combinaison : un coup d'œil, puis il le referme. Le panneau
+JuneI ouvre l'aide-mémoire dès qu'il a oublié une combinaison : un coup d'œil, puis il le referme. Le panneau
 montre tous les raccourcis globaux de DuneI, lus en direct dans Hyprland, rangés par groupe. Il ne sert qu'à lire :
 on n'y modifie rien. Il occupe la touche `SUPER + /`, réservée depuis D35 pour cet usage.
 
 ## Objectifs
 
 - `SUPER + /` ouvre l'aide-mémoire ; il reste ouvert jusqu'à Échap, un clic hors de lui ou un nouvel appui sur
-  `SUPER + /` (décision de Nicolas : il s'ouvre et reste, il ne s'affiche pas seulement tant que la touche est tenue).
-- Tout est visible d'un bloc, en colonnes, sans champ de recherche (décision de Nicolas : « on n'en aura pas tant que
+  `SUPER + /` (décision de JuneI : il s'ouvre et reste, il ne s'affiche pas seulement tant que la touche est tenue).
+- Tout est visible d'un bloc, en colonnes, sans champ de recherche (décision de JuneI : « on n'en aura pas tant que
   ça »).
 - Les données viennent de `hyprctl binds -j` : le panneau montre ce qui est réellement lié, pas ce qui est déclaré
-  (approche 1, retenue par Nicolas). Une liaison ajoutée à `raccourcis.lua` y paraît sans autre travail.
+  (approche 1, retenue par JuneI). Une liaison ajoutée à `raccourcis.lua` y paraît sans autre travail.
 - Le panneau se relit à chaque rechargement de la configuration de Hyprland.
 
 ## Non-objectifs
@@ -32,7 +32,7 @@ on n'y modifie rien. Il occupe la touche `SUPER + /`, réservée depuis D35 pour
   seule la description est affichée, jamais `dispatcher` ni `arg`.
 - Un panneau qui saute ou se redimensionne en mouvement (D132, D134 : la forme bouge, la surface ne bouge pas).
 
-## Ce que Nicolas a validé à l'écran
+## Ce que JuneI a validé à l'écran
 
 Maquettes : `.superpowers/preview/raccourcis-v1.html` et `raccourcis-v2.html`.
 
@@ -46,7 +46,7 @@ Maquettes : `.superpowers/preview/raccourcis-v1.html` et `raccourcis-v2.html`.
 
 ## Approches considérées
 
-1. **Lecture en direct de `hyprctl binds -j` (retenue par Nicolas).** Chaque entrée de la table porte un groupe, que
+1. **Lecture en direct de `hyprctl binds -j` (retenue par JuneI).** Chaque entrée de la table porte un groupe, que
    `clavier.lua` préfixe à la description passée à Hyprland. La coque lit les liaisons, découpe groupe et
    description, décode les modificateurs, fusionne les lignes identiques. Gain : le panneau dit la vérité du
    compositeur ; une liaison qui échoue n'y paraît pas. Coût : le décodage (modificateurs, codes physiques, noms de
@@ -68,7 +68,7 @@ relit `hyprctl binds -j` à chaque `configreloaded` et prend la catégorie dans 
   « Déplacement », « Applications », « Bureaux », « Session ») ou `false` pour une liaison volontairement absente de
   l'aide-mémoire. `M.verifier` refuse une entrée sans `groupe` : un oubli ne peut pas cacher une liaison en silence.
 - Les touches matérielles (son, micro, luminosité, bouton marche) portent `groupe = false` : elles sont gravées sur
-  le clavier (proposition de l'assistant, non contestée par Nicolas).
+  le clavier (proposition de l'assistant, non contestée par JuneI).
 - `clavier.lua` passe à `hl.bind` la description `"<groupe> : <description>"` quand le groupe est une chaîne, la
   description seule quand il vaut `false`. Les gestes ne sont pas concernés.
 - **Les lignes à fusionner portent la même description.** Dans les boucles, les quatre directions décrivent toutes
@@ -80,7 +80,7 @@ relit `hyprctl binds -j` à chaque `configreloaded` et prend la catégorie dans 
 - L'entrée réservée `SUPER + slash` devient une vraie liaison : `action = "commande"`,
   `commande = "qs ipc -c dunei call raccourcis basculer"`, groupe « Session », description « Ces raccourcis ».
   D35 est révisé (la réserve de L2-28 est levée).
-- **La touche suit le symbole « / » de chaque clavier** (décision de Nicolas). Sur `caladan` (disposition gb), « / »
+- **La touche suit le symbole « / » de chaque clavier** (décision de JuneI). Sur `caladan` (disposition gb), « / »
   est une touche directe : `SUPER + slash`. Sur `arrakis-core` (disposition fr), « / » se tape `Maj + :` : la
   liaison y devient `SUPER + SHIFT` sur la touche « : », désignée par son code physique (`code:60`), parce qu'une
   liaison par symbole ne se déclenche pas sur la rangée qui demande Maj (D159). La touche varie donc par machine :
@@ -160,4 +160,4 @@ Journal (nouvelles décisions, révision de D35), bible (annexe E : l'aide-mémo
 |---|---|---|
 | 0.1 | 2026-11-30 | Première rédaction, après les maquettes v1 et v2 et le choix de l'approche 1 |
 | 0.2 | 2026-11-30 | Relecture du constructeur : ordre par la table réordonnée, prise du clavier face aux autres calques |
-| 0.3 | 2026-11-30 | Touche de l'AZERTY : celle qui porte « / », Maj + « : » (décision de Nicolas) |
+| 0.3 | 2026-11-30 | Touche de l'AZERTY : celle qui porte « / », Maj + « : » (décision de JuneI) |

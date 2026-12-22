@@ -144,7 +144,7 @@ Chacun est épinglé par un test de la tâche 1 ou 3.
 ### Tâche 4 : recette, documents, PR
 
 - [ ] **Étape 1 : `make test` complet** → tout passe.
-- [ ] **Étape 2 : recette sur caladan (bureaux 1 à 4), avec Nicolas** : `make install`, puis
+- [ ] **Étape 2 : recette sur caladan (bureaux 1 à 4), avec JuneI** : `make install`, puis
   `notify-send -a Dolphin Essai` avec Dolphin ouvert sur un autre bureau → « Ouvrir » amène Dolphin ; Dolphin fermé →
   il se lance, sous une unité `app-Hyprland-*` (`systemctl --user list-units 'app-*'`) ; `notify-send Essai` → pas
   d'« Ouvrir ». Capture grim de la carte.

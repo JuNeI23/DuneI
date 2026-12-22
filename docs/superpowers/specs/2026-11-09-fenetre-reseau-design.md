@@ -4,7 +4,7 @@ Version 1.1, 2026-11-10. État : faite, recette 1 corrigée, en attente de la re
 
 ## Intention
 
-Nicolas gère ses connexions et déconnexions depuis le popover réseau, qui lui suffit. Il ouvre la fenêtre Réseau pour
+JuneI gère ses connexions et déconnexions depuis le popover réseau, qui lui suffit. Il ouvre la fenêtre Réseau pour
 autre chose : **regarder en détail**. Il y consulte la connexion en cours, cherche un réseau précis ou son adresse IP,
 et plus tard s'y connectera à un VPN. Ces informations y sont déjà, mais, selon ses mots, « ça ne donne pas envie ».
 
@@ -20,7 +20,7 @@ La fenêtre le gêne sur tous les plans :
 La fenêtre Réseau sert ensuite de gabarit aux autres fenêtres de réglages de la coque, à commencer par la fenêtre
 Son. Ses défauts se recopieraient donc partout.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 1. **Portée** (2026-11-09) : L2-65 ne traite que la fenêtre Réseau. La fenêtre Son devient une ligne de backlog
    distincte, avec son propre repérage, qui partira du gabarit assaini.
@@ -36,7 +36,7 @@ Son. Ses défauts se recopieraient donc partout.
    Seule a été retenue la grille alignée sur les tuiles (`colonne-v5.html`, puis `colonne-v6.html`).
 6. **Le mot de passe** : champ enfoncé avec œil et copie, accepté tel quel.
 7. **La priorité reste individuelle**, propre à chaque réseau. Le réglage en trois crans (Basse, Normale, Haute) a été
-   refusé, et la priorité par l'ordre de la liste des réseaux connus aussi : Nicolas aura beaucoup de réseaux connus,
+   refusé, et la priorité par l'ordre de la liste des réseaux connus aussi : JuneI aura beaucoup de réseaux connus,
    et les ordonner ne l'intéresse pas.
 8. **Les réseaux connus vont en fin de page.** Chacun se déplie comme le réseau joint, avec ses réglages, sans la
    courbe ni les tuiles d'information.
@@ -162,7 +162,7 @@ Une connexion filaire active prend le même dépliant que le réseau joint en Wi
 (Adresse IP, Routeur, DNS, Débit du lien, Adresse matérielle, Connecté depuis si une source fiable existe ; sinon la
 tuile est omise), puis ses réglages. Sans carte, la page reste en l'état.
 
-### Cas complémentaires (choix de Claude, à vérifier par Nicolas)
+### Cas complémentaires (choix de Claude, à vérifier par JuneI)
 
 Ces points ne figuraient ni dans les maquettes ni dans la conversation ; la relecture de la fiche les a fait
 apparaître.
@@ -246,20 +246,20 @@ apparaître.
 
 ## Recette
 
-Nicolas valide à l'écran la fermeture et l'ouverture animées, le déplacement, la page Wi-Fi et ses dépliants, la page
+JuneI valide à l'écran la fermeture et l'ouverture animées, le déplacement, la page Wi-Fi et ses dépliants, la page
 Filaire si une carte est branchée, et les deux thèmes.
 
 ## Réalisation
 
-La fenêtre est faite et correspond à cette fiche. Les mesures finales, prises sur la machine de Nicolas, sont : fermeture
+La fenêtre est faite et correspond à cette fiche. Les mesures finales, prises sur la machine de JuneI, sont : fermeture
 visible de 76 à 85 ms, destruction de 60 à 119 ms, ouverture de 187 à 215 ms. La destruction gèle encore le fil de la
-coque de 73 à 135 ms ; Nicolas l'a accepté, l'allègement de l'arborescence n'ayant apporté aucun gain mesurable (D151).
+coque de 73 à 135 ms ; JuneI l'a accepté, l'allègement de l'arborescence n'ayant apporté aucun gain mesurable (D151).
 
 Écarts et choix par rapport à la fiche :
 
 - la fenêtre Son, qui devait naître de la copie de celle-ci, est détachée et devient L2-66 (D153) ;
 - l'animation d'ouverture et la double disparition n'ont demandé aucune correction de Hyprland, et SUPER + glisser est
-  validé par Nicolas (D152) ;
+  validé par JuneI (D152) ;
 - la priorité d'un profil est un compteur, les libellés sont « Connexion automatique » et « Données limitées », et la
   sous-page se réduit à « Réglages avancés… » (D150) ;
 - les profils filaires inactifs se déplient comme les réseaux connus, et les adresses des tuiles prennent la police de
@@ -268,7 +268,7 @@ coque de 73 à 135 ms ; Nicolas l'a accepté, l'allègement de l'arborescence n'
 
 ### Recette 1
 
-Première recette à l'écran, le 2026-11-10. Nicolas a gardé la vitesse d'ouverture et de fermeture, les deux thèmes et
+Première recette à l'écran, le 2026-11-10. JuneI a gardé la vitesse d'ouverture et de fermeture, les deux thèmes et
 les courbes des débits ; il a demandé douze corrections, toutes faites :
 
 - la page s'allège (D156) : le réseau joint s'ouvre replié, son nom passe à l'échelon 3 en graisse moyenne ; les tuiles

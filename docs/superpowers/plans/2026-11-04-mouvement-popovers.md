@@ -35,7 +35,7 @@ Version 0.2, 2026-11-04.
 
 ### Tâche 1 : mesurer le coût de la fenêtre hôte
 
-À exécuter par la session principale, avec l'accord de Nicolas, car elle occupe son écran.
+À exécuter par la session principale, avec l'accord de JuneI, car elle occupe son écran.
 
 **Fichiers :** modifier `docs/journal-decisions.md` (nouvelle entrée D109).
 
@@ -56,7 +56,7 @@ Version 0.2, 2026-11-04.
 - [x] **Étape 2 : les lancer.** `python3 -m unittest tests.test_motion_checks tests.test_motion_generate` : échec sur la section inconnue.
 - [x] **Étape 3 : implémenter.** Ajouter `popover` à `SECTIONS`, `POPOVER_KEYS`, les bornes et l'émission, sur le modèle de `spinner`. Modifier `motion.toml` : les valeurs des contraintes globales, en gardant `exit_ratio = 0.70`.
 - [x] **Étape 4 : régénérer et vérifier.** `make motion && make golden && make check` : tout passe ; le diff du golden ne touche qu'`overlay` et `popover`.
-- [x] **Étape 5 : valider.** Commit isolé. La session principale déploie (`make install`) et fait contrôler à Nicolas les calques animés par Hyprland. S'ils déplaisent, on applique le repli de la fiche, après son accord.
+- [x] **Étape 5 : valider.** Commit isolé. La session principale déploie (`make install`) et fait contrôler à JuneI les calques animés par Hyprland. S'ils déplaisent, on applique le repli de la fiche, après son accord.
 
 ### Tâche 3 : Ressort et préférence de mouvement réduit
 
@@ -149,7 +149,7 @@ Version 0.2, 2026-11-04.
 - [x] **Étape 1 : documenter.** Bible : chapitre 6 (« le verre ne s'estompe pas », fenêtre unique, table `[popover]`), composants (popover, icône de la barre, ligne de la section dépliable reportée à L2-58). Backlog : L2-07, L2-47, L2-56 faits ; L2-06 fait pour les popovers ; ajout de L2-58 (menus, listes déroulantes, infobulles, chevron de section dépliable). Carnet : `dunei-mouvement`, namespace `dunei-popovers`. Journal : D109 et suivantes (fenêtre unique, verre jamais estompé, ressort `overlay`, contenu construit au démarrage, écarts à la fiche). Direction : le dernier paragraphe nomme la prochaine étape. Versions et historiques à jour.
 - [x] **Étape 2 : vérifier.** `make check` : tout passe.
 - [ ] **Étape 3 : relire.** Relecture finale de la branche par un sous-agent contre la fiche et la bible, découpée en lots (mémoire « Agents vérifiés »). Corriger ce qu'elle confirme.
-- [ ] **Étape 4 : recette à l'écran par Nicolas,** selon la liste de la fiche, section « Vérification ».
+- [ ] **Étape 4 : recette à l'écran par JuneI,** selon la liste de la fiche, section « Vérification ».
 - [ ] **Étape 5 : pousser et fusionner.** Une fois la recette validée et la relecture propre : PR, puis `gh pr merge <n> --merge`, procédure après fusion du carnet, et étiquette seulement si le lot se termine.
 
 ## Historique des versions

@@ -7,9 +7,9 @@ Version 0.4 · 2026-10-19 · backlog L1-26 · carnet « Atelier de développemen
 L'atelier qui construit DuneI (Claude Code, ses réglages, rtk, les plugins, la mémoire de Claude) n'existe
 que sur `caladan`, monté à la main entre le 12 et le 16 octobre 2026. La réinstallation de `caladan`
 décidée pour L1-25 l'effacerait. Cette feature le rend **rejouable** : la phase 2 de l'installation le
-remonte à l'identique sur toute machine DuneI, et Nicolas n'a plus qu'à se reconnecter.
+remonte à l'identique sur toute machine DuneI, et JuneI n'a plus qu'à se reconnecter.
 
-**Intention : reproduire, pas améliorer.** L'atelier actuel convient à Nicolas ; il n'a pas encore de vision
+**Intention : reproduire, pas améliorer.** L'atelier actuel convient à JuneI ; il n'a pas encore de vision
 sur ce qui serait à améliorer. Toute amélioration va dans une ligne de backlog séparée (§ 9).
 
 Relevé du 2026-10-17 sur `caladan` :
@@ -46,10 +46,10 @@ Rien de tout cela n'est dans le dépôt ; `~/DuneI/CLAUDE.md` seul est versionn�
 
 ## 2. Décisions prises pendant la conception
 
-Arbitrées avec Nicolas le 2026-10-17, à consigner au journal (D61 et suivantes).
+Arbitrées avec JuneI le 2026-10-17, à consigner au journal (D61 et suivantes).
 
 - **Réinstallation de `caladan` au lieu du chiffrement sur place (L1-25, renverse en partie D53).** Rien
-  sur `caladan` n'est irremplaçable : les fichiers de Nicolas vivent sur une autre machine, ses mots de
+  sur `caladan` n'est irremplaçable : les fichiers de JuneI vivent sur une autre machine, ses mots de
   passe dans Bitwarden ; les documents de `~/Documents` et `~/Downloads` sont copiés par lui sur Google
   Drive avant l'effacement. La raison de D53 (ne pas risquer la machine avant que la procédure soit
   prouvée) est tombée avec la recette en machine virtuelle (D59). Réinstaller fait de `caladan` la recette
@@ -153,7 +153,7 @@ une seule erreur refuse tout, ne jamais écraser un fichier que DuneI n'a pas po
 session, dans n'importe quel dossier, qui modifie un fichier de l'atelier (mémoire ou réglage) valide et
 envoie aussitôt sur `main` de `dunei-atelier`, sans branche ni PR (dépôt privé, aucune relecture à
 attendre), avec la signature `Co-Authored-By` du modèle. C'est le seul ajout fait à l'atelier par cette
-feature, voulu par Nicolas (« tu gères cela »). *(Choix de Claude pour l'emplacement et le flux.)*
+feature, voulu par JuneI (« tu gères cela »). *(Choix de Claude pour l'emplacement et le flux.)*
 
 **`dunei-maj`** ajoute le même signalement à sa fin.
 
@@ -184,7 +184,7 @@ absolu dans `settings.json` : ce serait modifier l'atelier. *(Choix de Claude.)*
 - **Claude Code peut remplacer un lien par un fichier** s'il réécrit `settings.json` par renommage :
   `~/.claude/settings.json.bak` sur `caladan` montre qu'il réécrit ce fichier. La reprise du § 4 couvre le
   cas ; la machine virtuelle dira s'il est rare ou systématique. S'il est systématique, la conception
-  revient à Nicolas avant d'aller plus loin : un lien qui casse à chaque écriture n'est plus un lien.
+  revient à JuneI avant d'aller plus loin : un lien qui casse à chaque écriture n'est plus un lien.
 - **Installation des plugins sans menu.** Vérifier que `claude plugin install` fonctionne sur une
   installation neuve où le marché `claude-plugins-official` n'a jamais été chargé.
 - **Les fichiers `filters.toml` de rtk** ne sont pas repris : ce sont des modèles. Vérifier en machine
@@ -219,7 +219,7 @@ absolu dans `settings.json` : ce serait modifier l'atelier. *(Choix de Claude.)*
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.4 | 2026-10-19 | Thème de Claude Code passé en automatique par Nicolas |
+| 0.4 | 2026-10-19 | Thème de Claude Code passé en automatique par JuneI |
 | 0.3 | 2026-10-17 | Implémentée et recettée (D61 à D65) : marché déclaré avant les plugins, délai réseau, `~/dunei-atelier` non git sauté au lieu d'une erreur, clone en échec sauté, garde `.avant-dunei.N`, modification non validée du clone mise de côté |
 | 0.2 | 2026-10-17 | Relecture du constructeur : téléchargement de rtk à l'inspection, reprise d'un lien remplacé, fichier par défaut d'une installation neuve, `~/.gitconfig` par inclusion, plugins avant les liens, règle d'envoi dans l'atelier, `PATH` manuel jusqu'à L1-25 |
 | 0.1 | 2026-10-17 | Version initiale |

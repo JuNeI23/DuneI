@@ -32,7 +32,7 @@ d'attente entre les deux sources. Une ligne `pam_gnome_keyring.so` dans la pile 
 - Chaque fonction est commentée (titre, rôle, entrées, sorties, erreurs, dépendances), en phrases complètes.
 - `generated/` ne s'édite jamais : `make tokens`.
 - En cours de feature, seuls les modules de test touchés ; `make test` complet une fois avant la PR.
-- Essais PAM : annoncer le risque `faillock` à Nicolas avant, et passer par le banc imbriqué (mémoire
+- Essais PAM : annoncer le risque `faillock` à JuneI avant, et passer par le banc imbriqué (mémoire
   « banc imbriqué ») ; pas de VM, pas de fenêtre visible.
 - Commits signés `Co-Authored-By` du modèle qui les écrit ; ne valider que ses propres morceaux (`git status` avant).
 
@@ -110,7 +110,7 @@ d'attente entre les deux sources. Une ligne `pam_gnome_keyring.so` dans la pile 
   pour une demande de gcr-ssh-agent (critère tiré du relevé), sinon « Ouvrir le trousseau » ; `traduire` l'utilise
   pour son champ `titre`.
 
-- [ ] **Étape 1 :** `sudo pacman -S --needed gnome-keyring` (Nicolas tape le mot de passe), puis vérifier que
+- [ ] **Étape 1 :** `sudo pacman -S --needed gnome-keyring` (JuneI tape le mot de passe), puis vérifier que
   `org.kde.secretservicecompat` ne réclame pas `org.freedesktop.secrets` (`busctl --user list`).
 - [ ] **Étape 2 : relevé isolé.** Dans `dbus-run-session`, avec `XDG_DATA_HOME` et `XDG_RUNTIME_DIR` dans le
   dossier de travail de la session : démarrer `gnome-keyring-daemon --foreground --components=secrets,ssh` (ou
@@ -216,15 +216,15 @@ d'attente entre les deux sources. Une ligne `pam_gnome_keyring.so` dans la pile 
 
 - [x] **Étape 1 :** `make install` ; redémarrer la coque ; `busctl --user status org.gnome.keyring.SystemPrompter`
   montre `qs` (ou le pont) comme propriétaire.
-- [x] **Étape 2 : banc imbriqué** (risque `faillock` annoncé à Nicolas avant) : la pile `hyprlock` avec la ligne
+- [x] **Étape 2 : banc imbriqué** (risque `faillock` annoncé à JuneI avant) : la pile `hyprlock` avec la ligne
   gnome-keyring, démon lancé, mot de passe juste → collection « login » créée puis ouverte ; mot de passe faux → un
   seul échec compté ; démon absent → l'authentification réussit quand même.
-- [x] **Étape 3 : création réelle** : Nicolas verrouille puis déverrouille au mot de passe ; `login.keyring` existe ;
+- [x] **Étape 3 : création réelle** : JuneI verrouille puis déverrouille au mot de passe ; `login.keyring` existe ;
   `make check` ne signale plus `trousseau-absent`.
-- [x] **Étape 4 :** `secret-tool store`/`lookup`, `gh auth login` refait par Nicolas (puis `grep -c oauth_token
-  ~/.config/gh/hosts.yml` vaut 0), `git` sur un dépôt HTTPS, une clé SSH de Nicolas s'il en crée une.
+- [x] **Étape 4 :** `secret-tool store`/`lookup`, `gh auth login` refait par JuneI (puis `grep -c oauth_token
+  ~/.config/gh/hosts.yml` vaut 0), `git` sur un dépôt HTTPS, une clé SSH de JuneI s'il en crée une.
 - [x] **Étape 5 :** captures `grim` de l'îlot (ouverture, échec, création, clé), comparées à l'îlot de polkit, puis
-  recette de Nicolas à l'écran.
+  recette de JuneI à l'écran.
 
 ### Tâche 7 : documentation et PR
 

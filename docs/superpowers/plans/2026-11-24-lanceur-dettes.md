@@ -114,7 +114,7 @@ commence par « error » ou « warning », dont `lire` se sert.
   clé, option 1) et D217 (fenêtres hors du relevé) ; carnet et bible si une section cite ces valeurs ; notes de
   direction, dont le dernier paragraphe nomme la prochaine étape ; versions et historiques.
 - [ ] `make check` complet, relecture finale par un agent neuf, corrections, PR ; `make install` puis recette à
-  l'écran par Nicolas ; fusion selon D32.
+  l'écran par JuneI ; fusion selon D32.
 
 ## Historique des versions
 

@@ -1,8 +1,8 @@
 # Bible de design — DuneI
 
-Oct 10, 2026 · @Nicolas
+Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.84. Historique en fin de document.
+Document normatif. Version 0.85. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -172,7 +172,7 @@ Usages autorisés : bureaux virtuels, étiquettes, coloration syntaxique, série
 - Plancher de rejet : **Lc 75**.
 - Au-dessus de la cible et du plancher, **chaque rôle a son plancher propre** (D83) : le plus petit Lc que tient la nuit thématisée sur ses fonds de référence, tenu dans chaque thème et aux quatre teintes de référence (0, 55, 200, 265).
 - **Le plancher est garanti pour toute teinte permise, non pour toutes les teintes** (D263). 22 des 72 teintes (10, 75, 80, 135 à 185, 215, 280 à 305, 350) font tomber au moins un plancher ; elles sont interdites : `dunei-theme` les refuse, le démon n'en applique aucune et la teinte extraite d'un fond se recale sur la teinte permise la plus proche. `make check` publie la liste et échoue si la teinte par défaut ou la teinte de repli y figure. L'ordre des rôles est contrôlé : chaque texte plus contrasté que le précédent, tout texte plus contrasté que toute bordure.
-- **Dérogation, bornée : l'état inactif au jour** (D83). Le texte sur-accent posé sur l'accent muet de la sélection inactive (luminosité 0,78, validée à l'écran par Nicolas) ne tient que Lc 41 au jour : un état inactif, volontairement atténué, hors du corps de texte. Elle est bornée par le plancher `on-accent-muted` de ce moment (41), contre 79 la nuit.
+- **Dérogation, bornée : l'état inactif au jour** (D83). Le texte sur-accent posé sur l'accent muet de la sélection inactive (luminosité 0,78, validée à l'écran par JuneI) ne tient que Lc 41 au jour : un état inactif, volontairement atténué, hors du corps de texte. Elle est bornée par le plancher `on-accent-muted` de ce moment (41), contre 79 la nuit.
 - WCAG 2 conservé comme filet réglementaire, jamais comme critère de conception.
 
 ## 3. Dimensions
@@ -429,7 +429,7 @@ fichiers, navigateur, lanceur), jamais par le nom d'un logiciel.
 
 ### Formes
 
-Les contrôles reprennent **les formes et les proportions de macOS**, à la demande de Nicolas : coche et point de radio dessinés, et non tirés du thème d'icônes ; interrupteur en pilule ; jauge sans disque à la manière du Centre de contrôle ; onglets en contrôle segmenté ; sélection des rangées en pastille arrondie ; pastilles de fenêtre ; stepper du compteur ; bouton principal neutre au repos, rempli d'accent sous le curseur seulement (D197). Seules les formes sont empruntées : les couleurs restent celles des tokens, et le liseré, l'ombre et le mouvement des positions relèvent du chapitre 5 et du chapitre 6. Le détail, élément par élément, est dans la conception de la bibliothèque de composants, § 7.10 (`docs/superpowers/specs/2026-10-23-composants-design.md`).
+Les contrôles reprennent **les formes et les proportions de macOS**, à la demande de JuneI : coche et point de radio dessinés, et non tirés du thème d'icônes ; interrupteur en pilule ; jauge sans disque à la manière du Centre de contrôle ; onglets en contrôle segmenté ; sélection des rangées en pastille arrondie ; pastilles de fenêtre ; stepper du compteur ; bouton principal neutre au repos, rempli d'accent sous le curseur seulement (D197). Seules les formes sont empruntées : les couleurs restent celles des tokens, et le liseré, l'ombre et le mouvement des positions relèvent du chapitre 5 et du chapitre 6. Le détail, élément par élément, est dans la conception de la bibliothèque de composants, § 7.10 (`docs/superpowers/specs/2026-10-23-composants-design.md`).
 
 **Formes des réglages (D104).** Les formes validées à l'écran pour l'ancienne fenêtre Réseau valent pour toutes les pages de l'application Paramètres et sont émises sous `Theme.reglages.*` : ligne simple de 44 px, ligne avec aide de 52 px, ligne de tête de 60 px ; médaillon d'icône de 32 px portant un glyphe de 18 px ; colonne du texte à 56 px, qui fixe aussi le retrait du filet de séparation ; barre d'onglets de 48 px. La barre latérale n'est plus un plateau détaché (D136). La fenêtre garde `radius.window` (12) comme toutes les fenêtres ; les cartes prennent `radius.panel` (10), pour rester sous le coin de la fenêtre (règle d'imbrication) : aucun nouveau rayon.
 
@@ -453,7 +453,7 @@ Les contrôles reprennent **les formes et les proportions de macOS**, à la dema
 
 **Le capuchon de touche (D277).** L'aide-mémoire des raccourcis montre chaque touche en capuchon : fond `color.controlRaised`, rayon `radius.small`, liseré `material.edgeLight` en haut, libellé en `color.textSecondary` (échelon 1, 12 px, `weightMedium`), 20 px de haut, 22 px de large au minimum, 6 px de marge de part et d'autre. Le jour, comme tout contrôle clair, il prend le contour d'un pixel et l'ombre des contrôles blancs (chapitre 2). La touche Super n'est pas un libellé : elle porte un glyphe dessiné, quatre carrés pleins égaux séparés d'un jour, en `color.textEmphasis` ; le `windows-logo` de Phosphor, ancien drapeau en perspective, n'est pas utilisé. Une combinaison est une suite de capuchons dans l'ordre Super, Ctrl, Alt, Shift, touche ; une touche absente de la table de noms s'affiche brute, jamais omise. Les dimensions sont les jetons `[raccourcis]`.
 
-**Le bouton de session (D205, D209).** Le menu de déconnexion pose cinq boutons carrés directement sur le voile, sans cadre ni plaque : chacun est une vignette en verre (`VignetteVerre`, recette de `material.thumb`) portant un glyphe Phosphor bold, avec son libellé en dessous (échelon 4) puis sa lettre d'accès, discrète. Le bouton sous le curseur, au clavier comme à la souris, est **agrandi de 1,15** autour de son centre et **teinté `color.accent`** dans le verre, sans pousser ses voisins ; les autres sont **gris**, de même taille (verre neutre sans teinte ni halo, glyphe `color.textSecondary`). L'accent est la seule couleur : aucune teinte par bouton, et aucune plaque d'accent, que Nicolas a rejetée. **Armé**, un bouton d'action destructrice reste agrandi, passe en `color.error` et prend le libellé « Confirmer » ; déplacer le curseur ou fermer désarme. Le menu apparaît depuis le centre de l'écran (échelle de 0,92 à 1, ressort `window`), sans monter ; les touches répétées sont ignorées. Cote 128, glyphe 56, écart 32 (échelon de `spacing.scale`).
+**Le bouton de session (D205, D209).** Le menu de déconnexion pose cinq boutons carrés directement sur le voile, sans cadre ni plaque : chacun est une vignette en verre (`VignetteVerre`, recette de `material.thumb`) portant un glyphe Phosphor bold, avec son libellé en dessous (échelon 4) puis sa lettre d'accès, discrète. Le bouton sous le curseur, au clavier comme à la souris, est **agrandi de 1,15** autour de son centre et **teinté `color.accent`** dans le verre, sans pousser ses voisins ; les autres sont **gris**, de même taille (verre neutre sans teinte ni halo, glyphe `color.textSecondary`). L'accent est la seule couleur : aucune teinte par bouton, et aucune plaque d'accent, que JuneI a rejetée. **Armé**, un bouton d'action destructrice reste agrandi, passe en `color.error` et prend le libellé « Confirmer » ; déplacer le curseur ou fermer désarme. Le menu apparaît depuis le centre de l'écran (échelle de 0,92 à 1, ressort `window`), sans monter ; les touches répétées sont ignorées. Cote 128, glyphe 56, écart 32 (échelon de `spacing.scale`).
 
 **Le niveau vivant d'une jauge (D361).** `Jauge` porte une propriété `niveau`, de 0 à 1, négative par défaut : sans elle, la jauge ne change pas. Positive, elle dessine une bande dans la partie remplie, du bord gauche, sous l'icône : sa largeur est la partie remplie multipliée par le niveau, si bien qu'elle ne sort jamais de la partie remplie et montre ce qui sort réellement à ce volume. La bande est la couleur `material.highlight` à l'opacité `son.niveau_opacite` (jetons, aucune couleur calculée dans le QML). Elle se cache quand la jauge est coupée et quand sa valeur est nulle, la partie remplie n'étant plus alors que le disque de l'icône. Le niveau lui-même vient d'une crête passée en décibels, de `son.niveau_plancher_db` à zéro, qui monte instantanément et retombe en `son.niveau_retombee` ; la bande suit toujours le son, en mouvement réduit aussi, puisqu'elle porte une information et non une transition. Un voile n'ayant pas de contraste APCA qui ait un sens, elle se juge à l'écran, en jour et en nuit.
 
@@ -500,7 +500,7 @@ La distinction n'est pas décorative : elle détermine si l'icône suit le thèm
 
 #### 1. Symboliques d'action
 
-Contour monochrome, trait 2,25 px (Phosphor bold, retenu par Nicolas à l'écran, D101 ; la règle initiale était de 1,5 px), suffixe `-symbolic`. Flèches, commandes d'édition, réglages, états, indicateurs.
+Contour monochrome, trait 2,25 px (Phosphor bold, retenu par JuneI à l'écran, D101 ; la règle initiale était de 1,5 px), suffixe `-symbolic`. Flèches, commandes d'édition, réglages, états, indicateurs.
 
 - **Recolorées automatiquement** par la boîte à outils → suivent le thème.
 - Contour au repos, **variante pleine à l'état actif** — l'état est ainsi signalé par la forme et pas seulement par la couleur.
@@ -524,7 +524,7 @@ Icônes d'applications installées. **Intouchables**, conformément à la liste 
 
 ### Construction
 
-- Grille 24 × 24, trait 2,25 px (Phosphor bold, retenu par Nicolas à l'écran, D101 ; la règle initiale était de 1,5 px), terminaisons et jonctions arrondies.
+- Grille 24 × 24, trait 2,25 px (Phosphor bold, retenu par JuneI à l'écran, D101 ; la règle initiale était de 1,5 px), terminaisons et jonctions arrondies.
 - Alignement optique, pas mathématique.
 - **Le trait ne se met pas à l'échelle en glissant** : à chaque taille de rendu il est calé sur un nombre entier de pixels, sinon flou à 16 px.
 - Tailles : 16 px en liste dense · 20 px en panneau et barre d'outils · 24 px en dialogue · 48 px et plus dans les moments de spectacle.
@@ -549,10 +549,10 @@ Le thème est livré sous le nom provisoire **DuneI** (`generated/icons/DuneI`, 
 unique est la table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), qui fait correspondre 50 noms
 freedesktop à des icônes Phosphor ; les SVG de Phosphor 2.1.1 (MIT) sont versionnés sous `icones/phosphor/` et se
 rafraîchissent par `make phosphor`. Chaque nom existe en `-symbolic` et en `-fill-symbolic`, recolorables par GTK et KDE.
-**La graisse retenue est bold, pour toutes les tailles** : Nicolas a jugé regular trop fine face aux boutons et aux
+**La graisse retenue est bold, pour toutes les tailles** : JuneI a jugé regular trop fine face aux boutons et aux
 reliefs pleins. Le principe « contour au repos, plein à l'état actif » demeure, avec un trait plus épais. **Écart de
 calage :** le trait de Phosphor n'est pas calé sur un nombre entier de pixels aux tailles de la barre (les contours
-sont aplatis à l'échelle libre), contrairement à la règle de construction ci-dessus ; l'écart a été accepté par Nicolas
+sont aplatis à l'échelle libre), contrairement à la règle de construction ci-dessus ; l'écart a été accepté par JuneI
 après validation à l'écran.
 
 ### Premier lot — par fréquence d'apparition
@@ -1051,6 +1051,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.81 | 2026-12-19 | Page Apparence (L2-52) : septième teinte catégorielle, teintes voisines au sein d'un groupe de pages (D399) ; annexe E : Vignette de thème |
 | 0.83 | 2026-12-21 | Section Presqu'île et annexe E : le sélecteur d'émojis, bande compacte, agrandi sans plaque, glyphes de catégories sans soulignement, repli sur « Copié » (L2-72, D402, D406) |
 | 0.84 | 2026-12-22 | Verrouillage : fond nu au démarrage, glyphe du doigt refusé à 56 px (L2-105, D410, D412) |
+| 0.85 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
 | 0.82 | 2026-12-20 | Chapitre 9 : le curseur système, Bibata Modern au jour (Classic) et à la nuit (Ice), attente de macOS dans l'anneau de Bibata, taille 24, changement au passage de la vague (L2-43, D400, D401) |
 | 0.75 | 2026-12-14 | Localiser le pointeur (L2-36) : ligne « Halo du pointeur » de la couche 3, overlay contextuel au ressort `spectacle`, calque `dunei-pointeur`, ondes à l'accent sur liseré, anneau unique en mouvement réduit ; chapitre 6, le registre `spectacle` nomme les ondes du halo (D375) |
 | 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus, table des niveaux comprise ; chapitre 7, le modificateur `inactive` n'est plus le seul repère, l'ancienne phrase contraire retirée ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |

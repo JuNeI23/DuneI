@@ -9,7 +9,7 @@ l'échelle 1,25, et rien ne garantit que GTK, Qt, XWayland et Firefox montrent l
 L2-43 donne à DuneI un curseur unique, net, qui suit le moment du thème. Hors du périmètre : un dessin de
 curseur propre à DuneI, les curseurs de texte de la coque (L2-73) et le comportement du pointeur.
 
-## Choix de Nicolas (20 décembre 2026)
+## Choix de JuneI (20 décembre 2026)
 
 Repérage : Bibata Modern (défaut de Linux Mint, choisi par end-4 et ML4W), Apple (`apple_cursor`), Phinger,
 Capitaine, Breeze et Adwaita ; maquettes `.superpowers/preview/curseurs-v1.html` puis `curseurs-v2.html`.

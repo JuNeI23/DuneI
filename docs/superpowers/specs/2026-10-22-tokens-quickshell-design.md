@@ -15,14 +15,14 @@ en JavaScript la conversion OKLCH → sRGB de `dunei_theme/color.py`. Deux calcu
 tôt ou tard, et toutes les primitives de L2-01 hériteraient de cet expédient. L2-34 pose le contrat définitif
 entre la chaîne de génération et la coque, sur lequel L2-01 s'appuiera.
 
-## 2. Ce que Nicolas a fixé
+## 2. Ce que JuneI a fixé
 
-- **Scénario de référence.** À terme, les tokens changent quand Nicolas clique sur un bouton de l'application
+- **Scénario de référence.** À terme, les tokens changent quand JuneI clique sur un bouton de l'application
   Paramètres (teinte, accent, etc.). Ce bouton n'écrit jamais `tokens.toml`, loi de design versionnée : il
   écrit une préférence utilisateur sous `~/.config/dunei/` et demande au démon de thème (L2-26) de l'appliquer.
   Le démon est le seul écrivain : il fusionne source et préférences, relance le générateur, réécrit les
   fichiers générés et prévient chaque consommateur. *(Architecture recommandée par Claude et acceptée par
-  Nicolas ; sa réalisation relève de L2-26 et de l'application Paramètres, pas de L2-34.)*
+  JuneI ; sa réalisation relève de L2-26 et de l'application Paramètres, pas de L2-34.)*
 - **Tout bascule en même temps.** Un changement de thème s'applique d'un coup, sans transition propre à la
   coque, pour que la coque, les bordures de Hyprland et les applications GTK et Qt (qui ne savent pas faire
   de transition) changent ensemble. Aucune valeur de mouvement nouvelle n'est créée.
@@ -82,9 +82,9 @@ L2-34 est un échec, même si la planche s'affiche, si :
   demande ; `Theme` ne garde rien d'autre que les valeurs. Le processeur au repos et la mémoire de la planche
   sont relevés avant la fusion.
 - Documentation Quickshell la plus récente (context7) pour `FileView` et, s'il est retenu, `JsonAdapter`.
-- Validation à l'écran par Nicolas, dans une vraie fenêtre, capturée avec grim.
+- Validation à l'écran par JuneI, dans une vraie fenêtre, capturée avec grim.
 
-## 7. Choix de Claude (soumis à la relecture de Nicolas)
+## 7. Choix de Claude (soumis à la relecture de JuneI)
 
 1. **Tout est précalculé par le générateur.** Chaque couleur de rôle, d'accent, de sémantique et de
    catégorie, et chaque couleur d'état (survol, pressé, focus, sélection active et inactive, désactivé,
@@ -146,11 +146,11 @@ L2-34 est un échec, même si la planche s'affiche, si :
 ## 9. Validation
 
 1. `make check` passe ; les instantanés des quatre teintes incluent la nouvelle cible.
-2. Sur `caladan`, la planche s'ouvre ; Nicolas compare ses couleurs à celles de GTK et de Hyprland.
-3. Pendant que Nicolas regarde, une régénération avec une autre teinte fait basculer toute la planche dans
+2. Sur `caladan`, la planche s'ouvre ; JuneI compare ses couleurs à celles de GTK et de Hyprland.
+3. Pendant que JuneI regarde, une régénération avec une autre teinte fait basculer toute la planche dans
    la même image, sans clignotement ni recréation de fenêtre.
 4. Un fichier volontairement corrompu laisse la planche intacte et produit une erreur lisible.
-5. Le bouton d'essai parcourt tous ses états, y compris interrompus en vol ; Nicolas juge les transitions
+5. Le bouton d'essai parcourt tous ses états, y compris interrompus en vol ; JuneI juge les transitions
    à l'œil, sans saut ni teinte terne.
 6. Relevés de la planche (processeur au repos, mémoire) consignés dans le carnet.
 
@@ -158,6 +158,6 @@ L2-34 est un échec, même si la planche s'affiche, si :
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.1 | 2026-10-22 | Version initiale : bascule simultanée et planche gardée comme outil (Nicolas), tout précalculé et JSON surveillé (Claude) |
+| 0.1 | 2026-10-22 | Version initiale : bascule simultanée et planche gardée comme outil (JuneI), tout précalculé et JSON surveillé (Claude) |
 | 0.2 | 2026-10-22 | Après relecture : combinaisons d'états générées et interpolation sRGB mesurée (§ 7.10), `proto/motion` et `proto/ilot` hors périmètre, bouton d'essai sur la planche (Claude) |
-| 0.3 | 2026-10-22 | Implémentée et validée à l'écran par Nicolas : décisions consignées en D81, mode d'emploi et relevés au carnet (Claude) |
+| 0.3 | 2026-10-22 | Implémentée et validée à l'écran par JuneI : décisions consignées en D81, mode d'emploi et relevés au carnet (Claude) |

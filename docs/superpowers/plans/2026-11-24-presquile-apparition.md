@@ -93,8 +93,8 @@ réduit) et `opacite: real` (1, ou le ressort de fondu en mouvement réduit).
 ### Tâche 4 : écran réel, documentation, livraison
 
 - [ ] Redémarrer la coque ; captures `grim` du démarrage. Plein écran, fenêtre agrandie, galerie et volume sur un bureau
-  libre de 1 à 4 **seulement avec l'accord de Nicolas**, fenêtre visée par son adresse ; 0 % de processeur au repos.
+  libre de 1 à 4 **seulement avec l'accord de JuneI**, fenêtre visée par son adresse ; 0 % de processeur au repos.
 - [ ] Bible (Presqu'île, annexe E), journal D220 (glissement) et D221 (vrai plein écran, précise D129), carnet, backlog
   (L2-48), notes de direction (dernier paragraphe : prochaine étape), versions et historiques.
-- [ ] Suite complète une fois (`make check`), relecture finale, recette par Nicolas, envoi, PR, puis
+- [ ] Suite complète une fois (`make check`), relecture finale, recette par JuneI, envoi, PR, puis
   `gh pr merge <n> --merge` une fois la recette validée.

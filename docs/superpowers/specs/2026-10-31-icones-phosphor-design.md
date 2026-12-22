@@ -5,13 +5,13 @@ noms freedesktop »), avancée avant L2-11 (indicateur réseau et son popover).
 
 ## 1. Intention
 
-Nicolas veut que le popover du réseau (L2-11) soit dessiné une seule fois, avec ses vraies icônes. La bible
+JuneI veut que le popover du réseau (L2-11) soit dessiné une seule fois, avec ses vraies icônes. La bible
 (chapitre 9) et `tokens.toml` (`[icons]`) ont déjà arrêté la gamme : Phosphor, mis en correspondance avec les noms
 freedesktop, dans un thème XDG nommé « DuneI » qui hérite d'Adwaita. Ce thème devait attendre le lot 4 ; on en livre
 dès maintenant une première tranche, restreinte aux icônes que la coque demande, pour que la barre passe en Phosphor
 tout de suite et que L2-11 parte de là.
 
-Un détour par MacTahoe (thème façon macOS, GPL-3.0) a été envisagé puis écarté par Nicolas : Phosphor suffit, et la
+Un détour par MacTahoe (thème façon macOS, GPL-3.0) a été envisagé puis écarté par JuneI : Phosphor suffit, et la
 bible n'est pas réécrite.
 
 ## 2. Objectifs
@@ -25,7 +25,7 @@ bible n'est pas réécrite.
    fournit pas tombe sur Adwaita, sans trou.
 3. La chaîne le produit : les SVG Phosphor utiles sont versionnés dans le dépôt, une table de correspondance dit quel
    SVG sert quel nom, un générateur écrit le thème dans `generated/`, `deploy.py` l'installe.
-4. Nicolas juge le résultat à l'écran, sur la barre réelle, capturée avec grim.
+4. JuneI juge le résultat à l'écran, sur la barre réelle, capturée avec grim.
 
 ## 3. Non-objectifs
 
@@ -48,7 +48,7 @@ bible n'est pas réécrite.
 ## 5. Correspondances
 
 Phosphor 2.1.1 (`@phosphor-icons/core`, MIT), graisse `regular` pour la variante symbolique et `fill` pour la
-variante pleine, sauf décision contraire de Nicolas à l'écran (§ 7).
+variante pleine, sauf décision contraire de JuneI à l'écran (§ 7).
 
 | Nom freedesktop | Phosphor |
 | --- | --- |
@@ -91,7 +91,7 @@ Noms du popover réseau (L2-11) :
 
 Remarques :
 - `network-wireless-offline` (radio allumée, aucun réseau) et `network-wireless-no-route` (réseau joint, pas
-  d'internet) partagent `wifi-x`. La distinction que Nicolas réclame passe entre « connecté » et « sans internet » ;
+  d'internet) partagent `wifi-x`. La distinction que JuneI réclame passe entre « connecté » et « sans internet » ;
   L2-11 pourra différencier les deux si besoin, par la table seule.
 - Phosphor n'a que quatre paliers de Wi-Fi et cinq de batterie : plusieurs noms se partagent une icône (choix de
   Claude).
@@ -114,7 +114,7 @@ Remarques :
   (`ColorImage` dans `Icone.qml`). Le rendu dans chacun est vérifié à la recette (choix de Claude).
 - **Graisse.** Une seule graisse pour toutes les tailles, à l'échelle libre (`symbolic/`, `Type=Scalable`). Seule la
   graisse retenue est versionnée ; les autres ne servent qu'à la comparaison du § 7 et restent dans le dossier de
-  travail, hors dépôt. Si Nicolas retient autre chose que `regular`, `variants` de `tokens.toml` et la table suivent
+  travail, hors dépôt. Si JuneI retient autre chose que `regular`, `variants` de `tokens.toml` et la table suivent
   (choix de Claude).
 - **Déploiement.** Une destination nouvelle de `deploy.py` installe le thème sous `~/.local/share/icons/DuneI`
   (XDG_DATA_HOME), puis rafraîchit le cache d'icônes GTK s'il en faut un.
@@ -122,7 +122,7 @@ Remarques :
   - GTK : `gsettings set org.gnome.desktop.interface icon-theme DuneI`, et `gtk-icon-theme-name=DuneI` dans
     `settings.ini` de GTK 3 et GTK 4. La destination ne porte que le thème d'icônes : le déploiement du CSS GTK déjà
     généré n'entre pas dans cette tranche. Aucun paquet n'est ajouté (choix de Claude).
-  - Qt : hors de cette tranche, par décision de Nicolas. Il veut la voie large, un thème de plateforme Qt pour toute
+  - Qt : hors de cette tranche, par décision de JuneI. Il veut la voie large, un thème de plateforme Qt pour toute
     la session (`QT_QPA_PLATFORMTHEME`), qui touche aussi polices, couleurs et dialogues : c'est un chantier à part,
     inscrit au backlog, traité plus tard. D'ici là, Dolphin garde Adwaita (ou ce que Qt choisit par défaut).
   - Coque : `//@ pragma IconTheme DuneI` dans `coque/shell.qml` et les quatre coques d'essai ; le nom vient de
@@ -142,7 +142,7 @@ Remarques :
 
 1. Barre réelle, au jour et à la nuit, capturée avec grim : netteté et graisse des icônes à leur taille réelle. Le
    trait de Phosphor `regular` vaut 1,5 px à 24 px mais 1,25 px à 20 px ; la bible exige un trait calé au pixel. On
-   compare `regular`, `light` et `bold` sur la même capture, et Nicolas choisit. Si aucune ne convient à la taille
+   compare `regular`, `light` et `bold` sur la même capture, et JuneI choisit. Si aucune ne convient à la taille
    de la barre, on note l'écart dans la bible plutôt que de redessiner.
 2. Une application GTK déjà installée, Firefox, par son sélecteur de fichiers GTK 3 : ses icônes symboliques connues
    (recherche, effacement) viennent de DuneI, le reste d'Adwaita, sans trou. Qt n'est pas éprouvé (§ 6).
@@ -151,7 +151,7 @@ Remarques :
 ## 8. Documentation à mettre à jour
 
 Journal (D101 : tranche Phosphor avancée avant L2-11, MacTahoe écarté, sources versionnées), backlog (L4-12 en cours,
-nouvelle ligne pour le thème de plateforme Qt), bible (chapitre 9 : trait non calé au pixel sous 24 px si Nicolas l'accepte), carnet,
+nouvelle ligne pour le thème de plateforme Qt), bible (chapitre 9 : trait non calé au pixel sous 24 px si JuneI l'accepte), carnet,
 notes de direction (prochaine étape : L2-11).
 
 ## 9. Ce qui reste au constructeur

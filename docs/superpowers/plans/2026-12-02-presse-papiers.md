@@ -285,7 +285,7 @@ utilisateur, Hyprland en Lua.
 - [ ] **Étape 1 : `make test` complet,** une fois ; un échec « instable » connu (`test_barre…` lié à Qt 6.12.1)
   est signalé, pas corrigé ici.
 - [ ] **Étape 2 : documentation,** puis valider : « Docs : historique du presse-papiers (L2-31) ».
-- [ ] **Étape 3 : recette à l'écran avec Nicolas** : copier un texte, une capture, une image de Firefox ;
+- [ ] **Étape 3 : recette à l'écran avec JuneI** : copier un texte, une capture, une image de Firefox ;
   `SUPER + SHIFT + V` ; flèches, chiffres, Entrée, Suppr sur la tête, Échap, clic dehors ; collage dans kitty et
   Firefox ; mot de passe copié depuis Bitwarden puis oublié ; redémarrage de la session → historique vide.
 - [ ] **Étape 4 : PR,** relecture finale, fusion après validation à l'écran (CLAUDE.md, « Repères »).

@@ -19,24 +19,24 @@ sélection, et tout est atteignable au clavier sans réglage.
 La forme de ces primitives devient le contrat de toute la coque : la changer après coup oblige à reprendre
 chaque surface écrite. C'est pourquoi L2-01 se valide à l'écran, primitive par primitive, avant toute surface.
 
-## 2. Ce que Nicolas a fixé
+## 2. Ce que JuneI a fixé
 
 - **Frontière.** L2-01 livre les sept primitives **avec** les six états composables (L2-02) et le
   modificateur de conteneur `inactive` (L2-03). Restent dans leurs propres éléments : l'élévation complète,
   sheen, liseré et ombre (L2-04), le dithering (L2-05) et les transitions `reveal`, `overlay`, `window`… (L2-06).
   `surface` et `overlay` acceptent dès maintenant leur niveau d'élévation, mais le dessinent simplement.
-- **Aucune surface réelle.** La notification, que Nicolas a prise comme exemple de ce qui doit être « joli et
+- **Aucune surface réelle.** La notification, que JuneI a prise comme exemple de ce qui doit être « joli et
   plaisant à regarder », relève de L2-19. Sa référence visuelle est la capture `notifications.jpg` de
   shoddyconfection962 dans le portfolio de l'atelier : en haut à droite, cartes claires givrées à grand rayon,
   icône d'application en couleur dans un carré arrondi, trois niveaux de texte (nom de l'application en
   petites capitales espacées, titre en gras, corps adouci), rembourrage généreux, aucun bouton au repos. La
   notification ne naît **pas** de l'îlot.
 - **Validation sur la planche.** La planche de contrôle (`coque/outils/planche`) montre chaque primitive dans
-  ses combinaisons d'états, en fenêtre active puis inactive, parcourable à la tabulation ; Nicolas valide à
+  ses combinaisons d'états, en fenêtre active puis inactive, parcourable à la tabulation ; JuneI valide à
   l'écran.
 - **Retour au repos tranché à l'œil.** La bible dit que la sortie vaut environ 70 % de l'entrée, sans dire si
   la fin d'un survol ou le relâchement d'une pression est une sortie. La planche porte un interrupteur : retour
-  au repos par le ressort `in` de `transitions.state`, ou par son ressort `out`, plus court. Nicolas choisit ;
+  au repos par le ressort `in` de `transitions.state`, ou par son ressort `out`, plus court. JuneI choisit ;
   le choix est consigné au journal et devient le comportement de `ColorSpring`.
 - **Icônes : Adwaita en attendant L4-12.** Le jeu Phosphor et le thème XDG « DuneI » ne sont pas installés
   (L4-12). La primitive `icon` est jugée sur son comportement avec les symboliques d'Adwaita ; la variante
@@ -57,7 +57,7 @@ chaque surface écrite. C'est pourquoi L2-01 se valide à l'écran, primitive pa
 2. Les six états composés dans l'ordre fixe base → sélection → survol → pression → focus → désactivé, chaque
    combinaison lue dans `Theme.stateColors` et animée par `ColorSpring`. Aucune couleur n'est calculée en QML.
 3. L'anneau de focus n'apparaît que pour un focus venu du clavier (tabulation, raccourci). `field` n'en porte
-   aucun : le curseur de texte qui clignote suffit à dire où est le focus (Nicolas, 2026-10-23, v0.5). Les rangées ne portent jamais d'anneau : surbrillance pleine
+   aucun : le curseur de texte qui clignote suffit à dire où est le focus (JuneI, 2026-10-23, v0.5). Les rangées ne portent jamais d'anneau : surbrillance pleine
    largeur, décalage `focus.rowOffset`.
 4. Tout est atteignable à la tabulation par défaut, boutons compris ; une liste ne compte que pour un arrêt,
    puis les flèches s'y déplacent.
@@ -99,7 +99,7 @@ chaque surface écrite. C'est pourquoi L2-01 se valide à l'écran, primitive pa
 - Règles du dépôt : chaque fonction commentée (titre, rôle, entrées, sorties, erreurs, dépendances), code
   minimal, modulaire, agnostique de la machine.
 
-## 7. Choix de Claude (soumis à la relecture de Nicolas)
+## 7. Choix de Claude (soumis à la relecture de JuneI)
 
 Ces choix s'appuient sur un repérage fait le 2026-10-23 sur la documentation à jour de Qt 6 et de Quickshell
 (context7) et sur des mesures prises sur `caladan` : 300 instances, rendu hors écran, mémoire résidente maximale.
@@ -149,7 +149,7 @@ La barre de défilement suivra le premier besoin réel d'une liste qui défile.
 - Barre d'onglets : un seul arrêt de tabulation aussi, l'onglet coché (les autres sont en `Qt.NoFocus`) ; les
   flèches gauche et droite cochent l'onglet voisin et y portent un focus clavier. Avec un arrêt par onglet,
   Maj+Tab depuis l'onglet coché menait à son voisin, dans la même barre : la barre gardait le focus et l'onglet
-  coché l'accent (§ 7.5), ce que Nicolas a lu à l'écran comme une couleur qui ne revient pas. *(Constat de la
+  coché l'accent (§ 7.5), ce que JuneI a lu à l'écran comme une couleur qui ne revient pas. *(Constat de la
   tâche 9 ; c'est le motif « onglets » usuel, GTK et WAI-ARIA.)*
 - Curseur de texte : `TextInput` ne pilote ni la visibilité ni le clignotement d'un `cursorDelegate` ; le
   délégué du `field` suit `cursorVisible` et clignote à la demi-période de `Qt.styleHints.cursorFlashTime`.
@@ -217,7 +217,7 @@ le détournement de `palette` (fragile).
 
 ### 7.7 `overlay`
 
-La primitive est complète, hors flou et transitions (choix de Nicolas). Elle prend une famille :
+La primitive est complète, hors flou et transitions (choix de JuneI). Elle prend une famille :
 
 | | Attention | Contextuel | Infobulle |
 | --- | --- | --- | --- |
@@ -248,7 +248,7 @@ fait pas redescendre la mémoire résidente. Ce constat est consigné au journal
 
 ### 7.8 Le ressort du retour au repos
 
-Nicolas a tranché pour `in` (v0.8) : le retour au repos emploie le même ressort que tout changement d'état,
+JuneI a tranché pour `in` (v0.8) : le retour au repos emploie le même ressort que tout changement d'état,
 `transitions.state.in`. `ColorSpring` n'a plus qu'un ressort, `params` ; le réglage provisoire `Reglage`, que la
 planche basculait à chaud, est retiré avec son interrupteur.
 
@@ -260,7 +260,7 @@ jamais par rangée.
 
 ### 7.10 Formes à la macOS (itération du 2026-10-23)
 
-À la première validation, Nicolas a jugé les contrôles trop basiques : rangées droites, cases et jauges
+À la première validation, JuneI a jugé les contrôles trop basiques : rangées droites, cases et jauges
 plates. Il demande de s'inspirer largement de macOS pour tout le panneau. La passe reprend **les formes et les
 proportions seules** : le liseré et l'ombre restent à L2-04, l'animation des positions (le bouton de
 l'interrupteur qui glisse) à L2-06. Les couleurs viennent toujours des tokens et des états précalculés.
@@ -291,7 +291,7 @@ l'interrupteur qui glisse) à L2-06. Les couleurs viennent toujours des tokens e
 
 La couleur claire des boutons d'interrupteur et des poignées est le texte de leur rôle sans sélection,
 `textPrimary`, ou `textEmphasis` sur `controlRaised` (§ 7.4), puisque le thème est sombre.
-Un rôle propre (`knob`) sera ajouté avec les thèmes statiques clair et sombre, que Nicolas a demandés à la même
+Un rôle propre (`knob`) sera ajouté avec les thèmes statiques clair et sombre, que JuneI a demandés à la même
 validation : ils forment une feature distincte, menée juste après L2-01 ; les composants n'en dépendent pas,
 puisqu'ils lisent tout dans `Theme`.
 
@@ -311,8 +311,8 @@ puisqu'ils lisent tout dans `Theme`.
 
 1. `make check` et `make test` passent.
 2. La planche montre chaque primitive et chaque contrôle dans ses combinaisons d'états, en fenêtre active
-   puis inactive ; Nicolas la parcourt à la souris et à la tabulation et valide à l'écran.
-3. Nicolas tranche le ressort du retour au repos ; le choix est consigné au journal.
+   puis inactive ; JuneI la parcourt à la souris et à la tabulation et valide à l'écran.
+3. JuneI tranche le ressort du retour au repos ; le choix est consigné au journal.
 4. Une bascule de teinte (`planche.sh teinte <n>`) change toute la planche d'un bloc.
 5. Une attention et un contextuel s'ouvrent par-dessus l'écran depuis la planche et se ferment par Échap et par clic
    extérieur ; un second overlay d'attention ferme le premier.
@@ -322,7 +322,7 @@ puisqu'ils lisent tout dans `Theme`.
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.1 | 2026-10-23 | Première rédaction, après le repérage et les arbitrages de Nicolas |
+| 0.1 | 2026-10-23 | Première rédaction, après le repérage et les arbitrages de JuneI |
 | 0.2 | 2026-10-23 | Après la relecture du constructeur : contrôles un cran au-dessus (`controlRaised`), `overlay` complète, focus des rangées, logique des sélections |
 | 0.3 | 2026-10-23 | Après la première validation à l'écran : formes à la macOS (7.10), retour au repos `in` |
 | 0.4 | 2026-10-23 | Barre d'onglets à un seul arrêt de tabulation, curseur de texte qui suit le focus et clignote (7.3) |

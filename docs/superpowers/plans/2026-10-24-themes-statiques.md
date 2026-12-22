@@ -28,7 +28,7 @@ la première tâche.
 - `generated/` ne s'édite jamais à la main : `make tokens`, puis `make golden` pour les références.
 - Chaque fonction porte l'en-tête du dépôt : rôle, entrées, sortie, erreurs, dépendances.
 - Les commentaires et les messages sont en français correct, accentué.
-- Une valeur de départ du jour (§ 5 de la conception) n'est pas un acquis : Nicolas la tranche à l'écran (tâche 7).
+- Une valeur de départ du jour (§ 5 de la conception) n'est pas un acquis : JuneI la tranche à l'écran (tâche 7).
 - Commits signés `Co-Authored-By` du modèle qui les écrit ; `git commit --no-verify` permis.
 
 ## Points de vigilance de la relecture
@@ -42,7 +42,7 @@ la première tâche.
 4. **`dunei-theme` avant le premier `make install`** (tokens introuvables) : code 1, message clair, aucun fichier
    écrit. Testé à la tâche 6.
 5. **Interrupteur éteint au jour** : avec `control-raised` blanc, la piste éteinte et le `knob` blanc risquent de
-   se confondre. Ce n'est pas testable par un contraste (l'ombre sépare les deux) : la tâche 7 le soumet à Nicolas
+   se confondre. Ce n'est pas testable par un contraste (l'ombre sépare les deux) : la tâche 7 le soumet à JuneI
    à l'écran, et un rôle de piste propre s'ajoute s'il le demande. C'est un écart à la conception (§ 5.4, `knob`
    contre la piste éteinte) : le contrôle Lc ≥ 15 n'y porte que sur `knob` contre l'accent, et la tâche 8 corrige
    la conception en conséquence. Mesure : un blanc pur sur un gris à L 0,925 ne donne que Lc 14.
@@ -326,7 +326,7 @@ la première tâche.
 ### Tâche 7 : la planche et la validation à l'écran
 
 **Fichiers :**
-- Modifier : `coque/outils/planche/planche.sh`, et les valeurs de `[moments.jour]` que Nicolas fait changer
+- Modifier : `coque/outils/planche/planche.sh`, et les valeurs de `[moments.jour]` que JuneI fait changer
 
 **Interfaces :**
 - Consomme : `dunei-theme` (tâche 6).
@@ -335,7 +335,7 @@ la première tâche.
 
 - [x] **Étape 1 : ajouter la sous-commande** ; vérifier : planche ouverte, `planche.sh theme dominante jour` la
   bascule d'un bloc (capture grim de la fenêtre visée par son adresse Hyprland).
-- [x] **Étape 2 : passes de validation avec Nicolas**, dans une vraie fenêtre : les quatre thèmes aux teintes 55
+- [x] **Étape 2 : passes de validation avec JuneI**, dans une vraie fenêtre : les quatre thèmes aux teintes 55
   (`caladan`), 200 et 265. Points soumis à chaque passe : la hiérarchie des textes, l'élévation au jour (ombres),
   l'interrupteur éteint (point de vigilance 5), l'accent autonome et l'anneau de focus, les couleurs sémantiques,
   l'infusion du thématisé de jour. Chaque changement de valeur repasse par `make check` et `make golden`.

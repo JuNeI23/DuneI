@@ -8,7 +8,7 @@ import "../Composants"
 // plein, sous le nom media-record, à icons.sizes.dense), à 6 px le libellé « Teinte du fond » en textSecondary, puis,
 // à space.scale[3], deux boutons ronds séparés de l'écart des points de bureau : la coche (Phosphor check, sous le nom
 // object-select) pour « Adopter », la croix (Phosphor x, sous le nom window-close) pour « Garder ». Chaque bouton est
-// un point de bureau fermé agrandi (choix de Nicolas) : un disque de presquile.bouton en textDisabled, qui passe à
+// un point de bureau fermé agrandi (choix de JuneI) : un disque de presquile.bouton en textDisabled, qui passe à
 // textTertiary au survol comme un point visé, portant son glyphe de presquile.glyphe en textPrimary. Toutes les
 // couleurs suivent un ColorSpring : un survol, une nouvelle proposition ou une bascule de thème les fait glisser, sans
 // saut. La hauteur est celle de la presqu'île, comme Volume et Alerte : la surface ne change jamais de taille (D132).

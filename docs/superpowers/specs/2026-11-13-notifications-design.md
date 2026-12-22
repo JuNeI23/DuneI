@@ -4,7 +4,7 @@ Version 0.4, 2026-11-13.
 
 ## Intention
 
-Les notifications de DuneI sont aujourd'hui affichées par dunst, que Nicolas trouve « très moche » : son dessin n'a rien
+Les notifications de DuneI sont aujourd'hui affichées par dunst, que JuneI trouve « très moche » : son dessin n'a rien
 de commun avec la coque (verre, jetons, mouvement). Il en a aussi souffert en usage. Sur un réseau instable dont il
 voulait se déconnecter, il recevait chaque seconde « connecté à Internet » puis « connexion perdue ». Les bulles ne
 partaient pas assez vite et gênaient le popover dont il avait besoin.
@@ -16,7 +16,7 @@ Le succès : une notification arrive en haut à droite, sous la barre, dans une 
 clic la fait disparaître sur-le-champ. Elle ne cache jamais un popover. Aucune notification n'est jamais perdue, même en
 rafale ou en plein écran.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 1. **Un clic sur la carte la supprime** aussitôt, avec une animation de sortie.
 2. **Aucune fusion ni aucun regroupement des rafales** : chaque notification est montrée. « Je ne veux pas rater
@@ -33,7 +33,7 @@ rafale ou en plein écran.
    plein écran. Le son de notification viendra bien plus tard, dans un élément à part du backlog.
 7. **La cloche avec pastille rouge et l'historique** forment la feature suivante, hors de L2-19.
 8. **Maquette validée à l'écran le 2026-11-13** (`.superpowers/preview/notifications-v1.html`) : tailles, densité,
-   verre, couleur du titre, alignements. Nicolas : « les tailles, dimensions etc sont bien pareil titre couleur,
+   verre, couleur du titre, alignements. JuneI : « les tailles, dimensions etc sont bien pareil titre couleur,
    alignement etc. C'est bien. »
 9. **Remplacement demandé par l'application** : une notification qui porte une étiquette de pile remplace la carte de
    la même application qui porte la même étiquette. Ce n'est pas une fusion décidée par DuneI, c'est l'application qui
@@ -224,7 +224,7 @@ Soldé à la construction (v0.4) :
 
 ## Recette
 
-À valider par Nicolas à l'écran :
+À valider par JuneI à l'écran :
 - le dessin conforme à la maquette ;
 - le clic qui ferme ;
 - « Ouvrir » qui ouvre l'application ;

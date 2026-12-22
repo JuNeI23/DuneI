@@ -41,7 +41,7 @@ Cette fonctionnalité :
 
 ## 2. Décisions prises pendant la conception
 
-Choix de Nicolas, sur repérage (D39) :
+Choix de JuneI, sur repérage (D39) :
 
 | Sujet | Décision | Raison |
 | --- | --- | --- |
@@ -276,7 +276,7 @@ Recette à l'écran, après redémarrage : les huit critères de la section 1, p
   retrait par `pacman -Rns`.
 - **Menu des sessions.** `--xsessions` désigne un dossier inexistant et `--no-config` écarte la
   configuration de la machine ; aucun avertissement relevé avec `tuigreet --mock`, menu F3 validé par
-  Nicolas. La commande libre (F2) ne peut pas être fermée dans tuigreet 0.11.1 (le binaire se déclare
+  JuneI. La commande libre (F2) ne peut pas être fermée dans tuigreet 0.11.1 (le binaire se déclare
   0.11.0) : limite acceptée, close à L5-12.
 - **Ordre du module de démarrage.** Enregistré juste après la configuration générique, `energie.lua` lu au
   signal, lancement du verrouilleur avant l'entrée dans le mode (sections 3.6 et 3.8).

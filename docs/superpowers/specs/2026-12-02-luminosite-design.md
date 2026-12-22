@@ -4,15 +4,15 @@ Version 1.1 — 2026-12-03
 
 ## Intention
 
-Aujourd'hui, les touches de luminosité fonctionnent, sous le verrou compris, mais rien ne s'affiche : Nicolas règle à
+Aujourd'hui, les touches de luminosité fonctionnent, sous le verrou compris, mais rien ne s'affiche : JuneI règle à
 l'aveugle et ne sait pas quelle marge il lui reste. La luminosité saute en outre par paliers brusques : la courbe
 actuelle (`brightnessctl -e4`, exposant 4) fait couvrir au dernier pas, de 95 à 100 %, près d'un cinquième de la
-luminosité matérielle, et chaque pas s'applique d'un coup. Nicolas veut voir le niveau effectif et retrouver la douceur
+luminosité matérielle, et chaque pas s'applique d'un coup. JuneI veut voir le niveau effectif et retrouver la douceur
 de Windows : une courbe adoucie et un passage fluide d'un niveau à l'autre.
 
 La feature corrige au passage un défaut cousin du son : au volume maximal, la touche `son +` n'affiche rien dans la
 presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne bouge pas ; il en va de même à 0 % avec
-`son −`. Nicolas veut voir que la butée est atteinte.
+`son −`. JuneI veut voir que la butée est atteinte.
 
 ## Objectifs
 
@@ -32,7 +32,7 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 ## Non-objectifs
 
 - Pas de popover de luminosité dans cette feature : la luminosité rejoindra le popover du thème (L2-52), décision de
-  Nicolas.
+  JuneI.
 - Pas de touche ni d'affichage pour le rétroéclairage du clavier hors de la page Écran.
 - Pas d'écran externe (DDC/CI), pas de luminosité automatique par capteur, pas de teinte de nuit.
 - Les changements que la machine fait seule (atténuation avant la veille par `dunei-attenuer`, rétablissement au réveil)
@@ -47,7 +47,7 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 ## Contraintes
 
 - L'écriture passe par logind (`org.freedesktop.login1.Session.SetBrightness`), comme aujourd'hui avec `brightnessctl` :
-  Nicolas n'est pas dans le groupe `video` et aucun droit supplémentaire n'est ajouté. Mesure sur `caladan` le
+  JuneI n'est pas dans le groupe `video` et aucun droit supplémentaire n'est ajouté. Mesure sur `caladan` le
   2026-12-02 : 6 ms par appel de `busctl`, lancement du processus compris. logind fusionne les demandes en attente et ne
   répond qu'une fois l'écriture faite.
 - Le code reste agnostique de la machine : le périphérique se repère par sa classe (`backlight`, `*::kbd_backlight`),
@@ -57,7 +57,7 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 
 ## Approches
 
-- **A. La coque pilote — retenue par Nicolas.** Les touches appellent la coque par IPC (`qs -c dunei ipc call luminosite
+- **A. La coque pilote — retenue par JuneI.** Les touches appellent la coque par IPC (`qs -c dunei ipc call luminosite
   monter|baisser`). Un service `EtatLuminosite` tient la cible en pourcentage perçu, l'anime et envoie les valeurs
   intermédiaires à logind. La jauge lit la même propriété : écran et indicateur bougent ensemble, et la butée se
   détecte sans effort. Si l'appel IPC échoue (coque arrêtée), le raccourci retombe sur `brightnessctl` sans fondu.
@@ -138,7 +138,7 @@ presqu'île, parce que PipeWire ne signale aucun changement quand la valeur ne b
 
 | Version | Date | Changement |
 |---|---|---|
-| 0.1 | 2026-12-02 | Première version, approche A retenue par Nicolas |
+| 0.1 | 2026-12-02 | Première version, approche A retenue par JuneI |
 | 0.2 | 2026-12-02 | Relecture de constructeur : plancher affiché « 0 % » sur une grille de 5, script `dunei-volume` pour la butée du son, états du clavier selon son maximum |
 | 1.0 | 2026-12-02 | Construite (D290 à D296) : `dunei-volume` décide la butée sur la valeur lue avant, sans relecture ; écarts acceptés à la construction, à juger à la recette : rebond symétrique (l'encoche s'élargit de 8 px des deux côtés) au lieu de « vers le bord poussé », deux icônes de seuil (`sun-dim` sous 50 %, `sun` au-dessus) au lieu de trois, champ `butee` porté par la seule annonce « volume » |
 | 1.1 | 2026-12-03 | Recette : une touche tenue ou une rafale (appuis à moins de 300 ms d'écart) avance de 10 points au lieu de 5, pour parcourir l'échelle plus vite (D297) |

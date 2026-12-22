@@ -274,7 +274,7 @@ de DuneI. Toute modification d'un de ses fichiers, mémoire comprise, est valid�
   action ; liens annoncés ; inclusion annoncée. Puis `make install`.
 - [ ] **Step 6 : vérifier** que `~/.claude/settings.json` est un lien, que `~/.gitconfig` garde les
   assistants de `gh` et inclut l'atelier, que `git config user.email` répond.
-- [ ] **Step 7 : demander à Nicolas d'ouvrir une nouvelle session** dans `~/DuneI` : elle doit citer la
+- [ ] **Step 7 : demander à JuneI d'ouvrir une nouvelle session** dans `~/DuneI` : elle doit citer la
   règle « jamais `firefox --headless` » sans la chercher, et ses commandes doivent passer par rtk.
   Seulement ensuite, retirer `~/.claude/projects/-home-junei-DuneI/memory/`.
 
@@ -287,7 +287,7 @@ de DuneI. Toute modification d'un de ses fichiers, mémoire comprise, est valid�
   rtk, mémoire relue.
 - [ ] **Step 3 : risques du § 7** : `claude plugin install` sur marché jamais chargé ; un `/config` puis
   `ls -l ~/.claude/settings.json` (lien conservé ou remplacé ?) ; rtk sans `filters.toml`. Consigner
-  chaque constat. **Si le lien est remplacé à chaque écriture, s'arrêter et revenir vers Nicolas.**
+  chaque constat. **Si le lien est remplacé à chaque écriture, s'arrêter et revenir vers JuneI.**
 
 ### Task 8 : documentation, PR, fusion
 
@@ -300,7 +300,7 @@ avec les écarts de procédure), spec (statut, version), `CLAUDE.md` du dépôt 
 
 - [ ] **Step 1 :** écrire ces mises à jour, numéros de version et tables d'historique compris.
 - [ ] **Step 2 :** `make check` ; relecture finale de la branche.
-- [ ] **Step 3 :** PR ; fusion par `gh pr merge <n> --merge` après validation de Nicolas, puis procédure
+- [ ] **Step 3 :** PR ; fusion par `gh pr merge <n> --merge` après validation de JuneI, puis procédure
   après fusion du carnet (D32).
 
 ## Historique des versions

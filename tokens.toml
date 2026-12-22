@@ -858,7 +858,7 @@ role = "text-emphasis"   # nuit : la couleur qu'ont aujourd'hui le disque et la 
 [moments.nuit]           # la base : aucune surcharge
 
 # D103 : E3 en verre la nuit comme le jour, à la manière des popovers d'anhphong, et sans liseré clair ni reflet
-# en haut (Nicolas : « l'effet bizarre sur le haut »).
+# en haut (JuneI : « l'effet bizarre sur le haut »).
 [moments.nuit.glass]
 e3_opacity = 0.60
 presquile_opacity = 0.60      # la nuit, la presqu'île garde le verre des popovers (D137)
@@ -869,12 +869,12 @@ edge_light = false
 shadow = true
 
 # Le jour : l'élévation monte vers le blanc, l'ombre porte le relief (conception § 5.2 à 5.4). Valeurs de départ,
-# calibrées par les planchers et l'ordre (checks.py) ; Nicolas les tranche à l'écran.
+# calibrées par les planchers et l'ordre (checks.py) ; JuneI les tranche à l'écran.
 [moments.jour]
 [moments.jour.meta]
 mode = "light"
 
-# Le jour garde le verre : sur fonds clairs, Nicolas le préfère aux surfaces opaques (recette 2 de L2-04).
+# Le jour garde le verre : sur fonds clairs, JuneI le préfère aux surfaces opaques (recette 2 de L2-04).
 [moments.jour.glass]
 e2_opacity = 0.85
 e3_opacity = 0.60             # D103 ; 0,88 auparavant
@@ -899,7 +899,7 @@ outline = "border-default"
 off_track = true
 shadow_opacity = 0.20
 # Pistes translucides du jour (L2-97) : posées sur le blanc d'une carte, ces opacités reproduisent le gris plein que
-# Nicolas avait tranché à l'écran (L 0,89 au repos, #dbdbdb), et ses états ; sur le verre, la piste fonce ce qui est
+# JuneI avait tranché à l'écran (L 0,89 au repos, #dbdbdb), et ses états ; sur le verre, la piste fonce ce qui est
 # dessous au lieu de s'en détacher en plus clair.
 off_fill_opacity = 0.16
 off_fill_hover_opacity = 0.21
@@ -964,7 +964,7 @@ lightness_delta = -0.05
 lightness_step = 2
 
 # Modificateur inactive du jour : l'accent sans chroma à la luminosité de l'accent (0,53) assombrissait tout le
-# panneau ; il remonte dans la gamme claire (L 0,78, validé à l'écran par Nicolas), au-dessus de la piste éteinte
+# panneau ; il remonte dans la gamme claire (L 0,78, validé à l'écran par JuneI), au-dessus de la piste éteinte
 # grise. Le sur-accent blanc n'y tient plus que Lc 41 (Lc 55 à 0,70, valeur d'avant) : un état inactif volontairement
 # atténué, dérogation consignée en D83 et bornée par le plancher on-accent-muted de ce moment.
 [moments.jour.states.container_inactive]

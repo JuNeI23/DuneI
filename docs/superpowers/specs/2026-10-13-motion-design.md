@@ -24,7 +24,7 @@ règles du chapitre 6 de la bible, puis écrit deux fichiers :
 **Hors périmètre**
 
 - Le branchement dans la configuration Hyprland réelle de la machine. C'est la fonctionnalité
-  suivante, testée à chaud avec l'accord de Nicolas, et elle inclut aussi `hyprland-tokens.lua`.
+  suivante, testée à chaud avec l'accord de JuneI, et elle inclut aussi `hyprland-tokens.lua`.
 - Les variables CSS de mouvement (décision A : Lua et JSON maintenant, CSS plus tard).
 - La relecture de `motion.toml` par le banc.
 - Les exceptions `noanim` des couches de la coque DuneI, qui relèvent de `modules/rules`.
@@ -37,7 +37,7 @@ règles du chapitre 6 de la bible, puis écrit deux fichiers :
 | Transitions | Sept transitions : les six de la bible, plus `navigate` pour le changement de bureau (décision C). |
 | Cibles | Lua et JSON maintenant, CSS reporté (décision A). |
 | Code | Un paquet séparé, `dunei_motion/`, sur le modèle de `dunei_theme/`. |
-| Correspondance Hyprland | Le tableau de la section 5, validé par Nicolas. |
+| Correspondance Hyprland | Le tableau de la section 5, validé par JuneI. |
 | Règles de la bible | Bloquantes : une infraction empêche la génération. |
 
 ## 3. Le fichier source `motion.toml`
@@ -360,7 +360,7 @@ golden:   # existant, complété par :
 ## 11. Livraison
 
 L'implémentation est faite sur la branche `proto/mouvement`, qui contient déjà le banc et les réglages
-validés. Elle aboutit à une seule PR « Mouvement (L1-23) », que Nicolas fusionne.
+validés. Elle aboutit à une seule PR « Mouvement (L1-23) », que JuneI fusionne.
 
 ## Historique des versions
 

@@ -10,19 +10,19 @@ le média en cours s'affiche dessous. Le champ du mot de passe reste caché tant
 le chemin inverse, d'un seul geste, sans couture.
 
 La version 1 (voie A) gardait `hyprlock` comme verrouilleur et faisait jouer le spectacle par la coque, au-dessus puis
-sous lui. À l'écran, Nicolas a vu les deux coutures de cette voie : l'horloge de la coque (Qt) et celle de `hyprlock`
+sous lui. À l'écran, JuneI a vu les deux coutures de cette voie : l'horloge de la coque (Qt) et celle de `hyprlock`
 (Pango) superposées pendant la cession, puis le calque de la coque retiré d'un coup ; et, au déverrouillage, le passage
 sensible du rendu de `hyprlock` à celui de la coque. Tant que deux programmes dessinent le même écran, la couture
 s'atténue sans disparaître. Il a choisi la voie B le 27 novembre.
 
-Mots de Nicolas (version 1, toujours valables) : « une belle horloge ne suffit pas, je veux pas de flou, je veux un bloc
+Mots de JuneI (version 1, toujours valables) : « une belle horloge ne suffit pas, je veux pas de flou, je veux un bloc
 qui tombe sur l'écran et quelque chose qui ne montre RIEN de ma session » ; « apparition du haut vers le bas, comme le
 fond d'écran mais inversé » ; la presqu'île accrochée au bloc « comme si c'était un prolongement ». Version 2 : « je suis
 chaud de ne pas montrer la barre du mdp tant que je n'ai rien écrit et la bulle "junei" ne sert fondamentalement pas à
 grand-chose. On peut réserver de la place quelque part pour indiquer le média qui est joué » ; pour le média, « juste
 savoir ce qu'il se passe et quand rien ne joue il n'y a rien » ; place : « sous la date ».
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 - Voie B (27 novembre) : la coque est le verrouilleur (`WlSessionLock` et `PamContext` de Quickshell) ; `hyprlock`
   n'est plus qu'un secours. Remplace la voie A de la version 1 (D226).
@@ -395,7 +395,7 @@ direction, backlog L2-22 (L2-85 tombe avec la pastille), carnet (recette).
 
 ## Non éprouvé, à traiter au plan
 
-`PamContext` sur `/etc/pam.d/hyprlock` avec un vrai mot de passe (à la recette, tapé par Nicolas, après annonce du
+`PamContext` sur `/etc/pam.d/hyprlock` avec un vrai mot de passe (à la recette, tapé par JuneI, après annonce du
 risque pour `faillock`) ; message de `faillock` tel que PAM le donne ; MPRIS sous verrou ; `PreparingForSleep` au
 moment voulu.
 
@@ -406,7 +406,7 @@ moment voulu.
   logique du champ et des messages PAM (`verrou.js`), choix du lecteur MPRIS, règles de calque (plus d'`above_lock`).
 - Banc imbriqué : images de session à zéro sur dix cycles complets (chute, verrou, PAM factice, déverrouillage,
   remontée) ; coque tuée à chaque étape ; relais depuis `hyprlock` ; deux écrans d'échelles différentes.
-- Recette à l'écran par Nicolas : les trois entrées (touche, menu, inactivité), la veille, l'ouverture de session, un
+- Recette à l'écran par JuneI : les trois entrées (touche, menu, inactivité), la veille, l'ouverture de session, un
   mot de passe faux puis juste, un média qui joue puis en pause, jour et nuit, mouvement réduit.
 
 ## Police de l'horloge
@@ -429,7 +429,7 @@ police propre : l'écart d'horloge entre les deux voies est connu et sans consé
 | 1.3 | 2026-11-26 | Relevés du banc : champ sur fond transparent et retour d'échec, pile PAM du banc, `PreparingForSleep` au repos |
 | 1.4 | 2026-11-26 | Valeurs corrigées par le banc : `order = -100` pour le bloc, section sans nom en `zindex = -2` |
 | 2.0 | 2026-11-27 | Voie B : la coque verrouille (`WlSessionLock`, `PamContext`), `hyprlock` en secours ; champ caché, sans pastille ni nom, média sous la date ; relevés du banc B |
-| 2.1 | 2026-11-27 | Validée par Nicolas |
+| 2.1 | 2026-11-27 | Validée par JuneI |
 | 2.2 | 2026-11-27 | Relevés de la tâche 1 : le rechargement à chaud rend le verrou, `watchFiles` coupé pendant le verrou ; image du bureau partagée par le cache dès la première image de la surface ; `frameSwapped` à chaque image rendue |
 | 2.3 | 2026-11-28 | Relevés de la tâche 10 (banc complet) : aucune image de session sur vingt cycles ni sous le verrou quand la coque tombe ; fuite en chute et au relais ; défauts du rideau périmé, du verrou supplanté et de la relance rapide |
 | 2.4 | 2026-11-28 | Tâche 10b : rideau sans journal périmé, relais conditionné à `onLockLocked` lu, à `depuis` (heure de la demande) et à une coque vue sans verrou, coque supplantée relancée, `poserSec` à toute coque sous un autre ordre ; relevés rejoués au banc ; fuite en chute et au relais notée comme limite connue |

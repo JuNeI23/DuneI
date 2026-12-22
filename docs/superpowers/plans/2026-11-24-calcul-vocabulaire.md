@@ -58,7 +58,7 @@ par « | » ; `traduire(saisie) -> string` (« » si incomprise).
 ## Tâche 3 : documentation et recette
 
 - [ ] Journal D218, backlog (L2-82, version), carnet, notes de direction (dernier paragraphe : la prochaine étape) ;
-  suite complète ; relecture finale ; PR ; recette à l'écran par Nicolas.
+  suite complète ; relecture finale ; PR ; recette à l'écran par JuneI.
 
 ## Historique des versions
 

@@ -89,7 +89,7 @@ inactive (`decoration.shadow.color_inactive`) ; la règle `couche-1-sans-ombre` 
 - [ ] **Step 2 : relever.** `hyprctl getoption decoration:shadow:color_inactive` donne `14000000` ;
   `decoration:shadow:color` donne `5c000000` ; une tuile rend `no_shadow` faux par `hyprctl getprop` ; une fenêtre en
   plein écran (`SUPER + F` sur un bureau de 1 à 4 libre) rend `no_shadow` vrai et `rounding` 0.
-- [ ] **Step 3 : faire valider à Nicolas**, à l'écran : deux tuiles, le passage animé au changement de fenêtre, une
+- [ ] **Step 3 : faire valider à JuneI**, à l'écran : deux tuiles, le passage animé au changement de fenêtre, une
   flottante inactive qui garde une ombre légère, le plein écran nu.
 
 ### Task 3 : documentation
@@ -104,5 +104,5 @@ inactive (`decoration.shadow.color_inactive`) ; la règle `couche-1-sans-ombre` 
   historique.
 - [ ] **Step 3 : backlog** (L2-35 fait, D374), **carnet** (le nom de section dans les procédures en vigueur, la
   vérification de la Task 2), **notes de direction** (paragraphe d'avancement, prochaine étape à choisir par
-  Nicolas) ; versions et historiques.
+  JuneI) ; versions et historiques.
 - [ ] **Step 4 : `make check`**, puis commit `Docs : ombre de la fenêtre active (L2-35, D374)`, push, PR.

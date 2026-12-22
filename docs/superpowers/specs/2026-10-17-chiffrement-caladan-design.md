@@ -11,16 +11,16 @@ nature de la procédure, et corrige d'abord les écarts relevés le 2026-10-17 (
 `PATH`).
 
 Menace couverte (D53) : le vol du portable ou du SSD, machine éteinte. Non couverte : une machine modifiée en
-l'absence de Nicolas pour capturer la phrase.
+l'absence de JuneI pour capturer la phrase.
 
-## 2. Ce que vit Nicolas
+## 2. Ce que vit JuneI
 
 Au démarrage : une invite en texte brut (L5-13 l'habillera) demande la phrase, tapée en disposition `uk`. Le
-disque s'ouvre, greetd ouvre la session, qui se verrouille aussitôt (D49) ; Nicolas retape la **même phrase**
+disque s'ouvre, greetd ouvre la session, qui se verrouille aussitôt (D49) ; JuneI retape la **même phrase**
 sur le verrou. Une fois L2-37 faite, l'empreinte pourra remplacer la frappe sur le verrou et après chaque
 veille ; le disque, lui, ne s'ouvre jamais à l'empreinte.
 
-Décidé par Nicolas :
+Décidé par JuneI :
 
 - **Phrase et verrou gardés tous les deux** (confirmation de la réserve de D53). L'idéal serait l'empreinte
   seule, une fois ; ce n'est pas possible pour le disque.
@@ -28,11 +28,11 @@ Décidé par Nicolas :
 - **La clé de secours vit dans Bitwarden.**
 - **Le passage au chiffrement par la puce est une commande du dépôt**, pas une suite de commandes du carnet.
 - **La commande sait aussi changer la phrase du disque**, pour la réaligner sur le mot de passe de session
-  quand Nicolas le change (§ 5.4).
+  quand JuneI le change (§ 5.4).
 
 Choix de Claude, à contrôler : la phrase donnée à `archinstall` est déjà la phrase définitive (une seule
 phrase pendant toute l'installation, même si cette inscription est effacée ensuite) ; la commande ne vérifie
-pas que la phrase du disque égale le mot de passe de session (aucune dépendance à PAM : Nicolas en répond).
+pas que la phrase du disque égale le mot de passe de session (aucune dépendance à PAM : JuneI en répond).
 
 ## 3. Objectifs, non-objectifs, anti-objectifs
 
@@ -56,7 +56,7 @@ externe de L1-09.
 
 - une mise à jour du micrologiciel, du noyau, de `mkinitcpio` ou de systemd demande un jour la clé de
   secours (la puce ne doit être liée à **aucun** état d'amorçage) ;
-- la commande peut laisser le disque sans voie d'accès que Nicolas sache utiliser ;
+- la commande peut laisser le disque sans voie d'accès que JuneI sache utiliser ;
 - la phrase se tape dans une autre disposition que `uk` ;
 - la clé de secours apparaît dans un fichier, un journal, une sortie capturée ou le dépôt.
 
@@ -138,7 +138,7 @@ terminal interactif.
    l'image ne démarrait pas, aucune clé ne servirait plus (choix de Claude, relevé par la relecture). La
    commande reconnaît au passage suivant que le démarrage a eu lieu sur le nouvel amorçage.
 3. **Clé de secours.** `systemd-cryptenroll --recovery-key` ; elle s'affiche **une fois**, sans être écrite
-   nulle part. Nicolas la range dans Bitwarden, puis la **retape**, l'écran effacé : la commande vérifie qu'elle ouvre le
+   nulle part. JuneI la range dans Bitwarden, puis la **retape**, l'écran effacé : la commande vérifie qu'elle ouvre le
    volume avant de continuer.
 4. **Puce + phrase.** `systemd-cryptenroll --tpm2-device=auto --tpm2-with-pin=yes --tpm2-pcrs=
    --tpm2-pcrlock=`. La commande vérifie, sans redémarrer si c'est possible, que la puce et la phrase ouvrent
@@ -146,7 +146,7 @@ terminal interactif.
 5. **Second redémarrage** avec la puce et la phrase. La commande s'arrête ici et le dit.
 6. **Au passage suivant**, après un démarrage réussi par la puce : suppression de la phrase d'`archinstall`
    (`--wipe-slot=` par numéro d'emplacement). La phrase de la puce et celle d'`archinstall` étant la même
-   chaîne, la réponse de Nicolas sur l'invite vue au démarrage ne prouve rien : la commande éprouve d'abord
+   chaîne, la réponse de JuneI sur l'invite vue au démarrage ne prouve rien : la commande éprouve d'abord
    la puce par son seul jeton (`cryptsetup open --test-passphrase --token-only`) et refuse si elle échoue
    (D69). Puis elle fait retaper la clé de secours, lue dans Bitwarden : à l'étape 3 elle était encore à
    l'écran, et seule cette seconde saisie, après un redémarrage, prouve la copie ; tout échec refuse le
@@ -156,7 +156,7 @@ terminal interactif.
 
 ### 5.4 Changer la phrase
 
-Quand Nicolas change son mot de passe de session (`passwd`), la phrase du disque ne suit pas d'elle-même.
+Quand JuneI change son mot de passe de session (`passwd`), la phrase du disque ne suit pas d'elle-même.
 `make phrase` la change, une fois le chiffrement terminé (étape 6). La répétition a montré que
 `systemd-cryptenroll` 262 retire de lui-même l'inscription TPM2 précédente dès qu'il en inscrit une
 nouvelle : l'ancienne phrase ne peut pas être gardée jusqu'à l'épreuve de la nouvelle (D72). D'où l'ordre :
@@ -174,9 +174,9 @@ remise à zéro.
 3. **Répétition complète dans la machine virtuelle**, disque neuf : ISO, `archinstall` chiffré, phase 2,
    `make chiffrement` et ses deux redémarrages, suppression de la phrase, session, changement de phrase. Claude pilote par QMP (D65). Le
    carnet est corrigé de tout écart trouvé.
-4. Validation par Nicolas de la répétition, puis fusion de la PR : `caladan` sera réinstallé depuis `main`.
-5. **Réinstallation de `caladan`**, menée par Nicolas avec la clé USB, en suivant le carnet. Les dossiers
-   `~/Documents` et `~/Downloads` sont déjà sur Google Drive (fait par Nicolas le 2026-10-17). Claude ne
+4. Validation par JuneI de la répétition, puis fusion de la PR : `caladan` sera réinstallé depuis `main`.
+5. **Réinstallation de `caladan`**, menée par JuneI avec la clé USB, en suivant le carnet. Les dossiers
+   `~/Documents` et `~/Downloads` sont déjà sur Google Drive (fait par JuneI le 2026-10-17). Claude ne
    tourne plus pendant cette étape : le carnet doit suffire.
 6. Recette sur `caladan` réinstallé, puis documentation de clôture (direction, backlog, journal, carnet) dans
    une seconde PR.
@@ -201,7 +201,7 @@ remise à zéro.
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.5 | 2026-10-19 | Étapes 5 et 6 du § 5.5 faites : `caladan` réinstallé par Nicolas et recetté ; mise à jour du noyau et changement de phrase non éprouvés sur la machine (D76) |
+| 0.5 | 2026-10-19 | Étapes 5 et 6 du § 5.5 faites : `caladan` réinstallé par JuneI et recetté ; mise à jour du noyau et changement de phrase non éprouvés sur la machine (D76) |
 | 0.4 | 2026-10-18 | Relecture finale : clé de secours retapée avant le retrait de la phrase d'origine (§ 5.3, étape 6), écran effacé avant la première saisie, refus de la clé distingué d'une interruption ; verrouillage de la puce annoncé avant chaque invite ; réinscription d'une puce remise à zéro par `make phrase` (§ 5.4) |
 | 0.3 | 2026-10-18 | Implémentée, recette en machine virtuelle passée : `make phrase` revu (systemd 262 remplace seul l'ancienne puce, la clé de secours éprouvée d'abord sert de filet) ; puce éprouvée par son jeton avant le retrait de la phrase d'origine ; `loadkeys uk` avant `archinstall` et racine à cocher au chiffrement ; relevé de ce qu'`archinstall` pose ; aucun module de la puce à ajouter ; `--etat` |
 | 0.2 | 2026-10-17 | Relecture du constructeur : premier redémarrage après l'amorçage systemd, réglages d'amorçage possédés par la commande seule, changement de phrase (§ 5.4), phrase définitive dès `archinstall`, aucune vérification par PAM |

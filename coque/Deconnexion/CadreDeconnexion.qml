@@ -24,7 +24,7 @@ import "../Composants" as C
 // Erreurs : aucune ; avant le chargement des tokens, la rangée est vide et de taille nulle.
 // Dépendances : Deconnexion, C.VignetteVerre, C.Texte, Ressort, ColorSpring, Theme (deconnexion, dont lettreGrisee,
 // space, radius, color, bureau).
-// Cotes (maquette deconnexion-v1 validée, agrandie à la demande de Nicolas) : vignette deconnexion.cote (128), glyphe
+// Cotes (maquette deconnexion-v1 validée, agrandie à la demande de JuneI) : vignette deconnexion.cote (128), glyphe
 // deconnexion.glyphe (56), écart deconnexion.ecart (32), coins radius.window (12) ; libellé à l'échelon 4 (18), celui
 // des titres de section, en graisse moyenne, space.scale[1] (8) sous la vignette ; lettre à l'échelon 3 (15).
 Row {

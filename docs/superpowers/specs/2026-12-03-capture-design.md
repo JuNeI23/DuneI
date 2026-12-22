@@ -9,7 +9,7 @@ pour l'écran) passent par hyprshot, posé à titre provisoire pour réunir vite
 L'outil fonctionne, mais rien de ce qu'il montre n'appartient à DuneI : la sélection est celle de `slurp`, un
 rectangle à angles droits sans animation, et le paquet reste dans `[provisoire]`.
 
-Nicolas veut une expérience **inchangée dans ses gestes et son résultat, simplement habillée aux couleurs de
+JuneI veut une expérience **inchangée dans ses gestes et son résultat, simplement habillée aux couleurs de
 DuneI**. Les trois touches gardent leur sens, l'image va au même dossier et dans le presse-papiers, et l'annonce
 reste une notification. Seul ce qu'on voit pendant le geste devient celui de la coque : verre, jetons, ressorts.
 
@@ -21,7 +21,7 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
 - Dans les trois cas : fichier PNG dans `~/Documents/Images/Captures`, image copiée dans le presse-papiers (elle
   rejoint donc l'historique de L2-31), notification dans la cloche de la coque avec la vignette de l'image et deux
   actions, « Ouvrir » et « Dossier ».
-- L'image enregistrée est exactement ce que Nicolas voyait au moment du gel, au pixel près, à l'échelle 1,25 de
+- L'image enregistrée est exactement ce que JuneI voyait au moment du gel, au pixel près, à l'échelle 1,25 de
   `caladan` comme à toute autre échelle.
 - Chaque changement visible s'anime ; aucun saut brut (mémoire « Animer chaque état »).
 - hyprshot quitte `[provisoire]` et les paquets.
@@ -38,14 +38,14 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
 - Une image floue ou décalée d'un pixel par rapport à l'écran : la capture serait pire qu'hyprshot.
 - Le voile, le liseré ou le libellé des dimensions présents dans l'image enregistrée.
 - Un geste plus lent qu'hyprshot : le calque doit apparaître sans attente perceptible après la touche.
-- Une capture qui part sans que Nicolas l'ait voulue (clic parasite à l'ouverture, Échap ignoré).
+- Une capture qui part sans que JuneI l'ait voulue (clic parasite à l'ouverture, Échap ignoré).
 
 ## Approches considérées
 
 - **A. Garder hyprshot et passer nos couleurs à `slurp`.** Une heure de travail, mais le rendu reste celui de
   `slurp` : angles droits, aucune animation, pas de verre, choix de fenêtre non réglable. Écartée : elle n'habille
   pas vraiment le geste.
-- **B. Sélection native dans la coque (retenue par Nicolas).** Un calque Quickshell fige l'écran par
+- **B. Sélection native dans la coque (retenue par JuneI).** Un calque Quickshell fige l'écran par
   `ScreencopyView`, dessine voile et sélection avec nos jetons et nos ressorts, et enregistre l'image figée
   elle-même. C'est la méthode du shell caelestia (`modules/areapicker/`), en QML pur ; end-4 fait de même pour
   l'affichage mais rogne une capture `grim` avec ImageMagick, ce qui ajoute deux dépendances et un fichier
@@ -144,7 +144,7 @@ reste une notification. Seul ce qu'on voit pendant le geste devient celui de la 
   (`× échelle`), puis reconverti en coordonnées logiques pour l'affichage. Ainsi le rognage tombe sur la grille
   de l'écran et l'image n'est pas rééchantillonnée.
 - Nom du fichier : `Capture_AAAA-MM-JJ_HH-MM-SS.png`, dans `~/Documents/Images/Captures`, créé au besoin.
-  Sans espace, à la demande de Nicolas, et triable ; un second fichier de la même seconde reçoit le suffixe `_2`
+  Sans espace, à la demande de JuneI, et triable ; un second fichier de la même seconde reçoit le suffixe `_2`
   (D301).
 - Copie : `wl-copy --type image/png < fichier`.
 - Notification : envoyée à la cloche par `notify-send`, titre « Capture enregistrée », corps le nom du fichier,
@@ -176,8 +176,8 @@ des surfaces de la coque), journal (décisions de la mise en œuvre), notes de d
 
 | Version | Date | Changement |
 |---|---|---|
-| 0.1 | 2026-12-03 | Première rédaction, approche B retenue par Nicolas, annonce par la cloche |
+| 0.1 | 2026-12-03 | Première rédaction, approche B retenue par JuneI, annonce par la cloche |
 | 0.2 | 2026-12-03 | Relecture du constructeur : méthode d'enregistrement éprouvée au pixel sur `caladan` ; région de la fenêtre et calques visibles, comme hyprshot |
-| 0.3 | 2026-12-03 | Nom de fichier sans espace (`Capture_AAAA-MM-JJ_HH-MM-SS.png`) ; fiche approuvée par Nicolas |
+| 0.3 | 2026-12-03 | Nom de fichier sans espace (`Capture_AAAA-MM-JJ_HH-MM-SS.png`) ; fiche approuvée par JuneI |
 | 0.4 | 2026-12-03 | Mise en œuvre : image figée entière rognée en pixels réels par Pillow (D300) ; voile au jeton `render.scrim` (D303) ; fenêtres lues par `hyprctl` puis figées (D304) |
 | 0.5 | 2026-12-03 | Relecture finale : bureau spécial montré compris, pointeur relevé à l'ouverture, plein écran sans arrondi ; ressorts nommés (`overlay`, `reflow`, `state`) ; calque transparent au gel ; échelle à vérifier en recette ; échecs notifiés, image opaque, repli d'une coque figée |

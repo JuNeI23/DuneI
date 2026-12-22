@@ -4,15 +4,15 @@ Version 0.3, 2026-11-03.
 
 ## Intention
 
-Nicolas a besoin de connecter son casque (Bose NC 700) sans passer par le terminal. Le casque a été appairé en
+JuneI a besoin de connecter son casque (Bose NC 700) sans passer par le terminal. Le casque a été appairé en
 urgence le 2026-11-02 avec `bluetoothctl` : la pile système (bluez 5.87, PipeWire, WirePlumber) fonctionne, et seule
 l'interface manque. L'icône Bluetooth de la barre (`coque/Barre/Bluetooth.qml`) affiche aujourd'hui l'état de la radio
 sans être cliquable.
 
-Le succès : un clic sur l'icône ouvre un popover d'où Nicolas allume ou coupe le Bluetooth, voit l'appareil connecté,
+Le succès : un clic sur l'icône ouvre un popover d'où JuneI allume ou coupe le Bluetooth, voit l'appareil connecté,
 connecte ou déconnecte un appareil connu, recherche les appareils voisins, en appaire un nouveau et en oublie un.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 - **Modèle.** Le popover réseau (`coque/Reseau/PopoverReseau.qml`, L2-11, D103 à D105) est jugé « très bien fait » :
   le popover Bluetooth en reprend la forme, le verre, les cotes, les transitions et le comportement. C'est la fenêtre
@@ -53,14 +53,14 @@ connecte ou déconnecte un appareil connu, recherche les appareils voisins, en a
    pied sont donc absents, sauf si le constructeur juge qu'une action y a sa place ; dans ce cas, il le signale.
 7. **Radio coupée.** Bascule neutre, ligne d'état « Désactivé », listes absentes, recherche non demandée.
 
-8. **Un seul popover de la barre à la fois** (décision de Nicolas, 2026-11-03). Ouvrir un popover de la barre ferme
+8. **Un seul popover de la barre à la fois** (décision de JuneI, 2026-11-03). Ouvrir un popover de la barre ferme
    celui qui est déjà ouvert, comme sur macOS. C'est la seule entorse à « pas de base commune » : le comportement vit
    dans le code partagé (`Overlay`, par un registre à la manière du singleton `Overlays` des attentions, ou dans
    `Barre.qml`, au choix du constructeur), pour que les popovers suivants en héritent.
    *Choix de Claude :* l'exclusion est une option que chaque popover de la barre active, et non une règle de toute la
    famille « contextuel ». Sinon, une liste déroulante (`Deroulant`, elle-même un contextuel) ouverte à l'intérieur
    d'un popover fermerait son propre popover.
-9. **Fermeture quand la souris s'éloigne** (décision de Nicolas, 2026-11-03). Un popover de la barre se ferme quand le
+9. **Fermeture quand la souris s'éloigne** (décision de JuneI, 2026-11-03). Un popover de la barre se ferme quand le
    pointeur n'est plus sur lui depuis 1,5 seconde. Le comportement vit aussi dans `Overlay`, en option, et vaut pour
    les popovers réseau et Bluetooth.
    *Choix de Claude :*
@@ -73,7 +73,7 @@ connecte ou déconnecte un appareil connu, recherche les appareils voisins, en a
    - Un appairage ou une connexion en cours continue après la fermeture : l'action appartient à BlueZ, pas au
      popover.
 
-10. **Appairage par un agent et le bon transport** (recette du 2026-11-03, décision de Nicolas). `pair()` de
+10. **Appairage par un agent et le bon transport** (recette du 2026-11-03, décision de JuneI). `pair()` de
     Quickshell échoue sur le Bose (« Authentication Rejected ») : sans agent d'appairage, BlueZ refuse
     l'authentification, même pour un appareil sans code. De plus, un appareil double (Bluetooth classique et LE), revu
     par ses annonces LE, est appairé en LE : le PC se croit lié, l'appareil n'a aucune clé pour l'audio, et la
@@ -84,7 +84,7 @@ connecte ou déconnecte un appareil connu, recherche les appareils voisins, en a
     appareil audio (icône `audio-*`), `auto` sinon. La recherche du popover se suspend pendant un appairage : BlueZ fusionne
     les filtres de ses clients, et une recherche sans filtre ramènerait le LE.
 11. **Nom affiché sans préfixe « LE- »** (ni « LE_ », ni « LE »), que certains appareils doubles ajoutent à leur nom
-    LE (demande de Nicolas).
+    LE (demande de JuneI).
 12. **Hauteur fixe de « Appareils à proximité »** : cinq lignes réservées dès l'ouverture, pour que la fenêtre ne
     grandisse pas par à-coups pendant la recherche (recette du 2026-11-03).
 
@@ -96,7 +96,7 @@ connecte ou déconnecte un appareil connu, recherche les appareils voisins, en a
 - Fenêtre de réglages Bluetooth (L5-06), renommage d'un appareil, blocage, réveil par un appareil.
 - Choix de la sortie audio (L2-12) : WirePlumber bascule déjà sur le casque à sa connexion.
 - Navigation au clavier des rangées : même dette que le popover réseau (L2-55).
-- Mise en commun avec le popover réseau (décision de Nicolas ci-dessus), hormis les deux comportements d'`Overlay`
+- Mise en commun avec le popover réseau (décision de JuneI ci-dessus), hormis les deux comportements d'`Overlay`
   des objectifs 8 et 9.
 
 ## Anti-objectifs
@@ -151,7 +151,7 @@ connecte ou déconnecte un appareil connu, recherche les appareils voisins, en a
 - Tests : accroche du popover à la barre (sur le modèle de `test_popover_accroche` dans `tests/test_barre.py`),
   indicateur cliquable, correspondances d'icônes, filtre des appareils sans nom et tri, si la logique vit dans un
   fichier JavaScript testable.
-- À l'écran, sur caladan, avec Nicolas : allumer et couper la radio, déconnecter puis reconnecter le Bose, oublier puis
+- À l'écran, sur caladan, avec JuneI : allumer et couper la radio, déconnecter puis reconnecter le Bose, oublier puis
   réappairer le Bose depuis « Appareils à proximité », et vérifier qu'il se reconnecte seul après extinction.
   Ouvrir le popover réseau puis le popover Bluetooth : le premier se ferme. Éloigner la souris : fermeture après
   1,5 s, sauf pendant la saisie d'un mot de passe Wi-Fi.
@@ -161,6 +161,6 @@ connecte ou déconnecte un appareil connu, recherche les appareils voisins, en a
 
 | Version | Date | Changement |
 |---|---|---|
-| 0.1 | 2026-11-03 | Première rédaction après le brainstorming avec Nicolas |
-| 0.2 | 2026-11-03 | Relecture : appareil connecté gardé dans la liste, masque de la barre ; exclusion des popovers et fermeture à 1,5 s demandées par Nicolas |
+| 0.1 | 2026-11-03 | Première rédaction après le brainstorming avec JuneI |
+| 0.2 | 2026-11-03 | Relecture : appareil connecté gardé dans la liste, masque de la barre ; exclusion des popovers et fermeture à 1,5 s demandées par JuneI |
 | 0.3 | 2026-11-03 | Recette : appairage par un agent et le bon transport (objectif 10), préfixe « LE- » masqué, hauteur fixe des voisins |

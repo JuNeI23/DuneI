@@ -4,18 +4,18 @@ Version 1.0 — 2026-11-28
 
 ## Intention
 
-Nicolas veut poser le doigt plutôt que taper sa phrase **à chaque moment où c'est possible**, le mot de passe restant
+JuneI veut poser le doigt plutôt que taper sa phrase **à chaque moment où c'est possible**, le mot de passe restant
 toujours un recours. Trois chemins sont concernés : le verrou de la coque (L2-22), l'île d'autorisation polkit de la
 coque (L2-24) et `sudo` dans le terminal. La connexion n'en est pas un en pratique : greetd ouvre la session
 automatiquement derrière la phrase du disque, que l'empreinte ne remplace jamais (D53). Le verrou de secours `hyprlock`
-reçoit aussi l'empreinte, puisqu'il est un des moments où Nicolas peut avoir à s'authentifier.
+reçoit aussi l'empreinte, puisqu'il est un des moments où JuneI peut avoir à s'authentifier.
 
 D46 avait renvoyé l'empreinte à sa propre feature : une décision de sécurité ne se prend pas en passant. La présente
 fiche est cette conception ; elle définit le chemin entier, ce que D46 reprochait à une activation partielle. La
 conception soignée des écrans système (attente du doigt animée, illustrations) reste au lot 5 ; on ne livre ici que le
 minimum lisible.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 - Le doigt partout où c'est possible, avec repli sur le mot de passe à chaque fois (2026-11-28).
 - Approche A pour le verrou : deux vérifications PAM en parallèle dans la coque (2026-11-28).
@@ -27,7 +27,7 @@ minimum lisible.
 ## Ce qui a été relevé sur caladan (2026-11-28)
 
 - Lecteur Goodix MOC 27c6:6594 (comparaison sur la puce, huit posées par doigt, vingt modèles au plus), `fprintd`
-  1.94.5, `libfprint` 1.94.100. Index droit enregistré ; index gauche à enregistrer par Nicolas. L'enregistrement de
+  1.94.5, `libfprint` 1.94.100. Index droit enregistré ; index gauche à enregistrer par JuneI. L'enregistrement de
   son propre compte passe par polkit (l'île a demandé la phrase).
 - Banc jetable (`qs -p` dans le bloc-notes de la session, pile d'empreinte hors de `/etc`) :
   - doigt et mot de passe en parallèle : le doigt gagne, la vérification du mot de passe est abandonnée par `abort()`,
@@ -40,7 +40,7 @@ minimum lisible.
   après `pam_faillock preauth`) : `sudo true` et `pkexec true` réussissent au doigt. L'assistant de polkit, malgré son
   bac à sable (`RestrictAddressFamilies=AF_UNIX`, `ProtectSystem=strict`), atteint `fprintd`. Annuler l'île pendant
   l'attente du doigt ne compte pas dans `faillock` (`conv_err=die` de L2-24).
-- L'île affiche déjà `supplementaryMessage` sous le champ, en anglais et tel quel ; Nicolas ne l'a pas remarqué. Une
+- L'île affiche déjà `supplementaryMessage` sous le champ, en anglais et tel quel ; JuneI ne l'a pas remarqué. Une
   réponse tapée pendant l'attente du doigt est ignorée, `soumettre` exigeant `isResponseRequired`.
 - Les messages de `pam_fprintd` sont traduits selon la langue du processus : on ne les compare jamais en texte.
 - `pam_fprintd` : `max-tries` (3 par défaut), `timeout` (30 s par défaut, négatif = sans limite). Délai écoulé, lecteur
@@ -67,7 +67,7 @@ minimum lisible.
 
 ## Approches
 
-- **A. Deux vérifications PAM en parallèle dans la coque (retenue par Nicolas).** Le PamContext du mot de passe reste
+- **A. Deux vérifications PAM en parallèle dans la coque (retenue par JuneI).** Le PamContext du mot de passe reste
   tel quel ; un second, sur une pile qui ne contient que l'empreinte, tourne en même temps. Voie native de Quickshell,
   suivie par DankMaterialShell, caelestia et end-4 ; éprouvée au banc ci-dessus.
 - **B. D-Bus direct vers `fprintd`**, comme hyprlock. Gère mieux la veille, mais demande un programme auxiliaire
@@ -190,7 +190,7 @@ Backlog L2-37, carnet (section du verrou et enregistrement des doigts : `fprintd
 - Tests unitaires : `_pile_auth` ignore `pam_fprintd` ; `ligne` de l'île dans la phase du doigt ; logique de relance
   et d'arrêt d'`Empreinte` (fonctions pures dans `verrou.js`).
 - Banc imbriqué (mémoire « banc imbriqué ») pour le verrou avec un faux PAM : succès du doigt, refus, erreurs en chaîne.
-- Sur caladan, avec Nicolas : verrou au doigt, refus visible, mot de passe toujours possible, veille puis doigt ;
+- Sur caladan, avec JuneI : verrou au doigt, refus visible, mot de passe toujours possible, veille puis doigt ;
   île au doigt, phrase tapée pendant l'attente ; `sudo` ; `faillock` vide après chaque essai.
 
 ## Historique des versions

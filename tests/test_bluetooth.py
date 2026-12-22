@@ -798,7 +798,7 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
 
     def test_oubli_du_dernier_appareil_pendant_le_gel(self):
         # Oublier le dernier appareil appairé, pointeur sur les listes : sa ligne se referme aussitôt, suite du geste
-        # de Nicolas, et l'en-tête « Mes appareils » s'en va avec elle au lieu de rester au-dessus d'une liste vide
+        # de JuneI, et l'en-tête « Mes appareils » s'en va avec elle au lieu de rester au-dessus d'une liste vide
         # (A3).
         self.ouvrir()
         self.ipc("retirer", self.BOSE)
@@ -839,7 +839,7 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(p["lignes"][self.SOURIS]["apparition"], 0, "la ligne oubliée la première est revenue")
 
     def test_gel_leve_par_une_ligne_occupee(self):
-        # Une ligne occupée par une demande de Nicolas lève le gel : l'appareil qu'il vient de choisir gagne sa place.
+        # Une ligne occupée par une demande de JuneI lève le gel : l'appareil qu'il vient de choisir gagne sa place.
         self.ouvrir()
         self.toutes_ouvertes()
         self.ipc("survoler", "Souris")
@@ -862,7 +862,7 @@ class PopoverBluetoothTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(e["couleur"].lower(), e["erreur"].lower())
 
     def test_oublier_efface_l_echec(self):
-        # Point de vigilance 3 : l'échec d'un appareil appairé disparaît avec lui quand Nicolas l'oublie.
+        # Point de vigilance 3 : l'échec d'un appareil appairé disparaît avec lui quand JuneI l'oublie.
         self.ouvrir()
         self.toutes_ouvertes()
         self.ipc("echouer", self.SOURIS)

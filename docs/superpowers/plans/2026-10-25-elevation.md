@@ -186,7 +186,7 @@ indiquée.
 - [ ] **Étape 1 : vérifier que `qsb` est déterministe**
 
   Compiler deux fois un fragment minimal et comparer : `cmp` doit réussir. **S'il échoue, s'arrêter et le
-  signaler** : la décision « `.qsb` versionné » (spec § 5.2) serait à revoir avec Nicolas.
+  signaler** : la décision « `.qsb` versionné » (spec § 5.2) serait à revoir avec JuneI.
 
 - [ ] **Étape 2 : écrire les tests qui échouent**
 
@@ -334,7 +334,7 @@ indiquée.
   `docs/project_management/DuneI - Notes de Direction.md`, `docs/superpowers/specs/2026-10-25-elevation-design.md`
   (`ignore_alpha` 0,6, v1.2)
 
-- [ ] **Étape 1 : recette à l'écran avec Nicolas** — spec § 8, points 1 à 6, dans la planche et le banc, les deux
+- [ ] **Étape 1 : recette à l'écran avec JuneI** — spec § 8, points 1 à 6, dans la planche et le banc, les deux
   familles et les deux moments ; captures grim des fenêtres visées par adresse. Régler à l'écran l'opacité du
   verre, l'intensité du flou et la force des ombres ; reporter toute valeur changée dans `tokens.toml`, puis
   `make tokens golden && make test`. Relever la consommation de la coque avant et après (point 6).

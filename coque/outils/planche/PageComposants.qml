@@ -26,7 +26,7 @@ import "Composants"
 // Activite, Depliable, Infobulle, Liste, Rangee, Separateur, Progression, ZoneCurseur, VueCurseur, Etat, Overlay,
 // BarreDefilement). Le menu
 // du déroulant vivant ne s'ouvre, lui aussi, qu'à la main, comme l'infobulle, au survol. Les overlays ne s'ouvrent qu'à
-// la demande de Nicolas, par leurs boutons : l'attention prend le clavier en exclusif.
+// la demande de JuneI, par leurs boutons : l'attention prend le clavier en exclusif.
 Surface {
     id: page
 
@@ -732,7 +732,7 @@ Surface {
         }
 
         // L'infobulle ne se fige pas : elle paraît après delays.tooltip de survol continu du bouton qui la porte,
-        // et se ferme quand le pointeur part ou au clic. Elle ne s'ouvre qu'à la main de Nicolas.
+        // et se ferme quand le pointeur part ou au clic. Elle ne s'ouvre qu'à la main de JuneI.
         Column {
             width: colonne.width
             spacing: Theme.space.sectionGap

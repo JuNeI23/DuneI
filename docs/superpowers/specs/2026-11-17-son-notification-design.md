@@ -4,7 +4,7 @@ Version 1.0, 2026-11-17.
 
 ## Intention
 
-Depuis L2-19, une notification n'arrive que par l'image : la carte entre en haut à droite. Si Nicolas regarde
+Depuis L2-19, une notification n'arrive que par l'image : la carte entre en haut à droite. Si JuneI regarde
 ailleurs, travaille sur un autre écran ou s'est éloigné, rien ne l'avertit. Depuis le retrait de dunst, aucun son ne
 signale non plus une alerte critique.
 
@@ -16,7 +16,7 @@ Ce qui casse sans elle : une notification manquée faute d'avoir été vue, surt
 engage : un premier son système dans la coque. Le lot 5, « Écrans système et voix », reprendra la voix de DuneI dans
 son ensemble ; la maquette d'écoute et les pistes sont gardées dans l'atelier (`maquettes/son-notifications/`).
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 Le principe a été validé le 17 novembre 2026 :
 
@@ -37,7 +37,7 @@ Le principe a été validé le 17 novembre 2026 :
 9. **Réglages.** Une carte « Son » dans Paramètres › Notifications : une rangée « Activé » avec un interrupteur, puis
    une rangée de volume qui se replie quand le son est coupé.
 10. **Les sons.** KDE Ocean, pour les deux voix : `dialog-warning` pour l'Arrivée, `message-new-instant` pour
-    l'Urgence. Nicolas les a choisis à l'écoute, après quatre tours de synthèse de cordes qui ne l'ont pas convaincu
+    l'Urgence. JuneI les a choisis à l'écoute, après quatre tours de synthèse de cordes qui ne l'ont pas convaincu
     (voir Approches). À la première écoute réelle dans la coque, il les a inversés : le son de l'urgence était plus
     court et discret, celui de l'arrivée long et intéressant, donc plus propre à donner envie d'aller voir.
 11. **La lecture.** `pw-play`, lancé à chaque son.
@@ -209,10 +209,10 @@ Les règles lisent ces jetons, jamais des nombres en dur.
 
 ## Épreuves, avant le plan
 
-Faites le 17 novembre 2026 sur caladan, avec Nicolas, puisqu'elles jouent des sons audibles. Résultats :
+Faites le 17 novembre 2026 sur caladan, avec JuneI, puisqu'elles jouent des sons audibles. Résultats :
 
 - **Attaque après mise en veille : entière.** Chaque voix a été jouée sur une sortie en veille (état SUSPENDED),
-  puis réveillée, sur les haut-parleurs HDA puis sur le casque Bluetooth. Nicolas n'a entendu aucune différence.
+  puis réveillée, sur les haut-parleurs HDA puis sur le casque Bluetooth. JuneI n'a entendu aucune différence.
   Aucun remède n'est nécessaire : ni silence de tête, ni `node.slow-resume`.
 - **Volume relatif : `--volume` seul ne convient pas.** Après `pw-play --media-role Notification --volume 0.5`, le
   fichier `~/.local/state/wireplumber/stream-properties` portait `media.role:Notification` à 0,5 : toutes les
@@ -275,7 +275,7 @@ Leurs résultats complètent la section Lecture, et la fiche passe en version 0.
 
 ## Recette
 
-Sur caladan, avec Nicolas :
+Sur caladan, avec JuneI :
 
 1. `notify-send "Essai"` : l'Arrivée s'entend une fois.
 2. Cinq `notify-send` à 0,5 s d'intervalle : un seul son.
@@ -290,14 +290,14 @@ Sur caladan, avec Nicolas :
 9. Un son après plus de 10 s de silence, sur les haut-parleurs puis au casque Bluetooth : l'attaque est entière.
 
 Résultat, le 17 novembre 2026 : les points 1, 2, 3 (sous « ne pas déranger »), 4 (basse et éphémère), 6 et 7 ont été
-entendus et validés par Nicolas ; le point 9 l'a été pendant les épreuves. Le plein écran (point 3), l'application
+entendus et validés par JuneI ; le point 9 l'a été pendant les épreuves. Le plein écran (point 3), l'application
 retirée (point 4), la notification Firefox `silent` (point 5) et la sourdine du système (point 8) sont couverts par
-les tests (`SonTest`, `PileTest`, `CentreTest`) et par l'épreuve du volume ; Nicolas les a jugés couverts.
+les tests (`SonTest`, `PileTest`, `CentreTest`) et par l'épreuve du volume ; JuneI les a jugés couverts.
 
 ## Historique des versions
 
 | Version | Date       | Changement                                                                       |
 |---------|------------|----------------------------------------------------------------------------------|
 | 0.1     | 2026-11-17 | Première rédaction : principe validé, voix KDE Ocean, lecture par `pw-play`.      |
-| 0.2     | 2026-11-17 | Relecture du constructeur (mise à jour qui devient critique, signal d'`Entree`) ; épreuves faites : attaque entière, `state.restore-props = false`, chemins d'Ocean. Validée par Nicolas. |
+| 0.2     | 2026-11-17 | Relecture du constructeur (mise à jour qui devient critique, signal d'`Entree`) ; épreuves faites : attaque entière, `state.restore-props = false`, chemins d'Ocean. Validée par JuneI. |
 | 1.0     | 2026-11-17 | Construite : voix inversées à l'écoute (Arrivée `dialog-warning`, Urgence `message-new-instant`) ; carte Son corrigée en recette pour un repli d'un seul geste (D185 à D188). |

@@ -21,7 +21,7 @@
 - `deploy.py` n'appelle jamais `hyprctl` ; les tests ne lancent jamais `make install` et n'écrivent jamais dans `~/.config`.
 - Chaque fonction porte une docstring avec son rôle, puis `Entrée`, `Sortie`, `Erreurs` et `Dépendances`, comme dans `dunei_theme` et `dunei_motion`.
 - Commentaires et messages : en français, en phrases complètes et professionnelles, jamais en notes de brouillon.
-- Ne jamais faire de capture d'écran avec `grim` ; la validation à l'écran est faite par Nicolas.
+- Ne jamais faire de capture d'écran avec `grim` ; la validation à l'écran est faite par JuneI.
 - Commande des tests : `python3 -m unittest discover -s tests -t .`, lancée depuis la racine du dépôt.
 - Branche : `feat/branchement-hyprland`. Chaque message de commit se termine par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -599,7 +599,7 @@ chaque modification, y compris de la cible d'un lien, et ne doit jamais trouver 
 Le script refuse toute situation qu'il n'a pas créée lui-même avant de modifier quoi que ce soit.
 
 Raison : garder la machine utilisable entre deux features tout en versionnant le point d'entrée dès
-maintenant. Décidé par Nicolas (options A et A du brainstorming du 2026-10-14).
+maintenant. Décidé par JuneI (options A et A du brainstorming du 2026-10-14).
 
 *Touché : config/hypr/hyprland.lua, deploy.py, Makefile, tests/, carnet, backlog, notes de direction, bible (annexe).*
 ```
@@ -640,17 +640,17 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 4: Bascule et validation à l'écran, avec Nicolas
+### Task 4: Bascule et validation à l'écran, avec JuneI
 
-Cette tâche modifie la session réelle : chaque étape attend l'accord de Nicolas.
+Cette tâche modifie la session réelle : chaque étape attend l'accord de JuneI.
 
 - [ ] **Step 1: Prévisualiser**
 
-Demander à Nicolas de lancer `! python3 deploy.py --dry-run` et de lire les actions. Expected : création de `generated/` et des deux copies, lien `modules`, puis `conserver …/hyprland.lua sous le nom …/generique.lua, puis lier …`.
+Demander à JuneI de lancer `! python3 deploy.py --dry-run` et de lire les actions. Expected : création de `generated/` et des deux copies, lien `modules`, puis `conserver …/hyprland.lua sous le nom …/generique.lua, puis lier …`.
 
 - [ ] **Step 2: Basculer**
 
-Avec son accord, Nicolas lance `! make install`. Hyprland recharge seul.
+Avec son accord, JuneI lance `! make install`. Hyprland recharge seul.
 
 - [ ] **Step 3: Vérifier sans capture d'écran**
 
@@ -662,13 +662,13 @@ hyprctl animations -j | python3 -c "import json,sys; d=json.load(sys.stdin); nod
 
 Expected : aucune erreur ; gouttières 4 et 8, bordure 2, rayon 12, ombre désactivée, couleurs de la teinte de `generated/hyprland-tokens.lua` ; courbes `dunei-*` sur les éléments terminaux. Si une valeur diffère, utiliser superpowers:systematic-debugging avant toute correction.
 
-- [ ] **Step 4: Validation par Nicolas**
+- [ ] **Step 4: Validation par JuneI**
 
 Liste à lui soumettre : bordure accentuée de la fenêtre active et neutre sur les autres ; coins et gouttières ; ouverture et fermeture d'une fenêtre (`popin 90%`, léger dépassement) ; changement de bureau (glissement) ; bureau spécial (fondu) ; lanceur (`popin 96%`).
 
 - [ ] **Step 5: Boucle de réglage**
 
-Pour chaque réglage demandé : modifier `motion.toml`, lancer `make motion && make golden && make check` (les instantanés de référence suivent la valeur voulue), puis demander à Nicolas `! make install`. Chaque valeur retenue est commitée :
+Pour chaque réglage demandé : modifier `motion.toml`, lancer `make motion && make golden && make check` (les instantanés de référence suivent la valeur voulue), puis demander à JuneI `! make install`. Chaque valeur retenue est commitée :
 
 ```bash
 git add motion.toml generated/motion.lua generated/motion.json tests/golden/motion
@@ -693,11 +693,11 @@ gh pr create --base main --head feat/branchement-hyprland --title "Branchement H
 
 ## Vérification
 - `make check` : tous les tests passent.
-- Bascule faite sur `caladan`, `hyprctl configerrors` vide, rendu et mouvement validés à l'écran par Nicolas.
+- Bascule faite sur `caladan`, `hyprctl configerrors` vide, rendu et mouvement validés à l'écran par JuneI.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF
 )"
 ```
 
-Donner le lien de la PR à Nicolas et rappeler que c'est lui qui la fusionne.
+Donner le lien de la PR à JuneI et rappeler que c'est lui qui la fusionne.

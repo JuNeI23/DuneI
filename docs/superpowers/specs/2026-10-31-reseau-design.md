@@ -4,13 +4,13 @@ Version 1.2 · 2026-11-01
 
 ## Intention
 
-Nicolas change aujourd'hui de réseau par `nmtui`, dans un terminal : outil complet, mais lourd et laid. Il bascule
+JuneI change aujourd'hui de réseau par `nmtui`, dans un terminal : outil complet, mais lourd et laid. Il bascule
 souvent sur le partage de connexion de son téléphone Android quand le Wi-Fi local est « connecté sans internet », et
 rien ne le lui signale : il le découvre quand les pages cessent de charger. L2-11 lui donne un panneau réseau complet,
 écrit dans la coque Quickshell, qui rend `nm-applet` inutile.
 
-Ce qui fait la réussite, selon Nicolas :
-- l'état « connecté sans internet » se voit à l'icône et se dit par une notification ; Nicolas bascule lui-même,
+Ce qui fait la réussite, selon JuneI :
+- l'état « connecté sans internet » se voit à l'icône et se dit par une notification ; JuneI bascule lui-même,
   DuneI ne bascule jamais à sa place ;
 - un bouton qui force la recherche des réseaux, toujours présent ;
 - les notifications « connexion établie » et « connexion perdue », qu'il aime chez `nm-applet` ;
@@ -39,7 +39,7 @@ Ce qui fait la réussite, selon Nicolas :
 3. **Fenêtre Réseau**, autonome : un composant conçu pour devenir tel quel le premier panneau de l'écran de
    réglages (L5-01) ; d'ici là, il s'ouvre dans sa propre fenêtre. Elle liste **toutes** les connexions
    enregistrées, Wi-Fi et filaire, y compris celles hors de portée. Pour chacune : mot de passe (masqué, révélé
-   par un clic sur une icône d'œil dans le champ, décision de Nicolas), connexion
+   par un clic sur une icône d'œil dans le champ, décision de JuneI), connexion
    automatique, priorité, facturation à l'usage (repli manuel pour marquer le profil du téléphone), IP automatique
    ou fixe en IPv4 (adresse, passerelle ; l'IPv6 reste automatique), DNS, oubli. Elle montre aussi le détail des adresses actives (IPv4, IPv6,
    passerelle, DNS, adresse matérielle).
@@ -49,14 +49,14 @@ Ce qui fait la réussite, selon Nicolas :
    sont supprimées, ainsi que son déploiement (D40, D50) ; `make install` arrête et désactive l'unité déjà en
    place. Le paquet `network-manager-applet` reste installé, pour garder `nm-connection-editor` en recours
    (VPN, réseaux à identifiant) ; sa ligne de `paquets.toml` change de rattachement en conséquence.
-6. **Contrôle de connectivité toutes les 30 s** (décision de Nicolas) : NetworkManager ne vérifie l'accès à
+6. **Contrôle de connectivité toutes les 30 s** (décision de JuneI) : NetworkManager ne vérifie l'accès à
    internet que toutes les 300 s par défaut, si bien qu'un Wi-Fi qui perd internet sans se déconnecter resterait
    jusqu'à 5 min sans signe. Un fichier `conf.d` système (`[connectivity] interval=30`), déployé par `make install`
    avec `sudo` dans la destination socle, fixe l'intervalle ; la coque n'a pas de minuteur.
 
 ## Non-objectifs
 
-- **VPN** : hors de L2-11 (décision de Nicolas, accès à celui de l'école perdu). Une nouvelle ligne de backlog
+- **VPN** : hors de L2-11 (décision de JuneI, accès à celui de l'école perdu). Une nouvelle ligne de backlog
   garde l'acquis : l'école utilise GlobalProtect, que `networkmanager-openconnect` sait parler ; reste à savoir si
   l'authentification passe par une page web (SSO, double facteur). L'indicateur `Vpn.qml` reste tel quel.
 - **Réseaux à identifiant** (WPA-Entreprise, 802.1X, eduroam) et profils dont le secret est tenu par un agent
@@ -79,7 +79,7 @@ Ce qui fait la réussite, selon Nicolas :
 - Bible de design et jetons : composants existants de `coque/Composants` (Liste, Champ, Interrupteur, Bouton,
   Deroulant, Overlay…), icônes du thème DuneI (D101) ; toute icône nouvelle passe par la table de correspondance.
 - Code agnostique de la machine ; fonctions commentées selon les règles du projet.
-- Validation à l'écran par Nicolas, Firefox isolé ou fenêtre réelle et `grim`.
+- Validation à l'écran par JuneI, Firefox isolé ou fenêtre réelle et `grim`.
 
 ## Choix techniques retenus (repérage du 2026-10-31)
 
@@ -138,6 +138,6 @@ Là où cette section et le reste du document diffèrent, la section l'emporte.
 
 | Version | Date | Changement |
 |---|---|---|
-| 1.0 | 2026-10-31 | Première rédaction, après échange avec Nicolas et repérage technique |
+| 1.0 | 2026-10-31 | Première rédaction, après échange avec JuneI et repérage technique |
 | 1.1 | 2026-10-31 | Relecture du constructeur : contrôle de connectivité à 30 s, mot de passe révélé par l'œil, prérequis `wheel`, paquet `network-manager-applet` gardé, réseaux cachés, IP fixe en IPv4 seulement |
 | 1.2 | 2026-11-01 | Section « Suite : popover D5 et fenêtre D4 » (D103 à D105) |

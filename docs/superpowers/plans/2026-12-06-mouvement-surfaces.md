@@ -168,7 +168,7 @@ reçoit une fonction pure `origine()`.
 - [ ] **Étape 4 :** relecture finale de la branche par un sous-agent (fiche, plan, diff), corrections.
 - [ ] **Étape 5 :** commit des documents, push, PR « L2-58 : le cadre des surfaces surgissantes se déploie depuis
   l'ancre ».
-- [ ] **Étape 6 : recette à l'écran de Nicolas** : bulle « Rechercher les réseaux » et « Rechercher les appareils »,
+- [ ] **Étape 6 : recette à l'écran de JuneI** : bulle « Rechercher les réseaux » et « Rechercher les appareils »,
   en jour et en nuit ; les deux boutons de la proposition de teinte ; la liste déroulante sur la planche. Puis
   fusion par `gh pr merge <n> --merge` et procédure après fusion du carnet (D32).
 

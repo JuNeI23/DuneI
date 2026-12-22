@@ -311,11 +311,11 @@ la tâche indiquée.
 - [ ] **Étape 3 : relever** par `coque/outils/mesure.sh` : planche ouverte sur la page Tokens, sur la page
   Composants, overlay d'attention ouvert, puis refermé. Noter les quatre lignes pour la tâche 10.
 - [ ] **Étape 4 : valider** : « Planche : page des composants (L2-01) ».
-- [ ] **Étape 5 : validation à l'écran par Nicolas**, qui tranche aussi le retour au repos (`in` ou `out`).
+- [ ] **Étape 5 : validation à l'écran par JuneI**, qui tranche aussi le retour au repos (`in` ou `out`).
 
 ### Tâche 9 bis : formes à la macOS
 
-Ajoutée après la première validation de Nicolas (conception v0.3, § 7.10). Elle suit la correction des deux
+Ajoutée après la première validation de JuneI (conception v0.3, § 7.10). Elle suit la correction des deux
 défauts relevés à l'écran (onglet quitté par Shift+Alt+Tab, curseur de texte resté visible).
 
 **Fichiers :** `tokens.toml` (`switch_width` 38, `switch_height` 22, `switch_thumb` 18, `slider_handle` 20 en
@@ -329,11 +329,11 @@ tests `tests/test_coque_composants.py`, `tests/test_quickshell_emitter.py`.
 - [ ] **Étape 2 :** appliquer le tableau du § 7.10, élément par élément.
 - [ ] **Étape 3 :** `make test && make check` ; captures par l'IPC de la planche, regardées une à une.
 - [ ] **Étape 4 : valider** : « Formes à la macOS : contrôles, rangées, onglets segmentés (L2-01) ».
-- [ ] **Étape 5 :** nouvelle validation à l'écran par Nicolas.
+- [ ] **Étape 5 :** nouvelle validation à l'écran par JuneI.
 
 ### Tâche 9 ter : deuxième itération visuelle
 
-Ajoutée après la deuxième validation de Nicolas (conception v0.5, § 7.10 et objectif 3).
+Ajoutée après la deuxième validation de JuneI (conception v0.5, § 7.10 et objectif 3).
 
 **Fichiers :** `tokens.toml` (`radio_dot` 6 et `slider_bar` 22 en confortable ; 6 et 18 en compact), avec
 `generated/` et `tests/golden/` par la chaîne ; `coque/Composants/` (`Case`, nouveau `Radio`, `Curseur` ou
@@ -347,11 +347,11 @@ nouvelle `Jauge`, `Champ`, `Onglets`, `Onglet`, `qmldir`) ; la planche ; les tes
 - [ ] **Étape 3 :** `make test && make check` ; captures par l'IPC de la planche, regardées une à une.
 - [ ] **Étape 4 : valider** : « Deuxième itération visuelle : coche dessinée, radio, jauge, champ sans anneau
   (L2-01) ».
-- [ ] **Étape 5 :** troisième validation à l'écran par Nicolas.
+- [ ] **Étape 5 :** troisième validation à l'écran par JuneI.
 
 ### Tâche 9 quater : retouches et contrôles de fenêtre
 
-Après la troisième validation de Nicolas (conception v0.6, § 7.10).
+Après la troisième validation de JuneI (conception v0.6, § 7.10).
 
 **Fichiers :** `tokens.toml` (`slider_bar_icon` 14/12, `pastille` 12/12, `stepper_width` 16/14), la chaîne ;
 `coque/Composants/` (`Jauge`, `Onglets`, `Onglet`, nouveaux `Pastilles`, `Compteur`, `Deroulant`, `qmldir`) ;
@@ -377,11 +377,11 @@ tests.
 - [ ] **Étape 2 :** les quatre composants.
 - [ ] **Étape 3 :** `make test && make check` ; captures ; relevé `mesure.sh` de la page, roue visible.
 - [ ] **Étape 4 : valider** : « Infobulle, recherche, indicateur d'activité, section dépliable (L2-01) ».
-- [ ] **Étape 5 :** quatrième validation à l'écran par Nicolas.
+- [ ] **Étape 5 :** quatrième validation à l'écran par JuneI.
 
 ### Tâche 9 sexies : quatrième itération
 
-Après la quatrième validation de Nicolas (conception v0.7, § 7.10).
+Après la quatrième validation de JuneI (conception v0.7, § 7.10).
 
 **Fichiers :** `tokens.toml` (`toggle_size` 32/28 ; section `[pastilles]` avec `hover_lightness_delta` et
 `pressed_lightness_delta`), `motion.toml` si la période change, la chaîne ; `coque/Composants/` (`Activite`,
@@ -393,7 +393,7 @@ Après la quatrième validation de Nicolas (conception v0.7, § 7.10).
 - [ ] **Étape 3 :** `make test && make check` ; captures ; relevé `mesure.sh`, anneau en marche.
 - [ ] **Étape 4 : valider** : « Quatrième itération : anneau d'activité, pastilles contrastées, bascule à
   glyphe (L2-01) ».
-- [ ] **Étape 5 :** cinquième validation à l'écran par Nicolas.
+- [ ] **Étape 5 :** cinquième validation à l'écran par JuneI.
 
 ### Tâche 10 : décision du retour au repos, documentation
 
@@ -403,7 +403,7 @@ faits ; L2-19 : référence `notifications.jpg` de shoddyconfection962) ; direct
 étape) ; bible, chapitre 7 et annexe E (focus des rangées : contour intérieur ; `controlRaised`) ; versions et
 historiques de chaque document ; conception passée au statut « implémentée ».
 
-- [ ] **Étape 1 :** figer le choix de Nicolas : `Etat` emploie `transitions.state.<choix>` au retour au repos ;
+- [ ] **Étape 1 :** figer le choix de JuneI : `Etat` emploie `transitions.state.<choix>` au retour au repos ;
   supprimer `Reglage` et l'interrupteur de la planche ; `make test` passe.
 - [ ] **Étape 2 :** D82 consigne : la base `QtQuick.Templates` et ses mesures, l'import côte à côte, le rôle
   `controlRaised`, le focus des rangées, la logique des sélections, l'`overlay` complète, `ColorImage` et son

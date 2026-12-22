@@ -26,7 +26,7 @@ Quickshell, GTK 3 et 4 (`settings.ini`, `gsettings`).
 - Graisse unique, `regular` par défaut, lue dans la table ; variante pleine tirée de `fill`.
 - `make install` ne touche jamais au réseau ; seul `make phosphor`, lancé à la main, télécharge.
 - `generated/` ne s'édite jamais à la main (D77) : il se régénère.
-- Qt hors périmètre (thème de plateforme reporté, décision de Nicolas) ; aucun paquet ajouté.
+- Qt hors périmètre (thème de plateforme reporté, décision de JuneI) ; aucun paquet ajouté.
 - Règles du dépôt : chaque fonction commentée (titre et rôle, entrées, sortie, erreurs, dépendances), code minimal,
   français accentué dans le code, les commentaires et les messages ; commits signés
   `Co-Authored-By: <modèle> <noreply@anthropic.com>`.
@@ -35,7 +35,7 @@ Quickshell, GTK 3 et 4 (`settings.ini`, `gsettings`).
 
 1. Un nom ajouté à `icones.js` ou à un QML de production sans ligne dans la table : `make test` doit échouer, pas
    la barre retomber en silence sur Adwaita (tâche 4).
-2. Un `~/.config/gtk-3.0/settings.ini` ou `gtk-4.0/settings.ini` déjà écrit par Nicolas ou par une application :
+2. Un `~/.config/gtk-3.0/settings.ini` ou `gtk-4.0/settings.ini` déjà écrit par JuneI ou par une application :
    refus avec message, jamais d'écrasement (tâche 3).
 3. `$XDG_DATA_HOME` défini : le thème va dessous, pas dans `~/.local/share` (tâche 3).
 4. Un nom Phosphor de la table absent des SVG versionnés, dans l'une des deux graisses : le générateur échoue avec un
@@ -191,20 +191,20 @@ Quickshell, GTK 3 et 4 (`settings.ini`, `gsettings`).
   attendu : tests verts, `journalctl --user -u dunei-coque -n 50` sans avertissement d'icône introuvable.
 - [x] **Étape 5 : valider** et commit.
 
-### Tâche 5 : recette à l'écran avec Nicolas
+### Tâche 5 : recette à l'écran avec JuneI
 
 Aucun code ; ce qui est constaté va dans le carnet.
 
 - [x] **Étape 1 : mesure** `coque/outils/mesure.sh` avant (sur `main`) et après ; relever PSS et processeur.
 - [x] **Étape 2 : barre au jour et à la nuit**, capturée avec grim à l'échelle réelle (région de la barre), en
   `regular` ; puis, pour comparer, `graisse = "light"` et `"bold"` dans la table, `make phosphor icones install`,
-  redémarrage de la coque, capture ; trois captures côte à côte montrées à Nicolas. Il choisit ; la table garde son
+  redémarrage de la coque, capture ; trois captures côte à côte montrées à JuneI. Il choisit ; la table garde son
   choix, `make phosphor icones` remet le dépôt à cette seule graisse.
 - [x] **Étape 3 : GTK** : sélecteur de fichiers de Firefox (Ctrl+O), capturé ; loupe et effacement viennent de DuneI,
   dossiers d'Adwaita, aucun carré vide.
 - [x] **Étape 4 : retour arrière** : `gsettings set org.gnome.desktop.interface icon-theme Adwaita`, constater dans
   Firefox, puis `make install` remet DuneI.
-- [x] **Étape 5 : validation** de Nicolas à l'écran, notée telle quelle.
+- [x] **Étape 5 : validation** de JuneI à l'écran, notée telle quelle.
 
 ### Tâche 6 : documentation
 
@@ -217,9 +217,9 @@ Aucun code ; ce qui est constaté va dans le carnet.
 - [x] **Étape 2 : backlog** : L4-12 « en cours (D101) », première tranche décrite ; nouvelle ligne pour le thème de
   plateforme Qt de toute la session (`QT_QPA_PLATFORMTHEME`, polices, couleurs, dialogues ; Dolphin), au numéro
   libre suivant du lot 2 ; décompte d'éléments mis à jour.
-- [x] **Étape 3 : bible, chapitre 9** : trait de Phosphor non calé au pixel sous 24 px, si Nicolas l'a accepté ;
+- [x] **Étape 3 : bible, chapitre 9** : trait de Phosphor non calé au pixel sous 24 px, si JuneI l'a accepté ;
   emplacement de la table et des sources.
 - [x] **Étape 4 : carnet** : section de la feature, mesures, captures, recette ; **notes de direction** : paragraphe
-  du jour, dernier paragraphe « Prochaine étape : L2-11 », en rappelant ce que Nicolas a dit de `nmtui`, du partage
+  du jour, dernier paragraphe « Prochaine étape : L2-11 », en rappelant ce que JuneI a dit de `nmtui`, du partage
   de connexion et des notifications.
 - [ ] **Étape 5 : valider**, pousser la branche, ouvrir la PR.

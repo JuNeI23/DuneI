@@ -48,7 +48,7 @@ Cette fonctionnalité :
 
 ## 2. Décisions prises pendant la conception
 
-Arbitrées par Nicolas pendant le brainstorming du 2026-10-15 ; elles entrent au journal à partir de D41.
+Arbitrées par JuneI pendant le brainstorming du 2026-10-15 ; elles entrent au journal à partir de D41.
 
 | Sujet | Décision | Écarté |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Arbitrées par Nicolas pendant le brainstorming du 2026-10-15 ; elles entrent au
 | Couvercle, bouton marche, batterie critique | Tableau de la section 3.5 | Bouton marche inerte ; hibernation |
 | Service d'inactivité | `hypridle` 0.1.8 (dépôt officiel) : paliers conditionnés par `condition_cmd`, trois familles de blocages, attente du verrouillage avant la veille | `stasis` (AUR seul, format propre, sondages coûteux) ; `swayidle` (aucun blocage D-Bus ni logind, bascule à écrire) |
 | Verrouilleur provisoire | `hyprlock` 0.9.6 : net à l'échelle 1,25, signal de verrouillage reconnu par hypridle | `swaylock`, `waylock` (attente à régler soi-même, empreinte séquentielle) ; `gtklock` (sans version depuis 2024) |
-| Esthétique de hyprlock | **Non close ici.** Configuration minimale ; Nicolas accepte d'investir de la ressource machine dans l'esthétique du verrouillage, à reprendre plus tard | — |
+| Esthétique de hyprlock | **Non close ici.** Configuration minimale ; JuneI accepte d'investir de la ressource machine dans l'esthétique du verrouillage, à reprendre plus tard | — |
 | Couvercle | logind décide de la veille, Hyprland gère seulement l'affichage | Hyprland seul, par blocage de logind (plus de veille hors session) |
 | Bouton marche | Fichier de configuration logind, `HandlePowerKey=suspend` | Touche liée dans Hyprland (action doublée) |
 | Fichiers système | `make install` les déploie, avec `sudo` seulement si nécessaire | Cible séparée ; étape manuelle du carnet |
@@ -236,7 +236,7 @@ choix esthétique : ses couleurs ne sont pas des valeurs de design et seront rem
   absent ; atténuation puis restauration ; seconde atténuation sans nouvel enregistrement ; machine sans
   clavier rétroéclairé.
 
-**Recette à l'écran, avec Nicolas**
+**Recette à l'écran, avec JuneI**
 
 1. Échelle jouée avec une source de délais raccourcis, temporaire et jamais commitée.
 2. Débranchement du secteur pendant l'inactivité.
@@ -268,7 +268,7 @@ choix esthétique : ses couleurs ne sont pas des valeurs de design et seront rem
   pour cette variable ; sans conséquence pour `hypridle.conf` (point 6 de la section 3.11).
 - **Blocage vidéo.** Le journal montre le blocage par D-Bus de Firefox (« ScreenSaver inhibit: true ») et
   aucune action de l'échelle pendant la lecture plein écran ; la reprise de l'échelle après la pause est
-  constatée par Nicolas, sans trace au journal.
+  constatée par JuneI, sans trace au journal.
 - **Recette avec écran externe en attente.** Le critère 6, la veille avec écran externe et le comportement de
   `hl.on` et des liaisons au rechargement avec le couvercle restent à faire dès qu'un écran est disponible.
 

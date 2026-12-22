@@ -646,7 +646,7 @@ class PopoverTest(EssaiCoque, unittest.TestCase):
         self.assertTrue(self.recherche())
 
     def test_contenu(self):
-        # Retours de Nicolas : la bascule à glyphe remplace l'interrupteur (allumée, radio en marche) ; plus d'IP
+        # Retours de JuneI : la bascule à glyphe remplace l'interrupteur (allumée, radio en marche) ; plus d'IP
         # ni d'« Autre réseau… » ; « Réglages réseau… » sans chevron ; le cadre se tient à la marge de tuilage du
         # bord de l'écran ; la recherche porte son infobulle.
         p = self.ouvrir()
@@ -2315,7 +2315,7 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
 
     def test_repli_sans_traine(self):
         # Le repli du réseau joint finit d'un seul geste : le ressort se pose sous le seuil de repos des jetons, en
-        # pixels, au lieu de laisser traîner une bande de contenu et le filet suivant (L2-68, signalé par Nicolas).
+        # pixels, au lieu de laisser traîner une bande de contenu et le filet suivant (L2-68, signalé par JuneI).
         self.deplier_joint(lambda d: d.get("charge") and d.get("lu"), "dépliant ouvert et profil lu")
         self.depliant(lambda d: d["montre"] > 100, "dépliant entièrement montré")
         self.ipc("essai", "basculer", "wifi-1")

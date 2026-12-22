@@ -9,8 +9,8 @@ ses couleurs par ressort (D268), mais le reste de l'écran suit en désordre : l
 le `color-scheme`, les applications GTK4 par la pulsation `reduced-motion`, KDE puis kitty, l'un après l'autre (D267).
 Pendant 0,6 à 1,7 s, on voit un écran à moitié jour, à moitié nuit.
 
-Nicolas veut qu'à l'appui sur la bascule, ce passage devienne une belle transition. La forme n'était pas arrêtée : une
-veille l'a établie (voir Repérage), et Nicolas a choisi, sur une maquette animée tournant sur deux vraies captures de
+JuneI veut qu'à l'appui sur la bascule, ce passage devienne une belle transition. La forme n'était pas arrêtée : une
+veille l'a établie (voir Repérage), et JuneI a choisi, sur une maquette animée tournant sur deux vraies captures de
 son écran, l'onde à crête lumineuse, frange à l'accent, en 1 000 ms.
 
 Le principe : l'écran est figé par une capture posée au-dessus de tout, le thème bascule dessous, à l'abri ; une fois
@@ -22,12 +22,12 @@ s'étendant, une crête lumineuse à son front.
 - À l'appui sur le glyphe jour/nuit de la barre, ou sur les commandes « Thème jour » et « Thème nuit » du lanceur,
   l'écran passe d'un thème à l'autre par une onde circulaire qui part du glyphe, sans qu'aucun rechargement
   d'application ne se voie.
-- La vague ne part qu'une fois le rechargement fini (approche A, choisie par Nicolas).
+- La vague ne part qu'une fois le rechargement fini (approche A, choisie par JuneI).
 - Mouvement réduit respecté, coût au repos nul ou négligeable, coût pendant la vague relevé (D80).
 
 ## Non-objectifs
 
-- Le déclenchement automatique à heure fixe ou au coucher du soleil, écarté par Nicolas (fiche du démon de thème).
+- Le déclenchement automatique à heure fixe ou au coucher du soleil, écarté par JuneI (fiche du démon de thème).
 - Les changements de famille et de teinte : ils gardent le glissement par ressort de D268, sans vague.
 - `dunei-theme jour|nuit|bascule` lancé hors de la coque (terminal, script) : il bascule comme aujourd'hui, sans vague.
 
@@ -76,7 +76,7 @@ s'étendant, une crête lumineuse à son front.
 La forme et sa technique sont liées : la crête déforme l'image, ce qu'un masque QML (`MultiEffect.maskSource`) ne sait
 pas faire. Le shader s'impose ; le choix portait sur le moment du départ.
 
-- **A. Attendre la fin du rechargement** — retenue par Nicolas. La vague part après le signal de fin, plus une marge
+- **A. Attendre la fin du rechargement** — retenue par JuneI. La vague part après le signal de fin, plus une marge
   pour le redessin, avec un plafond. Révélation toujours propre ; en échange, la vague démarre environ 0,8 s après le
   clic, parfois jusqu'à 1,8 s, l'écran restant figé mais identique.
 - **B. Délai fixe court** (environ 300 ms). Réponse presque immédiate, mais une application en retard peut changer de
@@ -118,13 +118,13 @@ pas faire. Le shader s'impose ; le choix portait sur le moment du départ.
 - `motion.toml`, table propre à la vague, rattachée à `spectacle` : durée 1 000 ms, courbe de Bézier, marge de
   redessin, plafond d'attente 2 000 ms. `motion.toml` ne porte aujourd'hui que des ressorts et `generate_motion.py`
   ne contrôle aucune courbe : la courbe est un ajout, avec une règle neuve qui refuse une courbe linéaire (décision
-  de Nicolas, ci-dessous).
+  de JuneI, ci-dessous).
 - Géométrie de l'onde (demi-largeur de crête, déplacement, adoucissement, intensité de frange) : dans les jetons, pas en
   dur dans le shader ; le shader les reçoit en uniformes.
 
-### Courbe à durée fixe, nouvelle règle de la bible (décision de Nicolas)
+### Courbe à durée fixe, nouvelle règle de la bible (décision de JuneI)
 
-Tout le mouvement de DuneI est fait de ressorts. Nicolas a choisi d'ajouter une règle plutôt que d'approcher la vague
+Tout le mouvement de DuneI est fait de ressorts. JuneI a choisi d'ajouter une règle plutôt que d'approcher la vague
 par un ressort, qui démarrerait vite et changerait le mouvement jugé sur la maquette : **`spectacle` peut porter une
 courbe à durée fixe** (durée et Bézier), réservée aux moments sans contenu. `generate_motion.py` gagne un contrôle qui
 refuse une courbe linéaire et toute courbe hors de `spectacle` ; le chapitre 6 de la bible l'énonce.
@@ -140,7 +140,7 @@ refuse une courbe linéaire et toute courbe hors de `spectacle` ; le chapitre 6 
   l'IPC (`commandes.json` : `ipc` au lieu de `commande` pour `theme-jour` et `theme-nuit`).
 - Origine : le centre du glyphe jour/nuit de la barre de chaque écran. Le lanceur part du glyphe de l'écran actif.
 
-## Décisions de Claude, à vérifier par Nicolas
+## Décisions de Claude, à vérifier par JuneI
 
 - **Glyphe toujours cliquable.** Pendant la vague, la région de saisie du calque laisse passer la zone du glyphe
   jour/nuit de la barre, pour que le geste d'interruption reste possible à la souris.
@@ -192,7 +192,7 @@ refuse une courbe linéaire et toute courbe hors de `spectacle` ; le chapitre 6 
 ## Écarts de l'exécution
 
 - Le shader n'échantillonne que l'image figée : derrière le front, l'écran réel paraît net (rendu de la maquette v2,
-  validé par Nicolas avant le code).
+  validé par JuneI avant le code).
 - Sous mouvement réduit, l'onde garde sa phase et dure le fondu réduit ; le calque fait le fondu de l'image.
 - La frange prend `Theme.color.accentStandalone` : Theme remplace ses jetons d'un bloc, et le thème d'arrivée est
   appliqué quand l'onde part.

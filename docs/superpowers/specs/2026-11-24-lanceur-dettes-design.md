@@ -11,7 +11,7 @@ position, si bien qu'Entrée pouvait lancer le voisin de ce que l'on visait quan
 ## Objectifs
 
 1. **(a) La sélection suit le résultat.** Quand la liste ou l'accueil change sans nouvelle frappe, la sélection reste
-   sur la clé du résultat choisi (règle choisie par Nicolas, option 1). Exception : tant que l'on n'a rien bougé
+   sur la clé du résultat choisi (règle choisie par JuneI, option 1). Exception : tant que l'on n'a rien bougé
    depuis la dernière frappe, un calcul qui arrive en tête prend la sélection. Une nouvelle frappe remet la sélection
    en tête ; un résultat disparu laisse la place à son voisin. Dans l'aperçu, la vignette choisie suit de même
    l'adresse de sa fenêtre.
@@ -38,7 +38,7 @@ Tout changement visible hors (a) et (c) : tailles, survols, anneau et médaillon
 
 ## Approches de (a)
 
-1. Suivre la clé, sauf pour un calcul arrivant en tête sans mouvement — **choisie par Nicolas** : Entrée lance ce que
+1. Suivre la clé, sauf pour un calcul arrivant en tête sans mouvement — **choisie par JuneI** : Entrée lance ce que
    l'on voit, et un calcul reste à une touche.
 2. Suivre la clé sans exception — plus simple, mais il faut remonter pour prendre un calcul arrivé après.
 3. Rester en tête tant que l'on n'a pas bougé — un nouveau venu peut prendre de vitesse la frappe d'Entrée.
@@ -54,4 +54,4 @@ Noms internes, forme exacte des tests. Décisions au journal : D216 (sélection 
 
 | Version | Date | Objet |
 |---|---|---|
-| 1.0 | 2026-11-24 | Conception validée par Nicolas (option 1) |
+| 1.0 | 2026-11-24 | Conception validée par JuneI (option 1) |

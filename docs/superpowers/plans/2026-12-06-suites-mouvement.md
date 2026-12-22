@@ -281,7 +281,7 @@ essais Python `unittest` sur les coques d'essai (plateforme offscreen).
 - [ ] **Étape 5 : suite complète.** `make check` et `make test` → verts ; un rouge sans lien avec la branche est
   signalé, pas contourné.
 - [ ] **Étape 6 : relecture finale** de toute la branche par un relecteur neuf, corrections, puis push et PR ;
-  recette à l'écran par Nicolas (fiche, section 7) avant toute fusion.
+  recette à l'écran par JuneI (fiche, section 7) avant toute fusion.
 
 ## Historique des versions
 

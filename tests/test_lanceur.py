@@ -607,7 +607,7 @@ class SourcesTest(EssaiCoque, unittest.TestCase):
 
     essai = ROOT / "coque" / "Lanceur" / "essai" / "sources"
     teintes = ()
-    # Ni compositeur ni écran : les sources ne doivent rien lire de la session de Nicolas.
+    # Ni compositeur ni écran : les sources ne doivent rien lire de la session de JuneI.
     environnement = {"WAYLAND_DISPLAY": None, "QT_QPA_PLATFORM": "offscreen"}
 
     def setUp(self):
@@ -754,7 +754,7 @@ class SourcesTest(EssaiCoque, unittest.TestCase):
 
 
 def plein_ecran() -> bool:
-    """Dit si la fenêtre active de la session est en plein écran, pour ne jamais couvrir Nicolas pendant qu'il regarde
+    """Dit si la fenêtre active de la session est en plein écran, pour ne jamais couvrir JuneI pendant qu'il regarde
     une vidéo ou travaille en plein écran.
 
     Entrées : aucune. Sortie : vrai si hyprctl rend une fenêtre active au plein écran non nul ; faux sinon, ou si

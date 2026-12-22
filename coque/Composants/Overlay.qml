@@ -56,7 +56,7 @@ import "forme.js" as Forme
 //           destruction.
 // Sorties : ferme(), émis à chaque fermeture, quelle qu'en soit la cause ; margeEcran, écart que garde le cadre
 //           d'un overlay ancré dans un calque (la barre) avec chaque bord de l'écran quand il y est serré,
-//           space.scale[1] (8), à la demande de Nicolas (L2-11 : le popover réseau ne colle plus au bord droit) ;
+//           space.scale[1] (8), à la demande de JuneI (L2-11 : le popover réseau ne colle plus au bord droit) ;
 //           sous une fenêtre flottante, le compositeur garde la fenêtre dans l'écran sans marge ; chargeur, le LazyLoader de la
 //           fenêtre, exposé pour les essais et les relevés de mémoire ; fenetreAttention (un porteur de
 //           FenetreAttention) et fenetreContextuel, les composants que le chargeur instancie, internes à la

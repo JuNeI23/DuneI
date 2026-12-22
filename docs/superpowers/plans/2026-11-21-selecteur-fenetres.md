@@ -214,7 +214,7 @@ Construction (au patron de `coque/Lanceur/Lanceur.qml` et `FenetreLanceur.qml`, 
   décisions de recette au besoin), backlog (L2-17 fait, dettes relevées), carnet (section de la coque : le
   raccourci et la procédure), Notes de direction (paragraphe d'avancement ; dernier paragraphe : prochaine étape).
 
-- [ ] **Étape 1 :** recette à l'écran avec Nicolas sur les bureaux 1 à 4 : les trois gestes de l'essai, le tap
+- [ ] **Étape 1 :** recette à l'écran avec JuneI sur les bureaux 1 à 4 : les trois gestes de l'essai, le tap
   bref (aucun éclair), un geste long avec défilement (plus de fenêtres que l'écran n'en tient), la souris,
   l'aspect contre la bible et le croquis. Corrections éventuelles, chacune commitée.
 - [ ] **Étape 2 :** documentation, version et historique de chaque document touché.

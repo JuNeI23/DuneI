@@ -527,7 +527,7 @@ Tâche ajoutée par décision du contrôleur, sur les défauts relevés par la t
 ## Après les tâches
 
 `make check` ; relecture finale de la branche ; proposition de `make install`, avec redémarrage de la coque, demandée
-à Nicolas ; recette à l'écran par Nicolas (vrai mot de passe tapé par lui, après annonce du risque `faillock`) ;
+à JuneI ; recette à l'écran par JuneI (vrai mot de passe tapé par lui, après annonce du risque `faillock`) ;
 fusion de la PR #78 ; procédure après fusion du carnet.
 
 ## Historique des versions

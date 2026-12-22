@@ -24,7 +24,7 @@ tourner un second PamContext (`Empreinte.qml`) en parallèle de `Saisie.qml`, pi
 - Chaque fonction commentée (titre, rôle, entrées, sorties, erreurs, dépendances), phrases complètes.
 - `generated/` ne s'édite jamais : `make motion`, `make phosphor` le régénèrent.
 - En cours de tâche, seuls les modules de test touchés ; la suite complète (`make test`) une fois avant la PR.
-- Pas d'essai PAM réel sans annoncer le risque `faillock` à Nicolas ; les essais au doigt se font avec lui.
+- Pas d'essai PAM réel sans annoncer le risque `faillock` à JuneI ; les essais au doigt se font avec lui.
 
 ## Points de vigilance
 
@@ -122,7 +122,7 @@ tourner un second PamContext (`Empreinte.qml`) en parallèle de `Saisie.qml`, pi
 - [ ] **Étape 2 :** `python -m unittest tests.test_verrou` → échecs.
 - [ ] **Étape 3 :** écrire le composant, `abandonner()`, le câblage, les jetons ; `make motion`.
 - [ ] **Étape 4 :** tests verts ; `make check`.
-- [ ] **Étape 5 :** essai réel avec Nicolas (après `make install`, tâche 7, ou par la coque d'essai si elle suffit) :
+- [ ] **Étape 5 :** essai réel avec JuneI (après `make install`, tâche 7, ou par la coque d'essai si elle suffit) :
   verrouiller, poser le doigt ; verrouiller, taper puis Entrée et poser le doigt pendant la vérification ;
   `faillock --user $USER` vide. Puis veille, reprise, doigt.
 - [ ] **Étape 6 :** commit.
@@ -145,7 +145,7 @@ date (sous le média s'il est visible), au-dessus du champ, centré.
   (`Theme.reglages.medallionGlyph` si c'est bien 18, sinon le jeton existant le plus proche, jamais un nombre en dur).
 - [ ] **Étape 4 :** tests verts ; `make golden` si une référence dorée du verrou change, à justifier.
 - [ ] **Étape 5 :** capture réelle (grim, fenêtre visée par son adresse) du glyphe au refus, à côté de l'horloge,
-  comparée à la fiche ; montrer à Nicolas, ajuster la taille par jeton s'il le demande.
+  comparée à la fiche ; montrer à JuneI, ajuster la taille par jeton s'il le demande.
 - [ ] **Étape 6 :** commit.
 
 ### Tâche 5 : l'île d'autorisation et le doigt
@@ -168,7 +168,7 @@ date (sous le média s'il est visible), au-dessus du champ, centré.
   ni journalisé ni exposé par l'IPC (même règle que le texte saisi, l. 15 d'`Autorisation.qml`).
 - [ ] **Étape 2 :** `python -m unittest tests.test_autorisation` → échecs.
 - [ ] **Étape 3 :** implémenter. **Étape 4 :** tests verts.
-- [ ] **Étape 5 :** essai réel avec Nicolas (piles de la tâche 1 posées) : `pkexec true` au doigt ; `pkexec true`,
+- [ ] **Étape 5 :** essai réel avec JuneI (piles de la tâche 1 posées) : `pkexec true` au doigt ; `pkexec true`,
   taper la phrase et Entrée pendant l'attente → acceptée au plus tard 10 s après ; annulation pendant l'attente ;
   `faillock` vide.
 - [ ] **Étape 6 :** commit.
@@ -183,7 +183,7 @@ date (sous le média s'il est visible), au-dessus du champ, centré.
   si hyprlock n'affiche ces messages que par une étiquette `$FPRINTPROMPT`, l'ajouter sous le champ, avec les
   couleurs et la police déjà utilisées dans le fichier. Commentaire L2-37 à la place de « feature à part ».
 - [ ] **Étape 3 :** `hyprlock --help`/essai à blanc impossible sans verrouiller : vérifier la syntaxe par
-  `hyprlock -c config/hypr/hyprlock.conf --immediate` **seulement avec Nicolas**, qui déverrouille au doigt ; sinon
+  `hyprlock -c config/hypr/hyprlock.conf --immediate` **seulement avec JuneI**, qui déverrouille au doigt ; sinon
   noter « non éprouvé » au carnet.
 - [ ] **Étape 4 :** commit.
 
@@ -197,7 +197,7 @@ libellés du doigt) ; notes de direction (état et prochaine étape) ; versions 
 - [ ] **Étape 1 :** `make test` complet → vert.
 - [ ] **Étape 2 :** `make install` (pose les piles et remplace celles de l'essai manuel) ; `diff` des trois piles
   posées avec `systeme/` ; aucun avis `pam-derive`.
-- [ ] **Étape 3 :** recette avec Nicolas : verrou (doigt, refus visible, mot de passe, veille), île, `sudo`, secours.
+- [ ] **Étape 3 :** recette avec JuneI : verrou (doigt, refus visible, mot de passe, veille), île, `sudo`, secours.
 - [ ] **Étape 4 :** documents ; commit ; PR ; relecture finale ; fusion après validation à l'écran (CLAUDE.md, D32).
 
 ## Historique des versions

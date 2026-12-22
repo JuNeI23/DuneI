@@ -257,7 +257,7 @@ Bascule d'un bloc : `tokens` est remplacé par un seul objet après `JSON.parse`
 - [ ] **Étape 1 :** écrire la planche et son script ; `planche.sh` puis `planche.sh teinte 200` : la planche
   bascule d'un bloc ; capture grim des deux teintes dans `.superpowers/preview/`.
 - [ ] **Étape 2 :** relevé par `coque/outils/mesure.sh` : processeur au repos et PSS de la planche.
-- [ ] **Étape 3 : validation à l'écran par Nicolas** (conception § 9, points 2 à 5) : comparaison avec GTK
+- [ ] **Étape 3 : validation à l'écran par JuneI** (conception § 9, points 2 à 5) : comparaison avec GTK
   et Hyprland, bascule de teinte en direct, fichier corrompu sans effet, bouton d'essai interrompu en vol.
   Ne pas passer à la suite sans son accord.
 - [ ] **Étape 4 :** `make check` ; commit « Planche de contrôle des tokens de la coque (L2-34) ».
@@ -269,7 +269,7 @@ variable `DUNEI_TOKENS_DIR`, lancement de la planche, relevés, choix d'import),
 et historique), journal (D81 : combinaisons d'états générées et interpolation sRGB mesurée à ΔE 0,013, JSON
 surveillé plutôt que QML généré, emplacement `~/.config/dunei/`, anneau de focus sur l'accent autonome,
 `ring_offset_row`), Notes de direction (état d'avancement ; dernier paragraphe : prochaine étape L2-01),
-bible ch. 7 (préciser « anneau 2 px accent autonome » si Nicolas l'a validé à l'écran, version et historique),
+bible ch. 7 (préciser « anneau 2 px accent autonome » si JuneI l'a validé à l'écran, version et historique),
 conception (statut « implémentée », version 0.3).
 
 - [ ] **Étape 1 :** écrire ces mises à jour, chaque document avec son numéro de version et sa ligne d'historique.

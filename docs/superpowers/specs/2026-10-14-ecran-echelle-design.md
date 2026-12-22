@@ -20,7 +20,7 @@ Cette fonctionnalité :
 **Critères de réussite**
 
 1. Sur `caladan`, `hyprctl monitors` montre `eDP-1` en `1920x1200@60`, position `0x0`, à l'échelle
-   validée par Nicolas.
+   validée par JuneI.
 2. Une sortie virtuelle créée par `hyprctl output create headless` s'allume à droite de `eDP-1`, en mode
    préféré, à l'échelle automatique.
 3. Un bureau envoyé sur cette sortie revient sur `eDP-1` quand la sortie est supprimée.
@@ -35,7 +35,7 @@ Cette fonctionnalité :
 **Hors périmètre**
 
 - Le couvercle : extinction de l'écran interne quand un écran externe est branché. Reporté à L1-09
-  (veille), décision de Nicolas.
+  (veille), décision de JuneI.
 - La duplication d'écran : action manuelle de l'interface d'agencement (L3-10).
 - Le panneau « Écrans » des réglages (lot 5) et le partage d'écran (L3-02).
 - La règle d'un écran externe fixe : aucun n'est disponible aujourd'hui. Son emplacement est préparé et
@@ -46,7 +46,7 @@ Cette fonctionnalité :
 
 | Sujet | Décision | Raison |
 | --- | --- | --- |
-| Usage des écrans | Écran interne, écran fixe éventuel, écrans de passage | Réponse C de Nicolas |
+| Usage des écrans | Écran interne, écran fixe éventuel, écrans de passage | Réponse C de JuneI |
 | Écran inconnu | Étend à droite, mode préféré, échelle `auto` | Le cas utile en présentation ; la duplication relève de L3-10 |
 | Couvercle | Non traité ici | Reporté à L1-09 avec la veille |
 | Test d'un écran externe | Sortie virtuelle `headless` ; test réel plus tard | Aucun écran externe disponible |
@@ -118,7 +118,7 @@ hl.monitor({ output = "eDP-1", mode = "1920x1200@60", position = "0x0", scale = 
 "config/hypr/machines")`, et la boucle applique la règle existante à chacun (lien créé s'il est absent,
 refus s'il existe sans pointer vers le dépôt). Le reste de `deploy.py` est inchangé.
 
-Le bloc `MONITORS` de `~/.config/hypr/generique.lua` est retiré à la main, après accord de Nicolas :
+Le bloc `MONITORS` de `~/.config/hypr/generique.lua` est retiré à la main, après accord de JuneI :
 sans lui, la règle commune de DuneI est la seule règle de repli. Ce retrait ne change rien au résultat,
 puisque DuneI est chargé après et redéclare la même sortie ; il applique D21.
 
@@ -140,8 +140,8 @@ puisque DuneI est chargé après et redéclare la même sortie ; il applique D21
 ## 7. Validation à l'écran
 
 Les échelles candidates sont essayées à chaud en modifiant `machines/caladan.lua`, sur l'usage réel de
-Nicolas : terminal, navigateur, deux fenêtres côte à côte. Une capture grim par échelle sert à ma
-vérification. Nicolas choisit ; la valeur et son jugement entrent au journal.
+JuneI : terminal, navigateur, deux fenêtres côte à côte. Une capture grim par échelle sert à ma
+vérification. JuneI choisit ; la valeur et son jugement entrent au journal.
 
 ## 8. Documentation
 
@@ -160,7 +160,7 @@ vérification. Nicolas choisit ; la valeur et son jugement entrent au journal.
 
 Branche `feat/ecran-echelle`, partie de `main` à jour. Elle porte aussi l'ajout à `CLAUDE.md` (l'enjeu
 de chaque feature est expliqué avant toute question). Une seule PR, ouverte après la validation à
-l'écran. Nicolas la fusionne.
+l'écran. JuneI la fusionne.
 
 ## Historique des versions
 

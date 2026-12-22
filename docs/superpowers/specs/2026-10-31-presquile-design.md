@@ -4,16 +4,16 @@ Version 1.3 — 2026-10-31. Éléments du backlog : L2-46 (la presqu'île), L2-1
 
 ## 1. Objet et raison
 
-Depuis D93, l'indicateur de bureaux a quitté la barre système : aujourd'hui, rien à l'écran ne dit à Nicolas
+Depuis D93, l'indicateur de bureaux a quitté la barre système : aujourd'hui, rien à l'écran ne dit à JuneI
 sur quel bureau il se trouve. La presqu'île est la seconde surface de la coque, posée au centre du haut de
 l'écran, plus haute que la barre. Elle comble ce manque, et elle pose une structure qui accueillera plus tard
 d'autres contenus (son, média, notifications), quitte à changer alors de taille à la manière de l'îlot
 dynamique.
 
-Nicolas change de bureau très souvent. La presqu'île doit donc rester discrète : elle ne grandit pas à chaque
+JuneI change de bureau très souvent. La presqu'île doit donc rester discrète : elle ne grandit pas à chaque
 changement, seul son contenu s'anime.
 
-## 2. Ce que Nicolas a fixé
+## 2. Ce que JuneI a fixé
 
 Arbitrages pris en séance du 2026-10-30 et du 2026-10-31, sur les planches
 `.superpowers/preview/presquile/formes.html` et `forme.html` :
@@ -30,7 +30,7 @@ Arbitrages pris en séance du 2026-10-30 et du 2026-10-31, sur les planches
    déclenche aucune animation de bureau. **Quand il est ouvert, la pilule garde sa forme mais prend la couleur
    des points inactifs** ; elle retrouve sa couleur à sa fermeture.
 7. **Forme : l'encoche continue** (variante D de `forme.html`). Une seule courbe douce, sans rupture, du bord
-   haut de l'écran jusqu'au corps, à la manière de l'encoche d'un MacBook adoucie. Nicolas demande « un beau
+   haut de l'écran jusqu'au corps, à la manière de l'encoche d'un MacBook adoucie. JuneI demande « un beau
    design pour sa forme », bien intégré : la courbe se juge à l'écran.
 8. **Interaction à la souris.** On peut agir sur la presqu'île avec la souris (§ 4.3).
 9. **Extensibilité exigée.** On doit pouvoir intégrer facilement d'autres modules, et la presqu'île doit pouvoir
@@ -56,7 +56,7 @@ Arbitrages pris en séance du 2026-10-30 et du 2026-10-31, sur les planches
   forme visible, de sorte que les clics à côté atteignent la barre ou les fenêtres. Aucun focus clavier.
 - Couche haute (`top`), comme la barre : une fenêtre en plein écran la recouvre, et elle disparaît donc avec la
   barre. *Choix du rédacteur*, qui tranche la question de couche laissée ouverte par D93.
-- La planche retenue mesurait 34 px de haut, plus que la barre de 28 px. **À la recette du 2026-10-31, Nicolas a
+- La planche retenue mesurait 34 px de haut, plus que la barre de 28 px. **À la recette du 2026-10-31, JuneI a
   ramené la hauteur à 28 px, celle de la barre** (D97) ; la largeur est conservée (corps de 95 px, 121 avec les
   évasements). Elle passe par-dessus le haut des fenêtres sans les pousser.
 
@@ -113,7 +113,7 @@ cinquième bureau naîtrait et la presqu'île mentirait :
 
 ## 5. Architecture pour la suite
 
-Nicolas exige qu'on puisse intégrer facilement d'autres modules et que la presqu'île change de taille. La
+JuneI exige qu'on puisse intégrer facilement d'autres modules et que la presqu'île change de taille. La
 structure se découpe donc en trois parties indépendantes :
 
 1. **La surface** (`Presquile`) : la fenêtre de calque, le masque, le placement. Elle ne sait rien du contenu.
@@ -145,7 +145,7 @@ comme pour la barre.
 
 ## 8. Recette à l'écran
 
-Nicolas valide à l'écran, sur `caladan` :
+JuneI valide à l'écran, sur `caladan` :
 
 - la forme et son intégration au bord haut, de nuit et de jour ;
 - les couleurs des points et de la pilule ;

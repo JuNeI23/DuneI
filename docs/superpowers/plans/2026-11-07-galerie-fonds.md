@@ -29,7 +29,7 @@ d'elle : la lire en entier avant toute tâche.
 - `generated/` ne s'édite jamais : `make tokens`, puis `make golden` si les instantanés changent, puis commit.
 - Formats acceptés : ceux de `dunei-fond` (JPEG, PNG, GIF, BMP, WebP, TIFF), filtres en minuscules et majuscules.
 - Tout mouvement passe par `Ressort` ; en mouvement réduit, seuls les ressorts `nature: "fondu"` animent.
-- Essais de coque : sur les bureaux 1 à 4, jamais en plein écran d'une fenêtre de Nicolas ; une fenêtre se vise par
+- Essais de coque : sur les bureaux 1 à 4, jamais en plein écran d'une fenêtre de JuneI ; une fenêtre se vise par
   son adresse Hyprland.
 - Chaque commit se termine par `Co-Authored-By: <modèle qui l'a écrit> <noreply@anthropic.com>`.
 
@@ -213,7 +213,7 @@ d'elle : la lire en entier avant toute tâche.
   `["dunei-fond", chemin]` sur le modèle d'`EtatReseau.qml:166-179`, `console.warn` en cas de code non nul. Ligne
   `SUPER + W` dans `raccourcis.lua`, `description = "Choisir le fond d'écran"`.
 - [x] **Étape 4 :** `make check` → tout passe.
-- [x] **Étape 5 : épreuve sur la machine** (Nicolas présent) : SUPER + W, puis une flèche sans clic. Si les flèches
+- [x] **Étape 5 : épreuve sur la machine** (JuneI présent) : SUPER + W, puis une flèche sans clic. Si les flèches
   n'arrivent pas, passer la presqu'île en `WlrKeyboardFocus.Exclusive` pendant l'ouverture et `None` sinon, ajouter
   `test_clavier_exclusif` (la propriété suit l'état) et consigner la raison au journal.
 - [x] **Étape 6 : commit** « Galerie : ouverture par SUPER + W, exclusivité et application (L2-60) ».
@@ -229,8 +229,8 @@ d'elle : la lire en entier avant toute tâche.
   lourds, générés par Pillow dans le bloc-notes) : délai entre `qs ipc call galerie basculer` et l'affichage des trois
   vignettes centrales (trace d'essai), mémoire PSS de la coque avant, pendant et 10 s après, processeur au repos après
   fermeture. Si l'ouverture dépasse la durée de l'étirement, ou si la mémoire ne redescend pas, s'arrêter et en parler à
-  Nicolas (fiche, « Les vignettes »).
-- [x] **Étape 2 : recette à l'écran** avec Nicolas, points 1 à 7 de la fiche ; régler `galerie.pas` et le seuil de la
+  JuneI (fiche, « Les vignettes »).
+- [x] **Étape 2 : recette à l'écran** avec JuneI, points 1 à 7 de la fiche ; régler `galerie.pas` et le seuil de la
   phase `entree` s'il le demande.
 - [x] **Étape 3 : documentation**, puis `make check`.
 - [ ] **Étape 4 : commit**, push, PR ; relecture finale ; fusion par `gh pr merge <n> --merge` après validation à
@@ -241,5 +241,5 @@ d'elle : la lire en entier avant toute tâche.
 | Version | Date | Changement |
 |---|---|---|
 | 0.1 | 2026-11-07 | Première version |
-| 0.2 | 2026-11-07 | Tâches 1 à 5 cochées, sauf la fusion ; la capture grim de la Tâche 3 est remplacée par la recette à l'écran, et l'épreuve du clavier de la Tâche 4 faite par Nicolas ; écarts consignés dans la fiche v0.3 et au journal (D124 à D131) |
+| 0.2 | 2026-11-07 | Tâches 1 à 5 cochées, sauf la fusion ; la capture grim de la Tâche 3 est remplacée par la recette à l'écran, et l'épreuve du clavier de la Tâche 4 faite par JuneI ; écarts consignés dans la fiche v0.3 et au journal (D124 à D131) |
 | 0.3 | 2026-11-07 | Correctifs de recette après les tâches : préchauffage, ancien contenu figé, surface de hauteur constante, `MemoryTHP=madvise` ; décisions D132 à D135 ; fiche en version 0.4 |

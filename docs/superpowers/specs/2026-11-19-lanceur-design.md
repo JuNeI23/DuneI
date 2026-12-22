@@ -6,7 +6,7 @@ Version 1.3 — 2026-11-23 · faite
 
 `SUPER + R` ouvre aujourd'hui wofi, une fenêtre GTK étrangère à DuneI : elle ne suit ni la bible, ni le moment jour/nuit,
 ni les ressorts de la coque. L2-16 remplace wofi par le lanceur de la coque, un overlay d'attention (bible, couche 3 :
-voile, focus clavier dès l'ouverture, un seul à la fois). Nicolas veut plus qu'une liste d'applications : un lieu
+voile, focus clavier dès l'ouverture, un seul à la fois). JuneI veut plus qu'une liste d'applications : un lieu
 mis en scène, d'où l'on lance, retrouve une fenêtre, exécute une commande DuneI ou fait un calcul et une conversion,
 sans quitter le clavier. Les maquettes v1 (trois partis sobres) ont été jugées « un peu trop sobres » ; la v3, qui
 reprend l'accueil de la mise en scène S et la scission de la mise en scène A de la v2, est validée à l'écran.
@@ -28,7 +28,7 @@ reprend l'accueil de la mise en scène S et la scission de la mise en scène A d
 - Émojis : un sélecteur à part, avec son propre raccourci (nouvelle ligne de backlog).
 - Commande shell, recherche web, préfixes de source : écartés, sans intérêt avec ce périmètre.
 - Sélecteur de fenêtres (L2-17), de bureaux, menu de déconnexion (L2-23) : d'autres overlays d'attention.
-- Vignettes vidéo en direct : Nicolas n'en veut pas.
+- Vignettes vidéo en direct : JuneI n'en veut pas.
 
 ## Anti-objectifs
 
@@ -45,7 +45,7 @@ reprend l'accueil de la mise en scène S et la scission de la mise en scène A d
 ### Mise en scène
 
 Trois partis sobres (v1 : pilule Spotlight, palette Raycast, hybride), puis trois mises en scène (v2 : S « Scène »
-avec un meilleur résultat en vedette, A « Aperçu » en deux colonnes, D « Dock » à médaillons grossissants). Nicolas a
+avec un meilleur résultat en vedette, A « Aperçu » en deux colonnes, D « Dock » à médaillons grossissants). JuneI a
 retenu un mélange : l'accueil de S, la scission de A dès qu'il y a une recherche. D, spectaculaire, montrait trop peu de
 résultats à la fois. Le tiroir attaché au bord de l'écran (Caelestia, Ax-Shell) a été écarté dès le repérage : il ne va
 pas avec le voile plein écran d'un overlay d'attention. Le repérage des rices (end-4, Caelestia, DankMaterialShell,
@@ -56,19 +56,19 @@ sur la seule ligne choisie (end-4) et le point qui signale une application ouver
 ### Conflit entre une application et ses fenêtres
 
 Trois façons de ranger les trois fenêtres de Firefox quand on tape « fire » : A, l'application d'abord avec ses
-fenêtres juste dessous ; B, les fenêtres d'abord ; C, tout à plat. Nicolas a choisi **A** : Entrée fait toujours la
+fenêtres juste dessous ; B, les fenêtres d'abord ; C, tout à plat. JuneI a choisi **A** : Entrée fait toujours la
 même chose (amener la fenêtre la plus récente, ou lancer), la mémoire du geste tient, et les fenêtres précises sont à
 une flèche.
 
 ### Vignettes de fenêtres
 
-a. image figée prise à l'ouverture ; b. vidéo en direct ; c. pas de capture. Nicolas a choisi **a** (« je m'en fous
+a. image figée prise à l'ouverture ; b. vidéo en direct ; c. pas de capture. JuneI a choisi **a** (« je m'en fous
 d'avoir un contenu vidéo ») : fidèle, et sans coût une fois affichée, quand b coûte du GPU en continu.
 
 ### Calcul
 
 a. analyseur maison en JS (opérations seules) ; b. `qalc` (libqalculate), qui ajoute unités, conversions, devises et
-durées. Nicolas a choisi **b** pour les conversions.
+durées. JuneI a choisi **b** pour les conversions.
 
 ## Ce qui a été décidé
 
@@ -107,7 +107,7 @@ signale tout écart.
 - « Suggestions » : trois puces de commandes DuneI. Choix par défaut du constructeur : les trois commandes les plus
   utilisées, ou à défaut les trois premières du fichier de commandes.
 - Les éléments entrent en cascade à l'ouverture.
-- Clavier (décidé par Nicolas) : la plaque d'accent se pose sur le premier médaillon des « Fréquentes » ; ← → la
+- Clavier (décidé par JuneI) : la plaque d'accent se pose sur le premier médaillon des « Fréquentes » ; ← → la
   déplacent dans une rangée, ↑ ↓ passent des médaillons aux puces et retour ; Entrée lance ce qui est choisi. Ainsi
   `SUPER + R` puis Entrée rouvre l'application la plus utilisée. La plaque sait donc se poser sur une rangée de
   médaillons comme sur une liste : un seul modèle de sélection sert aux deux vues.
@@ -134,7 +134,7 @@ signale tout écart.
   - aucun résultat : un état vide sobre.
 - Clavier : ↑ ↓ et `Ctrl + J/K` déplacent la sélection, Entrée exécute l'action principale. Un clic sur une vignette
   amène sa fenêtre.
-- Clavier dans l'aperçu (décidé par Nicolas, approche a) : Tab fait entrer la sélection dans l'aperçu, ← → passent
+- Clavier dans l'aperçu (décidé par JuneI, approche a) : Tab fait entrer la sélection dans l'aperçu, ← → passent
   d'un bouton ou d'une vignette à l'autre, Entrée l'exécute ; Shift+Tab ou Échap ramènent à la liste. Tout ce qui se
   voit s'atteint au clavier. L'approche b, un aperçu passif où le clavier passe par la liste seule, a été écartée :
   deux gestes pour une même chose.
@@ -202,7 +202,7 @@ d'une fenêtre ne sont capturées que si elles sont affichées.
 
 ### Décisions des recettes (v1.2)
 
-Trois recettes à l'écran, avec Nicolas, ont ajouté ce que la fiche ne pouvait pas savoir (journal D191 à D196) :
+Trois recettes à l'écran, avec JuneI, ont ajouté ce que la fiche ne pouvait pas savoir (journal D191 à D196) :
 
 - **Un seul curseur.** L'accent de sélection n'appartient qu'à l'élément sous le curseur, et une vue montre le curseur
   d'une seule façon : médaillons et puces marqués pareil, boutons neutres sans curseur, ligne retenue en fond neutre

@@ -27,7 +27,7 @@ Hyprland 0.56.2, make, `hyprctl`, grim.
 - Ordre du point d'entrée : `generique → jetons → mouvement → env → fenetres → regles → ecrans → machine`.
 - Noms des règles : `couche-1-sans-ombre`, `plein-ecran-nu` (générées) ; `sans-agrandissement`, `glisser-xwayland` (comportement).
 - Les contrôles de l'ombre et de la bordure sont **bloquants** : ils lèvent `ValueError` dans l'émetteur, que `generate_tokens.py` transforme en refus d'écrire (`checks.py` ne produit que des avertissements).
-- `generated/` ne s'édite jamais à la main. `~/.config/hypr/generique.lua` n'est modifié qu'avec l'accord explicite de Nicolas.
+- `generated/` ne s'édite jamais à la main. `~/.config/hypr/generique.lua` n'est modifié qu'avec l'accord explicite de JuneI.
 - Messages, commentaires et documentation en français, avec accents. Aucun secret dans git.
 - Commits terminés par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Tests : `make test` (équivalent : `python3 -m unittest discover -s tests -t .`). Instantanés : `make golden`, uniquement pour un changement de sortie voulu.
@@ -643,18 +643,18 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ### Task 4: Installation sur `caladan`, retrait du générique, vérification et validation
 
 **Files:**
-- Modify (hors dépôt, avec l'accord de Nicolas) : `~/.config/hypr/generique.lua`
+- Modify (hors dépôt, avec l'accord de JuneI) : `~/.config/hypr/generique.lua`
 
-Cette tâche se fait dans la session principale, avec Nicolas : elle touche sa session vivante.
+Cette tâche se fait dans la session principale, avec JuneI : elle touche sa session vivante.
 
 - [ ] **Step 1: Installer**
 
 Run: `make check && make install && hyprctl configerrors`
 Expected: `make check` sans diff ; `hyprland-rules.lua` copié sous `~/.config/hypr/generated/` ; aucune erreur de configuration.
 
-- [ ] **Step 2: Retirer les blocs du générique, avec l'accord explicite de Nicolas**
+- [ ] **Step 2: Retirer les blocs du générique, avec l'accord explicite de JuneI**
 
-Montrer à Nicolas les blocs visés, puis, après son accord, les retirer de `~/.config/hypr/generique.lua` :
+Montrer à JuneI les blocs visés, puis, après son accord, les retirer de `~/.config/hypr/generique.lua` :
 l'appel `hl.config` qui contient `general` et `decoration` ; les appels `hl.config` de `dwindle`,
 `master` et `scrolling` ; les trois `hl.window_rule` (`suppress-maximize-events`, `fix-xwayland-drags`,
 `move-hyprland-run`) et la variable `suppressMaximizeRule`. Conserver les animations, `misc`,
@@ -683,7 +683,7 @@ hyprctl dispatch 'hl.dsp.exec_cmd("kitty --class dunei-essai")'
 hyprctl dispatch 'hl.dsp.exec_cmd("kitty --class dunei-tuile")'
 ```
 
-Demander à Nicolas d'afficher ce bureau, capturer avec `grim`, puis mesurer le profil de pixels sous
+Demander à JuneI d'afficher ce bureau, capturer avec `grim`, puis mesurer le profil de pixels sous
 le bord inférieur de chaque fenêtre (script Python avec PIL, comme pour la bordure dans la conception) :
 dégradé sombre sous la flottante, fond d'écran intact sous la tuile. Basculer ensuite la flottante en
 tuile (`hyprctl dispatch 'hl.dsp.window.float({ window = "class:dunei-essai", action = "toggle" })'`),
@@ -698,7 +698,7 @@ Expected: 0 et vrai. Capture grim des coins de l'écran : aucun arrondi.
 
 - [ ] **Step 6: Vérifier les dialogues et l'environnement (critères 4 et 5)**
 
-Demander à Nicolas d'ouvrir le sélecteur de fichiers de Firefox (Ctrl+O), puis :
+Demander à JuneI d'ouvrir le sélecteur de fichiers de Firefox (Ctrl+O), puis :
 `hyprctl -j clients | python3 -c 'import json,sys; [print(c["class"], c["title"], c["floating"]) for c in json.load(sys.stdin)]'`
 Expected: la fenêtre du dialogue est flottante.
 
@@ -709,9 +709,9 @@ Chercher une application Qt installée : `for b in /usr/bin/*; do ldd "$b" 2>/de
 Si une application graphique s'y trouve, la lancer et vérifier l'absence de barre de titre par capture ;
 sinon, noter au carnet que la vérification est reportée au lot 3.
 
-- [ ] **Step 7: Validation de Nicolas (critère 8)**
+- [ ] **Step 7: Validation de JuneI (critère 8)**
 
-Nicolas regarde le résultat sur sa session : tuiles sans bordure, flottante ombrée, plein écran nu.
+JuneI regarde le résultat sur sa session : tuiles sans bordure, flottante ombrée, plein écran nu.
 Toute retouche de valeur passe par `tokens.toml`, puis `make install`.
 
 ---
@@ -732,9 +732,9 @@ Ajouter une section `## 2026-10-14 — Fenêtrage (L1-12 à L1-15)` après D27, 
 format des précédentes (titre `### Dxx · …`, paragraphes, raison, vérification, ligne `*Touché : …*`) :
 
 - **D28 · Disposition dwindle ; placement au pointeur.** scrolling a été essayé en direct sur la session
-  et rejeté par Nicolas à l'usage ; master et monocle écartés. Placement : côté du pointeur (défaut),
-  préféré par Nicolas au côté fixe proposé ; `preserve_split` repris du générique.
-- **D29 · Plus de bordure de fenêtre.** Jugée laide par Nicolas, sur le modèle de macOS ; la bible est
+  et rejeté par JuneI à l'usage ; master et monocle écartés. Placement : côté du pointeur (défaut),
+  préféré par JuneI au côté fixe proposé ; `preserve_split` repris du générique.
+- **D29 · Plus de bordure de fenêtre.** Jugée laide par JuneI, sur le modèle de macOS ; la bible est
   modifiée, pas dérogée. La fenêtre active se signalera au lot 2 comme sur macOS et Windows : le chrome
   des fenêtres inactives perd sa couleur (modificateur `inactive`, L2-03). Une lueur intérieure
   (`decoration.glow`, trois variantes) a été essayée et rejetée. Constat consigné : à l'échelle 1,25,
@@ -746,9 +746,9 @@ format des précédentes (titre `### Dxx · …`, paragraphes, raison, vérifica
   noir à 36 %. Constat : une ombre noire est invisible sur fond noir. L'ombre est globale et retirée
   aux tuiles par une règle générée depuis `elevation.e1.shadow`.
 - **D31 · Coins, flou et plein écran.** Coins en arc de cercle (`rounding_power` 2, défaut), point de
-  l'annexe C fermé par Nicolas. Flou renvoyé au lot 2 : invisible tant que les fenêtres sont opaques.
+  l'annexe C fermé par JuneI. Flou renvoyé au lot 2 : invisible tant que les fenêtres sont opaques.
   Plein écran sans coins ni ombre, son rayon passant par le jeton `radii.fullscreen = 0` à la demande de
-  Nicolas, pour qu'aucun rayon ne soit écrit dans `modules/`.
+  JuneI, pour qu'aucun rayon ne soit écrit dans `modules/`.
 
 Inclure dans D29 à D31 les relevés de la tâche 4 (valeurs `getoption`, profils de pixels, dialogue).
 
@@ -835,4 +835,4 @@ gh pr create --title "Fenêtrage : disposition, bordure, couche 2 et décoration
 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 ```
 
-Nicolas fusionne.
+JuneI fusionne.

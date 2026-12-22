@@ -15,7 +15,7 @@ import "deconnexion.js" as Logique
 // que hyprlock ou la veille ne trouvent pas le calque encore posé. Le clavier est traité ici, par touche(), qu'appellent
 // le cadre et l'IPC : un seul chemin.
 // Entrées : clavierExclusif, vrai par défaut, transmis à la scène (une coque d'essai le met à faux pour ne jamais
-//           prendre le clavier de Nicolas) ; executeur, null par défaut : une fonction qui reçoit l'action à la place
+//           prendre le clavier de JuneI) ; executeur, null par défaut : une fonction qui reçoit l'action à la place
 //           de son exécution réelle (coques d'essai) ; fenetree, vrai par défaut : faux, aucune fenêtre n'est
 //           construite et l'action part aussitôt. IPC « deconnexion » : basculer, ouvrir, touche, etat.
 // Sorties : ouvert (alias de la scène, s'affecte) ; actions (tableau validé) ; index ; arme ; fenetre (la fenêtre
@@ -45,7 +45,7 @@ Singleton {
         clavierExclusif: deconnexion.clavierExclusif
         executeur: deconnexion.executeur
         fenetree: deconnexion.fenetree
-        // Le menu paraît depuis le centre de l'écran, sans monter du bas (demande de Nicolas).
+        // Le menu paraît depuis le centre de l'écran, sans monter du bas (demande de JuneI).
         montee: false
         espace: deconnexion.espace
 

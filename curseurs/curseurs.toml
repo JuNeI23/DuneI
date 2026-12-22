@@ -8,7 +8,7 @@ version = "0.1.0"
 
 # Nom stable que nomment les variables de session : un lien vers le thème du moment, repointé par le démon de thème.
 lien = "DuneI-Curseurs"
-# Taille logique du curseur, la taille courante choisie par Nicolas.
+# Taille logique du curseur, la taille courante choisie par JuneI.
 taille = 24
 # Tailles XCursor compilées : 24 aux échelles 1 ; 1,25 ; 1,5 ; 2 et 2,5.
 tailles_xcursor = [24, 30, 36, 48, 60]

@@ -230,14 +230,14 @@ alterne (`A` ↔ `B`) à chaque tour où le CSS GTK3 change. Code 0, sauf `token
   1 10`) pendant et après la bascule, retour à zéro au repos.
 - [ ] Commit `Coque : bascule de thème animée et schéma des jetons validé (L2-26, révise D83)`.
 
-### Tâche 8 : maquette de la proposition — validation de Nicolas
+### Tâche 8 : maquette de la proposition — validation de JuneI
 
 Pas de code de coque avant cette validation.
 
 - [ ] Maquette HTML dans `.superpowers/preview/proposition-teinte.html`, composants de la bible cités (presqu'île,
   pastille, actions en texte, règles « Popover sobre » et « Libellé d'état »), nuit et jour, entrée et sortie
   animées, comportement sous « ne pas déranger » proposé. Ouverte dans le Firefox isolé, capturée par grim.
-- [ ] Présenter à Nicolas ; reporter ses retours ; noter la version validée dans la fiche.
+- [ ] Présenter à JuneI ; reporter ses retours ; noter la version validée dans la fiche.
 
 ### Tâche 9 : coque — proposition dans la presqu'île
 
@@ -299,7 +299,7 @@ l'arrivée, `liberer("teinte")` à la disparition du fichier. « Adopter » → 
 - [ ] Recette à l'écran (bureaux 1 à 4) : kitty, Code et une application GTK3 ouverts, `dunei-theme bascule` →
   tout suit sans retard d'un cran ; fond inconnu → proposition ; « Garder » ; retour au fond → plus de question ;
   fond du thème → teinte mémorisée ; relevé du coût au repos (aucun processus DuneI vivant hors coque).
-- [ ] Push, PR, relecture finale, validation de Nicolas, `gh pr merge <n> --merge`, procédure après fusion (D32).
+- [ ] Push, PR, relecture finale, validation de JuneI, `gh pr merge <n> --merge`, procédure après fusion (D32).
 
 ## Historique des versions
 

@@ -153,4 +153,4 @@ d'essai »).
 - [ ] Backlog : L2-81 en recette, L2-74 réduit à a, c, e, f, h ; version et historique.
 - [ ] Carnet : namespace ajouté, `make install` nécessaire ; version et historique.
 - [ ] Notes de direction : état d'avancement, dernier paragraphe nommant la prochaine étape ; version et historique.
-- [ ] `make check` une fois, puis PR, relecture finale par un sous-agent, recette à l'écran par Nicolas.
+- [ ] `make check` une fois, puis PR, relecture finale par un sous-agent, recette à l'écran par JuneI.

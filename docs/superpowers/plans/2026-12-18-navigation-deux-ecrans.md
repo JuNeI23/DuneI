@@ -60,8 +60,8 @@
 
 ### Task 3: Banc, recette et documentation
 
-- [ ] **Step 1:** Hyprland imbriqué (carnet, « banc imbriqué »), deux sorties sans tête A et B, une fenêtre sur le bureau de A ; désactiver A comme le couvercle puis l'émulation du `dispatch`, et noter ce que montre B ; réactiver A par rechargement et noter les bureaux de chaque écran. Si un écran reste dans un état absurde (bureau vide alors que le sien existe), le dire à Nicolas avant toute correction.
+- [ ] **Step 1:** Hyprland imbriqué (carnet, « banc imbriqué »), deux sorties sans tête A et B, une fenêtre sur le bureau de A ; désactiver A comme le couvercle puis l'émulation du `dispatch`, et noter ce que montre B ; réactiver A par rechargement et noter les bureaux de chaque écran. Si un écran reste dans un état absurde (bureau vide alors que le sien existe), le dire à JuneI avant toute correction.
 - [ ] **Step 2:** `make check` et `make test` : OK.
-- [ ] **Step 3:** recette avec Nicolas, TERRA branché : `SUPER + 1` depuis le TERRA (échange), clic et molette sur la presqu'île du TERRA, `SUPER` + molette, capot fermé puis rouvert.
+- [ ] **Step 3:** recette avec JuneI, TERRA branché : `SUPER + 1` depuis le TERRA (échange), clic et molette sur la presqu'île du TERRA, `SUPER` + molette, capot fermé puis rouvert.
 - [ ] **Step 4:** documentation : journal (décision : échange natif, recopie écartée et pourquoi), carnet (section des écrans, ligne 1379 : capot fermé et navigation), backlog (L2-101 fait ; L3-10 avancé au lot 2 sous un nouveau numéro, L3-10 marqué avancé), notes de direction (prochaine étape : agencement des écrans), versions et historiques.
 - [ ] **Step 5:** commit, push, PR.

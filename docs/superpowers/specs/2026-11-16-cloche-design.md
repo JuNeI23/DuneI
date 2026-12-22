@@ -6,20 +6,20 @@ Version 0.3, 2026-11-17.
 
 Depuis L2-19, la coque affiche les notifications dans des cartes en haut à droite, puis les oublie : une carte qui
 s'efface est perdue, et la cloche de la barre est un dessin fixe. Une notification arrivée pendant un plein écran, ou
-pendant que Nicolas regardait ailleurs, ne laisse aucune trace. Depuis le retrait de dunst, il n'existe plus non plus
+pendant que JuneI regardait ailleurs, ne laisse aucune trace. Depuis le retrait de dunst, il n'existe plus non plus
 aucun moyen de faire taire les cartes.
 
 L2-67 donne à la cloche trois rôles. Elle dit, sans qu'on l'ouvre, s'il reste des notifications à traiter et combien.
 Elle ouvre un panneau où ces notifications attendent d'être traitées. Elle porte l'état « ne pas déranger ».
 
-Le panneau n'est pas un journal. Nicolas : « J'attends à voir les notifs qui doivent être lues (mail, message, notifs
+Le panneau n'est pas un journal. JuneI : « J'attends à voir les notifs qui doivent être lues (mail, message, notifs
 importantes). Je veux pas être pollué par des "claude code is waiting for your answer" ou "connexion perdue". » Et :
 « Si pas effacées, pas traitées. »
 
 Le succès : un mail arrive, sa carte passe, la cloche devient pleine et porte « 1 ». Un clic sur la cloche fait sortir
 du bord droit une forme de verre qui montre ce mail ; un clic sur lui ouvre Thunderbird et la cloche redevient creuse.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 1. **« Ne pas déranger » s'active par un gros glyphe**, et l'icône de la barre change quand il est actif.
 2. **Le panneau ne montre que ce qui doit être lu.** Les notifications sans suite (« connexion perdue », « Claude Code
@@ -29,7 +29,7 @@ du bord droit une forme de verre qui montre ce mail ; un clic sur lui ouvre Thun
 4. **Une notification urgente remplace le nombre par une boule rouge.**
 5. **Nombre et boule sont posés sur la cloche**, et non à côté d'elle.
 6. **Le panneau est une presqu'île latérale « de bord »** : il tient au seul bord droit de l'écran, sous la barre, qui
-   ne change pas. Il n'est pas visible au repos. Nicolas n'aime pas la manière dont Windows et macOS réalisent leur
+   ne change pas. Il n'est pas visible au repos. JuneI n'aime pas la manière dont Windows et macOS réalisent leur
    centre de notifications ; le repérage a porté sur les rices (voir « Repérage »).
 7. **Le panneau garde une hauteur minimale, même vide.**
 8. **Tout est gardé, sauf exclusions** : une application polluante se retire depuis le panneau, et se remet depuis
@@ -65,7 +65,7 @@ notification attend jusqu'à ce qu'elle soit traitée, et rien ne peut être res
 **2. La coque garde une copie — écartée.** La notification se ferme à la fin de la carte et le panneau n'en conserve
 que le texte et l'icône. Plus simple, et la copie pourrait être écrite sur disque. Mais les entrées sont mortes : pas
 d'« Ouvrir » fiable, pas d'actions, et un mail lu ailleurs reste affiché comme à lire. Cela fait un journal, ce que
-Nicolas ne veut pas.
+JuneI ne veut pas.
 
 **Épreuve du 2026-11-16** (bus D-Bus privé, plateforme offscreen, quickshell de la machine) : un serveur qui suit une
 notification sans jamais l'expirer la garde dans `trackedNotifications` ; `actions[0].invoke()` appelé 20 s plus tard
@@ -280,7 +280,7 @@ ou illisible : valeurs par défaut, créé à la première écriture.
 
 ## Recette
 
-À l'écran, par Nicolas, sur les bureaux 1 à 4, sans notification factice pour ce qui touche aux vraies applications :
+À l'écran, par JuneI, sur les bureaux 1 à 4, sans notification factice pour ce qui touche aux vraies applications :
 
 1. Un mail arrive dans Thunderbird : carte, puis cloche pleine avec « 1 ». Clic sur l'entrée : Thunderbird s'ouvre, la
    cloche redevient creuse.

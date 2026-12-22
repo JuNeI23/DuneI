@@ -181,7 +181,7 @@ la fenêtre (`dnVue` unique pour barre latérale et page). Test : module de test
   - `test_resultat_retenu_porte_le_curseur` : le résultat de recherche visé par Entrée porte la plaque d'accent.
 - [ ] **Étape 2 :** échec. **Étape 3 :** implémenter ; pour le cadre de `ConteneurPage`, proposer une forme qui ne
   reprend pas le contour du curseur (par exemple un fondu de fond `accentDiscret` sur la rangée atteinte) et la
-  soumettre à Nicolas à l'écran avant de la figer.
+  soumettre à JuneI à l'écran avant de la figer.
 - [ ] **Étape 4 :** succès. **Étape 5 :** commit « Paramètres : barre latérale sans ombre, un seul curseur par fenêtre (L2-73) ».
 
 ### Task 7 — planche, documentation, recette
@@ -196,7 +196,7 @@ mémoire `curseur-clavier-lisible` mise à jour dans l'atelier (validée et envo
 - [ ] **Étape 2 :** `make check` → tout passe.
 - [ ] **Étape 3 :** recette visuelle sur l'écran réel (Firefox exclu, grim, bureaux 1 à 4, fenêtres par adresse) :
   pour chaque module touché, captures repos, survol, clavier, indicateur ; question « sais-je où est le curseur, et
-  rien d'autre ne lui ressemble-t-il ? ». Captures présentées à Nicolas.
+  rien d'autre ne lui ressemble-t-il ? ». Captures présentées à JuneI.
 - [ ] **Étape 4 :** documentation, puis commit « Docs : curseur unique dans toute la coque (L2-73), D197 à D199 ».
 
 ## Historique des versions
