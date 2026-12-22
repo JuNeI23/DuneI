@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.06. Historique en fin de document.
+Version 2.07. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3506,6 +3506,125 @@ tête des récents, y compris après un redémarrage de la coque ; remplacer la 
 par les bureaux ; réduire les animations. Recette de Nicolas en attente : la frappe réelle et la copie réelle n'ont pu être
 faites en session, la frappe étant couverte par de vraies touches dans l'essai.
 
+## Recette de sortie du lot 2
+
+Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
+recette se passe en deux temps (D408) : l'installation est d'abord rejouée depuis ce carnet dans une machine
+virtuelle Arch neuve, puis la recette visuelle est passée sur `caladan`. Le lot est terminé quand toutes les
+lignes passent ; une ligne qui ne passe qu'en partie n'est réservée que par une décision consignée au journal,
+comme au lot 1 (D78).
+
+### Dans une machine virtuelle neuve
+
+La machine virtuelle est celle de « Machine virtuelle de recette » : elle n'a pas de fichier machine, son
+clavier est américain, l'écran se lit par grim sur la fenêtre QEMU et se pilote par QMP (D65). Ce qui tient au
+matériel ne s'y juge pas : empreinte, luminosité et rétroéclairage du clavier, Bluetooth, capot, batterie et
+profils d'énergie, veille, écran externe, sons réels, diode de sourdine et touche étoile ; la puce TPM n'y est
+que simulée. Tout cela se juge sur `caladan`.
+
+- [ ] La phase 1 passe selon ce carnet, depuis l'ISO, et le système démarre ensuite sur son disque
+- [ ] La phase 2 passe sans aucune commande non écrite : chaque écart au bloc « Phase 2, depuis le dépôt » est consigné, et un seul fait échouer la ligne
+- [ ] `make paquets` termine, et une seconde passe en `--dry-run` n'a plus rien à faire
+- [ ] `make install` termine sans autre avertissement que ceux que ce carnet annonce, et un second `make install` ne change rien
+- [ ] Après le redémarrage, la session s'ouvre ; `make chiffrement` va jusqu'au bout et la puce simulée ouvre ensuite le disque
+- [ ] Les services de session sont actifs : coque, presse-papiers, bouton marche, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
+- [ ] Les services système sont actifs : `ufw`, `power-profiles-daemon`, `fstrim.timer`, `dunei-precharge.timer` et `reflector.timer` ; seul Bluetooth peut échouer, faute de contrôleur
+- [ ] La coque est démarrée : `qs -c dunei ipc show` répond, la barre et la presqu'île sont à l'écran, et le journal de `dunei-coque` ne montre aucune erreur QML
+- [ ] Les fichiers déployés sont en place : lien de la coque vers le dépôt, fichiers de `~/.config/dunei/`, thèmes de curseurs, et `gsettings` nomme le thème de curseurs réel
+- [ ] Le portail répond sur `color-scheme`, et un aller-retour par `dunei-theme` bascule la coque et kitty
+- [ ] `git diff --exit-code generated/` est vert après `make generes`, et aucun fichier de `generated/` n'est hors de git
+- [ ] `make check` est vert dans la session graphique, après un `df /run/user/$UID`
+- [ ] `fc-match` renvoie Source Sans 3 et SauceCodePro Nerd Font Mono, et Fraunces est trouvée pour l'horloge du verrou
+
+### Sur `caladan` : la barre et ses indicateurs
+
+- [ ] La barre est transparente, haute de 28 px, et son texte reste lisible sur le fond du moment ; l'horloge affiche le jour, la date et l'heure en chiffres tabulaires (L2-08, L2-09, L2-62)
+- [ ] Popover Wi-Fi : le réseau joint est en tête, « Actualiser » relance la recherche, et un réseau protégé se rejoint (L2-11, L2-53 à L2-55)
+- [ ] Popover du son : volume, micro, sorties et entrées ; la sourdine coupe puis rétablit le son, et la presqu'île suit sans saut (L2-12)
+- [ ] Popover d'énergie : pourcentage et temps restant ; le changement de profil prend effet (L2-13)
+- [ ] Bluetooth : la radio se bascule, le casque se connecte et se déconnecte, et la sortie audio passe sur le casque, ce qui lève la réserve du lot 1 (L2-14, L2-57, D78)
+- [ ] D'un popover de la barre à l'autre, une seule surface se transforme, sans fermeture brutale (L2-06, L2-56)
+- [ ] Zone d'état : l'icône d'une application tierce paraît, son menu s'ouvre, et la molette lui est transmise (L2-15, L2-89)
+- [ ] Avis de mises à jour : un paquet préchargé fait paraître la pastille, et le clic ouvre `dunei-maj` (L2-38)
+
+### Sur `caladan` : la presqu'île, le lanceur et les sélecteurs
+
+- [ ] Quatre points de bureaux : le clic, la molette et `SUPER + n` changent de bureau, l'accent marque le bureau courant, et l'encoche s'efface en plein écran (L2-10, L2-46, L2-48)
+- [ ] Lanceur (`SUPER + R`) : accueil, recherche et aperçu ; un calcul en français répond, une opération sans sens reste muette, un montant garde sa monnaie (L2-16, L2-74, L2-81 à L2-84)
+- [ ] Sélecteur de fenêtres (`SUPER + Tab`) : vignettes nettes, Tab et `Maj + Tab`, le relâchement amène la fenêtre, et deux appuis rapides reviennent à la fenêtre de départ (L2-17, L2-79, L2-80)
+- [ ] Galerie de fonds : les vignettes s'ouvrent sans attente et le choix d'une image pose le fond (L2-27, L2-60, L2-63)
+- [ ] Émojis (`SUPER + F12`) : les habituels d'abord, une recherche sans accents trouve l'émoji, Entrée le copie, et la galerie et le sélecteur se remplacent sans repasser par les bureaux (L2-72)
+- [ ] L'aide-mémoire des raccourcis montre ses colonnes, lues en direct dans la configuration (L2-28)
+
+### Sur `caladan` : les notifications
+
+- [ ] `notify-send` fait naître une carte de verre, au plafond de cinq ; la croix au survol l'efface, le clic ouvre l'application (L2-19, L2-69, L2-70)
+- [ ] La cloche montre le compteur, ou une boule rouge pour une notification critique ; le panneau groupe par application, « Tout effacer » vide en cascade, et « ne pas déranger » coupe sons et cartes (L2-67)
+- [ ] Un son d'arrivée joue pour une notification normale, un son d'urgence pour une critique, une seule fois par rafale (L2-68)
+
+### Sur `caladan` : le verrou, l'authentification et la déconnexion
+
+- [ ] `SUPER + L` fait tomber le verrou ; un mauvais mot de passe est signalé, le bon déverrouille (L2-22, L2-104)
+- [ ] Le doigt déverrouille le verrou, et `sudo` accepte le doigt ou le mot de passe (L2-37)
+- [ ] `pkexec true` ouvre l'îlot d'autorisation, et une annulation ne coûte aucun essai à faillock ; Claude annonce le risque avant cet essai, qui touche PAM (L2-24)
+- [ ] Après un verrou, le trousseau est ouvert et `secret-tool lookup` ne demande rien (L2-25)
+- [ ] Le menu de déconnexion s'ouvre, exige un double appui pour quitter, redémarrer et éteindre, et Échap l'annule ; on ne va pas au bout (L2-23)
+
+### Sur `caladan` : le thème, les fenêtres et le fond
+
+- [ ] Le glyphe jour/nuit lance la vague : l'onde révèle l'écran déjà basculé, kitty, Firefox et Dolphin compris, et le curseur change au passage du front (L2-26, L2-43, L2-86)
+- [ ] Le jour, le verre est dépoli et les creux visibles ; la nuit, les surfaces sont opaques ; aucune teinte inventée n'apparaît (L2-04, L2-35, L2-40, L2-44, L2-50, L2-61, L2-97)
+- [ ] Dolphin porte la police, les couleurs et les icônes de DuneI, se rebascule à chaud et n'a pas de barre de titre propre (L2-49)
+- [ ] Un fond inconnu donne une proposition de teinte dans la presqu'île ; un fond déjà connu est rappelé sans question (L2-26)
+- [ ] La fenêtre active se distingue par son ombre, les fenêtres inactives par leur gris (L2-03, L2-35)
+- [ ] Les pastilles de fenêtre paraissent quand le pointeur entre dans la gouttière : fermer, flotter ou tuiler, agrandir (L2-42, L2-100)
+
+### Sur `caladan` : les captures et le presse-papiers
+
+- [ ] Les trois captures, zone, fenêtre et écran, vont au presse-papiers et une notification les annonce (L2-30)
+- [ ] L'historique du presse-papiers montre les dernières copies, texte et images, et une entrée choisie se recolle (L2-31)
+
+### Sur `caladan` : les Paramètres et les écrans
+
+- [ ] Page Wi-Fi : les réseaux puis un dépliant, et la connexion sur place ; les pages Filaire et VPN se lisent (L2-65)
+- [ ] Page Son : sortie, micro et applications, avec le niveau en direct, ouverte aussi depuis le popover (L2-66, L2-96)
+- [ ] Page Apparence : les vignettes Jour et Nuit jouent la vague, la nuit thématisée s'applique, et l'aperçu du fond mène à la galerie (L2-52)
+- [ ] Page Écran : la luminosité suit les touches, et le rétroéclairage du clavier se règle (L2-29, L2-88)
+- [ ] Avec l'écran externe : les vignettes se glissent, « Identifier » numérote, une résolution essayée revient seule après 15 s, et capot fermé le bureau passe sur l'écran externe (L2-101 à L2-103)
+- [ ] Les barres de défilement superposées paraissent au défilement puis s'effacent (L2-33)
+
+### Sur `caladan` : le clavier et le mouvement
+
+- [ ] Le tour des Paramètres et d'un popover se fait au clavier seul ; la marque suit le seul curseur, et aucune plaque orange ne paraît (L2-32, L2-55, L2-73, L2-77, L2-90, L2-91)
+- [ ] En mouvement réduit, les surfaces se posent ou fondent sans déplacement, menus et listes compris, et le retour au mode normal se fait à chaud (L2-07, L2-47, L2-58, L2-59)
+- [ ] Le geste de localisation du pointeur fait partir ses ondes sur l'écran où il se trouve (L2-36)
+
+### Sur `caladan` : l'entretien et la veille
+
+- [ ] `dunei-maj` lit les actualités, installe depuis le cache, et n'annonce un redémarrage que si le noyau a changé (L2-38)
+- [ ] La liste des miroirs a moins de sept jours (L2-39), et `make paquets` passe sans excédent retirable (L2-98)
+- [ ] La veille et le réveil passent, dont une fois avec l'écran externe : la coque survit et le verrou est repris (D388)
+
+### Les réserves déjà connues
+
+Elles sont reconduites, sauf décision contraire de Nicolas à la recette :
+
+- le VPN n'est pas éprouvé, faute de VPN (L2-08 ; VPN complet reporté, L2-51) ;
+- l'ouverture d'une application au clic sur une notification n'a jamais été éprouvée avec un vrai courriel (L2-67, D182) ;
+- le fond d'écran n'est éprouvé ni sur écran pivoté ni pendant une extinction (L2-27) ;
+- l'aide-mémoire n'a pas été vérifié sur `arrakis-core` (L2-28, D158) ;
+- l'empreinte n'est pas reprise seule après la veille et n'ouvre jamais le disque (L2-37) ;
+- un changement du mot de passe de session n'est pas suivi par le trousseau (L2-25) ;
+- les clients XWayland déjà ouverts gardent l'ancien curseur (L2-43) ;
+- deux points de navigation au clavier restent ouverts, au-delà d'une centaine de membres et pendant un glissement de sous-page (L2-90) ;
+- l'élévation n'est pas jugée à cette recette (L2-45, D408).
+
+### Le critère qui conclut le lot
+
+> **La coque est habitable au quotidien : `caladan` s'utilise sans autre interface que celle de DuneI, et une Arch neuve la retrouve par ce carnet seul.**
+
+Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, comme au lot 1.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -3536,6 +3655,7 @@ faites en session, la frappe étant couverte par de vraies touches dans l'essai.
 | 2.04 | 2026-12-19 | La page Apparence (L2-52) : module, commandes et fichiers suivis, recette |
 | 2.05 | 2026-12-20 | Le thème de curseurs (L2-43) : paquets, sources, génération, installation, bascule, vérifications, limites et écarts relevés |
 | 2.06 | 2026-12-21 | Le sélecteur d'émojis (L2-72, D402 à D406) : raccourci, dépendance, sources, génération, installation, mémoire d'usage, contrôle, recette |
+| 2.07 | 2026-12-22 | Liste de la recette de sortie du lot 2 : machine virtuelle neuve puis `caladan` (D408), réserves connues, critère du lot ; à valider par Nicolas |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
