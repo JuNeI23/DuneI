@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.09. Historique en fin de document.
+Version 2.10. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3540,7 +3540,7 @@ que simulée. Tout cela se juge sur `caladan`.
 
 ### Sur `caladan` : les notifications
 
-- [ ] `notify-send` fait naître une carte de verre, au plafond de cinq ; la croix au survol l'efface, le clic ouvre l'application (L2-19, L2-69, L2-70)
+- [ ] `notify-send` fait naître une carte de verre, au plafond de cinq ; la croix au survol l'efface ; le clic ouvre l'application, éprouvé sur la notification d'un vrai courriel (L2-19, L2-69, L2-70)
 - [ ] La cloche montre le compteur, ou une boule rouge pour une notification critique ; le panneau groupe par application, « Tout effacer » vide en cascade, et « ne pas déranger » coupe sons et cartes (L2-67)
 - [ ] Un son d'arrivée joue pour une notification normale, un son d'urgence pour une critique, une seule fois par rafale (L2-68)
 
@@ -3585,8 +3585,8 @@ que simulée. Tout cela se juge sur `caladan`.
 
 - [ ] `dunei-maj` lit les actualités, installe depuis le cache, et n'annonce un redémarrage que si le noyau a changé (L2-38)
 - [ ] La liste des miroirs a moins de sept jours (L2-39), et `make paquets` passe sans excédent retirable (L2-98)
-- [ ] Au démarrage, un fond nu puis le seul écran d'accueil de la coque ; après un redémarrage comme après une veille, le doigt ouvre du premier coup, l'heure est juste, et un doigt refusé montre un glyphe bien visible (L2-105)
-- [ ] Un appui, puis deux appuis rapides sur le bouton marche ne font rien (L2-105, D409)
+- [x] Au démarrage, un fond nu puis le seul écran d'accueil de la coque ; après un redémarrage comme après une veille, le doigt ouvre du premier coup, l'heure est juste, et un doigt refusé montre un glyphe bien visible (L2-105)
+- [x] Un appui, puis deux appuis rapides sur le bouton marche ne font rien (L2-105, D409)
 - [ ] La veille et le réveil passent, dont une fois avec l'écran externe : la coque survit et le verrou est repris (D388)
 
 ### Les réserves déjà connues
@@ -3642,6 +3642,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.07 | 2026-12-22 | Liste de la recette de sortie du lot 2 : machine virtuelle neuve puis `caladan` (D408), réserves connues, critère du lot ; validée par JuneI le même jour |
 | 2.08 | 2026-12-22 | Retouches d'avant recette (L2-105, D409 à D412) : bouton marche sans effet, lecteur d'empreinte remis à neuf au réveil, écran nu de l'ouverture de session ; deux lignes ajoutées à la recette de sortie |
 | 2.09 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
+| 2.10 | 2026-12-22 | Recette de sortie du lot 2 : les deux lignes de L2-105 validées sur `caladan` ; le clic sur une notification s'éprouve avec un vrai courriel |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

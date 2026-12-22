@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.36. Historique en fin de document.
+Version 2.37. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -880,7 +880,7 @@ Le sélecteur d'émojis est construit (L2-72, D402 à D406) : `SUPER + F12`, la 
 
 Avant la recette de sortie du lot 2, deux lignes restaient hors du tri du 19 décembre. Le test du verrou qui échouait environ une fois sur quarante (L2-104, D407) cachait un vrai défaut du lanceur : l'échéance de hyprlock, lue deux fois dans un même tour de garde, pouvait tomber entre le relais et le kill, et hyprlock était alors tué au lieu d'être relayé à une coque qui tient. Elle est désormais lue une seule fois par tour. JuneI a reporté en entier au lot 4 les reliquats de l'élévation (L2-45, D408). Il a aussi fixé la forme de la recette : l'installation sera rejouée depuis le carnet dans une machine virtuelle Arch neuve, puis la recette visuelle sera passée sur `caladan`. Prochaine étape : écrire la liste de la recette de sortie du lot 2 dans le carnet, la faire valider par JuneI, puis la passer et poser l'étiquette `lot2`.
 
-JuneI a validé la liste de la recette de sortie le 22 décembre 2026, et demandé cinq retouches avant de la passer (L2-105, D409 à D412). Le bouton marche, qui porte le lecteur d'empreinte et rendormait la machine quand il y posait le doigt, est sans effet. Au démarrage, un fond nu remplace l'écran de secours le temps que la coque se charge, et la coque n'est plus relancée pour rien. fprintd, que la veille laissait bloqué, est remis à neuf à chaque réveil. L'heure est relue chaque seconde, et le glyphe du doigt refusé est agrandi. Prochaine étape : la recette de ces retouches par JuneI, après `make install` et un redémarrage, puis la recette de sortie du lot 2, en commençant par la machine virtuelle.
+JuneI a validé la liste de la recette de sortie le 22 décembre 2026, et demandé cinq retouches avant de la passer (L2-105, D409 à D412). Le bouton marche, qui porte le lecteur d'empreinte et rendormait la machine quand il y posait le doigt, est sans effet. Au démarrage, un fond nu remplace l'écran de secours le temps que la coque se charge, et la coque n'est plus relancée pour rien. fprintd, que la veille laissait bloqué, est remis à neuf à chaque réveil. L'heure est relue chaque seconde, et le glyphe du doigt refusé est agrandi. JuneI a validé ces retouches sur `caladan` le jour même, après un redémarrage et une veille, et la PR #127 est fusionnée. À sa demande, le projet entier l'appelle désormais « JuneI » (D413). Prochaine étape : la recette de sortie du lot 2, en commençant par la machine virtuelle.
 
 ## Historique des versions
 
@@ -919,6 +919,7 @@ JuneI a validé la liste de la recette de sortie le 22 décembre 2026, et demand
 | 2.34 | 2026-12-21 | L2-104 corrigé (D407), L2-45 reporté au lot 4 (D408) ; forme de la recette de sortie fixée (machine virtuelle, puis `caladan`) ; prochaine étape : liste de la recette de sortie du lot 2 |
 | 2.35 | 2026-12-22 | Liste de la recette de sortie validée ; L2-105 écrit (D409 à D412), recette à l'écran en attente |
 | 2.36 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
+| 2.37 | 2026-12-22 | L2-105 : recette validée, PR #127 fusionnée ; prochaine étape : la recette de sortie du lot 2, en machine virtuelle |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |
