@@ -8635,3 +8635,68 @@ pas l'arc des coins, ombre de la presqu'île non évidée sous le verre du jour,
 Rien n'en est jugé à la recette de sortie du lot 2.
 
 *Touché : backlog (L2-45).*
+
+### D409 · Le bouton marche ne met plus en veille, nulle part
+
+22 décembre 2026 · L2-105, demande de Nicolas avant la recette de sortie du lot 2. Remplace D99, D106 et D120, et la part de
+D44 qui touche le bouton.
+
+La machine s'endormait encore sans qu'il l'ait voulu. Sur `caladan`, le lecteur d'empreinte est logé dans le bouton marche :
+poser le doigt pour déverrouiller peut l'enfoncer. Le journal du 22 décembre le montre deux fois. À 14 h 02, capot tout juste
+ouvert, deux appuis en 0,22 s sont lus comme un double appui et rendorment la machine ; à 14 h 55, alors que l'empreinte
+échoue en boucle, cinq appuis se suivent et les deux derniers, à 0,25 s, la rendorment encore. Aucune fenêtre de temps ne
+sépare ces appuis d'un geste voulu.
+
+- **Ignoré partout.** `HandlePowerKey=ignore` dans logind ; la touche n'est plus liée dans Hyprland.
+- **Retirés** : le script et le service `dunei-bouton-marche`, la garde `dunei-garde-reveil.service`, leurs tests.
+- **Restent** : la veille par le capot, par l'inactivité sur batterie (900 s) et par le menu ; l'appui qui réveille la machine
+  et l'appui long, arrêt forcé, qui appartiennent au micrologiciel.
+
+*Touché : `logind.conf.d/10-dunei.conf`, `raccourcis.lua`, `session.toml`, carnet, backlog (L1-09, L2-105).*
+
+### D410 · À l'ouverture de session, un écran nu tient le verrou jusqu'à la coque
+
+22 décembre 2026 · L2-105, demande de Nicolas.
+
+La coque met environ quatre secondes à se charger au démarrage, et hyprlock garde la session en attendant : Nicolas voyait
+donc l'écran de secours, avec sa propre horloge, puis le vrai. Attendre la coque sans verrou est exclu, la session étant déjà
+ouverte derrière.
+
+- **Un fond seul.** Le premier hyprlock de l'ouverture lit `hyprlock-ouverture.conf` : le fond `surface-base`, sans horloge ni
+  date. Le mot de passe reste possible, le champ paraissant à la première touche.
+- **Le lecteur est laissé à la coque.** hyprlock le réclamait le premier : à quatre des six derniers démarrages, la première
+  lecture de la coque était refusée (« Device was already claimed »).
+- **Le secours complet reste derrière.** Si la coque n'a pas pris le verrou en 12 s, il remplace l'écran nu derrière le rideau.
+- **La coque n'est plus relancée pour rien.** À deux démarrages sur six, le lanceur l'avait crue supplantée et relancée, soit
+  trois secondes de plus. Il exigeait de l'avoir vue sans verrou, or elle est muette pendant qu'elle charge. Une horloge
+  murale qui n'a pas reculé entre l'appel et `onLockLocked` apporte désormais la même preuve. Limite acceptée : une horloge
+  avancée puis reculée dans ces quelques secondes tromperait la comparaison.
+
+*Touché : `dunei-verrou`, `hyprlock-ouverture.conf`, `deploy.py`, carnet, bible (verrouillage), backlog (L2-105).*
+
+### D411 · fprintd est arrêté à chaque réveil
+
+22 décembre 2026 · L2-105, demande de Nicolas.
+
+Après une veille, l'empreinte échouait souvent jusqu'au mot de passe. Quand la machine s'endort pendant que la coque attend un
+doigt, fprintd annonce « Cannot run while suspended », ne parvient pas à rendre le lecteur, et refuse ensuite chaque lecture ;
+le 22 décembre, onze de suite à 14 h 55. Un fprintd neuf, une fois l'ancien arrêté de lui-même, lisait de nouveau.
+
+`dunei-empreinte-reveil.service`, tiré par `sleep.target`, arrête donc fprintd à la sortie de veille. La coque relance sa
+lecture une seconde plus tard, et D-Bus démarre un fprintd neuf. Faire abandonner la lecture par la coque avant la veille a été
+écarté : l'ordre d'arrivée du signal entre elle et fprintd n'est pas garanti.
+
+*Touché : `systeme/etc/systemd/system/`, carnet, backlog (L2-105).*
+
+### D412 · L'heure est relue chaque seconde, et le glyphe du doigt refusé passe à 56 px
+
+22 décembre 2026 · L2-105, demandes de Nicolas.
+
+- **L'heure.** `SystemClock`, à la minute, arme un minuteur jusqu'à la minute suivante, et ce minuteur ne compte pas le temps
+  de veille : au réveil, l'heure d'avant restait affichée jusqu'à une minute, dans la barre comme sur le verrou. À la seconde,
+  le retard ne dépasse plus une seconde, quelle qu'en soit la cause. Le texte ne change toujours qu'à la minute, et les mots
+  de la date ne sont plus recréés à chaque relecture.
+- **Le glyphe.** Il empruntait la taille d'un glyphe de médaillon, 18 px, illisible sous une horloge de 700 px. Il a son jeton,
+  `verrou.empreinte`, à 56 px.
+
+*Touché : `Horloge.qml`, `Contenu.qml`, `tokens.toml`, bible (verrouillage), backlog (L2-105).*

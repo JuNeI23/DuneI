@@ -1040,7 +1040,7 @@ class SourceTest(unittest.TestCase):
         self.assertRegex(contenu, r'nom:\s*"dunei-empreinte"')
         self.assertRegex(contenu, r"couleur:\s*Theme\.color\?\.error")
         self.assertRegex(contenu, r'Ressort\s*\{\s*id:\s*glypheFondu;[^}]*nature:\s*"fondu"')
-        self.assertRegex(contenu, r"taille:\s*Theme\.reglages\?\.medallionGlyph")
+        self.assertRegex(contenu, r"taille:\s*contenu\.v\.empreinte")
         self.assertRegex(contenu, r"target:\s*contenu\.empreinte")
         self.assertRegex(contenu, r"function onRefuse\(\)[^\n]*secousse\.restart\(\)")
         self.assertIn("verrouRefus", contenu)

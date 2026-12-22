@@ -129,9 +129,10 @@ local function session()
 end
 
 -- materiel : touches matérielles, actives écran verrouillé, hors aide-mémoire (groupe false) ; la diode du
--- micro suit la sourdine seule (L1-08, D38), et le bouton marche double appui met en veille (D106).
+-- micro suit la sourdine seule (L1-08, D38). Le bouton marche n'est pas lié : il porte
+-- le lecteur d'empreinte, et logind l'ignore (D409).
 -- Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : ajouter ; à l'appui, wpctl, dunei-volume,
--- brightnessctl, qs (IPC de la coque) et dunei-bouton-marche.
+-- brightnessctl et qs (IPC de la coque).
 local function materiel()
     local v = { locked = true, repeating = true }
     ajouter({ touches = "XF86AudioMute", action = "commande", commande = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
@@ -146,9 +147,6 @@ local function materiel()
               drapeaux = v, groupe = false, description = "Baisser la luminosité" })
     ajouter({ touches = "XF86MonBrightnessUp", action = "commande", commande = "qs -c dunei ipc call luminosite monter || brightnessctl -e2.2 -n2 set 5%+",
               drapeaux = v, groupe = false, description = "Monter la luminosité" })
-    ajouter({ touches = "XF86PowerOff", action = "commande",
-              commande = '"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/dunei-bouton-marche"',
-              drapeaux = { locked = true }, groupe = false, description = "Mettre en veille par un double appui du bouton marche" })
 end
 
 fenetre()

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @Nicolas
 
-Version 2.07. Historique en fin de document.
+Version 2.08. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1056,8 +1056,7 @@ Une vidéo en lecture plein écran suspend l'échelle : Firefox demande le bloca
 | --- | --- | --- |
 | Couvercle fermé, sans écran externe | logind (`HandleLidSwitch`, `HandleLidSwitchExternalPower` : `suspend`) | Verrouillage, puis veille |
 | Couvercle fermé, écran externe actif | logind ignore (`HandleLidSwitchDocked=ignore`) ; `config/hypr/modules/couvercle.lua` | Écran interne désactivé, pas de veille ; à la réouverture, la règle machine le rétablit |
-| Bouton marche, en session | Hyprland (`XF86PowerOff`, D106) ; logind bloqué par `dunei-bouton-marche.service` | Double appui à 0,4 s au plus (D120) : verrouillage, puis veille ; un appui isolé ne fait rien |
-| Bouton marche, appui court hors session | logind (`HandlePowerKey=suspend`) | Veille ; la machine ne s'éteint plus |
+| Bouton marche, appui court | logind (`HandlePowerKey=ignore`) | Aucun ; il réveille seulement la machine (D409) |
 | Bouton marche, appui long | Micrologiciel | Arrêt forcé, inchangé |
 | Batterie à 5 % | — | Rien au lot 1 ; notification avec L2-13 |
 | Batterie à 2 % | UPower | Extinction, inchangée |
@@ -1066,34 +1065,18 @@ Une vidéo en lecture plein écran suspend l'échelle : Firefox demande le bloca
 
 **Piège consigné (2026-10-15).** Toute valeur inconnue de `hl.dsp.dpms({ action = ... })` fait basculer l'écran : Hyprland 0.56.2 passe par `parseToggleStr`, et une sonde `action = "zzz"` a éteint l'écran. Ne jamais sonder la session réelle avec un répartiteur ; lire le code source.
 
-**Garde du bouton marche au réveil** (D99, 2026-10-31). Au réveil par le bouton marche, cette machine (`s2idle`) envoie parfois à logind un second « Power key pressed short », 1 à 7 s après la reprise, sans aucun geste ; `HandlePowerKey=suspend` la rendort alors, parfois pendant la saisie du mot de passe, et en boucle. `HoldoffTimeoutSec=` de logind ne couvre que le couvercle. Deux fichiers système, déployés comme le fichier logind par `make install` (copie puis `systemctl daemon-reload`), posent une garde :
-
-- `systeme/etc/systemd/system/dunei-garde-reveil.service` : `Type=exec`, `Before=sleep.target`, lance `systemd-inhibit --what=handle-power-key --mode=block --who=DuneI --why="Appui fantôme au réveil" sleep 13`. logind respecte toujours ce verrou bas niveau : pendant la garde, il journalise l'appui mais ne met pas en veille.
-- `systeme/etc/systemd/system/sleep.target.d/10-dunei.conf` : `Wants=dunei-garde-reveil.service`, si bien que chaque mise en veille, quelle qu'en soit l'origine, démarre la garde juste avant de dormir.
-
-L'horloge monotone de `sleep` s'arrête pendant la veille : la garde de 13 s, démarrée quelques secondes avant le sommeil, couvre environ 10 s après la reprise (relevé avec 10 s : garde relâchée 7 s après la reprise). Coût accepté : un appui volontaire dans ces 10 s reste sans effet ; fermer le couvercle reste possible. Pour vérifier :
+**Bouton marche sans effet** (D409, 2026-12-22). Le lecteur d'empreinte est logé dans le bouton : poser le doigt pouvait l'enfoncer, et la machine se rendormait. logind l'ignore (`HandlePowerKey=ignore`) et Hyprland ne le lie plus. La garde de D99 et le double appui de D106 sont retirés ; `make install` désactive et supprime `dunei-bouton-marche.service`. L'ancienne unité système n'est plus tirée par rien et s'efface une fois à la main sur une machine déjà installée :
 
 ```
-systemctl show sleep.target -p Wants          # contient dunei-garde-reveil.service
-systemd-inhibit --list                        # pendant la garde : DuneI, handle-power-key, block
-journalctl -b -u systemd-logind -u dunei-garde-reveil.service --since -10min
+sudo rm -f /etc/systemd/system/dunei-garde-reveil.service && sudo systemctl daemon-reload
 ```
 
-Au réveil, un « Power key pressed short » sans « Suspending... » à la suite, pendant la garde, prouve qu'un fantôme a été absorbé.
-
-**Double appui du bouton marche** (D106, 2026-11-02). Les appuis fantômes arrivent aussi bien plus tard qu'au réveil (1 min 41 s le 2026-11-02 à 18:42:10) et viennent du même bouton que les vrais (`PNP0C0C`, piloté par le contrôleur embarqué ; `ff_pwr_btn` reste à 0). Pendant la session, la veille par le bouton demande donc deux appuis rapprochés. La fenêtre, d'abord d'une seconde, est passée à 0,4 s : les fantômes peuvent se suivre à 0,5 s (D120).
-
-- `config/systemd/user/dunei-bouton-marche.service`, listé dans `session.toml` : tient le verrou `handle-power-key` de logind (`systemd-inhibit ... sleep infinity`) tant que la session graphique vit. La garde de D99 ne couvre plus que l'écran de connexion.
-- `config/hypr/donnees/raccourcis.lua` : `XF86PowerOff`, drapeau `locked` (actif sous `hyprlock`), lance `config/hypr/scripts/dunei-bouton-marche`.
-- Le script note l'instant de l'appui (`/proc/uptime`, en centièmes) dans `$XDG_RUNTIME_DIR/dunei-bouton-marche` ; un second appui à 0,4 s au plus (D120) efface la note et lance `systemctl suspend`, que `hypridle` fait précéder du verrouillage.
+**Lecteur d'empreinte au réveil** (D411, 2026-12-22). Une lecture en cours à l'entrée en veille laisse fprintd bloqué. `systeme/etc/systemd/system/dunei-empreinte-reveil.service`, tiré par `sleep.target.d/10-dunei.conf`, arrête `fprintd.service` à chaque réveil ; la coque relance sa lecture une seconde plus tard. Pour vérifier :
 
 ```
-systemctl --user status dunei-bouton-marche.service
-systemd-inhibit --list                        # DuneI, handle-power-key, block, « Double appui géré par Hyprland »
-journalctl -b -u systemd-logind --since -10min
+systemctl show sleep.target -p Wants          # contient dunei-empreinte-reveil.service
+journalctl -b -u dunei-empreinte-reveil.service -u fprintd --since -10min
 ```
-
-Un « Power key pressed short » sans « Suspending... » à la suite prouve qu'un appui isolé est resté sans effet ; deux appuis rapprochés doivent mettre en veille, écran verrouillé ou non.
 
 **Vérification** (échelle jouée avec une source temporaire aux délais courts, jamais commitée).
 
@@ -1106,7 +1089,6 @@ Un « Power key pressed short » sans « Suspending... » à la suite prouve qu'
 - [x] Vidéo plein écran : aucune action de l'échelle pendant la lecture ; reprise après pause constatée par Nicolas — 2026-10-16
 - [x] Veille puis réveil par le bouton marche (2026-10-15 et 2026-10-16) et par le couvercle (2026-10-15) : retour sur `hyprlock`, sans image du bureau
 - [x] Garde du réveil : verrou `handle-power-key` tenu, un appui réel pendant la garde est journalisé sans mise en veille — 2026-10-31
-- [ ] Garde du réveil : au prochain appui fantôme, « Power key pressed short » sans « Suspending... » (version à 13 s, à réinstaller par `make install` dans un vrai terminal) — *en attente*
 - [ ] Couvercle fermé avec un écran externe : écran interne éteint, pas de veille, retour à la réouverture, débranchement capot fermé — *en attente* (aucun écran externe)
 - [ ] Comportement de `hl.on` et des liaisons au rechargement de Hyprland, couvercle fermé — *en attente* (aucun écran externe)
 
@@ -1116,7 +1098,7 @@ Un « Power key pressed short » sans « Suspending... » à la suite prouve qu'
 - [ ] Menu de déconnexion (`SUPER + Échap`), bouton « Verrouiller » : même chute
 - [ ] Inactivité : le verrou de l'échelle (300 s sur secteur) joue la chute
 - [ ] Veille (couvercle fermé puis rouvert) : retour sur le verrou déjà celui de la coque, sans image du bureau, sans animation pendant la veille
-- [ ] Ouverture de session : le verrou initial est sec, sans chute ; `hyprlock` bref puis la coque prend le relais sans saut, et la remontée se joue après le déverrouillage
+- [ ] Ouverture de session : le verrou initial est sec, sans chute ; un fond nu bref (`hyprlock-ouverture.conf`, D410), puis la coque prend le relais sans saut, et la remontée se joue après le déverrouillage
 - [ ] Horloge : en Fraunces léger aux empattements doux (`fc-list | grep Fraunces` la nomme après `make install`), pas en Source Sans ; la date, le média et le champ restent en Source Sans 3
 - [ ] Champ caché : rien tant qu'aucune touche n'est tapée, ni pastille ni nom ; la première touche l'ouvre depuis un rond avec son point ; Retour arrière jusqu'à vide, Échap ou 8 s sans frappe le referment
 - [ ] Mot de passe faux (tapé par Nicolas, risque annoncé) : les points passent en rouge et le champ secoue, sans aucun message ; il se vide et se referme après 0,9 s ; puis le mot de passe juste déverrouille, le contenu se retire et le bloc remonte sans couture
@@ -3527,7 +3509,7 @@ que simulée. Tout cela se juge sur `caladan`.
 - [ ] `make paquets` termine, et une seconde passe en `--dry-run` n'a plus rien à faire
 - [ ] `make install` termine sans autre avertissement que ceux que ce carnet annonce, et un second `make install` ne change rien
 - [ ] Après le redémarrage, la session s'ouvre ; `make chiffrement` va jusqu'au bout et la puce simulée ouvre ensuite le disque
-- [ ] Les services de session sont actifs : coque, presse-papiers, bouton marche, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
+- [ ] Les services de session sont actifs : coque, presse-papiers, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
 - [ ] Les services système sont actifs : `ufw`, `power-profiles-daemon`, `fstrim.timer`, `dunei-precharge.timer` et `reflector.timer` ; seul Bluetooth peut échouer, faute de contrôleur
 - [ ] La coque est démarrée : `qs -c dunei ipc show` répond, la barre et la presqu'île sont à l'écran, et le journal de `dunei-coque` ne montre aucune erreur QML
 - [ ] Les fichiers déployés sont en place : lien de la coque vers le dépôt, fichiers de `~/.config/dunei/`, thèmes de curseurs, et `gsettings` nomme le thème de curseurs réel
@@ -3603,6 +3585,8 @@ que simulée. Tout cela se juge sur `caladan`.
 
 - [ ] `dunei-maj` lit les actualités, installe depuis le cache, et n'annonce un redémarrage que si le noyau a changé (L2-38)
 - [ ] La liste des miroirs a moins de sept jours (L2-39), et `make paquets` passe sans excédent retirable (L2-98)
+- [ ] Au démarrage, un fond nu puis le seul écran d'accueil de la coque ; après un redémarrage comme après une veille, le doigt ouvre du premier coup, l'heure est juste, et un doigt refusé montre un glyphe bien visible (L2-105)
+- [ ] Un appui, puis deux appuis rapides sur le bouton marche ne font rien (L2-105, D409)
 - [ ] La veille et le réveil passent, dont une fois avec l'écran externe : la coque survit et le verrou est repris (D388)
 
 ### Les réserves déjà connues
@@ -3655,7 +3639,8 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.04 | 2026-12-19 | La page Apparence (L2-52) : module, commandes et fichiers suivis, recette |
 | 2.05 | 2026-12-20 | Le thème de curseurs (L2-43) : paquets, sources, génération, installation, bascule, vérifications, limites et écarts relevés |
 | 2.06 | 2026-12-21 | Le sélecteur d'émojis (L2-72, D402 à D406) : raccourci, dépendance, sources, génération, installation, mémoire d'usage, contrôle, recette |
-| 2.07 | 2026-12-22 | Liste de la recette de sortie du lot 2 : machine virtuelle neuve puis `caladan` (D408), réserves connues, critère du lot ; à valider par Nicolas |
+| 2.07 | 2026-12-22 | Liste de la recette de sortie du lot 2 : machine virtuelle neuve puis `caladan` (D408), réserves connues, critère du lot ; validée par Nicolas le même jour |
+| 2.08 | 2026-12-22 | Retouches d'avant recette (L2-105, D409 à D412) : bouton marche sans effet, lecteur d'empreinte remis à neuf au réveil, écran nu de l'ouverture de session ; deux lignes ajoutées à la recette de sortie |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

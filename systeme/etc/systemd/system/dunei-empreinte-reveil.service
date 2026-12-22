@@ -1,0 +1,16 @@
+# Lecteur d'empreinte remis à neuf à chaque réveil (D411).
+# Posé par DuneI depuis systeme/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+# Une lecture en cours quand la machine s'endort laisse fprintd bloqué : le lecteur reste réclamé, et toute lecture
+# suivante échoue jusqu'à ce que fprintd s'arrête de lui-même. Tirée par sleep.target (sleep.target.d/10-dunei.conf),
+# l'unité ne fait rien à l'entrée en veille ; au réveil, sleep.target s'arrête, elle n'est plus requise et s'arrête à
+# son tour, ce qui arrête fprintd. La coque relance sa lecture une seconde plus tard, et D-Bus démarre un fprintd neuf.
+[Unit]
+Description=Lecteur d'empreinte remis à neuf au réveil
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/bin/systemctl stop fprintd.service

@@ -71,7 +71,8 @@ FAKES = {
     # 255 pour de bon), « meurt » (255 dès que tient a été rendu une fois, pour de bon), « revient » (comme meurt, puis
     # tient de nouveau), « muee » (comme revient, mais muette au lieu d'absente pendant sa relance), « gele » (tient,
     # puis dort sur etat de 200 ms à FAKE_GEL ms, 2000 par défaut, après sa prise, comme figée par SIGSTOP, sauf une
-    # fois relancée). tomber et poserSec posent le bloc sous un ordre qui n'est pas périmé ; remonter est ignoré sous le
+    # fois relancée), « amorce » (muette pendant FAKE_TARD ms, comme une coque qui charge, puis a déjà posé son bloc
+    # d'elle-même sous l'ordre 0). tomber et poserSec posent le bloc sous un ordre qui n'est pas périmé ; remonter est ignoré sous le
     # verrou ; etat rend {pose, ordre, tient, depuis, couvre, remonte} (depuis : heure de la pose, qui tient lieu de
     # demande du verrou, 0 sans verrou) et, si FAKE_VEILLE=1, annonce la veille en touchant verrou-sec. qs -p (rideau)
     # est consigné, attend FAKE_RIDEAU_DELAI s (0 par défaut), se dit posé sur sa sortie, consigne « rideau posé
@@ -85,6 +86,8 @@ FAKES = {
           'case $mode in absente) exit 255 ;; muette) exec sleep 1 ;; esac\n'
           '[ "$mode" = fige ] && [ "$6" = etat ] && exec sleep 1\n'
           '[ "$mode" = tard ] && [ $((now - $(cat "$D/debut"))) -lt "${FAKE_TARD:-500}" ] && exit 255\n'
+          '[ "$mode" = amorce ] && { [ $((now - $(cat "$D/debut"))) -lt "${FAKE_TARD:-500}" ] && exec sleep 1\n'
+          '    [ -e "$D/amorce" ] || { : > "$D/amorce"; echo "$now" > "$D/couvre"; }; }\n'
           '[ -e "$D/tombe" ] && exit 255\n'
           'evoluer\n[ -e "$D/mort" ] && { [ "$mode" = muee ] && exec sleep 1; exit 255; }\n'
           '[ "$mode" = gele ] && [ "$6" = etat ] && [ -e "$D/pris" ] && [ ! -e "$D/revenu" ] '
@@ -383,13 +386,52 @@ class DuneiVerrouTest(unittest.TestCase):
         self.assertNotIn("tomber", etapes)
         self.assertNotIn("busctl", etapes)
 
+    def test_ouverture_ecran_nu(self):
+        # --sec : le premier hyprlock lit la configuration d'ouverture, sans horloge ni lecteur ; une relance revient à
+        # la configuration de secours complète. Sans ce fichier (pas encore installé), le secours sert dès le départ.
+        ouverture = self.repli.with_name("hyprlock-ouverture.conf")
+        ouverture.write_text("", encoding="utf-8")
+        res = self.run_script("--sec", FAKE_COQUE="absente", FAKE_HYPRLOCK="garde tient")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(self.lancements(), [f"hyprlock --no-fade-in -c {ouverture}",
+                                             f"hyprlock --no-fade-in -c {self.repli}"])
+
+    def test_ouverture_sans_coque_rend_le_secours(self):
+        # --sec, coque jamais là : passé $OUVERTURE_MAX, l'écran nu cède la place, derrière le rideau, au secours complet.
+        ouverture = self.repli.with_name("hyprlock-ouverture.conf")
+        ouverture.write_text("", encoding="utf-8")
+        res = self.run_script("--sec", FAKE_COQUE="absente", FAKE_HYPRLOCK_TENUE="3000",
+                              DUNEI_VERROU_OUVERTURE_MAX="1200")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual([l.split()[-1] for l in self.lancements()], [str(ouverture), str(self.repli)])
+        self.assertSousSuite(["hyprlock", "rideau posé", "kill -TERM", "hyprlock", "rideau TERM", "remonter"],
+                             self.etapes())
+
+    def test_coque_muette_pendant_son_chargement(self):
+        # --sec : la coque, muette pendant qu'elle charge, tient déjà le verrou à sa première réponse, sans avoir été vue
+        # sans lui. Sa demande suit onLockLocked et l'horloge n'a pas reculé : relais direct, sans relance de la coque.
+        res = self.run_script("--sec", FAKE_COQUE="amorce", FAKE_TARD="600", FAKE_PRISE="0", FAKE_TENUE="3000",
+                              FAKE_HYPRLOCK_TENUE="8000")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertSousSuite(["hyprlock", "poserSec", "kill -TERM", "remonter"], self.etapes())
+        self.assertNotIn("systemctl --user restart dunei-coque.service", self.calls())
+
+    def test_ecran_d_ouverture(self):
+        # Écran nu : aucune étiquette, lecteur laissé à la coque, champ qui ne paraît qu'à la frappe.
+        texte = (ROOT / "config" / "hypr" / "hyprlock-ouverture.conf").read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"^label\b|^\s*(image|path)\b", texte, re.M))
+        self.assertRegex(texte, r"fingerprint \{\s*enabled = false")
+        self.assertIn("fade_on_empty = true", texte)
+        self.assertIn("color = rgb(0f0703)", texte)
+
     def test_coque_posee_d_elle_meme(self):
         # --sec : la coque, démarrée seule sur une session tenue, a posé son bloc sous son propre ordre (0) avant de
         # répondre. Elle reçoit poserSec sous l'ordre du lanceur, puis tient sous lui, et hyprlock reçoit TERM.
         (self.t / "coque").mkdir()
         (self.t / "coque" / "couvre").write_text(f"{int(time.time() * 1000)}\n")
         (self.t / "coque" / "ordre").write_text("0\n")
-        res = self.run_script("--sec", FAKE_COQUE="tard", FAKE_TARD="400", FAKE_HYPRLOCK_TENUE="5000")
+        res = self.run_script("--sec", FAKE_COQUE="tard", FAKE_TARD="400", FAKE_PRISE="600",
+                              FAKE_HYPRLOCK_TENUE="5000")   # Prise après l'entrée du lanceur, même lente.
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertSousSuite(["hyprlock", "etat", "poserSec", "etat", "kill -TERM", "remonter"], self.etapes())
 

@@ -569,6 +569,7 @@ apparition_media = 620        # ms : le média monte en fondant
 course_date = 34              # montée des mots de la date, depuis sous leur ligne
 course_media = 14             # montée du média
 secousse = 12                 # poussée du champ à l'échec, en px
+empreinte = 56                # côté du glyphe du doigt refusé, sous la date
 
 [notifications]               # pile de notifications de la coque (L2-19) ; px logiques sauf mention ; ms pour duree
 largeur = 340                 # largeur d'une carte
