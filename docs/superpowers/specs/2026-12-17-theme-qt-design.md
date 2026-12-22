@@ -5,14 +5,14 @@ Version 1.1 · 17 décembre 2026
 ## Intention
 
 Dolphin, seule application Qt de la machine, et les dialogues de fichiers Qt ne parlent pas la langue de DuneI.
-Nicolas les trouve « moches », sans cohérence ni cohésion avec la coque. La chaîne de thème génère pourtant déjà un
+JuneI les trouve « moches », sans cohérence ni cohésion avec la coque. La chaîne de thème génère pourtant déjà un
 `kdeglobals` (couleurs du thème actif, polices, thème d'icônes DuneI), et le démon de thème (L2-26) émet déjà, après
 chaque réécriture, le signal `org.kde.KGlobalSettings.notifyChange` (`dunei_theme/appliquer/recharges.py`). Rien ne
 s'y accroche : aucun thème de plateforme Qt n'est posé, et depuis KColorScheme 6.19 une application KDE ignore
 `kdeglobals` quand la plateforme n'est pas `kde` (bogue KDE 511326). Dolphin retombe donc sur le schéma clair de
 Breeze, quel que soit le thème de DuneI.
 
-Nicolas a choisi, le 17 décembre 2026, de rester réaliste : une même langue (couleurs, polices, icônes, forme des
+JuneI a choisi, le 17 décembre 2026, de rester réaliste : une même langue (couleurs, polices, icônes, forme des
 contrôles) dans la disposition actuelle de Dolphin. La revue complète, avec le style Darkly et une disposition calquée
 sur Paramètres, est reportée au lot 4 (L4-28).
 
@@ -101,7 +101,7 @@ variable, paquet local), backlog (L2-49 fait), notes de direction.
 
 ## Appels de Claude
 
-Le paquet local a été validé par Nicolas le 17 décembre 2026 ; les autres appels sont à vérifier à la lecture.
+Le paquet local a été validé par JuneI le 17 décembre 2026 ; les autres appels sont à vérifier à la lecture.
 
 - **Le paquet local plutôt que `--assume-installed`.** L'option de pacman ne vaut que pour la commande qui la porte et
   n'a pas d'équivalent dans `pacman.conf` : le premier `pacman -Syu` tapé à la main après une montée de plasma-integration
@@ -118,7 +118,7 @@ Le paquet local a été validé par Nicolas le 17 décembre 2026 ; les autres ap
 - La manière dont `paquets.py` le construit et l'installe (`makepkg` puis `pacman -U`), idempotente, sans
   reconstruire un paquet déjà installé à la même version.
 - Sur `caladan`, plasma-integration a été installé pour l'essai par `--assume-installed` ; le paquet local y est posé
-  pendant l'exécution, par une commande `sudo` que Nicolas lance lui-même.
+  pendant l'exécution, par une commande `sudo` que JuneI lance lui-même.
 
 ## Historique des versions
 

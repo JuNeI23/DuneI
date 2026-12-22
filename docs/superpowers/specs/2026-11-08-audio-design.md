@@ -4,18 +4,18 @@ Version 0.6, 2026-11-08.
 
 ## Intention
 
-Nicolas ne voit aujourd'hui le niveau du son nulle part. Les touches F1 à F4 (`config/hypr/donnees/raccourcis.lua`,
+JuneI ne voit aujourd'hui le niveau du son nulle part. Les touches F1 à F4 (`config/hypr/donnees/raccourcis.lua`,
 lignes 43 à 49) pilotent bien `wpctl`, mais rien ne s'affiche : le volume ne se devine qu'à l'oreille, et le micro
 numérique, réglé à 100 %, ne se voit ni ne se règle sans terminal (D38). Le choix de la sortie passe aujourd'hui par
 le popover Bluetooth, qui fait basculer le son sur le casque sans autre recours.
 
 Le succès : un coup d'œil à la barre donne l'état du son ; un appui sur une touche de volume ou de sourdine fait de la
-presqu'île une jauge qui suit le niveau sans à-coups ; un clic sur l'icône de la barre ouvre un popover d'où Nicolas
+presqu'île une jauge qui suit le niveau sans à-coups ; un clic sur l'icône de la barre ouvre un popover d'où JuneI
 règle le volume et le micro, choisit la sortie et le micro, et coupe ou rétablit l'un et l'autre.
 
 Les maquettes validées sont dans `.superpowers/preview/audio/maquettes.html` (variante D pour la presqu'île).
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 1. **Deux retours du niveau** : l'icône de la barre change de forme à des seuils, et la presqu'île affiche le niveau à
    chaque appui sur une touche.
@@ -93,7 +93,7 @@ d'une fonction pure `iconeAudio(muet, pourcent)` de `Barre/icones.js` :
 | 34 à 66 % | `audio-volume-medium` | `speaker-low` |
 | 67 à 100 % | `audio-volume-high` | `speaker-high` |
 
-Une icône à trois ondes et des seuils en quartiles ont été essayés puis abandonnés par Nicolas (recette 1) : une
+Une icône à trois ondes et des seuils en quartiles ont été essayés puis abandonnés par JuneI (recette 1) : une
 troisième onde ne tient pas dans la boîte de 256 de Phosphor sans altérer `speaker-high`. Les seuils 33 et 66 restent.
 
 Le micro utilise `microphone-sensitivity-muted` → `microphone-slash` et `microphone-sensitivity-high` → `microphone`.
@@ -137,7 +137,7 @@ de l'entrée par défaut, quelle qu'en soit la source, lu dans les signaux de Pi
 
 - **garde de liaison** : pendant 1 s après un démarrage de la coque, une liaison du tracker, un changement de sortie ou
   d'entrée par défaut, une reconnexion ou un réveil, les signaux sont ignorés ; ils proviennent de PipeWire ou de
-  WirePlumber, pas d'un geste de Nicolas (la valeur de 1 s est un choix de conception, à ajuster à l'essai) ;
+  WirePlumber, pas d'un geste de JuneI (la valeur de 1 s est un choix de conception, à ajuster à l'essai) ;
 - **changement de la sortie par défaut** : il n'est pas ignoré comme les autres signaux de liaison ; il ouvre la
   presqu'île sur le message de la décision 13, puis la garde de liaison s'applique au volume que WirePlumber
   rétablit sur la nouvelle sortie. Le premier défaut connu au démarrage de la coque ne compte pas comme un
@@ -162,11 +162,11 @@ les bureaux, jamais un volume périmé. L'Ouvreuse passe par cet arbitre.
 - Un niveau par défaut imposé au micro (décision 9).
 - Le retour du niveau dans la presqu'île pour la luminosité ou d'autres touches.
 - Le passage automatique de la sortie quand un casque se connecte : il reste à WirePlumber, qui rejoue le défaut
-  configuré mémorisé (Bose NC 700 compris) ; DuneI n'écrit rien à la connexion (validé par Nicolas à la recette 1).
+  configuré mémorisé (Bose NC 700 compris) ; DuneI n'écrit rien à la connexion (validé par JuneI à la recette 1).
 
 ## Anti-objectifs
 
-- Une presqu'île qui s'ouvre sans geste de Nicolas au démarrage, au réveil ou au rétablissement du volume par
+- Une presqu'île qui s'ouvre sans geste de JuneI au démarrage, au réveil ou au rétablissement du volume par
   WirePlumber. Le changement de sortie ou de micro par défaut l'ouvre, lui, par la décision 13 : la contradiction de la
   version 0.5 entre cet anti-objectif et la décision 13 est tranchée en faveur de la décision 13.
 - Une presqu'île qui redimensionne sa surface : seule la forme dessinée s'élargit (D132, D134).
@@ -217,11 +217,11 @@ les bureaux, jamais un volume périmé. L'Ouvreuse passe par cet arbitre.
 - Galerie ouverte puis touche de volume : la galerie reste ; fermeture : les bureaux reviennent.
 - Changement de sortie vers le Bose NC 700 par le popover : `preferredDefaultAudioSink` n'a pas pu être éprouvé
   faute d'une seconde sortie au repérage ; il l'est en premier dans l'implémentation, casque relié.
-- Validation à l'écran par Nicolas.
+- Validation à l'écran par JuneI.
 
 ## Recette
 
-Recette 1, faite à l'écran par Nicolas le 2026-11-08, sur `caladan`, après `make install` et redémarrage de la coque.
+Recette 1, faite à l'écran par JuneI le 2026-11-08, sur `caladan`, après `make install` et redémarrage de la coque.
 
 Validé :
 
@@ -239,7 +239,7 @@ Validé :
 À vérifier avant la fusion (relevés de la revue finale) :
 
 - Lisibilité de « Son actif » de jour à bas volume : le texte centré, en encre sur accent, peut tomber hors du
-  remplissage, sur le verre à 82 %. Capture à 10 % et à 0 % après F1 ; si Nicolas la juge illisible, il tranche entre
+  remplissage, sur le verre à 82 %. Capture à 10 % et à 0 % après F1 ; si JuneI la juge illisible, il tranche entre
   l'encre `text-emphasis` hors remplissage et un remplissage plein comme pour le micro.
 - Silence de la presqu'île à la sortie de veille : essai réel (veille puis réveil, journal des signaux). Si une annonce
   part, la garde de liaison s'appuiera sur le signal de reprise déjà utilisé dans la coque plutôt que sur un sondage.

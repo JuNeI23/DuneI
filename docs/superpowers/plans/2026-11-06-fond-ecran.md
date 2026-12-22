@@ -155,7 +155,7 @@ Version 0.2, 2026-11-06.
 - Modify : `docs/journal-decisions.md`, `docs/project_management/` (backlog, carnet, notes de direction, bible), la fiche si un écart apparaît
 
 - [ ] **Step 1 : installer** `make install`, puis `systemctl --user restart dunei-coque` et `hyprctl reload config-only`. Attendu : barre et presqu'île de retour, aplat inchangé, et `pss` de la coque relevé avant et après la première image.
-- [ ] **Step 2 : recette à l'écran avec Nicolas**, sur les bureaux 1 à 4, chaque point noté réussi ou non :
+- [ ] **Step 2 : recette à l'écran avec JuneI**, sur les bureaux 1 à 4, chaque point noté réussi ou non :
   - une image apparaît par `dunei-fond`, avec la montée de l'essai ;
   - texte de la barre lisible sur une image claire puis sombre, avec bascule à la fin de la montée ;
   - après `systemctl --user restart dunei-coque`, l'image se pose d'un coup, sans animation ;
@@ -166,7 +166,7 @@ Version 0.2, 2026-11-06.
   - écran externe, ou « non éprouvé » si aucun n'est disponible.
 - [ ] **Step 3 : documenter** : au journal, à partir de D121, le calque à la place du démon prévu par L2-27, le calcul sur la bande (écart à D90) et les mesures relevées ; backlog : L2-27 fait, nouvelles lignes pour la galerie (avec L2-48), le verre du jour (valeurs validées, popovers à trancher) et l'écart de `systemBarHeight` (32 contre 28), décomptes à jour ; carnet, bible (chapitre 2 et annexe E) ; notes de direction, avec la galerie comme prochaine étape au dernier paragraphe. Chaque document change de version et enrichit son historique.
 - [ ] **Step 4 : vérifier** `make check` puis `git status`. Attendu : réussite, arbre propre après validation.
-- [ ] **Step 5 : valider et pousser** avec le message `Fond d'écran : recette et documentation (L2-27, D121)`, puis `git push -u origin feat/fond-ecran` et ouvrir la PR ; la fusion attend la relecture finale et la validation à l'écran de Nicolas.
+- [ ] **Step 5 : valider et pousser** avec le message `Fond d'écran : recette et documentation (L2-27, D121)`, puis `git push -u origin feat/fond-ecran` et ouvrir la PR ; la fusion attend la relecture finale et la validation à l'écran de JuneI.
 
 ## Historique des versions
 

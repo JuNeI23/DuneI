@@ -8,7 +8,7 @@ Le lanceur est le dernier client d'attention à porter sa propre copie du mécan
 L2-23 et L2-80 : chargeur de fenêtre, fondu de sortie, action différée au retrait du calque, garde d'une seconde,
 abandon de l'action quand une autre attention s'ouvre. Le rebrancher sur `Scene` ne laisse qu'un mécanisme à
 corriger, et lui donne son propre namespace de calque, ce qui règle le `closelayer` qu'il partage encore avec
-`FenetreAttention` (L2-74 g). Nicolas a demandé d'en profiter pour nettoyer : la branche règle aussi les deux dettes
+`FenetreAttention` (L2-74 g). JuneI a demandé d'en profiter pour nettoyer : la branche règle aussi les deux dettes
 de L2-74 qui touchent les mêmes fichiers, (b) et (d).
 
 ## Objectifs

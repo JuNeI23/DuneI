@@ -34,12 +34,12 @@ l'exécutant lit les deux.
   `Theme.mouvementReduit`. Aucun `NumberAnimation` à durée écrite.
 - Surface constante : la fenêtre de la pile n'est jamais redimensionnée (D132, D134) ; seul son masque change.
 - Calque `WlrLayer.Top`, `exclusiveZone: 0`, namespace `dunei-notifications`. Les popovers restent en `Overlay`.
-- Aucun essai ne réclame `org.freedesktop.Notifications` sur le bus de la session de Nicolas : tout essai qui crée un
+- Aucun essai ne réclame `org.freedesktop.Notifications` sur le bus de la session de JuneI : tout essai qui crée un
   `NotificationServer` tourne sous `dbus-run-session`.
 - `generated/` ne s'édite jamais ; `make tokens` le régénère.
 - Commentaires de chaque fonction et de chaque fichier QML : titre, rôle, entrées, sorties, erreurs, dépendances, en
   français accentué complet.
-- `paquets.toml` porte une ligne `libreoffice-fresh` de Nicolas, non validée : elle n'entre jamais dans un commit.
+- `paquets.toml` porte une ligne `libreoffice-fresh` de JuneI, non validée : elle n'entre jamais dans un commit.
 - Commits terminés par `Co-Authored-By: <modèle de l'auteur> <noreply@anthropic.com>`.
 - Essais à l'écran : bureaux 1 à 4, fenêtres visées par adresse ; jamais `firefox --headless`.
 
@@ -329,7 +329,7 @@ seule adresse.
 ### Tâche 6 : vérification complète et passage sur caladan
 
 - [ ] **Étape 1 : `make check`** ; attendu : tous les tests passent. Un échec se corrige avant la suite.
-- [ ] **Étape 2 : installation.** Nicolas lance `! sudo pacman -Rns dunst` (le paquet emporte son fichier
+- [ ] **Étape 2 : installation.** JuneI lance `! sudo pacman -Rns dunst` (le paquet emporte son fichier
   d'activation D-Bus) ; puis `make install` et `systemctl --user restart dunei-coque.service`. Vérifier
   `busctl --user status org.freedesktop.Notifications` → processus `qs`.
 - [ ] **Étape 3 : essais `notify-send` sur un bureau de 1 à 4** : normale, urgente (`-u critical`), avec image
@@ -338,7 +338,7 @@ seule adresse.
   visée par son adresse.
 - [ ] **Étape 4 : captures grim** de la pile dans les quatre thèmes (`dunei-theme`), comparées à la maquette ; écarts
   corrigés avant la recette.
-- [ ] **Étape 5 : recette de Nicolas à l'écran**, liste de la fiche (dessin, clic, « Ouvrir », survol, rafale,
+- [ ] **Étape 5 : recette de JuneI à l'écran**, liste de la fiche (dessin, clic, « Ouvrir », survol, rafale,
   popover au-dessus, plein écran, titre rouge, absence de dunst après redémarrage).
 
 ---

@@ -40,7 +40,7 @@ Cette fonctionnalité :
 10. Aucune valeur de design n'est écrite dans `config/hypr/modules/` ni dans les tables de données.
 11. `generique.lua` ne contient plus ni entrée, ni geste, ni raccourci ; la session se charge sans erreur
     (`hyprctl configerrors` vide).
-12. Nicolas valide le résultat à l'écran et au doigt.
+12. JuneI valide le résultat à l'écran et au doigt.
 
 **Hors périmètre**
 
@@ -48,7 +48,7 @@ Cette fonctionnalité :
 - Le verrouillage (L2-22), la cheatsheet (L2-28), la capture d'écran (L2-30) et le halo de
   localisation du pointeur (nouvel élément du lot 2) : leurs touches sont réservées, rien n'est lié.
 - Éteindre et redémarrer : menu de déconnexion du lot 2 ; d'ici là, le terminal.
-- La veille au raccourci : aucune, Nicolas ne s'en sert pas ; la veille elle-même est L1-09.
+- La veille au raccourci : aucune, JuneI ne s'en sert pas ; la veille elle-même est L1-09.
 - Le choix définitif des logiciels de chaque rôle : lot 3. Rien n'est figé.
 - Le retour visuel du volume et de la luminosité (L2-12, L2-29), les noms et teintes des bureaux (L2-18).
 - La duplication d'écran (L3-10) : la touche F7 reste libre, comme F9 à F12.
@@ -58,26 +58,26 @@ Cette fonctionnalité :
 
 ## 2. Décisions prises pendant la conception
 
-Les touches ont été choisies une à une par Nicolas, famille par famille.
+Les touches ont été choisies une à une par JuneI, famille par famille.
 
 | Sujet | Décision | Raison |
 | --- | --- | --- |
 | Grammaire | `SUPER` agit ou va ; `SUPER + Maj` emporte la fenêtre ; `SUPER + Ctrl` redimensionne ; `SUPER + Alt` porte les actions rares ou système | On devine un raccourci au lieu de l'apprendre ; `Alt` sert de garde-fou contre les accidents |
 | Base | Ni le carnet ni le générique : table construite touche par touche | Le carnet n'avait jamais servi ; le générique portait des touches cassées |
-| Fermer, tuer | `SUPER + C`, `SUPER + Alt + C` | Réflexe de Nicolas ; tuer est la variante rare de fermer |
-| Focus Vim | Écarté : `SUPER + J` reste la découpe | Choix de Nicolas ; le focus passe par les flèches |
-| Plein écran, pseudo-tuile | Aucun raccourci | Nicolas ne s'en sert pas ; une application peut toujours demander le plein écran (F11) |
+| Fermer, tuer | `SUPER + C`, `SUPER + Alt + C` | Réflexe de JuneI ; tuer est la variante rare de fermer |
+| Focus Vim | Écarté : `SUPER + J` reste la découpe | Choix de JuneI ; le focus passe par les flèches |
+| Plein écran, pseudo-tuile | Aucun raccourci | JuneI ne s'en sert pas ; une application peut toujours demander le plein écran (F11) |
 | Agrandir et quitter | `SUPER + M` agrandit ; `SUPER + Alt + M` quitte | Collision relevée pendant la conception ; quitter garde la lettre et prend le garde-fou |
-| Envoyer au bureau | La fenêtre part, le focus reste | Choix de Nicolas : on range et on continue |
-| Bureau spécial | Un seul, nommé `accueil` (choix de Nicolas) | Sans barre, rien ne signale une fenêtre cachée ; un seul évite de perdre ce qu'on y range |
-| Applications | Par rôle ; terminal sur `SUPER + Q` | Le logiciel change au lot 3 sans toucher la touche ; `Q` est le réflexe de Nicolas |
+| Envoyer au bureau | La fenêtre part, le focus reste | Choix de JuneI : on range et on continue |
+| Bureau spécial | Un seul, nommé `accueil` (choix de JuneI) | Sans barre, rien ne signale une fenêtre cachée ; un seul évite de perdre ce qu'on y range |
+| Applications | Par rôle ; terminal sur `SUPER + Q` | Le logiciel change au lot 3 sans toucher la touche ; `Q` est le réflexe de JuneI |
 | Lanceur | `wofi --show drun`, provisoire | `hyprlauncher`, absent, laissait la touche morte ; wofi est installé |
 | Sortie de session | `uwsm stop` | La session est lancée par uwsm ; la documentation proscrit l'`exit` de Hyprland, qui coupe la session sous ses clients |
 | Touches multimédia | Retirées | Le T14s n'en a pas ; un casque Bluetooth pilote le lecteur sans Hyprland |
 | Veille, éteindre, redémarrer | Aucun raccourci | Veille inutilisée ; éteindre et redémarrer attendent le menu du lot 2 |
 | Réservations | `SUPER + L`, `SUPER + /`, `Print`, Ctrl gauche tenu 1 s | Les touches sont prises dès maintenant, pour que rien d'autre ne les occupe |
 | Halo du pointeur | Élément du lot 2, déclenché par Ctrl tenu une seconde | Hyprland ne sait pas le dessiner ; il demande un composant de la coque, conforme à la bible |
-| Accents | Touche Compose sur AltGr droite | Nicolas garde son clavier QWERTY et écrit le français correct ; la table Compose de la locale contient déjà toutes les séquences |
+| Accents | Touche Compose sur AltGr droite | JuneI garde son clavier QWERTY et écrit le français correct ; la table Compose de la locale contient déjà toutes les séquences |
 | Pas de redimensionnement | 48 px, jeton `window.resize_step` | Valeur de design : elle vient des jetons, pas d'un module |
 | Format de la table | Données Lua dans le dépôt, appliquées par un module (approche A) | Une seule source, aucune génération pour des données qui n'ont rien à calculer ; la cheatsheet lira `hyprctl binds -j` |
 
@@ -240,7 +240,7 @@ Vérifications faites pendant le plan :
 - **Rechargement** : la documentation annonçait `hl.dsp.reload_config()`, absent de Hyprland 0.56.2 ;
   le rechargement passe par `hyprctl reload` (constaté à l'activation, D34).
 - **Noms `XF86`** des touches matérielles : relevés avec `wev` pendant la validation à l'écran.
-- **Diodes : elles ne suivent pas, et le point passe à L1-08** (découpage validé par Nicolas). Relevé du
+- **Diodes : elles ne suivent pas, et le point passe à L1-08** (découpage validé par JuneI). Relevé du
   2026-10-15 : la diode `platform::micmute` suit le contrôle 7 de la carte 1 (codec Realtek ALC257, micro
   analogique), seul contrôle relié dans `/sys/class/sound/ctl-led/mic/` ; la source par défaut est le
   micro numérique `acp6x` (carte 2), relié à aucune diode. `wpctl` coupe en logiciel : la diode est
@@ -265,7 +265,7 @@ Vérifications faites pendant le plan :
 **Sur la session réelle**, après `make install` : critères 1 à 11 de la section 1, avec `hyprctl`, `wev`,
 et grim. `SUPER + Alt + M` est essayé en dernier.
 
-**Validation de Nicolas à l'écran et au doigt** : critère 12.
+**Validation de JuneI à l'écran et au doigt** : critère 12.
 
 ## 5. Documentation
 

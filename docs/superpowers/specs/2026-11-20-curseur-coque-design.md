@@ -4,11 +4,11 @@ Version 0.1 · 20 novembre 2026 · branche `feat/curseur-coque`
 
 ## Intention
 
-Au lanceur (L2-16), Nicolas a posé une règle qui vaut pour toute la coque (D191, bible 0.40, « L'accent de sélection
+Au lanceur (L2-16), JuneI a posé une règle qui vaut pour toute la coque (D191, bible 0.40, « L'accent de sélection
 suit le curseur ») : l'accent de sélection n'appartient qu'à l'élément sous le curseur, et une vue montre le curseur
 d'une seule façon. Seul le lanceur l'applique aujourd'hui. Partout ailleurs, de l'orange marque des éléments qui ne
 sont pas sous le curseur (bouton principal, boutons texte, médaillon du réseau connecté), et le curseur se montre de
-deux façons (fond neutre au survol, contour orange au clavier). Nicolas risque de prendre un élément orange pour le
+deux façons (fond neutre au survol, contour orange au clavier). JuneI risque de prendre un élément orange pour le
 curseur, ce qu'il a déjà reproché au lanceur. Cette feature étend la règle à toute la coque, en la logeant dans les
 composants partagés pour que les modules suivants (sélecteur de fenêtres L2-17 en tête) la respectent d'office.
 
@@ -16,7 +16,7 @@ composants partagés pour que les modules suivants (sélecteur de fenêtres L2-1
 
 1. Une seule marque du curseur dans toute la coque : **la plaque d'accent du lanceur** (aplat `color.accent`, texte et
    icône en `onAccent`, icône en variante pleine), posée sur l'élément sous le curseur, **que le curseur vienne de la
-   souris (survol) ou du clavier (focus)**. Choix A de Nicolas, le 20 novembre 2026.
+   souris (survol) ou du clavier (focus)**. Choix A de JuneI, le 20 novembre 2026.
 2. Plus aucun anneau ni contour de focus orange : la plaque les remplace.
 3. Aucun élément hors du curseur ne porte l'accent de sélection.
 4. Les indicateurs gardent leur accent, mais jamais sous la forme du curseur (pas de plaque ni de médaillon rempli).
@@ -24,17 +24,17 @@ composants partagés pour que les modules suivants (sélecteur de fenêtres L2-1
 6. Chaque changement de marque s'anime (règle « animer chaque état ») : la plaque glisse au ressort `reflow` dans une
    liste, et se fond au ressort des états sur un élément isolé.
 
-## Classement arrêté avec Nicolas
+## Classement arrêté avec JuneI
 
 | Élément | Classement | Traitement |
 |---|---|---|
 | Bouton principal (`Composants/Bouton.qml`, « Rejoindre », « Ajouter », « Ouvrir la page de connexion ») | sélection hors curseur | neutre au repos, plaque sous le curseur |
 | Boutons texte orange au repos (Réseau « Actualiser », « Rejoindre » ; Notifications « Ne plus garder », « Remettre », actions des notifications) | sélection hors curseur | texte neutre au repos, plaque sous le curseur |
 | Confirmations destructives (Réseau « Oublier », Notifications « Tout effacer », « Effacer ») | destructif | rouge `color.error`, au repos comme sous le curseur |
-| Icône de la barre quand son popover est ouvert (`Barre/ElementBarre.qml`) | indicateur (Nicolas) | inchangé : glyphe orange, sans plaque |
-| Sortie ou entrée audio active (`Audio/PopoverAudio.qml`) | indicateur (Nicolas) | inchangé : glyphe orange plein, sans plaque |
-| Pilule du bureau actif (`Presquile/Bureaux.qml`) | indicateur (Nicolas) | inchangé |
-| Médaillon du réseau ou du VPN connecté (`Reseau/DepliantReseau.qml`, `PageVpn.qml`) | indicateur (Nicolas) | plaque neutre, glyphe en `accentStandalone` |
+| Icône de la barre quand son popover est ouvert (`Barre/ElementBarre.qml`) | indicateur (JuneI) | inchangé : glyphe orange, sans plaque |
+| Sortie ou entrée audio active (`Audio/PopoverAudio.qml`) | indicateur (JuneI) | inchangé : glyphe orange plein, sans plaque |
+| Pilule du bureau actif (`Presquile/Bureaux.qml`) | indicateur (JuneI) | inchangé |
+| Médaillon du réseau ou du VPN connecté (`Reseau/DepliantReseau.qml`, `PageVpn.qml`) | indicateur (JuneI) | plaque neutre, glyphe en `accentStandalone` |
 | Interrupteurs, bascules, cases, radios allumés ; jauges, curseurs de valeur, progression, activité, débits | état ou valeur (bible L912, L916) | inchangés |
 | Plaque de la page courante de Paramètres (`Parametres/BarreLaterale.qml`) | sélectionné inactif | reste neutre, **perd son ombre** (D195) ; prend la plaque d'accent quand le curseur y est |
 
@@ -56,7 +56,7 @@ composants partagés pour que les modules suivants (sélecteur de fenêtres L2-1
 
 ## Approches considérées
 
-- **A. Plaque d'accent pour tout, souris et clavier (retenue par Nicolas).** Cohérence complète avec le lanceur et le
+- **A. Plaque d'accent pour tout, souris et clavier (retenue par JuneI).** Cohérence complète avec le lanceur et le
   rendu des menus de macOS ; le survol d'une liste fait courir l'orange sous la souris, plus vif qu'aujourd'hui.
 - B. Surbrillance neutre pour tout : plus calme, mais contredit le lanceur validé, qu'il aurait fallu reprendre.
 - C. Survol neutre, clavier orange : proche de l'existant, mais deux marques coexistent quand on mêle souris et clavier.
@@ -82,7 +82,7 @@ composants partagés pour que les modules suivants (sélecteur de fenêtres L2-1
   réécrites selon cette conception. Le journal reçoit les décisions (D197 et suivantes).
 - **Planche** (`outils/planche/`) : mise à jour pour montrer les nouveaux états.
 
-## Arbitrages de Claude après la relecture de constructeur (à vérifier par Nicolas)
+## Arbitrages de Claude après la relecture de constructeur (à vérifier par JuneI)
 
 1. **Une vue, c'est une fenêtre ou un popover** (Paramètres entier, barre latérale comprise ; un popover entier), comme
    le lanceur, où liste et aperçu partagent un seul curseur. Le survol **déplace le curseur** : la rangée survolée
@@ -105,16 +105,16 @@ composants partagés pour que les modules suivants (sélecteur de fenêtres L2-1
 ## Laissé au constructeur
 
 - L'ordre de passage des modules, le découpage en tâches.
-- La forme du cadre de `ConteneurPage` et de la plaque d'un contrôle isolé, à soumettre à Nicolas à l'écran.
-- Les points de détail qui n'apparaissent pas ici et ne changent pas ce que Nicolas voit.
+- La forme du cadre de `ConteneurPage` et de la plaque d'un contrôle isolé, à soumettre à JuneI à l'écran.
+- Les points de détail qui n'apparaissent pas ici et ne changent pas ce que JuneI voit.
 
 ## Recette
 
 Pour chaque module touché, capture de l'écran réel dans chaque état (repos, survol, clavier, indicateur), avec la
-question : « sais-je où est le curseur, et rien d'autre ne lui ressemble-t-il ? ». Puis validation par Nicolas à l'écran.
+question : « sais-je où est le curseur, et rien d'autre ne lui ressemble-t-il ? ». Puis validation par JuneI à l'écran.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 |---|---|---|
-| 0.1 | 2026-11-20 | Première rédaction, choix A et classement des indicateurs arrêtés avec Nicolas |
+| 0.1 | 2026-11-20 | Première rédaction, choix A et classement des indicateurs arrêtés avec JuneI |

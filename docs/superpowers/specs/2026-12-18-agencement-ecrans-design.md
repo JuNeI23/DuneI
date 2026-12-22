@@ -10,7 +10,7 @@ sa résolution préférée et à l'échelle automatique. Un écran posé à gauc
 le mauvais bord, et le seul recours est d'écrire une règle `hl.monitor` à la main dans `machines/<hôte>.lua`, puis de
 refaire `make install`.
 
-Nicolas veut régler ses écrans comme sous Windows, dont il juge la fonction réussie : une vue où les écrans sont
+JuneI veut régler ses écrans comme sous Windows, dont il juge la fonction réussie : une vue où les écrans sont
 dessinés à l'échelle et où on les fait glisser pour que leur disposition logique corresponde à leur disposition
 physique, et pour chaque écran la résolution, la fréquence, l'échelle, la rotation et l'allumage. Un réglage risqué
 s'applique aussitôt et revient de lui-même s'il n'est pas confirmé. DuneI retient l'agencement **par ensemble
@@ -79,7 +79,7 @@ d'écrans** : « portable + TERRA » a le sien, « portable + vidéoprojecteur �
 
 ## Approches
 
-- **A. Moteur maison (retenue par Nicolas).** Un fichier d'état hors du dépôt, un module Lua qui choisit l'agencement
+- **A. Moteur maison (retenue par JuneI).** Un fichier d'état hors du dépôt, un module Lua qui choisit l'agencement
   de l'ensemble branché et l'émet par `hl.monitor`, la page QML qui applique à chaud par `hyprctl eval`, et un retour
   en arrière tenu hors de la coque. Rien à installer ; vit avec `couvercle.lua` ; tout est à écrire et à éprouver.
 - **B. hyprmoncfg comme moteur**, piloté par l'interface QML. Le moteur existe, mais il réécrit la configuration,
@@ -94,7 +94,7 @@ cohabitation avec `couvercle.lua` et la configuration en Lua.
 
 ### Allure (maquette `.superpowers/preview/parametres/ecran-v1.html`, validée le 18 décembre 2026)
 
-Nicolas la trouve « très Windows », ce qu'il veut sur cette fonction.
+JuneI la trouve « très Windows », ce qu'il veut sur cette fonction.
 
 - **Page Écran.** De haut en bas : la carte d'en-tête (phrase d'état : « Écran intégré · 1920 × 1200 » avec un seul
   écran, « 2 écrans · Écran intégré et TERRA 6422W » avec plusieurs), la section **Disposition** (seulement avec deux
@@ -106,7 +106,7 @@ Nicolas la trouve « très Windows », ce qu'il veut sur cette fonction.
   tenue suit le pointeur et s'élève ; lâchée, elle s'aimante, puis le plan se recadre, au ressort `reveal`. Un écran
   éteint est dessiné à 40 % d'opacité et ne compte pas dans l'agencement. Sous le plan : « Faites glisser les écrans pour
   qu'ils correspondent à votre bureau. » et le bouton **Identifier**.
-- **Capot fermé** (validé par Nicolas) : la vignette de l'écran interne reste dans le plan, pâlie comme un écran
+- **Capot fermé** (validé par JuneI) : la vignette de l'écran interne reste dans le plan, pâlie comme un écran
   éteint, avec « Capot fermé » à la place de sa résolution ; son interrupteur Allumé est inactif, avec l'infobulle
   « Capot fermé ». Le fichier ne retient jamais `allume = false` du fait du couvercle : à la réouverture, l'écran
   revient tel que réglé.
@@ -114,7 +114,7 @@ Nicolas la trouve « très Windows », ce qu'il veut sur cette fonction.
   allumé, avec l'infobulle « Le dernier écran allumé ne peut pas être éteint ») ; Résolution (menu déroulant, la native
   marquée « native ») ; Fréquence (menu déroulant des fréquences de la résolution choisie) ; Échelle (contrôle segmenté) ;
   Rotation (contrôle segmenté 0°, 90°, 180°, 270°).
-- **Dialogue de confirmation** (choisi par Nicolas contre le bandeau) : dialogue modal de la bible, voile sur la fenêtre
+- **Dialogue de confirmation** (choisi par JuneI contre le bandeau) : dialogue modal de la bible, voile sur la fenêtre
   Paramètres seulement, centré. Un anneau d'accent autonome qui se vide en 15 s, « Garder ce réglage ? », la phrase « <ce
   qui a changé>. L'ancien réglage revient dans N s. », boutons **Rétablir** (neutre) et **Garder** (principal). Échap
   rétablit, Entrée garde. Un nouveau changement pendant le compte à rebours le relance à 15 s, et Rétablir ramène à
@@ -200,7 +200,7 @@ return {
 - **Déplacement seul** : appliqué par `eval`, écrit aussitôt, sans minuteur.
 - L'IPC de la coque (`qs -c dunei ipc call …`) expose l'application, la confirmation et le retour, pour les essais.
 
-## Décisions de Claude, à vérifier par Nicolas
+## Décisions de Claude, à vérifier par JuneI
 
 - Le retour en arrière se fait par `hyprctl reload` plutôt qu'en réémettant l'ancien réglage : un seul chemin, sûr même
   si la coque est tombée. Un rechargement réapplique toute la configuration, ce qui reste sans effet visible hors des

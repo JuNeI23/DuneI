@@ -152,7 +152,10 @@ Item {
     readonly property font horlogePolice: police(v.horloge, Font.Light, v.horlogeInterlettrage, Theme.typo?.affichage,
         { "wght": v.horlogeGraisse ?? 300, "SOFT": v.horlogeDouceur ?? 100, "opsz": v.horlogeOptique ?? 144 })
 
-    SystemClock { id: horloge; precision: SystemClock.Minutes }
+    // À la seconde : son minuteur ne compte pas la veille, et une minute entière restait affichée au réveil (D412).
+    SystemClock { id: horloge; precision: SystemClock.Seconds }
+    // Date en toutes lettres, tenue à part : le texte ne change qu'au jour, et les mots ne sont pas recréés chaque seconde.
+    readonly property string jour: Logique.dateLongue(horloge.date)
 
     // Fond : aplat surface-base, puis l'image du bureau recadrée comme le fond d'écran (Fond/Affichage.qml).
     Item {
@@ -209,7 +212,7 @@ Item {
             id: mots
             spacing: metriqueDate.advanceWidth(" ")
             Repeater {
-                model: Logique.dateLongue(horloge.date).split(" ")
+                model: contenu.jour.split(" ")
                 Text {
                     required property string modelData
                     required property int index
@@ -420,7 +423,7 @@ Item {
         opacity: glypheFondu.value
         visible: opacity > 0
         nom: "dunei-empreinte"
-        taille: Theme.reglages?.medallionGlyph ?? 0
+        taille: contenu.v.empreinte ?? 0
         couleur: Theme.color?.error ?? "transparent"
     }
     Connections {

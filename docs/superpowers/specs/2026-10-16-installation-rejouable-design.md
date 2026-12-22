@@ -48,7 +48,7 @@ Cette fonctionnalité :
 
 ## 2. Décisions prises pendant la conception
 
-Arbitrées avec Nicolas le 2026-10-16, à consigner au journal (D53 et suivantes).
+Arbitrées avec JuneI le 2026-10-16, à consigner au journal (D53 et suivantes).
 
 - **Cible et écart.** La procédure décrit une cible. Ce qui se corrige sans réinstaller est corrigé sur
   `caladan` dans cette feature. L'écart restant, le chiffrement, est consigné et devient la feature
@@ -56,7 +56,7 @@ Arbitrées avec Nicolas le 2026-10-16, à consigner au journal (D53 et suivantes
 - **Chiffrement (L1-03).** LUKS2 sur la partition racine, déverrouillé par la puce TPM2 **et un PIN**,
   avec une clé de secours conservée hors de la machine. La puce n'est liée à **aucun état d'amorçage** :
   une mise à jour du micrologiciel ne demande jamais la clé de secours. Menace couverte : le vol du
-  portable ou du SSD, machine éteinte, ce qui est l'usage de Nicolas (il éteint toujours, la veille sert
+  portable ou du SSD, machine éteinte, ce qui est l'usage de JuneI (il éteint toujours, la veille sert
   peu). Non couvert : une machine modifiée en l'absence de son propriétaire pour capturer le PIN. Secure
   Boot à ses propres clés reste un ajout possible, sans réinstaller. Mot de passe superviseur du BIOS
   écarté : son oubli coûte une carte mère.
@@ -92,7 +92,7 @@ Arbitrées avec Nicolas le 2026-10-16, à consigner au journal (D53 et suivantes
   `make install`. Les scripts `setup/0x-*.sh` et les listes `packages/*.txt` du carnet sont abandonnés au
   profit d'une source unique.
 - **Groupes.** `socle`, `session`, `provisoire` (chaque paquet nomme l'élément du backlog qui le
-  remplacera), `outils` (outils personnels de Nicolas, hors design), listes `materiel.*` choisies par
+  remplacera), `outils` (outils personnels de JuneI, hors design), listes `materiel.*` choisies par
   détection, et `machines.<nom-d-hôte>`, facultatif, pour ce qui ne se détecte pas.
 - **Pare-feu.** `ufw`, actif sur `caladan` sans décision, entre dans `socle` ; ses règles par défaut (entrant
   refusé, sortant permis) sont relevées et consignées au journal. Sa configuration sera versionnée le jour
@@ -132,7 +132,7 @@ actuelle, vérifié par context7 avant écriture puis par une exécution réelle
 | `swap` | `enabled: true`, `algorithm: zstd` (`zram`) | Aucun swap sur disque |
 | `locale_config` | `en_US.UTF-8`, clavier `uk` | Relevé de `caladan` |
 | `timezone` | `Europe/Paris` | Relevé de `caladan` |
-| `mirror_config` | régions France, Allemagne, Suisse | Relevé de `caladan`, élargi à la demande de Nicolas |
+| `mirror_config` | régions France, Allemagne, Suisse | Relevé de `caladan`, élargi à la demande de JuneI |
 | `network_config` | NetworkManager | L1-07 |
 | `audio_config` | PipeWire | L1-08 |
 | `ntp` | `true` | |
@@ -172,7 +172,7 @@ depots = ["core", "extra"]          # dépôts admis ; tout autre dépôt config
 [groupes]
 socle   = ["base", "linux", ...]    # démarrer, se connecter, se mettre à jour, construire DuneI
 session = ["hyprland", ...]         # ce que DuneI a choisi
-outils  = ["vim", ...]              # outils de Nicolas, hors design, réinstallés sur une nouvelle machine
+outils  = ["vim", ...]              # outils de JuneI, hors design, réinstallés sur une nouvelle machine
 
 [provisoire]                        # paquet = élément du backlog qui le remplacera
 wofi = "L2-16"
@@ -264,7 +264,7 @@ de connexion, verrouilleur, services) est déclaré dans `paquets.toml`. `deploy
 (nouvelle destination `bin`) :
 
 1. actualités : si `informant list --unread` n'est pas vide, `sudo informant read` les affiche une à une ;
-   Nicolas continue ou s'arrête. `sudo` est nécessaire : `informant` enregistre les lectures dans
+   JuneI continue ou s'arrête. `sudo` est nécessaire : `informant` enregistre les lectures dans
    `/var/lib/informant.dat`, qui appartient à root, et sans cela sa règle `pacman` bloquerait toujours ;
 2. `sudo pacman -Syu` ;
 3. `pacdiff -o` : liste des `.pacnew` et `.pacsave` ; rien n'est fusionné, la commande de fusion est
@@ -389,7 +389,7 @@ Les listes Intel ne sont prouvées sur aucun matériel réel ; la détection l'e
 `ttf-liberation` (Firefox), `libpulse`, `pipewire-jack`, `xdg-utils`.
 
 **Tranché à l'exécution** : `rust`, installé le 2026-10-16 à 15 h 31, requis par aucun paquet, n'est pas
-déclaré ; `make paquets` le proposera au retrait, et Nicolas répond à ce moment (`outils` s'il s'en sert).
+déclaré ; `make paquets` le proposera au retrait, et JuneI répond à ce moment (`outils` s'il s'en sert).
 
 ## 4. Tests
 
@@ -463,7 +463,7 @@ passés sur `caladan`, aucun sauté depuis l'installation de `pacman-contrib`.
 **Recette sur `caladan`** (critères 1 à 5 et 7) :
 
 - Relevé avant : cache de 2,5 Go (1618 fichiers), 89 paquets explicites, dépôts `core`, `extra`,
-  `chaotic-aur`. Nicolas a retiré `[chaotic-aur]` de `/etc/pacman.conf` ; `--dry-run` refusait
+  `chaotic-aur`. JuneI a retiré `[chaotic-aur]` de `/etc/pacman.conf` ; `--dry-run` refusait
   `chaotic-aur` avant ce retrait, avec le code 1 (critère 2).
 - `make paquets` : 5 paquets installés (`pacman-contrib`, `informant`, `qemu-desktop`, `edk2-ovmf`,
   `swtpm`), `mesa` marqué explicite, 7 passés en dépendance (`ttf-dejavu`, `ttf-liberation`, `libpulse`,
@@ -472,7 +472,7 @@ passés sur `caladan`, aucun sauté depuis l'installation de `pacman-contrib`.
   `polkit-kde-agent`, `python-pipx`, `qt5-wayland`, `quickshell`, `rust`, `vpl-gpu-rt`, `vulkan-intel`,
   `vulkan-nouveau`, `xf86-video-amdgpu`, `xf86-video-ati`, `xf86-video-nouveau`). **Écarts avec le tri de
   3.8 :** `libvpl` reste installé, en dépendance, car `ffmpeg` le requiert ; `intel-media-driver`, marqué
-  dépendance, est parti avec `vpl-gpu-rt`. `rust`, tranché à l'exécution, est retiré : Nicolas l'avait
+  dépendance, est parti avec `vpl-gpu-rt`. `rust`, tranché à l'exécution, est retiré : JuneI l'avait
   installé pour compiler `rtk`, dont le binaire est statique.
 - Après : 70 paquets explicites ; `python3 paquets.py --dry-run` affiche un plan vide, code 0 (critère 1).
   Le critère s'écrit avec `python3 paquets.py --dry-run` : `make paquets --dry-run` passerait l'option à
@@ -512,7 +512,7 @@ passés sur `caladan`, aucun sauté depuis l'installation de `pacman-contrib`.
   La phrase de passe LUKS au démarrage n'a donc pas été constatée.
 - **La phase 2 n'a pas été confirmée explicitement** dans la machine virtuelle, ni la session ouverte puis
   verrouillée que le critère 6 demande.
-- Nicolas a validé la recette en l'état. Le chiffrement sera répété en machine virtuelle dans la feature
+- JuneI a validé la recette en l'état. Le chiffrement sera répété en machine virtuelle dans la feature
   suivante (L1-25), qui reprendra le critère 6 entier.
 
 **Pour la feature de chiffrement :** l'actualité Arch du 22 septembre 2026, « Mkinitcpio >=42 requires
@@ -527,7 +527,7 @@ d'action inconnu.
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.4 | 2026-10-17 | Implémentée, recette passée : arbitrages de l'implémentation reportés en 3.1, 3.2, 3.4, 3.5, 3.6 et 3.8 (téléchargement de `archinstall.json` en phase 1, miroirs d'Allemagne et de Suisse, clés inconnues refusées, `-Qqett`, sûreté de la détection, `sudo informant read`, `fakeroot`, avertissement du `PATH`) ; section 6 remplie, chiffrement non exercé en machine virtuelle et phase 2 non confirmée, recette validée par Nicolas en l'état |
+| 0.4 | 2026-10-17 | Implémentée, recette passée : arbitrages de l'implémentation reportés en 3.1, 3.2, 3.4, 3.5, 3.6 et 3.8 (téléchargement de `archinstall.json` en phase 1, miroirs d'Allemagne et de Suisse, clés inconnues refusées, `-Qqett`, sûreté de la détection, `sudo informant read`, `fakeroot`, avertissement du `PATH`) ; section 6 remplie, chiffrement non exercé en machine virtuelle et phase 2 non confirmée, recette validée par JuneI en l'état |
 | 0.3 | 2026-10-16 | `qemu-desktop` au lieu de `qemu-base`, sans interface graphique : la session de la machine virtuelle doit se voir à l'écran (critère 6) |
 | 0.2 | 2026-10-16 | Validée : pilotes et microcode choisis par détection du matériel (`materiel.*`), `mesa` dans `session`, section de machine facultative ; compatibilité avec D49 à D51 ; `ufw` dans `socle` ; `rust` tranché à l'exécution |
 | 0.1 | 2026-10-16 | Version initiale, validée section par section |

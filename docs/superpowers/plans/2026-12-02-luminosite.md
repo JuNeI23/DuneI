@@ -162,4 +162,4 @@
 - [ ] **Étape 1 :** `make check`, `make install`, redémarrer la coque ; sur `caladan`, bureaux 1 à 4 seulement, capturer avec grim : jauge de luminosité, rebond en butée (luminosité et volume), page Écran. Juger la fluidité du fondu, touche tenue comprise ; si elle saccade, le noter et proposer l'assistant D-Bus permanent avant toute autre chose.
 - [ ] **Étape 2 :** documenter : backlog L2-29 (« fait », recette en attente) ; carnet (section des touches, ligne 1157, et nouvelle section luminosité) ; journal D290 et suivants (approche A, courbe 2,2 et plancher « 0 % », `dunei-volume`, rebond, page Écran, `iconeCliquable`), en relisant d'abord `origin/main` pour les numéros ; bible chapitre 7 (`Jauge.iconeCliquable`, rebond de butée) ; notes de direction, dernier paragraphe = prochaine étape ; fiche passée en version 1.0 si des écarts sont apparus.
 - [ ] **Étape 3 :** suite complète `make test` une fois ; relecture finale du diff.
-- [ ] **Étape 4 :** pousser `feat/luminosite`, ouvrir la PR ; recette de Nicolas à l'écran avant fusion.
+- [ ] **Étape 4 :** pousser `feat/luminosite`, ouvrir la PR ; recette de JuneI à l'écran avant fusion.

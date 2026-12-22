@@ -34,7 +34,7 @@ Les raccourcis et les bureaux (L1-16) font l'objet d'une feature distincte, `fea
 7. `generique.lua` ne contient plus les blocs `general`, `decoration`, `dwindle`, `master`,
    `scrolling` ni aucune règle de fenêtre, et la session se charge sans erreur (`hyprctl configerrors`
    vide).
-8. Nicolas valide le résultat à l'écran.
+8. JuneI valide le résultat à l'écran.
 
 **Hors périmètre**
 
@@ -55,15 +55,15 @@ Les raccourcis et les bureaux (L1-16) font l'objet d'une feature distincte, `fea
 
 | Sujet | Décision | Raison |
 | --- | --- | --- |
-| Découpage | Deux features : fenêtrage (L1-12 à L1-15), puis raccourcis (L1-16) | Validation à l'œil d'un côté, au doigt de l'autre (Nicolas) |
-| Disposition | dwindle | scrolling essayé en direct sur la session, jugé « nul » à l'usage par Nicolas ; master et monocle écartés |
-| Placement d'une nouvelle fenêtre | Suit la souris (`force_split = 0`, défaut, non écrit) | Jugé plus intuitif par Nicolas que le côté fixe proposé |
+| Découpage | Deux features : fenêtrage (L1-12 à L1-15), puis raccourcis (L1-16) | Validation à l'œil d'un côté, au doigt de l'autre (JuneI) |
+| Disposition | dwindle | scrolling essayé en direct sur la session, jugé « nul » à l'usage par JuneI ; master et monocle écartés |
+| Placement d'une nouvelle fenêtre | Suit la souris (`force_split = 0`, défaut, non écrit) | Jugé plus intuitif par JuneI que le côté fixe proposé |
 | Découpe figée | `preserve_split = true` | Repris du générique : sans lui, une découpe change de sens au redimensionnement |
-| Bordure | Aucune, ni active ni inactive | Jugée laide par Nicolas, sur le modèle de macOS. La bible est modifiée, ce n'est pas une dérogation |
+| Bordure | Aucune, ni active ni inactive | Jugée laide par JuneI, sur le modèle de macOS. La bible est modifiée, ce n'est pas une dérogation |
 | Fenêtre active au lot 1 | Aucun repère | Une lueur intérieure (`decoration.glow`) a été essayée en trois variantes et rejetée ; le repère vient au lot 2, à la manière de macOS : le chrome des fenêtres inactives perd sa couleur |
 | Ombre des flottantes | Une seule ombre : portée 16, décalage 0/4, puissance 2, noir à 36 % | Hyprland ne dessine qu'une ombre par fenêtre ; un greffon maison à deux ombres coûterait une maintenance à chaque version. Trois candidates puis deux moyennes essayées à l'écran, 16/4 retenue |
-| Coins | Arc de cercle (`rounding_power = 2`, défaut, non écrit), rayon 12 | Point ouvert de l'annexe C, fermé par Nicolas |
-| Plein écran | Aucun coin, aucune ombre ; le rayon passe par un jeton `radii.fullscreen = 0` | Bible : « média plein écran, tous effets désactivés ». Aucun rayon en dur dans `modules/`, à la demande de Nicolas |
+| Coins | Arc de cercle (`rounding_power = 2`, défaut, non écrit), rayon 12 | Point ouvert de l'annexe C, fermé par JuneI |
+| Plein écran | Aucun coin, aucune ombre ; le rayon passe par un jeton `radii.fullscreen = 0` | Bible : « média plein écran, tous effets désactivés ». Aucun rayon en dur dans `modules/`, à la demande de JuneI |
 | Flou | Renvoyé au lot 2 | Sans effet visible tant que les fenêtres sont opaques |
 | Contenu inactif | Ni terni ni estompé (`dim_inactive` reste désactivé) | Bible, ch. 7 |
 
@@ -193,7 +193,7 @@ features suivantes.
 et un dialogue de Firefox. La suppression des décorations Qt se vérifie sur une application Qt installée
 si une existe ; à défaut, le point est reporté au lot 3 et noté au carnet.
 
-**Validation de Nicolas à l'écran** : critère 8.
+**Validation de JuneI à l'écran** : critère 8.
 
 ## 5. Documentation
 

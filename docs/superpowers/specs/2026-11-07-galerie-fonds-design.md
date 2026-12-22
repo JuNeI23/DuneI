@@ -5,7 +5,7 @@ Version 0.4, 2026-11-07.
 ## Intention
 
 Depuis L2-27, DuneI affiche un fond d'écran, mais en changer demande encore de taper `dunei-fond <chemin>` dans un
-terminal. Nicolas veut un geste : SUPER + W agrandit la presqu'île, y montre ses fonds en bande, et un clic ou Entrée
+terminal. JuneI veut un geste : SUPER + W agrandit la presqu'île, y montre ses fonds en bande, et un clic ou Entrée
 applique celui qu'il a choisi. Le changement de fond reste l'animation de montée de L2-27 ; la galerie n'est qu'un
 moyen rapide de la déclencher.
 
@@ -21,7 +21,7 @@ revient, et dont elle prend le clavier : c'est la part de L2-48 qu'elle réalise
 - La gestion des images : ajout, suppression ou renommage se font dans le gestionnaire de fichiers.
 - Un cache de miniatures sur disque, seulement si les mesures l'exigent (voir « Les vignettes »).
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 Prises en séance le 2026-11-07, sur maquettes (`.superpowers/preview/galerie-disposition.html` et
 `galerie-relief.html`).
@@ -152,7 +152,7 @@ est décodé en entier puis réduit. Une vignette en cours de décodage montre l
 **Mesures exigées** sur le dossier réel, puis sur un dossier d'essai d'une trentaine d'images mêlant JPEG et PNG
 lourds : temps entre SUPER + W et l'affichage des trois vignettes centrales, mémoire PSS de la coque avant, pendant et
 après la galerie, processeur au repos après fermeture. Si l'ouverture dépasse le temps de l'étirement de la presqu'île,
-ou si la mémoire ne redescend pas après la fermeture, on en reparle avec Nicolas avant d'ajouter un cache de
+ou si la mémoire ne redescend pas après la fermeture, on en reparle avec JuneI avant d'ajouter un cache de
 miniatures (Pillow, comme `dunei-fond`).
 
 ### Le relief de la sélection
@@ -184,7 +184,7 @@ indépendant de la machine. L'écart entre vignettes reprend `presquile.ecart` (
 
 ## Choix de Claude
 
-À vérifier par Nicolas à la lecture :
+À vérifier par JuneI à la lecture :
 
 - la sélection s'ouvre sur le fond actuel s'il est dans le dossier, sans le marquer ;
 - un clic sur une vignette coupée la sélectionne sans l'appliquer ;
@@ -197,7 +197,7 @@ indépendant de la machine. L'écart entre vignettes reprend `presquile.ecart` (
 
 ## Recette
 
-À l'écran, avec Nicolas :
+À l'écran, avec JuneI :
 
 1. SUPER + W ouvre la galerie sur l'écran actif, sans clic, et les flèches répondent aussitôt ; il ne fait rien en
    plein écran ; il ferme un popover ouvert.
@@ -229,7 +229,7 @@ Relevés pendant la construction et la recette du 2026-11-07 ; chacun a sa raiso
 - **Commande du raccourci.** `qs ipc -c dunei call galerie basculer`, et non `qs ipc call galerie basculer` : sans
   `-c dunei`, `qs` cherche la configuration `default` et échoue, la coque tournant sous `qs -n -c dunei` (D126).
 - **Chevauchement de la sortie et de l'étirement.** La fiche attendait que l'ancien contenu soit effacé avant d'étirer
-  la forme ; Nicolas a trouvé l'ouverture trop lente. L'étirement part quand l'opacité de l'ancien contenu passe sous
+  la forme ; JuneI a trouvé l'ouverture trop lente. L'étirement part quand l'opacité de l'ancien contenu passe sous
   `presquile.sortie` (0,50) ; l'ancien finit son fondu dans un conteneur découpé à la forme, à la même vitesse grâce à
   `Ressort.reprendre(x, v)` (D124).
 - **Seuil d'entrée.** Le seuil « forme presque posée », laissé au constructeur, est le jeton `presquile.entree` (0,10),
@@ -244,17 +244,17 @@ Relevés pendant la construction et la recette du 2026-11-07 ; chacun a sa raiso
   d'un pas de la partie visible (D127).
 - **`MouseArea` plutôt que `TapHandler` et `WheelHandler`.** Les gestionnaires de pointeur ne recevaient pas les vrais
   événements des essais (D127).
-- **Validation avec tenue.** La fiche refermait aussitôt ; Nicolas a choisi « les autres s'effacent » : la choisie
+- **Validation avec tenue.** La fiche refermait aussitôt ; JuneI a choisi « les autres s'effacent » : la choisie
   reste seule `galerie.tenue` (200 ms) avant la rétractation, et la montée du fond part dès la validation. Un clic sur
   une vignette entière voisine lui donne le relief sur place, sans glissement (D131).
 - **`navigate` reréglé.** Masse 1, raideur 400, amortissement 41, environ 0,35 s sans rebond, au lieu de 186 ms, pour
-  la bande comme pour la bascule des bureaux : décision de Nicolas (D130).
+  la bande comme pour la bascule des bureaux : décision de JuneI (D130).
 - **Écran actif par son nom.** `Hyprland.monitorFor(écran) === Hyprland.focusedMonitor` ne se réévalue pas ; l'écran
   actif est celui dont le nom vaut `Hyprland.focusedMonitor.name` (D129).
 - **Plein écran.** Lu sur `Hyprland.focusedMonitor.activeWorkspace.hasFullscreen` ; le cas vrai n'a pas été éprouvé avec
   une vraie fenêtre (D129).
 - **Clavier.** Les flèches arrivent dès l'ouverture avec le seul `HyprlandFocusGrab` et `WlrKeyboardFocus.None` ;
-  Nicolas l'a constaté à l'écran, le focus exclusif n'est pas employé (D128). Le délai d'abandon repart quand la bande
+  JuneI l'a constaté à l'écran, le focus exclusif n'est pas employé (D128). Le délai d'abandon repart quand la bande
   paraît.
 - **Préchauffage.** La première instance du composant `Galerie` perdait une image entière à la cession (16 à 19 ms
   contre 1 à 2 ms ensuite) : l'ouvreuse crée et détruit une galerie sans dossier au démarrage de la coque (D133).
@@ -272,7 +272,7 @@ Relevés pendant la construction et la recette du 2026-11-07 ; chacun a sa raiso
   `MemoryTHP=madvise` sur l'unité de la coque ramène la coque réelle de 971 Mo de PSS (dont 811 Mo en pages géantes) à
   160 Mo (D134). Le décodage pleine taille d'un PNG 4K garde une crête de 32 Mio.
 - **Gros dossier accepté, cache au backlog.** Les vignettes centrales d'un dossier de trente images lourdes arrivent
-  environ 0,6 s après l'étirement : Nicolas l'accepte. Le cache de miniatures sur disque (L2-63) et le passage du
+  environ 0,6 s après l'étirement : JuneI l'accepte. Le cache de miniatures sur disque (L2-63) et le passage du
   système en pages géantes `madvise` (L2-64) vont au backlog (D135).
 - **Mesures.** Sur le dossier réel, les trois vignettes centrales sont décodées environ 280 ms après la commande, au
   début du fondu d'entrée ; sur trente images lourdes, environ 870 ms après, soit quelque 600 ms après la fin de

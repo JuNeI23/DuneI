@@ -8,7 +8,7 @@ Le lanceur affiche en tête de liste la réponse de qalc. Or qalc lit un mot inc
 variables, et ne connaît les unités que par leurs noms anglais et leurs symboles : « 5 asdfg » donne « 432 qg·s² »,
 mais aussi « 3 pieds en m » 2,56 s, « 5 jours en h » 1,39 × 10⁻³⁰ B·h·u et « 3 x 4 » 12x. Une conversion impossible
 (« 5 m en s ») rend la valeur de départ comme si c'était la réponse. Le lanceur ne doit répondre que s'il comprend toute
-la saisie, et il doit comprendre les unités écrites en français (choix de Nicolas, option 1).
+la saisie, et il doit comprendre les unités écrites en français (choix de JuneI, option 1).
 
 ## Objectifs
 
@@ -40,7 +40,7 @@ préfixes du Système international ; fonctions et constantes usuelles (`sqrt`, 
 ## Non-objectifs
 
 Les calculs sans chiffre en tête (« sqrt(2) ») et « 10km » collé restent exclus (D190) ; aucune traduction des réponses ;
-aucune unité rare tant que Nicolas ne la demande pas.
+aucune unité rare tant que JuneI ne la demande pas.
 
 ## Anti-objectifs
 
@@ -49,7 +49,7 @@ miles », « 10 kWh en MJ », « 2 h 30 min en min », « 15 % de 80 », « 5 ft
 
 ## Approches
 
-1. Table propre à DuneI faisant autorité, chaque unité portant son nom qalc et sa grandeur — **choisie par Nicolas** :
+1. Table propre à DuneI faisant autorité, chaque unité portant son nom qalc et sa grandeur — **choisie par JuneI** :
    instantanée, éprouvée sans qalc, aucun mot interprété sans avoir été choisi ; une unité rare reste muette.
 2. Table française, plus le vocabulaire de `qalc --list-*` — plus large, mais des noms courts obscurs passent et les
    grandeurs n'y figurent pas, d'où une seconde requête pour chaque conversion.
@@ -66,5 +66,5 @@ table est éprouvé par un vrai qalc (« 1 kn » y vaut par exemple 1000n, et no
 
 | Version | Date | Objet |
 |---|---|---|
-| 1.0 | 2026-11-24 | Conception validée par Nicolas (approche 1) |
+| 1.0 | 2026-11-24 | Conception validée par JuneI (approche 1) |
 | 1.1 | 2026-11-24 | Objectif 4 tenu par l'option `-defaults` de qalc, éprouvée, plutôt que par un dossier séparé |

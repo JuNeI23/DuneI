@@ -59,7 +59,7 @@ uwsm, Python `unittest` pilotant des coques d'essai par `qs ipc`.
 
 ### Tâche 1 : Maquette, jetons et glyphes
 
-Porte la décision visuelle que Nicolas valide avant tout code de rendu (fiche : « jetons proposés sur maquette puis
+Porte la décision visuelle que JuneI valide avant tout code de rendu (fiche : « jetons proposés sur maquette puis
 validés »).
 
 **Fichiers :**
@@ -78,7 +78,7 @@ validés »).
   liseré), libellé, lettre ; trois états : repos, curseur sur Veille (plaque accent), Éteindre armé (plaque `error`,
   libellé « Confirmer »). Valeurs de départ : `cote = 88`, `glyphe = 40`, `ecart = 24`. Glyphes Phosphor bold : `lock`,
   `moon`, `sign-out`, `arrow-clockwise`, `power`.
-- [ ] **Étape 2 : capture et validation.** Ouvrir dans le Firefox isolé, capturer avec grim, montrer à Nicolas.
+- [ ] **Étape 2 : capture et validation.** Ouvrir dans le Firefox isolé, capturer avec grim, montrer à JuneI.
   **Arrêt jusqu'à sa validation** ; reporter ses valeurs et ses glyphes dans les étapes suivantes.
 - [ ] **Étape 3 : jetons.** Section `[deconnexion]` de `tokens.toml` (`cote`, `glyphe`, `ecart`, commentées comme
   `[selecteur]`) ; `make tokens`. Vérifier : `Theme.deconnexion.cote` présent dans le JSON généré.
@@ -279,7 +279,7 @@ plaque de verre), notes de direction (paragraphe d'avancement et prochaine étap
 - [ ] **Étape 1 : documents** mis à jour, versions et historiques compris.
 - [ ] **Étape 2 :** `make test` puis `make check` → verts (sinon corriger ou signaler, jamais contourner).
 - [ ] **Étape 3 : `make install`** depuis `~/DuneI`, coque rechargée.
-- [ ] **Étape 4 : recette à l'écran par Nicolas** : logo, `SUPER + Échap`, flèches, lettres, survol, double appui,
+- [ ] **Étape 4 : recette à l'écran par JuneI** : logo, `SUPER + Échap`, flèches, lettres, survol, double appui,
   Échap, chemin du lanceur (« etei », Entrée, Entrée), jour et nuit ; verrouillage et veille réels ; extinction réelle
   en dernier, avec son accord.
 - [ ] **Étape 5 :** corrections de recette, puis commit, push, PR, relecture finale, fusion par

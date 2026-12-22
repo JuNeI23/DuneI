@@ -36,8 +36,8 @@ par `setup/vm.sh`.
 - Réponse aux questions de `paquets.py` : `o` ou `oui`, casse ignorée ; toute autre réponse, et toute
   exécution hors terminal, vaut « non ».
 - **`sudo` demande un mot de passe sur `caladan` :** toute commande qui modifie le système (`make paquets`
-  sans `--dry-run`, `make install`, édition de `/etc/pacman.conf`) est lancée par Nicolas, par
-  `! <commande>` dans la session. L'agent prépare, Nicolas exécute, l'agent relève.
+  sans `--dry-run`, `make install`, édition de `/etc/pacman.conf`) est lancée par JuneI, par
+  `! <commande>` dans la session. L'agent prépare, JuneI exécute, l'agent relève.
 - Commits signés `Co-Authored-By: <modèle qui a écrit le commit> <noreply@anthropic.com>`.
 - `make test` reste vert à la fin de chaque tâche.
 
@@ -408,7 +408,7 @@ et consigner en tête de la tâche dans le journal de travail :
   (`-Sw`), sinon le préchargement serait bloqué par une actualité non lue ;
 - `pacdiff -o` : une ligne par fichier, rien sur une machine propre.
 
-Si un comportement contredit la spec, s'arrêter et le signaler à Nicolas avant d'écrire.
+Si un comportement contredit la spec, s'arrêter et le signaler à JuneI avant d'écrire.
 
 - [ ] **Étape 2 : tests qui échouent**
 
@@ -537,16 +537,16 @@ git commit -m "Installation : phase 1 par archinstall, machine virtuelle de rece
 
 ### Tâche 9 : corrections sur `caladan` et recette sur la machine
 
-Tâche conduite avec Nicolas ; chaque commande `sudo` est lancée par lui (`! …`). Aucune ligne de code,
+Tâche conduite avec JuneI ; chaque commande `sudo` est lancée par lui (`! …`). Aucune ligne de code,
 sauf correction constatée.
 
 - [ ] **Étape 1 : relevé avant** — taille du cache (`du -sh /var/cache/pacman/pkg`), `pacman -Qqe | wc -l`.
-- [ ] **Étape 2 : retirer `chaotic-aur`** — Nicolas retire la section `[chaotic-aur]` de
+- [ ] **Étape 2 : retirer `chaotic-aur`** — JuneI retire la section `[chaotic-aur]` de
   `/etc/pacman.conf` (`sudo -e /etc/pacman.conf`) ; `pacman-conf --repo-list` ne rend plus que `core`,
   `extra`.
-- [ ] **Étape 3 : `python3 paquets.py --dry-run`** — plan affiché ; le relire avec Nicolas ligne à ligne.
+- [ ] **Étape 3 : `python3 paquets.py --dry-run`** — plan affiché ; le relire avec JuneI ligne à ligne.
 - [ ] **Étape 4 : `! make paquets`** — installe `pacman-contrib`, `informant`, `qemu-desktop`,
-  `edk2-ovmf`, `swtpm` ; marque ; Nicolas répond aux deux questions (dont le sort de `rust`).
+  `edk2-ovmf`, `swtpm` ; marque ; JuneI répond aux deux questions (dont le sort de `rust`).
   Si `informant` bloque : `! informant read`, puis relancer.
 - [ ] **Étape 5 : `! make install`** — lien `dunei-maj`, règle de cache, préchargement copié et activé.
 - [ ] **Étape 6 : critère 1** — `python3 paquets.py --dry-run` : aucun manquant, aucun excédent.

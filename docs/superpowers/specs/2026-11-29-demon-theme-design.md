@@ -23,7 +23,7 @@ panneau de thème des paramètres n'aurait aucun effet.
 2. La coque anime la bascule : ses couleurs glissent par les ressorts existants au lieu de sauter. Cela révise D83
    (« la bascule s'applique d'un bloc, sans animation »), conformément à la règle « tout changement visible
    s'anime ».
-3. Chaque fond d'écran garde la teinte que Nicolas a acceptée pour lui (option C, choisie par Nicolas) : au premier
+3. Chaque fond d'écran garde la teinte que JuneI a acceptée pour lui (option C, choisie par JuneI) : au premier
    passage d'un fond, la coque propose sa teinte dans la presqu'île ; aux passages suivants, la teinte mémorisée
    s'applique sans question.
 4. Les sorties générées pour les applications, jamais posées jusqu'ici, sont déployées par `make install` sans
@@ -33,8 +33,8 @@ panneau de thème des paramètres n'aurait aucun effet.
 
 ## Non-objectifs
 
-- Déclenchement automatique du moment (heures fixes, coucher du soleil) : écarté par Nicolas, « pas pour l'instant ».
-- Paire de fonds jour et nuit, voile sombre de nuit sur le fond : écartés par Nicolas (option A, le même fond).
+- Déclenchement automatique du moment (heures fixes, coucher du soleil) : écarté par JuneI, « pas pour l'instant ».
+- Paire de fonds jour et nuit, voile sombre de nuit sur le fond : écartés par JuneI (option A, le même fond).
 - Le panneau de thème des paramètres, le réglage du facteur de chroma dans une interface, le retour du jour
   thématisé (lot 4, D102), les raccourcis globaux (L2-28).
 - Firefox et Chromium (non installés), une extension de couleurs DuneI pour Code - OSS (chantier à part).
@@ -58,14 +58,14 @@ L2-26 échoue, même s'il fonctionne, s'il :
 - `generated/` ne s'édite jamais (D77) ; la régénération à l'exécution écrit sous le dossier de l'utilisateur, pas
   dans le dépôt.
 - `theme.json` reste un fichier de la machine que `make install` ne crée ni n'écrase (D83).
-- Les essais visibles se font sur les bureaux 1 à 4 ; la recette se juge à l'écran par Nicolas, captures grim à
+- Les essais visibles se font sur les bureaux 1 à 4 ; la recette se juge à l'écran par JuneI, captures grim à
   l'appui, maquette comparée à l'écran réel.
 - Quickshell garde la surveillance actuelle de `theme.json` et de `coque-tokens.json` ; aucune nouvelle dépendance
   de la coque.
 
 ## Approches considérées
 
-**Forme du démon** (choisie par Nicolas : B).
+**Forme du démon** (choisie par JuneI : B).
 - *A. Une commande chef d'orchestre* : `dunei-theme` et `dunei-fond` régénèrent et rechargent eux-mêmes. Zéro au
   repos, mais toute autre écriture du choix laisse les applications en retard.
 - *B. Un démon à la demande* : une unité systemd utilisateur `.path` surveille les fichiers d'état et lance un
@@ -73,11 +73,11 @@ L2-26 échoue, même s'il fonctionne, s'il :
   changement. **Retenue.**
 - *C. Un démon permanent sur D-Bus* : plus riche, mais un processus vit en permanence pour un gain imperceptible.
 
-**Mémoire de la teinte par fond** (choisie par Nicolas : C).
+**Mémoire de la teinte par fond** (choisie par JuneI : C).
 - *A. Imposée* à chaque nouveau fond ; *B. proposée* à chaque fois ; *C. liée au fond* : proposée au premier
   passage, rappelée ensuite. **Retenue.**
 
-**Fournisseur du clair/sombre du portail** (choisi par Nicolas : A).
+**Fournisseur du clair/sombre du portail** (choisi par JuneI : A).
 - *A. `xdg-desktop-portal-gtk`*, piloté par `gsettings org.gnome.desktop.interface color-scheme` : paquet officiel,
   activé à la demande, voie suivie par DMS et noctalia ; ne sert pas `accent-color`. **Retenu.**
 - *B. Un fournisseur DuneI en Python* (`org.freedesktop.impl.portal.Settings`) : servirait aussi l'accent exact,
@@ -101,7 +101,7 @@ dont le fichier `.portal` se limite à sway et niri.
   valeur = `{ "teinte": h, "chemin": dernier chemin connu }`. *Choix du concepteur* : l'empreinte du contenu plutôt
   que le chemin et la date, plus robuste pour un coût de lecture négligeable sur une image de quelques Mo. Le fond
   du thème (`origine: theme`) a sa propre entrée, de clé `theme`. **La teinte appartient au fond** (décision de
-  Nicolas) : le service est le seul à écrire ce fichier, et y range la teinte appliquée sous l'entrée du fond
+  JuneI) : le service est le seul à écrire ce fichier, et y range la teinte appliquée sous l'entrée du fond
   courant, qu'elle vienne d'une proposition adoptée, d'une proposition gardée ou d'un choix à la main
   (`dunei-theme teinte`, plus tard le panneau). Revenir sur un fond rend donc la dernière teinte qu'il a eue.
 - `$XDG_STATE_HOME/dunei/proposition.json` : la proposition en cours, `{ "image": …, "empreinte": …, "teinte": h,
@@ -169,10 +169,10 @@ sans toucher à la teinte en vigueur ni au thème. Si la teinte extraite égale 
 proposition est écrite quand même (`decider` ne compare pas une teinte extraite) : « Garder » la referme. Sans image
 propre (fond du thème, image illisible), le service sort en 1 avec un message et ne modifie rien.
 
-Forme validée par Nicolas sur maquette (`.superpowers/preview/proposition-teinte.html`, variante B, 2026-11-30) :
+Forme validée par JuneI sur maquette (`.superpowers/preview/proposition-teinte.html`, variante B, 2026-11-30) :
 la proposition se pose à droite des bureaux, qui restent lisibles ; pastille de l'accent proposé, libellé « Teinte du
 fond », puis deux boutons ronds à glyphe Phosphor bold, sans texte : une coche pour « Adopter », une croix pour
-« Garder » (choix de Nicolas, à la place des actions en texte). Priorité dans l'arbitre : 1, sous le volume (2),
+« Garder » (choix de JuneI, à la place des actions en texte). Priorité dans l'arbitre : 1, sous le volume (2),
 l'alerte (3) et la galerie (4), qui reculent d'un cran, car la proposition persiste et ne doit pas masquer un
 module passager. Sous « ne pas déranger », elle reste affichée (elle répond à un geste), sans son ni retour d'elle-même
 (D181) ; en plein écran, elle se cache et revient à la sortie.
@@ -181,7 +181,7 @@ module passager. Sous « ne pas déranger », elle reste affichée (elle répond
 
 Les planchers de contraste ne tiennent pas à toutes les teintes : essai du relecteur, 22 teintes sur 72 font tomber
 au moins un plancher (10, 75, 80, 135 à 185, 280 à 305, 350, entre autres), alors que la construction se contente
-d'avertir. Décision de Nicolas : une teinte qui fait tomber un plancher est **interdite**, jamais appliquée. Le
+d'avertir. Décision de JuneI : une teinte qui fait tomber un plancher est **interdite**, jamais appliquée. Le
 générateur calcule la liste des teintes valides (`dunei_theme`), `dunei-theme` et le service la respectent, et la
 teinte extraite d'un fond se recale sur la valeur valide la plus proche (à égalité, la plus basse). `make check`
 publie la liste des teintes interdites et échoue si la teinte par défaut ou la teinte de repli en fait partie. La
@@ -201,7 +201,7 @@ ressort aujourd'hui (disque et poignée désactivés, reliquat de L2-44) reste e
 |---|---|---|---|
 | Coque | `~/.config/dunei/coque-tokens.json` (les trois thèmes) | surveillance existante | à chaud, animé |
 | Hyprland | `hyprland-tokens.lua`, copie existante sous `hypr/` | `hyprctl reload config-only`, une fois | à chaud |
-| kitty | `~/.config/kitty/dunei-couleurs.conf`, inclus par `kitty.conf` : fond, texte, sélection et curseur seuls, tirés des rôles existants (décision de Nicolas ; les 16 couleurs ANSI restent au lot 4) | `SIGUSR1` | à chaud |
+| kitty | `~/.config/kitty/dunei-couleurs.conf`, inclus par `kitty.conf` : fond, texte, sélection et curseur seuls, tirés des rôles existants (décision de JuneI ; les 16 couleurs ANSI restent au lot 4) | `SIGUSR1` | à chaud |
 | GTK3 | `~/.local/share/themes/DuneI-{A,B}/gtk-3.0/gtk.css`, posé sur `adw-gtk3` ou `adw-gtk3-dark` selon le moment (paquet `adw-gtk-theme`) | bascule de `gtk-theme` | à chaud ; LibreOffice à la réouverture |
 | GTK4, libadwaita | `~/.config/gtk-4.0/dunei.css`, importé par une ligne `@import` ajoutée à `gtk.css` | `color-scheme` puis pulsation `reduced-motion` | à chaud (non installés aujourd'hui : prêt) |
 | Portail | `color-scheme` par `gsettings`, servi par `xdg-desktop-portal-gtk` | signal du portail | Code, Electron, kitty, libadwaita à chaud |
@@ -262,4 +262,4 @@ numéro, ou dont un groupe attendu manque, et garde alors les valeurs précéden
 | 0.4 | 2026-11-30 | Proposition de teinte : maquette validée, variante B, deux boutons à glyphe, priorité 1, comportement sous « ne pas déranger » |
 | 0.3 | 2026-11-30 | GTK3 posé sur adw-gtk3 (paquet `adw-gtk-theme`) : Adwaita de GTK3 ignore les couleurs nommées de libadwaita |
 | 0.2 | 2026-11-29 | Relecture du constructeur : teintes interdites et recalage, teinte appartenant au fond, kitty réduit à quatre rôles, propriété des jetons par le démon, détails de Code, du portail et du schéma |
-| 0.1 | 2026-11-29 | Première rédaction, après repérage (documentation et rices) et quatre arbitrages de Nicolas |
+| 0.1 | 2026-11-29 | Première rédaction, après repérage (documentation et rices) et quatre arbitrages de JuneI |

@@ -9,7 +9,7 @@ Version 0.5 — 2026-12-02
 ## Intention
 
 Aujourd'hui, une copie efface la précédente, et rien ne permet de retrouver ce qu'on a copié une minute plus tôt.
-Nicolas veut garder en mémoire ses cinq dernières copies, images comprises, et pouvoir en remettre une comme copie
+JuneI veut garder en mémoire ses cinq dernières copies, images comprises, et pouvoir en remettre une comme copie
 courante. Il colle ensuite lui-même, avec `Ctrl+V` ou `Ctrl+Maj+V` selon l'application. L'historique a sa propre
 surface et son propre raccourci, hors du lanceur, comme le fixe la fiche du lanceur (L2-16).
 
@@ -18,18 +18,18 @@ surface et son propre raccourci, hors du lanceur, comme le fixe la fiche du lanc
 - Garder les cinq dernières copies du presse-papiers, texte et images, la plus récente en premier.
 - L'historique ne vit qu'en mémoire : il ne s'écrit jamais sur le disque et se vide au redémarrage.
 - Les copies marquées sensibles (marqueur `x-kde-passwordManagerHint`, posé par KeePassXC ou Klipper) n'entrent jamais
-  dans l'historique. Bitwarden, le gestionnaire de Nicolas, ne pose pas ce marqueur, et Wayland ne dit pas de quelle
-  application vient une copie : un mot de passe copié depuis Bitwarden entre dans l'historique. Nicolas l'accepte avec
+  dans l'historique. Bitwarden, le gestionnaire de JuneI, ne pose pas ce marqueur, et Wayland ne dit pas de quelle
+  application vient une copie : un mot de passe copié depuis Bitwarden entre dans l'historique. JuneI l'accepte avec
   un garde-fou (voir « Oublier ») : l'entrée ne vit qu'en mémoire, sort après cinq nouvelles copies, et Suppr l'efface
   aussitôt.
 - Une même copie n'apparaît qu'une fois : copier de nouveau un contenu déjà présent le remonte en tête.
-- Choisir une entrée la remet comme copie courante (décision de Nicolas), puis la surface se ferme.
+- Choisir une entrée la remet comme copie courante (décision de JuneI), puis la surface se ferme.
 - La surface est une encoche collée au bord gauche de l'écran, centrée en hauteur (variante G2 de la maquette v2,
-  choisie par Nicolas).
+  choisie par JuneI).
 
 ## Non-objectifs
 
-- Coller à la place de Nicolas, par simulation du clavier (écarté par Nicolas : un collage simulé est peu fiable,
+- Coller à la place de JuneI, par simulation du clavier (écarté par JuneI : un collage simulé est peu fiable,
   et le terminal colle avec `Ctrl+Maj+V`).
 - Conserver l'historique après un redémarrage.
 - Chercher dans l'historique, l'épingler, en régler la taille depuis la surface.
@@ -41,10 +41,10 @@ surface et son propre raccourci, hors du lanceur, comme le fixe la fiche du lanc
 
 - Une copie marquée sensible qui apparaît dans la liste, ou une copie quelconque écrite dans un fichier.
 - Une copie, même brève, écrite sur le disque.
-- Une surface qui vole le focus à la fenêtre où Nicolas veut coller, une fois fermée.
+- Une surface qui vole le focus à la fenêtre où JuneI veut coller, une fois fermée.
 - Une plaque d'accent orange pour montrer l'entrée sous le curseur (voir la mémoire « curseur sans plaque orange »).
 
-## Ce que Nicolas a validé à l'écran
+## Ce que JuneI a validé à l'écran
 
 Maquettes `.superpowers/preview/presse-papiers-v1.html` et `presse-papiers-v2.html`, jetons de la nuit :
 
@@ -59,7 +59,7 @@ Maquettes `.superpowers/preview/presse-papiers-v1.html` et `presse-papiers-v2.ht
 
 ## Approches considérées
 
-1. **cliphist en mémoire (retenue par Nicolas).** cliphist 0.7.0, dans le dépôt officiel `extra`, stocke les copies
+1. **cliphist en mémoire (retenue par JuneI).** cliphist 0.7.0, dans le dépôt officiel `extra`, stocke les copies
    dans une base posée dans `$XDG_RUNTIME_DIR`, un tmpfs en mémoire. Deux veilleurs `wl-paste --watch`, l'un pour le
    texte et l'autre pour les images, lui passent chaque nouvelle copie. Il borne le nombre d'entrées, supprime les
    doublons, écarte les copies sensibles et connaît le format et les dimensions des images. C'est la méthode du rice
@@ -96,7 +96,7 @@ qu'aucune fenêtre de la coque n'a le focus et ne surveille rien.
   - `-db-path $XDG_RUNTIME_DIR/dunei/presse-papiers.db`
   - `-max-items 5`
   - `-max-dedupe-search 5` : une copie déjà présente est retirée de sa place et remise en tête, donc aucune entrée
-    ne figure deux fois (amélioration de « pas de doublon consécutif », proposée à Nicolas dans cette fiche).
+    ne figure deux fois (amélioration de « pas de doublon consécutif », proposée à JuneI dans cette fiche).
   - `-max-store-size` relevé du défaut de 5 Mo à une valeur qui laisse passer une capture de l'écran entier en PNG
     (à mesurer sur `caladan` : `grim` de l'écran 1920 × 1200 et de l'écran externe le plus grand ; proposition
     32 Mo). Le pire cas en mémoire reste cinq fois cette borne.
@@ -135,7 +135,7 @@ qu'aucune fenêtre de la coque n'a le focus et ne surveille rien.
   Une `HyprlandFocusGrab` ferme la surface au premier clic dehors.
 - **Oublier** : Suppr retire l'entrée sous le curseur (`cliphist delete`) et supprime sa vignette. Si c'est l'entrée
   de tête, donc la copie courante, Suppr vide aussi le presse-papiers (`wl-copy --clear`) : c'est le garde-fou
-  accepté par Nicolas pour un mot de passe copié depuis Bitwarden. La surface reste ouverte, les rangées suivantes
+  accepté par JuneI pour un mot de passe copié depuis Bitwarden. La surface reste ouverte, les rangées suivantes
   remontent en s'animant, et le curseur reste au même rang ou passe au dernier (choix de l'assistant).
 - **Souris** : le survol déplace le curseur, le clic remet l'entrée.
 - **Remettre** : `cliphist decode <id> | wl-copy --type <mime>`, lancé détaché pour que le processus `wl-copy`, qui
@@ -185,7 +185,7 @@ qu'aucune fenêtre de la coque n'a le focus et ne surveille rien.
 | Version | Date | Changement |
 | --- | --- | --- |
 | 0.1 | 2026-12-02 | Première version : cliphist en mémoire, encoche du bord gauche (G2), remise sans collage simulé |
-| 0.2 | 2026-12-02 | Relecture du constructeur : Bitwarden sans marqueur sensible, garde-fou accepté par Nicolas ; Oublier vide la copie courante ; `clear` jamais posé ; un veilleur ou deux à éprouver |
+| 0.2 | 2026-12-02 | Relecture du constructeur : Bitwarden sans marqueur sensible, garde-fou accepté par JuneI ; Oublier vide la copie courante ; `clear` jamais posé ; un veilleur ou deux à éprouver |
 | 0.3 | 2026-12-02 | Ce que la mise en œuvre a tranché : script unique, cliphist 0.7.0 réel (plafond, MIME, horodatage), deux veilleurs, curseur, « Capture », lecture |
 | 0.4 | 2026-12-02 | Relecture finale : `clear` est posé par `wl-copy --clear`, `stocke` écarte `clear` et `nil` |
 | 0.5 | 2026-12-02 | Recette : dix copies, touche 0 pour la dixième, pied d'aide retiré (D289) |

@@ -246,7 +246,7 @@ d'essai par `qs ipc`.
 - [ ] Bible : les deux comportements des popovers dans le chapitre des surfaces passagères, avec la version et
   l'historique.
 - [ ] Notes de direction : l'état d'avancement, et la prochaine étape dans le dernier paragraphe.
-- [ ] Recette à l'écran avec Nicolas, en fenêtre réelle et capture grim, selon la fiche, section « Vérification ».
+- [ ] Recette à l'écran avec JuneI, en fenêtre réelle et capture grim, selon la fiche, section « Vérification ».
 - [ ] Commit, puis PR. La fusion n'a lieu qu'après la validation à l'écran.
 
 ---

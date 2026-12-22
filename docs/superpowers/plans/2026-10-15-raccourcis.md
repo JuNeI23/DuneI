@@ -32,7 +32,7 @@ Hyprland 0.56, uwsm, make, `hyprctl`, `wev`, grim.
 - Ordre du point d'entrée : `generique → jetons → mouvement → env → fenetres → regles → ecrans → entree → clavier → machine`.
 - La touche micro lance `wpctl` seul : la diode relève de L1-08 (spec, section 3.9).
 - `generated/` ne s'édite jamais à la main. `~/.config/hypr/generique.lua` est hors dépôt ; il est sauvegardé dans le dossier temporaire de la session avant toute modification.
-- La session de Nicolas recharge seule quand un fichier qu'elle a chargé change : `config/hypr/hyprland.lua` et `config/hypr/machines/caladan.lua` ne sont modifiés qu'à la tâche 4, dans l'ordre qu'elle donne.
+- La session de JuneI recharge seule quand un fichier qu'elle a chargé change : `config/hypr/hyprland.lua` et `config/hypr/machines/caladan.lua` ne sont modifiés qu'à la tâche 4, dans l'ordre qu'elle donne.
 - Messages, commentaires et documentation en français, avec accents. Aucun secret dans git.
 - Commits terminés par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Tests : `make test` (équivalent : `python3 -m unittest discover -s tests -t .`). Instantanés : `make golden`, uniquement pour un changement de sortie voulu.
@@ -801,7 +801,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Test: `tests/test_hyprland_entry.py`
 
 Cette tâche se fait dans la session principale : chaque écriture de `hyprland.lua`, de `caladan.lua`
-ou de `generique.lua` recharge la session de Nicolas. **L'ordre des étapes compte** (Review Focus 5) :
+ou de `generique.lua` recharge la session de JuneI. **L'ordre des étapes compte** (Review Focus 5) :
 le générique perd ses raccourcis avant que le point d'entrée lie ceux de DuneI, pour qu'à aucun moment
 `SUPER + M` ne quitte la session.
 
@@ -872,7 +872,7 @@ Expected: aucune différence.
 
 - [ ] **Step 3: Retirer du générique l'entrée, les gestes et les raccourcis**
 
-Annoncer à Nicolas que la session va perdre ses raccourcis pendant quelques secondes, puis retirer de
+Annoncer à JuneI que la session va perdre ses raccourcis pendant quelques secondes, puis retirer de
 `~/.config/hypr/generique.lua`, en une seule écriture :
 
 - le bloc « MY PROGRAMS » : les trois `local terminal`, `fileManager`, `menu` et leurs titres ;
@@ -952,11 +952,11 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 5: Vérification sur la session et validation de Nicolas
+### Task 5: Vérification sur la session et validation de JuneI
 
 **Files:** aucun, sauf correction d'un défaut constaté (retour à la tâche concernée, test d'abord).
 
-Cette tâche se fait dans la session principale, avec Nicolas.
+Cette tâche se fait dans la session principale, avec JuneI.
 
 - [ ] **Step 1: Raccourcis liés (critère 1, Review Focus 5)**
 
@@ -997,29 +997,29 @@ hyprctl -j clients | python3 -c 'import json,sys; [print(c["fullscreen"], c.get(
 hyprctl getprop class:dunei-essai rounding; hyprctl getprop class:dunei-essai no_shadow
 ```
 
-Demander à Nicolas d'afficher ce bureau, capturer avec `grim -g "<x>,<y> 60x60"` le coin supérieur
+Demander à JuneI d'afficher ce bureau, capturer avec `grim -g "<x>,<y> 60x60"` le coin supérieur
 gauche de la fenêtre (coordonnées lues dans `hyprctl -j clients`), et regarder la capture. Consigner le
 constat (état `fullscreen` 1 ou 2, valeur de `rounding`, coins visibles ou non) : il tranche le point
 ouvert de D31 et va au journal. Ne rien changer à la règle dans cette feature si l'état agrandi garde ses
-coins : c'est le comportement attendu d'une fenêtre qui garde ses gouttières ; le signaler à Nicolas
+coins : c'est le comportement attendu d'une fenêtre qui garde ses gouttières ; le signaler à JuneI
 pour décision.
 
 - [ ] **Step 4: Pas de redimensionnement (critère 4)**
 
 Avec deux tuiles côte à côte, lire la largeur de la fenêtre active (`hyprctl -j activewindow`, champ
-`size`), demander à Nicolas d'appuyer une fois sur `SUPER + Ctrl + →`, relire la largeur.
+`size`), demander à JuneI d'appuyer une fois sur `SUPER + Ctrl + →`, relire la largeur.
 Expected: + 48 px logiques (± 1 pour l'arrondi de la découpe).
 
 - [ ] **Step 5: Accents (critère 5)**
 
-Demander à Nicolas de taper, dans kitty puis dans Firefox, avec AltGr relâchée avant chaque séquence :
+Demander à JuneI de taper, dans kitty puis dans Firefox, avec AltGr relâchée avant chaque séquence :
 `^o ^a ^e ^i ^u`, `` `a `e `u ``, `'e`, `"e "i "u`, `,c`, `oe`, `<<`, `>>`, puis `'E` et `,C` avec Maj,
 puis `'e` avec le Verrouillage majuscules.
 Expected: `ô â ê î û à è ù é ë ï ü ç œ « » É Ç É`.
 
 - [ ] **Step 6: Touches matérielles, gestes et souris (critères 6 et 7)**
 
-Demander à Nicolas d'essayer : sourdine, volume −/+, sourdine micro, luminosité −/+. Le verrouillage
+Demander à JuneI d'essayer : sourdine, volume −/+, sourdine micro, luminosité −/+. Le verrouillage
 n'existe pas encore : vérifier seulement que `hyprctl -j binds` marque ces six entrées `locked`, et
 le volume et la luminosité `repeating`. La diode du micro n'est pas jugée ici (L1-08). Si une touche
 ne répond pas, relever son nom avec `wev -f wl_keyboard:key` et corriger
@@ -1028,13 +1028,13 @@ la table (tâche 2, test d'abord). Puis : glisser à trois doigts à l'horizonta
 
 - [ ] **Step 7: Validation famille par famille (critère 12)**
 
-Nicolas essaie chaque famille de la spec (section 3.3) : fenêtre, focus, déplacement, taille, bureaux,
+JuneI essaie chaque famille de la spec (section 3.3) : fenêtre, focus, déplacement, taille, bureaux,
 accueil, applications, recharger. Toute retouche passe par la table et ses tests, puis `make install`.
 
 - [ ] **Step 8: Sortie de session (critère 8), en tout dernier**
 
 Claude Code tourne dans la session : `SUPER + Alt + M` ferme aussi cette conversation. L'essai se fait
-après le commit de la documentation (tâche 6), quand Nicolas le décide ; il rapporte le résultat dans la
+après le commit de la documentation (tâche 6), quand JuneI le décide ; il rapporte le résultat dans la
 session suivante, qui vérifie `journalctl --user -b -u 'wayland-wm@*' | tail` (arrêt propre, sans
 « killed »).
 
@@ -1069,7 +1069,7 @@ grammaire est une dérogation, consignée au journal.
 Ajouter, après D32, une section `## 2026-10-15 — Raccourcis (L1-16)` avec, dans le style des décisions
 précédentes (titre, décision, raison, qui a décidé, « *Touché : …* ») :
 
-- **D33 · Grammaire des modificateurs ; table construite touche par touche.** Base ni carnet ni générique ; choix de Nicolas famille par famille ; collision `SUPER + M` relevée en conception (agrandir garde `M`, quitter prend `Alt + M`) ; focus Vim écarté (`J` = découpe).
+- **D33 · Grammaire des modificateurs ; table construite touche par touche.** Base ni carnet ni générique ; choix de JuneI famille par famille ; collision `SUPER + M` relevée en conception (agrandir garde `M`, quitter prend `Alt + M`) ; focus Vim écarté (`J` = découpe).
 - **D34 · Raccourcis en données, applications par rôle.** Approche A (table Lua + module) contre B (TOML et générateur) et C (appels directs) ; contrôles bloquants ; `uwsm app --` ; jeton `window.resize_step = 48`, membre de l'échelle.
 - **D35 · Touches réservées pour le lot 2.** `SUPER + L`, `SUPER + /`, `Print`, Ctrl tenu une seconde ; halo du pointeur : Hyprland ne sait pas le dessiner, élément L2-36 ; appui long sur SUPER écarté (SUPER commence tous les raccourcis). Éteindre, redémarrer et veille sans raccourci, et pourquoi.
 - **D36 · Compose sur AltGr ; disposition dans le fichier machine.** Séquences de la locale, aucune définie ; la disposition suit le clavier physique.
@@ -1144,6 +1144,6 @@ critiques et importants, test d'abord, puis repousser.
 
 - [ ] **Step 4: Fusion et procédure après fusion**
 
-Quand la relecture est propre et que Nicolas a validé à l'écran (tâche 5) : `gh pr merge <n> --merge`,
-sans `--delete-branch` (D32), puis appliquer la procédure après fusion du carnet. Rappeler à Nicolas
+Quand la relecture est propre et que JuneI a validé à l'écran (tâche 5) : `gh pr merge <n> --merge`,
+sans `--delete-branch` (D32), puis appliquer la procédure après fusion du carnet. Rappeler à JuneI
 l'essai de `SUPER + Alt + M` (tâche 5, étape 8) s'il n'a pas encore été fait.

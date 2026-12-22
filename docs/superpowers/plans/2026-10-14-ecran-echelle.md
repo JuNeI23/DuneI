@@ -23,10 +23,10 @@ API `hl` de Hyprland 0.56, Python 3 (`unittest`, `subprocess`), make, `hyprctl`.
 - Aucun nom de sortie (`eDP-`, `DP-`, `HDMI-`, `desc:`) dans `config/hypr/modules/` ni dans `config/hypr/hyprland.lua`, commentaires compris.
 - Règle commune exacte : `{ output = "", mode = "preferred", position = "auto-right", scale = "auto" }`.
 - XWayland : `hl.config({ xwayland = { force_zero_scaling = false } })`.
-- Écran interne de `caladan` : `{ output = "eDP-1", mode = "1920x1200@60", position = "0x0", scale = <valeur> }` ; valeur initiale 1.25, valeur finale choisie par Nicolas à la tâche 4.
+- Écran interne de `caladan` : `{ output = "eDP-1", mode = "1920x1200@60", position = "0x0", scale = <valeur> }` ; valeur initiale 1.25, valeur finale choisie par JuneI à la tâche 4.
 - Nom d'hôte accepté : lettres, chiffres et tirets seulement (`^[%w-]+$` après retrait des espaces) ; sinon aucun fragment n'est chargé.
 - Une erreur dans un fragment existant n'est jamais avalée : pas de `pcall` autour de son `require`.
-- `generated/` ne s'édite jamais à la main. `~/.config/hypr/generique.lua` n'est modifié qu'avec l'accord explicite de Nicolas.
+- `generated/` ne s'édite jamais à la main. `~/.config/hypr/generique.lua` n'est modifié qu'avec l'accord explicite de JuneI.
 - Messages, commentaires et documentation en français, avec accents. Aucun secret dans git.
 - Commits terminés par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Les tests se lancent avec `make test` (équivalent : `python3 -m unittest discover -s tests -t .`).
@@ -444,7 +444,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ### Task 4: Installation, vérification sur la session et validation de l'échelle
 
-Cette tâche agit sur la session de Nicolas : chaque étape qui modifie l'affichage est annoncée avant
+Cette tâche agit sur la session de JuneI : chaque étape qui modifie l'affichage est annoncée avant
 d'être lancée.
 
 **Files:**
@@ -453,7 +453,7 @@ d'être lancée.
 
 **Interfaces:**
 - Consumes: tout ce qui précède, déployé par `make install`.
-- Produces: la valeur d'échelle retenue et le jugement de Nicolas, consignés à la Task 5.
+- Produces: la valeur d'échelle retenue et le jugement de JuneI, consignés à la Task 5.
 
 - [ ] **Step 1: Déployer**
 
@@ -472,14 +472,14 @@ fichier du bloc-notes) avec celui des tests.
 
 - [ ] **Step 3: Retirer le bloc `MONITORS` de `generique.lua`**
 
-Demander l'accord de Nicolas. Avec son accord : copie de sauvegarde dans le bloc-notes de la session,
+Demander l'accord de JuneI. Avec son accord : copie de sauvegarde dans le bloc-notes de la session,
 puis suppression du bloc `-- MONITORS --` et de son `hl.monitor({ output = "", … })` (lignes 18 à 29
 au relevé du 2026-10-14 ; relire avant d'éditer). Vérifier ensuite `hyprctl configerrors` vide et
 `hyprctl monitors` inchangé.
 
 - [ ] **Step 4: Écran inconnu, avec une sortie virtuelle**
 
-Annoncer à Nicolas qu'une sortie invisible va apparaître quelques instants.
+Annoncer à JuneI qu'une sortie invisible va apparaître quelques instants.
 
 ```bash
 hyprctl output create headless DUNEI-TEST
@@ -505,7 +505,7 @@ Expected: plus aucune sortie `DUNEI-TEST` ; le bureau 9, s'il existe encore, est
 Pour chaque valeur, dans l'ordre 1.25, 1.333333, 1.5 : modifier `scale` dans
 `config/hypr/machines/caladan.lua`, laisser Hyprland recharger (sinon `hyprctl reload`), vérifier
 `hyprctl configerrors` vide et l'échelle effective dans `hyprctl -j monitors`, puis capture
-`grim .superpowers/preview/echelle-<valeur>.png`. Nicolas juge sur son usage réel : terminal,
+`grim .superpowers/preview/echelle-<valeur>.png`. JuneI juge sur son usage réel : terminal,
 navigateur, deux fenêtres côte à côte. Il choisit ; la valeur retenue reste dans le fichier, avec son
 commentaire « Échelle validée à l'écran (D27) ».
 
@@ -546,7 +546,7 @@ Chaque document modifié reçoit un numéro de version incrémenté en tête et 
   raison de leur absence (D26) : la première est réservée aux tests et sans effet sous Wayland, la
   seconde n'existe plus en Qt 6 ; Qt 6.12 suit seul l'échelle fractionnaire du compositeur.
 - « Échelle d'affichage » : extrait réel de `machines/caladan.lua`, tableau à trois lignes (ajout de
-  1,333 → 1440 × 900), valeur retenue et jugement de Nicolas, règle commune des écrans inconnus,
+  1,333 → 1440 × 900), valeur retenue et jugement de JuneI, règle commune des écrans inconnus,
   XWayland `force_zero_scaling = false` et sa raison, GTK 3 sans échelle fractionnaire (vérifié :
   protocole absent de GTK 3.24.52).
 - « Géométrie » : la phrase « déjà multipliées par 1,25 » suit la valeur retenue.
@@ -559,11 +559,11 @@ Chaque document modifié reçoit un numéro de version incrémenté en tête et 
 Nouvelle section `## 2026-10-14 — Écran et échelle (L1-17)` avec :
 - **D24** · Le fragment machine est lu par le Lua depuis `/etc/hostname`, pas résolu par `deploy.py`.
   Raison : le choix reste dans la configuration, rien à réinstaller si le nom change. Nom limité aux
-  lettres, chiffres et tirets ; erreurs du fragment non avalées. Décidé par Nicolas (approche A).
+  lettres, chiffres et tirets ; erreurs du fragment non avalées. Décidé par JuneI (approche A).
 - **D25** · Écrans inconnus étendus à droite, mode préféré, échelle automatique ; XWayland à
   `force_zero_scaling = false`. Duplication renvoyée à L3-10, couvercle à L1-09.
 - **D26** · Variables Qt d'échelle retirées du carnet, avec la source (doc.qt.io/qt-6/highdpi.html).
-- **D27** · Échelle retenue pour `caladan`, valeurs essayées, jugement de Nicolas, résultat de la
+- **D27** · Échelle retenue pour `caladan`, valeurs essayées, jugement de JuneI, résultat de la
   vérification `headless`.
 - Ligne `*Touché : …*` comme les sections précédentes.
 
@@ -621,7 +621,7 @@ gh pr create --base main --title "Écran et échelle (L1-17)" --body "<résumé 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 ```
 
-Nicolas fusionne. Après la fusion : étiquette git seulement si le lot 1 est terminé (il ne l'est pas).
+JuneI fusionne. Après la fusion : étiquette git seulement si le lot 1 est terminé (il ne l'est pas).
 
 ## Historique des versions
 

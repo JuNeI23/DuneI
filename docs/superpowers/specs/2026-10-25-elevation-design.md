@@ -11,13 +11,13 @@ niveaux (E0 à E3) avec trois tokens de matière — reflet (`surface-sheen`), l
 liseré sombre (`surface-edge-shadow`) — et une ombre portée ; les tokens existent dans `tokens.toml`
 (`[elevation]`, `[surface_material]`), mais la coque ne les dessine pas : `Surface.qml` peint un aplat.
 
-Cette feature les dessine, y ajoute le verre dépoli voulu par Nicolas, et tranche le sort de L2-41.
+Cette feature les dessine, y ajoute le verre dépoli voulu par JuneI, et tranche le sort de L2-41.
 
-Ce que Nicolas attend : « un système pro et joli, les jeux de couleur sont bien organisés, pas de bruit ». La
+Ce que JuneI attend : « un système pro et joli, les jeux de couleur sont bien organisés, pas de bruit ». La
 matière naît de la hiérarchie des couleurs, des liserés, des ombres et du flou ; jamais d'une texture visible.
 « Un effet de flou n'est pas du bruit. »
 
-## 2. Ce que Nicolas a fixé
+## 2. Ce que JuneI a fixé
 
 Arbitrages pris en séance du 2026-10-25, sur maquettes (`.superpowers/preview/elevation-v1.html` à `-v5.html`) :
 
@@ -29,11 +29,11 @@ Arbitrages pris en séance du 2026-10-25, sur maquettes (`.superpowers/preview/e
    d'écran ne fait que transparaître. Sans cette teinte, le verre prenait la couleur délavée du fond d'écran et ne
    s'accordait pas avec la fenêtre abricot du jour thématisé.
 3. **Au jour, la bible a raison** : ni reflet ni liseré, même en jour thématisé où les surfaces ne sont pas
-   blanches ; E2 et E3 portent une ombre (D83 inchangée). Nicolas a vu les deux versions côte à côte et a écarté
+   blanches ; E2 et E3 portent une ombre (D83 inchangée). JuneI a vu les deux versions côte à côte et a écarté
    celle avec matière.
 4. **Le champ de saisie, au jour, est clair et creusé par une ombre interne** (variante C de la v4), à la manière
    de macOS. Le jeton de jour `field.step = 3` existe déjà ; seule l'ombre interne s'ajoute. Raison donnée par
-   Nicolas : cela ne revient pas sur les commits de L2-40, et la règle « un champ est plus sombre que son
+   JuneI : cela ne revient pas sur les commits de L2-40, et la règle « un champ est plus sombre que son
    conteneur » a été pensée pour des fonds sombres. **La bible gagne donc une règle propre aux modes clairs.**
 5. **L2-41 n'est pas retenu** : ni grain, ni sable, ni pierre. Le tramage de L2-05 reste, parce qu'il est invisible
    et ne sert qu'à effacer le banding.
@@ -42,9 +42,9 @@ Arbitrages pris en séance du 2026-10-25, sur maquettes (`.superpowers/preview/e
 
 Arbitrages pris à la recette à l'écran, sur le banc d'essai du verre et la planche (deux tours, 2026-10-25) :
 
-7. **Opaque la nuit, verre le jour.** Après avoir comparé les deux rendus, Nicolas retient des surfaces E2 et E3
+7. **Opaque la nuit, verre le jour.** Après avoir comparé les deux rendus, JuneI retient des surfaces E2 et E3
    opaques la nuit (opacité du verre 1,0 ; reflet, liserés et ombre E3 inchangés, comme le veut la bible) et le
-   verre dépoli le jour (0,85 en E2, 0,88 en E3). Raison donnée par Nicolas : sur des fonds sombres, les surfaces
+   verre dépoli le jour (0,85 en E2, 0,88 en E3). Raison donnée par JuneI : sur des fonds sombres, les surfaces
    opaques sont plus belles ; sur des fonds clairs, il préfère le verre. Les règles de calque de Hyprland restent
    actives la nuit : une surface opaque ne laisse rien voir du flou, et la configuration de Hyprland est unique pour
    tous les moments.
@@ -251,7 +251,7 @@ L2-08 pour régler le verre sans toucher à la vraie barre ; il porte le namespa
 en même temps qu'elle.
 
 Sur caladan, dans la planche des composants et dans le banc d'essai du verre, les deux familles et les deux moments,
-capturés avec grim (fenêtres visées par leur adresse Hyprland) puis validés par Nicolas :
+capturés avec grim (fenêtres visées par leur adresse Hyprland) puis validés par JuneI :
 
 1. le verre : le bureau transparaît, la teinte du thème domine, les coins sont nets ;
 2. la nuit : reflet sans bande visible, liserés d'un pixel, ombre sous ce qui flotte seulement ;
@@ -262,7 +262,7 @@ capturés avec grim (fenêtres visées par leur adresse Hyprland) puis validés 
 
 L'intensité du flou, l'opacité du verre et la force des ombres sont des valeurs de départ, à régler à l'écran.
 
-**Résultat.** Nicolas a validé la feature à l'écran en deux tours de recette. Le premier a corrigé quatre défauts :
+**Résultat.** JuneI a validé la feature à l'écran en deux tours de recette. Le premier a corrigé quatre défauts :
 menu décalé près du bord de l'écran (serrage du cadre par la coque), anneau de focus dans un menu ouvert à la
 souris, texte « en relief » (anticrénelage en niveaux de gris), rangées opaques sur le verre (rangées transparentes
 au repos). Le second a fixé le verre au jour seul et l'écart sous l'ancre (§ 2, points 7 et 8). La consommation de

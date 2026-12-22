@@ -7,7 +7,7 @@ Version 1.1 · 17 décembre 2026
 La liste des miroirs de pacman est l'instantané écrit par `archinstall` le jour de l'installation : 89 serveurs de
 France, d'Allemagne et de Suisse, rangés par ordre alphabétique, jamais triés ni purgés. Un miroir retiré y est déjà
 apparu (D75). Une liste qui vieillit fait perdre une requête à chaque synchronisation, et un miroir en retard peut servir
-une base périmée au préchargement de L2-38. Nicolas a choisi, le 17 décembre 2026, une liste tenue à jour
+une base périmée au préchargement de L2-38. JuneI a choisi, le 17 décembre 2026, une liste tenue à jour
 automatiquement et rarement (voie b, plutôt qu'un tri unique à l'installation ou un tri avant chaque préchargement), et
 a confié le reste à Claude, la feature étant purement technique.
 
@@ -65,5 +65,5 @@ Claude ; comme une réponse illisible vaut « non mesurée » et passerait sans 
 
 | Version | Date | Changement |
 |---|---|---|
-| 1.0 | 17 décembre 2026 | Première version, voie b choisie par Nicolas, reste confié à Claude. |
+| 1.0 | 17 décembre 2026 | Première version, voie b choisie par JuneI, reste confié à Claude. |
 | 1.1 | 17 décembre 2026 | Conditions de réseau hors du bac à sable du service (`ExecCondition=+`). |

@@ -8,7 +8,7 @@ import "Theme"
 import "Lanceur"
 
 // Coque d'essai du clavier du lanceur (L2-16), sous la plateforme offscreen, sans écran ni compositeur.
-// Rôle : pose un CadreLanceur dans une fenêtre jamais montrée à Nicolas (Lanceur.fenetree faux : aucune fenêtre de
+// Rôle : pose un CadreLanceur dans une fenêtre jamais montrée à JuneI (Lanceur.fenetree faux : aucune fenêtre de
 // calque) et y presse de vraies touches de Qt par un TestCase de QtTest (keyClick) : l'évènement suit le chemin réel,
 // du champ (Keys.onPressed) à la Recherche, jusqu'à Lanceur.touche. Aucun clavier de la session n'est jamais pris.
 // tests/test_lanceur.py (ClavierTest) la pilote.

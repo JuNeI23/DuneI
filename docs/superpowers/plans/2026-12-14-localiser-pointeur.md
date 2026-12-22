@@ -1,6 +1,6 @@
 # Localiser le pointeur — plan d'exécution (L2-36)
 
-> **Pour l'exécution :** exécution directe par Claude, une tâche par tour, registre `.superpowers/sdd/2026-12-14-localiser-pointeur/progress.md`, `/compact` demandé à Nicolas à la fin de chaque tâche (mémoire « mode d'exécution »). Les étapes se cochent (`- [ ]`).
+> **Pour l'exécution :** exécution directe par Claude, une tâche par tour, registre `.superpowers/sdd/2026-12-14-localiser-pointeur/progress.md`, `/compact` demandé à JuneI à la fin de chaque tâche (mémoire « mode d'exécution »). Les étapes se cochent (`- [ ]`).
 
 **But.** Ctrl gauche tenu seul 0,5 s fait partir trois ondes à l'accent autour de la pointe du pointeur, sur l'écran où il se trouve.
 
@@ -128,4 +128,4 @@
 - [x] `df -h /run/user/$UID` puis la suite complète `make test` une fois, et `make check` : verts (relancer seule une classe instable connue avant de conclure).
 - [x] Relecture finale du diff entier par un sous-agent sur le modèle le plus capable, découpée si le diff est gros (mémoire « agents vérifiés »), contre la fiche et la bible ; corriger.
 - [x] Commit « Docs : localisation du pointeur (L2-36, D375) », push, PR.
-- [x] Recette à l'écran avec Nicolas (fiche, § Recette), puis capture de l'écran réel contre la maquette ; fusion après validation, procédure du carnet (D32).
+- [x] Recette à l'écran avec JuneI (fiche, § Recette), puis capture de l'écran réel contre la maquette ; fusion après validation, procédure du carnet (D32).

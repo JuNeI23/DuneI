@@ -187,12 +187,12 @@ de Claude Code.
 **Files:**
 - Modify: carnet, section « La chaîne de génération — L1-21 » (cible `generes`, crochet et son message,
   `core.hooksPath` posé par `make install`, contrôle `controle`, ruleset et ses deux commandes `gh api`
-  de création et de mise à jour, contournement réservé à Nicolas, refus de Claude Code), historique.
+  de création et de mise à jour, contournement réservé à JuneI, refus de Claude Code), historique.
 - Modify: `README.md` (bloc de la chaîne : `generes`, `check`, `install`).
 - Modify: `CLAUDE.md`, Repères : « Jamais `--admin` ni fusion par `gh api` : un contrôle rouge se
   corrige ou se signale (D77). `--no-verify` est permis. »
 - Modify: backlog, L1-21 « fait (D77) » avec résumé ; historique.
-- Modify: `docs/journal-decisions.md`, D77 : deux étages, contournement administrateur réservé à Nicolas
+- Modify: `docs/journal-decisions.md`, D77 : deux étages, contournement administrateur réservé à JuneI
   et refus mécaniques, `--no-verify` permis, `make check` limité aux non suivis, et ce qui a été écarté
   (`pre-commit.com`, crochets locaux seuls, contournement nul).
 - Modify: notes de direction, paragraphe « Contrôle de la génération — 19 octobre 2026 » ; prochaine
@@ -208,7 +208,7 @@ de Claude Code.
 - [ ] **Step 1 :** `make install` sur `caladan` ; `git config --local --get core.hooksPath` → `.githooks`.
 - [ ] **Step 2 :** sur la branche, ligne ajoutée à `generated/tokens.css`, `git add`, `git commit` →
   refus avec le message de la tâche 1 ; `git checkout -- generated/` et `git restore --staged`.
-  Montrer le refus à Nicolas.
+  Montrer le refus à JuneI.
 - [ ] **Step 3 :** push, `gh pr create` ; le contrôle `controle` passe au vert (corriger et repousser
   sinon). Relever sa durée.
 - [ ] **Step 4 :** appliquer la règle :
@@ -224,7 +224,7 @@ de Claude Code.
   `git push origin HEAD:main` → refusé par GitHub (au pire, un commit vide sur `main`). Supprimer la
   branche jetable.
 - [ ] **Step 8 :** consigner les résultats (carnet, journal D77, spec), commit, push.
-- [ ] **Step 9 :** relecture finale de la branche ; validation de Nicolas à l'écran ;
+- [ ] **Step 9 :** relecture finale de la branche ; validation de JuneI à l'écran ;
   `gh pr merge <n> --merge` (passe : contrôle vert), puis procédure après fusion du carnet.
 
 ## Historique des versions

@@ -16,7 +16,7 @@ import "etats.js" as Etats
 // Entrées : le contrôle, déclaré comme unique enfant (cible) : la zone l'adopte et il la remplit ; marge, débord de la
 // plaque autour du contrôle, space.scale[0] par défaut ; marque, vrai par défaut : faux, la zone n'est plus qu'une
 // enveloppe neutre, qui ne prend jamais le curseur et ne peint rien, et le contrôle garde son propre survol (les
-// popovers, où Nicolas a refusé la plaque autour des glyphes et des jauges, recette de L2-73 ; toute jauge, dont la
+// popovers, où JuneI a refusé la plaque autour des glyphes et des jauges, recette de L2-73 ; toute jauge, dont la
 // plaque débordait de la barre, recette de L2-97) ; peintIcone, faux par défaut : vrai pour un contenu qui lit
 // etat.icone (« Actualiser ») ; sans lui, le ressort de l'icône ne démarre jamais (sobriété, D80) ; survolable, vrai
 // par défaut : faux, le survol de la souris ne donne plus le curseur à la zone, qui garde sa marque au focus clavier

@@ -23,7 +23,7 @@ import "../Applications/applications.js" as Apps
 // s'ouvre le ferme) et la garde d'une seconde ; son cadre est CadreSelecteur. Le clavier est traité ici, par touche(),
 // qu'appellent le cadre et l'IPC des essais : un seul chemin.
 // Entrées : clavierExclusif, vrai par défaut, transmis à la scène (une coque d'essai le met à faux pour ne jamais
-//           prendre le clavier de Nicolas) ; executeur, null par défaut : une fonction qui reçoit l'action à la place
+//           prendre le clavier de JuneI) ; executeur, null par défaut : une fonction qui reçoit l'action à la place
 //           de son exécution réelle (coques d'essai) ; fenetree, vrai par défaut : faux, aucune fenêtre n'est
 //           construite et l'action part aussitôt ; source, null par défaut : un tableau de fenêtres qui remplace
 //           Applications.toplevels() (coques d'essai ; chaque fenêtre peut y porter taille, [largeur, hauteur], à la

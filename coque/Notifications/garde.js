@@ -23,7 +23,7 @@ function ephemere(n) {
 
 // gardee — vrai si la notification doit attendre dans le panneau tant qu'elle n'est ni effacée ni cliquée.
 // Entrées : n, notification (transient, urgency, desktopEntry, appName) ; retirees, identifiants des applications
-// retirées par Nicolas. Sortie : faux si elle est éphémère, d'urgence basse, ou d'une application retirée ; vrai
+// retirées par JuneI. Sortie : faux si elle est éphémère, d'urgence basse, ou d'une application retirée ; vrai
 // sinon. Erreurs : aucune. Dépendances : ephemere, identifiant.
 function gardee(n, retirees) {
     return !ephemere(n) && n.urgency !== 0 && !retirees.includes(identifiant(n))

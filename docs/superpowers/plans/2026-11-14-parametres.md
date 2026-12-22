@@ -225,9 +225,9 @@ tout composant de `coque/Reseau/` resté sans appelant ; banc `essai/fenetre`. *
 ### Tâche 9 : recette et documentation
 
 - [ ] `make install`, puis les dix critères de la section 9 de la fiche, un par un, avec la mesure d'ouverture et les
-  captures jour et nuit. Les points que seul Nicolas peut juger (saccade, molette, agrément) lui sont soumis à l'écran.
+  captures jour et nuit. Les points que seul JuneI peut juger (saccade, molette, agrément) lui sont soumis à l'écran.
 - [ ] Backlog (L2-65 remplacé, L5-01 avancé au lot 2, L2-66 rattaché), notes de direction (dernier paragraphe : la
   prochaine étape), journal (D165 et suivantes : application unique, construction au clic et ses mesures, molette,
   règle des cinq, entrées compactes contre D105, palette catégorielle étendue, jetons de verre), bible (motif de la
   fenêtre de réglages, palette, jetons), versions et historiques.
-- [ ] PR vers `main`, relecture finale, fusion par `gh pr merge <n> --merge` après validation de Nicolas à l'écran.
+- [ ] PR vers `main`, relecture finale, fusion par `gh pr merge <n> --merge` après validation de JuneI à l'écran.

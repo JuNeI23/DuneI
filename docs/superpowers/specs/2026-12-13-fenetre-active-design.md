@@ -5,8 +5,8 @@ Version 1.0 — 13 décembre 2026
 ## Intention
 
 Sous tuilage, rien ne montre aujourd'hui quelle tuile reçoit le clavier. La bordure a été retirée au lot 1 (D29),
-une lueur intérieure a été essayée puis rejetée par Nicolas, et le modificateur `inactive` (L2-03, D82) ne joue que
-sur le chrome des applications de DuneI : Firefox, kitty et les autres applications ne disent rien. Nicolas a choisi
+une lueur intérieure a été essayée puis rejetée par JuneI, et le modificateur `inactive` (L2-03, D82) ne joue que
+sur le chrome des applications de DuneI : Firefox, kitty et les autres applications ne disent rien. JuneI a choisi
 le 13 décembre 2026 de montrer la fenêtre active par une ombre portée dans la gouttière, à la manière de la fenêtre
 de premier plan sur macOS : une ombre marquée pour la fenêtre active, une ombre légère pour toutes les autres, tuiles
 comprises (variante B).
@@ -27,7 +27,7 @@ comprises (variante B).
 
 ## Anti-objectifs
 
-- Une bordure, un contour ou une lueur sur la fenêtre active : rejetés par Nicolas (D29).
+- Une bordure, un contour ou une lueur sur la fenêtre active : rejetés par JuneI (D29).
 - Un repère qui saute sans transition au changement de fenêtre.
 - Un greffon de Hyprland ou du code maison : la solution doit rester une configuration générée depuis les jetons.
 
@@ -48,7 +48,7 @@ comprises (variante B).
   Animé, sans règle. Écartée : une flottante inactive, posée sur une tuile, perd son ombre et paraît à plat.
 - **B. Ombre marquée pour l'active, légère pour toutes les autres**, tuiles comprises : `color_inactive` à faible
   opacité, la règle `couche-1-sans-ombre` disparaît. Animé, sans règle ; les flottantes gardent leur relief.
-  **Retenue par Nicolas le 13 décembre 2026.**
+  **Retenue par JuneI le 13 décembre 2026.**
 - **C. Retirer l'ombre aux seules tuiles inactives** par une règle qui vise `float = false, focus = false`.
   Écartée : une règle bascule sans transition, l'ombre de l'ancienne fenêtre active disparaîtrait d'un coup.
 
@@ -62,11 +62,11 @@ comprises (variante B).
   intermédiaires relevées). Seul saut : le débord de l'ancienne fenêtre active sur la nouvelle disparaît d'un coup,
   parce que la nouvelle passe devant ; sur un contenu blanc, l'écart est de 13 niveaux sur 255, sur 8 px.
 - La nuit, sur des applications sombres, le débord sur la voisine ne se voit plus : le repère tient à la gouttière,
-  plus foncée autour de la tuile active. Sur le fond uni bleu de Nicolas (`#4090e0`), elle passe de (59, 133, 206)
+  plus foncée autour de la tuile active. Sur le fond uni bleu de JuneI (`#4090e0`), elle passe de (59, 133, 206)
   autour d'une tuile inactive à (45, 101, 157) autour de la tuile active ; sur un fond d'écran sombre, le repère
   s'efface presque.
 
-**Essai sur la session** (13 décembre 2026, deux kitty sur le bureau 4, réglages appliqués à chaud). Nicolas a
+**Essai sur la session** (13 décembre 2026, deux kitty sur le bureau 4, réglages appliqués à chaud). JuneI a
 validé à l'écran : « c'est bien ».
 
 - Fenêtre active : l'ombre actuelle des flottantes, inchangée : portée 16, décalage vertical 4, puissance 2, noir à
@@ -99,7 +99,7 @@ validé à l'écran : « c'est bien ».
 - **Backlog, carnet, notes de direction.** L2-35 fait ; procédure de vérification au carnet (`getoption` de
   `color_inactive`, plus de règle `couche-1-sans-ombre`, plein écran sans ombre).
 
-## Décisions prises par Claude, à vérifier par Nicolas
+## Décisions prises par Claude, à vérifier par JuneI
 
 - Le renommage de `[window.floating_shadow]` en `[window.shadow]`, puisque l'ombre vaut désormais pour toutes les
   fenêtres.

@@ -5,7 +5,7 @@ Version 1.2 · 6 décembre 2026 · éléments L2-57 et L2-53 · branche `feat/su
 ## Intention
 
 L2-57 rassemble les défauts relevés par la relecture finale du popover Bluetooth (L2-14), et L2-53 un doublon de code
-relevé par celle du popover réseau (L2-11). Nicolas les a choisis le 4 décembre 2026 comme étape suivante. Aucun ne
+relevé par celle du popover réseau (L2-11). JuneI les a choisis le 4 décembre 2026 comme étape suivante. Aucun ne
 change l'aspect des popovers : il s'agit de les rendre sûrs (un clic vise le bon appareil, un appairage interrompu ne
 laisse aucun processus derrière lui), justes (un micro se dit connecté, un échec a la couleur d'un échec) et moins
 coûteux (le popover ne relit plus tous les appareils à chaque signal).
@@ -29,7 +29,7 @@ coûteux (le popover ne relit plus tous les appareils à chaque signal).
 
 ## Hors du périmètre
 
-- **Écouteurs LE Audio seuls.** Ils restent forcés en `bredr`, donc introuvables. Nicolas n'en a pas et n'en prévoit
+- **Écouteurs LE Audio seuls.** Ils restent forcés en `bredr`, donc introuvables. JuneI n'en a pas et n'en prévoit
   pas ; choisir le transport exigerait de lire les services annoncés par l'appareil, et une erreur ferait appairer le
   Bose NC 700, appareil double, en LE : la panne de D107. Ce point part au backlog, dans une ligne neuve « à éprouver
   avec un appareil ».
@@ -105,7 +105,7 @@ coûteux (le popover ne relit plus tous les appareils à chaque signal).
 - **`EtatReseau`.** Un état commun ferait voir au popover la recherche lancée par la fenêtre, et inversement ; le nom
   `balayage` y est déjà pris (« scanner actif ») et le gain n'est pas demandé.
 
-Nicolas a validé C, A et `Jonction` le 5 décembre 2026, ainsi que le report de LE Audio.
+JuneI a validé C, A et `Jonction` le 5 décembre 2026, ainsi que le report de LE Audio.
 
 ## Conception
 
@@ -166,17 +166,17 @@ Nicolas a validé C, A et `Jonction` le 5 décembre 2026, ainsi que le report de
 - **Toujours.** Le gel vaut à tout survol, pendant une recherche ou non, comme dans la page Wi-Fi : une connexion qui
   aboutit réordonne aussi « Mes appareils ».
 - **Exception de la page Wi-Fi.** Comme `retenu` de `PageWifi` (`survol.hovered && promis === ""`), le gel se lève tant
-  qu'une ligne est occupée par une demande de Nicolas (appairage, connexion, déconnexion) : l'appareil qu'il vient de
+  qu'une ligne est occupée par une demande de JuneI (appairage, connexion, déconnexion) : l'appareil qu'il vient de
   choisir gagne sa place, et ce glissement est la suite de son propre clic.
 - Formule de principe : `gel: panneau.deplie !== "" || (survolDesListes && !panneau.occupe)`.
 - Au départ du pointeur, les listes se retrient et glissent au ressort, comme aujourd'hui à la fin d'un gel.
 - Contrepartie assumée, identique à la page Wi-Fi : un appareil trouvé pendant que le pointeur est posé sur les listes
   n'apparaît qu'au départ du pointeur.
-- Ces trois règles sont des choix de Claude, après la relecture de la fiche ; la recette les montre à Nicolas.
+- Ces trois règles sont des choix de Claude, après la relecture de la fiche ; la recette les montre à JuneI.
 - **Appareil disparu pendant le gel** (relecture finale, D351). BlueZ retire ses appareils temporaires 30 s après une
   recherche : la ligne d'un appareil disparu pendant le gel reste en place, inerte, avec l'instantané de son nom, de son
   icône, de son statut et de son indicateur d'activité, et ne lance rien (clic, Entrée, chevron) ; elle se referme au
-  dégel. Les lignes des appareils que Nicolas vient d'oublier, un ou plusieurs dans un même gel, se referment
+  dégel. Les lignes des appareils que JuneI vient d'oublier, un ou plusieurs dans un même gel, se referment
   aussitôt. L'en-tête « Mes appareils » suit les lignes montrées, et paraît ou s'efface avec elles au ressort,
   l'espacement sous son titre compris. Arbitrage de Claude, montré à la recette.
 
@@ -214,7 +214,7 @@ Nicolas a validé C, A et `Jonction` le 5 décembre 2026, ainsi que le report de
   cohérence avec D326 et D335.
 - **Marque du curseur pendant une recherche.** L'icône du bouton s'efface sous l'indicateur d'activité, dont les grains
   sont à l'accent : le curseur du clavier posé sur le bouton devenait invisible, défaut que le popover réseau a déjà.
-  Décision de Nicolas, le 5 décembre 2026 : dans les deux popovers (réseau et Bluetooth), l'indicateur d'activité du
+  Décision de JuneI, le 5 décembre 2026 : dans les deux popovers (réseau et Bluetooth), l'indicateur d'activité du
   bouton de recherche a ses grains à l'accent atténué hors du curseur (mode `inactif` d'`Activite`, `activeMuted`), et à
   l'accent plein quand le bouton porte le curseur du clavier. L'accent reste la marque du seul curseur et l'activité se
   voit toujours. Les autres indicateurs d'activité (lignes occupées, « Actualiser » de la page Wi-Fi) ne changent pas.
@@ -260,14 +260,14 @@ Nicolas a validé C, A et `Jonction` le 5 décembre 2026, ainsi que le report de
 
 ## Recette à l'écran
 
-Nicolas vérifie, de jour et de nuit :
+JuneI vérifie, de jour et de nuit :
 
 1. Pendant une recherche Bluetooth, la liste « Appareils à proximité » ne bouge pas sous le pointeur, puis se range au
    départ du pointeur.
 2. Un échec s'affiche en rouge d'erreur (un appairage d'un appareil éteint suffit à le provoquer).
 3. Le bouton de recherche reste atteignable au Tab pendant la recherche.
 4. La recherche Wi-Fi du popover et de la page Wi-Fi se comporte comme avant.
-5. Au choix de Nicolas : oublier puis réappairer le Bose NC 700 par le popover, pour éprouver l'exécutable modifié sur le
+5. Au choix de JuneI : oublier puis réappairer le Bose NC 700 par le popover, pour éprouver l'exécutable modifié sur le
    vrai matériel. En cas d'échec, la procédure de D107 (effacer la liste du casque, appairer en `bredr`) s'applique.
 
 ## Laissé au constructeur
@@ -281,6 +281,6 @@ Nicolas vérifie, de jour et de nuit :
 
 | Version | Date | Changement |
 |---|---|---|
-| 1.0 | 2026-12-05 | Première rédaction, après les épreuves sur `caladan` et le choix des approches par Nicolas |
-| 1.1 | 2026-12-05 | Relecture de la fiche : gel commun aux deux listes, exécutable lié à la coque, glyphe du micro ; marque du curseur pendant une recherche, décidée par Nicolas |
+| 1.0 | 2026-12-05 | Première rédaction, après les épreuves sur `caladan` et le choix des approches par JuneI |
+| 1.1 | 2026-12-05 | Relecture de la fiche : gel commun aux deux listes, exécutable lié à la coque, glyphe du micro ; marque du curseur pendant une recherche, décidée par JuneI |
 | 1.2 | 2026-12-06 | Relecture finale : section 5 corrigée, l'oubli d'un appareil arrête son appairage en cours (D350) ; section 4, ligne inerte d'un appareil disparu pendant le gel et en-tête « Mes appareils » qui suit les lignes montrées (D351), plusieurs oublis dans un même gel (relecture ciblée) ; épreuves de Quickshell rattachées à sa documentation 0.3.1 et au source de la version 0.3.2-1 installée |

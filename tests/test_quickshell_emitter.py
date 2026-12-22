@@ -159,7 +159,7 @@ class QuickshellEmitterTest(unittest.TestCase):
                                               "mediaHaut": 606, "mediaLargeur": 640, "pochette": 30,
                                               "pochetteRayon": 6, "mediaEcart": 10, "apparitionDate": 550,
                                               "apparitionMot": 70, "apparitionMedia": 620, "courseDate": 34,
-                                              "courseMedia": 14, "secousse": 12})
+                                              "courseMedia": 14, "secousse": 12, "empreinte": 56})
 
     def test_autorisation(self):
         """Vérifie les jetons de l'agent d'authentification : mise en marche, cotes de l'île et poussée d'échec (L2-24)."""

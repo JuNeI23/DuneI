@@ -1,6 +1,6 @@
 # Apparition et disparition de la presqu'île (reste de L2-48)
 
-Version 1.1 — 2026-11-24 — validée par Nicolas en 1.0 ; la 1.1 tire les conséquences de l'essai réel
+Version 1.1 — 2026-11-24 — validée par JuneI en 1.0 ; la 1.1 tire les conséquences de l'essai réel
 
 ## Intention
 
@@ -52,11 +52,11 @@ Lu dans les sources de Hyprland 0.57.2 et la documentation de Quickshell 0.3.1, 
 
 | Approche | Avantage | Coût |
 |---|---|---|
-| **Glissement (choisie par Nicolas le 24 novembre)** | Un geste court, qui peut tenir dans le fondu de Hyprland ; sert aussi au démarrage | La forme ne se déforme pas ; la fin du départ est couverte par le fondu |
+| **Glissement (choisie par JuneI le 24 novembre)** | Un geste court, qui peut tenir dans le fondu de Hyprland ; sert aussi au démarrage | La forme ne se déforme pas ; la fin du départ est couverte par le fondu |
 | Rétractation en îlot, vers un module vide | Le retour le plus proche de l'îlot | Trop longue au départ ; module détruit et remonté à chaque fois |
 | Couche overlay | Départ entièrement maîtrisé | Revient sur D97 ; une surface reste au-dessus des jeux et des vidéos |
 
-Nicolas a aussi choisi que la presqu'île bouge seule, sans la barre.
+JuneI a aussi choisi que la presqu'île bouge seule, sans la barre.
 
 ## Conception
 
@@ -82,7 +82,7 @@ Nicolas a aussi choisi que la presqu'île bouge seule, sans la barre.
 
 - **Essais isolés** de `coque/Presquile` et des modules lecteurs : départ, retour, interruption, démarrage, mouvement
   réduit, fenêtre agrandie.
-- **Recette à l'écran** par Nicolas ; documentation : bible (Presqu'île), journal, backlog (L2-48), notes de direction.
+- **Recette à l'écran** par JuneI ; documentation : bible (Presqu'île), journal, backlog (L2-48), notes de direction.
 
 ## Historique des versions
 

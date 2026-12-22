@@ -16,7 +16,7 @@ comptait trois : les menus contextuels de la zone d'état, les listes déroulant
 - **Restent les infobulles**, à leurs quatre emplois gardés par D315 : la recherche des popovers Réseau et
   Bluetooth, et les deux boutons de la proposition de teinte de la presqu'île.
 
-Nicolas n'a jamais rien remarqué à l'apparition de ces bulles. Il a confié la fiche, le plan et leur exécution à
+JuneI n'a jamais rien remarqué à l'apparition de ces bulles. Il a confié la fiche, le plan et leur exécution à
 Claude le 6 décembre 2026.
 
 ## 2. Ce que la mesure a montré
@@ -46,7 +46,7 @@ la bulle à environ 50 images par seconde. Pour chaque image, on mesure la nette
   verre sans flou, pendant environ 200 ms.
 
 Le défaut est donc réel mais discret : un éclat des raies du fond, une fois par fermeture, sous une bulle qui
-s'efface. Sur un fond d'écran réel, il se voit peu ; Nicolas ne l'avait jamais remarqué.
+s'efface. Sur un fond d'écran réel, il se voit peu ; JuneI ne l'avait jamais remarqué.
 
 ## 3. Objectifs
 
@@ -173,7 +173,7 @@ garde exactement son rendu.
 - **Banc imbriqué** : la fermeture filmée ne montre plus aucune image où le fond est net sous le verre. Sous la
   forme du cadre, qui se replie sans changer d'opacité, la zone mesurée passe du verre flouté aux raies nues sans état
   intermédiaire du verre : aucune image ne dépasse la borne de mélange calculée comme au § 2.
-- **Recette à l'écran** par Nicolas : la bulle « Rechercher les réseaux », en jour et en nuit ; les deux boutons de la
+- **Recette à l'écran** par JuneI : la bulle « Rechercher les réseaux », en jour et en nuit ; les deux boutons de la
   proposition de teinte ; la liste déroulante sur la planche.
 
 ## 8. Laissé à l'exécution

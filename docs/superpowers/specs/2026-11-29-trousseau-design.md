@@ -49,7 +49,7 @@ Electron ou Chromium.
 | C | oo7 0.7 (Rust, freedesktop) + le même pont | Jeune, sans agent SSH, et son module PAM n'agit qu'à `open_session` : pas d'ouverture au verrou. Reste une migration possible, le pont restant valable |
 | écartées | kwallet6 / ksecretd, KeePassXC | Leur demande est une fenêtre interne au programme, non remplaçable |
 
-Nicolas a choisi A le 29 novembre 2026, et l'ouverture « à la première utilisation » plutôt qu'un coffre sans mot de
+JuneI a choisi A le 29 novembre 2026, et l'ouverture « à la première utilisation » plutôt qu'un coffre sans mot de
 passe ou l'abandon de la connexion automatique. Il a demandé de reprendre tel quel le design et le code de l'îlot
 d'autorisation.
 
@@ -82,7 +82,7 @@ reste en Python mais parle D-Bus directement (`Gio.DBusConnection`) et fait l'é
 modèle du pont Rust de wochap. Aucun langage nouveau n'entre au dépôt. Choix du constructeur.
 
 Course au démarrage, acceptée : un client qui réclamerait le coffre avant que la coque ait lancé le pont ferait activer
-`gcr-prompter`. La coque démarre avec la session, bien avant les applications de Nicolas ; le cas est jugé rare et
+`gcr-prompter`. La coque démarre avec la session, bien avant les applications de JuneI ; le cas est jugé rare et
 l'épreuve mesure le délai. Choix du constructeur.
 
 Échanges avec la coque, ligne par ligne, en JSON, sur l'entrée et la sortie standard du processus :
@@ -113,7 +113,7 @@ Textes, à valider à l'écran :
 - ouverture : titre « Ouvrir le trousseau », message « <application> demande l'accès à tes secrets. » quand
   l'appelant la nomme, sinon le message reçu ; bouton « Ouvrir » ;
 - création : la collection doit s'appeler « login » et porter le mot de passe de session, sans quoi l'ouverture au
-  verrou échoue en silence. Elle naît donc par la voie PAM : après `make install`, Nicolas verrouille puis déverrouille
+  verrou échoue en silence. Elle naît donc par la voie PAM : après `make install`, JuneI verrouille puis déverrouille
   une fois au mot de passe, et `pam_gnome_keyring` crée « login » quand elle manque (étape écrite au carnet, contrôlée
   par `make check` qui signale l'absence de `~/.local/share/keyrings/login.keyring`). L'îlot ne garde l'écran de
   création (`nouveau`) qu'en secours, si un client réclame un coffre avant cette étape : titre « Créer le trousseau »,
@@ -150,7 +150,7 @@ collection « login » si le démon tourne. Le doigt n'y passe jamais (pile `dun
   session (mécanisme à choisir parmi ceux de uwsm et de L1-10).
 - `git config --global credential.helper libsecret` posé par `make install` s'il n'y a pas déjà d'aide.
 - `~/.config/electron-flags.conf` : `--password-store=gnome-libsecret`.
-- Migration de `gh` : `gh auth login` refait une fois par Nicolas, puis contrôle que `hosts.yml` ne porte plus de
+- Migration de `gh` : `gh auth login` refait une fois par JuneI, puis contrôle que `hosts.yml` ne porte plus de
   jeton ; étape écrite au carnet, jamais automatique.
 - Mise en marche : une clé de thème `trousseau.active`, comme `autorisation.active`, pour couper le pont et rendre la
   main à `gcr-prompter`.
@@ -175,7 +175,7 @@ collection « login » si le démon tourne. Le doigt n'y passe jamais (pile `dun
   remettre la demande et le mot de passe doit être déchiffré sous PyGObject (point jugé délicat par le repérage).
 - Banc imbriqué pour la pile PAM du verrou (annoncer le risque faillock avant tout essai, mémoire « essais
   d'authentification »).
-- Recette à l'écran par Nicolas.
+- Recette à l'écran par JuneI.
 
 ## Laissé au constructeur
 

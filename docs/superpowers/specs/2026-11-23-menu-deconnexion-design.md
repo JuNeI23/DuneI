@@ -4,7 +4,7 @@ Version 1.3 — 2026-11-23 · faite, recette validée
 
 ## Intention
 
-Nicolas met sa machine en veille en fermant le capot et verrouille par `SUPER + L` ; ces deux gestes ne changent pas.
+JuneI met sa machine en veille en fermant le capot et verrouille par `SUPER + L` ; ces deux gestes ne changent pas.
 Pour éteindre, il passe aujourd'hui par le lanceur : `SUPER + R`, « etei », puis deux fois Entrée, la confirmation
 provisoire que la fiche du lanceur réservait à l'attente de L2-23. Le menu de déconnexion donne à ces actions un lieu
 visible et direct : un clic sur le logo Arch de la barre, ou `SUPER + Échap`, ouvre un overlay d'attention portant
@@ -14,7 +14,7 @@ la bible : voile et flou par instantané, accent de sélection porté par le seu
 et de mouvement, un seul overlay d'attention à la fois.
 
 Le menu est aussi le premier client d'un socle d'overlay d'attention sans cadre. Le sélecteur de fenêtres (L2-17) s'y
-rebranchera dans une feature suivante, qui corrigera en même temps ses défauts relevés par Nicolas (voir « Suite »).
+rebranchera dans une feature suivante, qui corrigera en même temps ses défauts relevés par JuneI (voir « Suite »).
 
 ## Objectifs
 
@@ -30,7 +30,7 @@ rebranchera dans une feature suivante, qui corrigera en même temps ses défauts
 
 - L'esthétique de l'écran de verrouillage (hyprlock, L2-22) et l'écran de connexion (greetd).
 - Le bouton marche : son double appui met toujours en veille (D106).
-- `SUPER + ALT + M` (« Quitter la session », `uwsm stop` sur un seul appui) reste tel quel, à la demande de Nicolas :
+- `SUPER + ALT + M` (« Quitter la session », `uwsm stop` sur un seul appui) reste tel quel, à la demande de JuneI :
   c'est l'issue de secours si la coque ne répond plus. Exception assumée à la confirmation par double appui : une
   combinaison de trois touches ne se presse pas par mégarde.
 - Le rebranchement du sélecteur de fenêtres sur le socle et ses corrections : feature suivante.
@@ -47,12 +47,12 @@ rebranchera dans une feature suivante, qui corrigera en même temps ses défauts
 
 | Approche | Ce qu'elle apporte | Ce qu'elle coûte | Décision |
 | --- | --- | --- | --- |
-| Overlay de la coque, conçu d'après wlogout | Cohérence complète avec la bible, aucun processus de plus, socle réutilisable | Plus de travail | **Retenue** par Nicolas |
+| Overlay de la coque, conçu d'après wlogout | Cohérence complète avec la bible, aucun processus de plus, socle réutilisable | Plus de travail | **Retenue** par JuneI |
 | wlogout (ou son fork wleave) habillé par un CSS généré depuis les jetons | Rapide | Programme GTK à part : ni flou par instantané, ni plaque, ni ressorts, ni règle d'un seul overlay ; wlogout est figé depuis 2024 | Écartée |
 
 Le repérage des rices Quickshell a nourri les choix : end-4 (grille plein écran aux flèches, sans confirmation),
 Caelestia (tiroir ouvert depuis une icône de barre), DankMaterialShell (une lettre par action, appui maintenu),
-Noctalia (badge de raccourci, compte à rebours). Pour la confirmation, Nicolas a choisi le double appui plutôt que
+Noctalia (badge de raccourci, compte à rebours). Pour la confirmation, JuneI a choisi le double appui plutôt que
 l'appui maintenu ou le compte à rebours : c'est la grammaire déjà connue du lanceur, et elle est rapide au clavier.
 
 ## Conception
@@ -104,7 +104,7 @@ Disposition, de gauche à droite, centrée sur l'écran :
   `Theme.material.thumb`) est déplacé dans `Composants/`, pas recopié, sous le nom `VignetteVerre` : l'ancien nom
   aurait masqué la `Vignette` de la Galerie de fonds d'écran. `Lueur`, qu'elle utilise, passe elle aussi dans
   `Composants/`. Les tailles sont des jetons de la table `[deconnexion]` de `tokens.toml` : cote 128, glyphe 56, écart
-  32 (l'échelon `spacing.scale` de la bible ; Nicolas avait demandé 36, qui n'y figure pas), facteur d'agrandissement
+  32 (l'échelon `spacing.scale` de la bible ; JuneI avait demandé 36, qui n'y figure pas), facteur d'agrandissement
   1,15. L'interface a été agrandie à sa demande après la première maquette ; les libellés passent à l'échelon 4.
 - Glyphes : Phosphor en graisse bold (D101), par le module d'icônes de la coque. `icones/correspondances.toml` n'a
   encore aucune entrée pour ces cinq actions : cinq correspondances freedesktop → Phosphor s'y ajoutent, validées sur
@@ -112,7 +112,7 @@ Disposition, de gauche à droite, centrée sur l'écran :
   seule couleur du menu, et le fichier de données ne porte plus de champ de teinte. Jamais de couleur inventée.
 - Sous la vignette, le libellé (échelon 4), puis la lettre d'accès, discrète.
 - **Curseur, sans plaque.** La maquette a été refaite deux fois : une plaque d'accent derrière le bouton, comme le
-  sélecteur de fenêtres, a été rejetée par Nicolas, que « le fond orange insupporte ». Le bouton sous le curseur,
+  sélecteur de fenêtres, a été rejetée par JuneI, que « le fond orange insupporte ». Le bouton sous le curseur,
   survolé ou choisi au clavier, est **agrandi de 1,15 autour de son centre** et **teinté `color.accent` dans le verre**
   (recette de `material.thumb`), sans pousser ses voisins. Les autres boutons sont **gris et de même taille** : verre
   neutre sans teinte ni halo, fond `color.controlOff` le jour, glyphe `color.textSecondary`, libellé en
@@ -126,7 +126,7 @@ Disposition, de gauche à droite, centrée sur l'écran :
 - Entrée ou Espace : appuient sur le bouton sous le curseur.
 - Clic : appuie sur le bouton cliqué ; survol : déplace le curseur. Seul un vrai mouvement du pointeur compte comme
   survol : le calque qui apparaît sous un pointeur immobile ne déplace pas le curseur, sans quoi l'ouverture armée
-  depuis le lanceur serait désarmée à l'insu de Nicolas (choix de Claude).
+  depuis le lanceur serait désarmée à l'insu de JuneI (choix de Claude).
 - Les touches répétées sont ignorées : maintenir une lettre ou Entrée enfoncé ne compte que pour un appui, de sorte que
   maintenir E ne peut ni armer puis exécuter, ni éteindre la machine.
 - À l'ouverture par le logo ou par `SUPER + Échap`, le curseur est sur le premier bouton (Verrouiller).
@@ -164,7 +164,7 @@ identifiant, libellé, lettre, glyphe, commande, `confirmer`.
 
 - Les commandes « Redémarrer » et « Éteindre » de `commandes.json` cessent d'exécuter `systemctl` derrière un double
   Entrée : elles ouvrent le menu par l'IPC, avec `ouvrir("redemarrer")` ou `ouvrir("eteindre")`. Le bouton correspondant
-  est alors sous le curseur et déjà armé : un Entrée de plus exécute. Le chemin de Nicolas devient `SUPER + R`, « etei »,
+  est alors sous le curseur et déjà armé : un Entrée de plus exécute. Le chemin de JuneI devient `SUPER + R`, « etei »,
   Entrée, Entrée, et la confirmation montrée est celle du menu.
 - Le mécanisme de confirmation du lanceur (`confirmer`) disparaît, faute de client : la puce perd sa variante `danger`
   et la fiche du lanceur est mise à jour (1.3). Le lanceur résout désormais ses commandes par `Sources.ligne(id)`, qui
@@ -179,7 +179,7 @@ identifiant, libellé, lettre, glyphe, commande, `confirmer`.
 - Sobriété (D80) : la fenêtre et le contenu ne sont construits qu'à l'ouverture et détruits à la fermeture.
 - Code agnostique de la machine : aucune commande propre à caladan ; uwsm est déjà requis par l'installation.
 - Essais sur les bureaux 1 à 4 seulement ; jamais d'action réelle de veille, d'extinction ou de sortie de Hyprland pendant les
-  tests automatiques. La recette sur caladan les éprouve une fois, à la main, avec l'accord de Nicolas.
+  tests automatiques. La recette sur caladan les éprouve une fois, à la main, avec l'accord de JuneI.
 
 ## Tests
 
@@ -188,13 +188,13 @@ identifiant, libellé, lettre, glyphe, commande, `confirmer`.
   consigne son appel.
 - Graphiques : capture du menu ouvert, de jour et de nuit, curseur sur un bouton puis sur un bouton armé ; comparaison
   avec la maquette.
-- Recette à l'écran par Nicolas : ouverture par le logo et par `SUPER + Échap`, chemin du lanceur, verrouillage et veille
+- Recette à l'écran par JuneI : ouverture par le logo et par `SUPER + Échap`, chemin du lanceur, verrouillage et veille
   réels, puis une extinction réelle.
 
 ## Suite
 
 Feature suivante : le sélecteur de fenêtres (L2-17) se rebranche sur l'overlay sans cadre et corrige quatre défauts
-relevés par Nicolas le 23 novembre : vignettes trop pixelisées, titre long (page Firefox) qui décale l'affichage,
+relevés par JuneI le 23 novembre : vignettes trop pixelisées, titre long (page Firefox) qui décale l'affichage,
 vignettes trop serrées, plaque de verre inutile. Cette reprise traitera aussi un défaut parqué du socle hérité du
 sélecteur : le `closelayer` d'un autre calque d'attention (le lanceur en fondu) peut faire partir une action différée
 environ 200 ms trop tôt.
@@ -202,14 +202,14 @@ environ 200 ms trop tôt.
 ## Laissé au constructeur
 
 - L'emplacement du module (`coque/Deconnexion/`) et le partage de `Vignette` entre Paramètres et le menu.
-- Les jetons de taille des vignettes et d'écart entre boutons, proposés sur maquette puis validés par Nicolas.
+- Les jetons de taille des vignettes et d'écart entre boutons, proposés sur maquette puis validés par JuneI.
 - La forme de l'appel IPC avec argument depuis `commandes.json`, si le champ `ipc` actuel n'en porte pas.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.0 | 2026-11-23 | Première écriture, après repérage (wlogout, rices Quickshell) et choix de Nicolas |
+| 1.0 | 2026-11-23 | Première écriture, après repérage (wlogout, rices Quickshell) et choix de JuneI |
 | 1.1 | 2026-11-23 | Socle `Scene` tiré du lanceur et du sélecteur, au lieu d'une option sans cadre d'`Overlay`, qui n'a pas de fondu de sortie |
-| 1.2 | 2026-11-23 | Maquette refaite deux fois : plus de plaque d'accent (rejetée par Nicolas), bouton sous le curseur agrandi de 1,15 et teinté d'accent, autres gris, armé en `error` ; accent seul, sans teinte par bouton ; interface agrandie (cote 128, glyphe 56, écart 32, libellés à l'échelon 4) ; apparition depuis le centre (`montee: false`) ; `VueCurseur` abandonné ; `VignetteVerre` ; touches répétées filtrées ; lanceur par `Sources.ligne` (D204 à D209) |
+| 1.2 | 2026-11-23 | Maquette refaite deux fois : plus de plaque d'accent (rejetée par JuneI), bouton sous le curseur agrandi de 1,15 et teinté d'accent, autres gris, armé en `error` ; accent seul, sans teinte par bouton ; interface agrandie (cote 128, glyphe 56, écart 32, libellés à l'échelon 4) ; apparition depuis le centre (`montee: false`) ; `VueCurseur` abandonné ; `VignetteVerre` ; touches répétées filtrées ; lanceur par `Sources.ligne` (D204 à D209) |
 | 1.3 | 2026-11-23 | Recette validée : « Déconnexion » devient « Quitter Hyprland » (D210) ; statut « faite » |

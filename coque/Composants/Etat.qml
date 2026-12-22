@@ -38,7 +38,7 @@ import "etats.js" as Etats
 // peintLibelle, faux par défaut : vrai pour un contrôle qui pose un libellé à côté de sa marque sélectionnable (case,
 // radio, interrupteur, bascule), dont la couleur suit alors texteNeutre en fondu ; peintIcone, faux par défaut : vrai
 // pour un composant qui peint une icône à la couleur icone, dont le ressort ne démarre sinon jamais (sobriété, D80).
-// Marque P2 du curseur (L2-32, choisie par Nicolas), décidée ici pour toute la coque : sous le curseur, la sélection
+// Marque P2 du curseur (L2-32, choisie par JuneI), décidée ici pour toute la coque : sous le curseur, la sélection
 // vaut « inactive » et l'interaction, au repos comme au survol, est lue comme « hover », si bien que le fond est la
 // plaque neutre K2, Theme.stateColors(role, "inactive", "hover"), et le texte la couleur de texte de cet état, jamais
 // le sur-accent ; la pression et la désactivation gardent leurs couleurs (inactive/pressed, inactive/disabled), pour

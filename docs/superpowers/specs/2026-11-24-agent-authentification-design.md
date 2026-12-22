@@ -1,6 +1,6 @@
 # Agent d'authentification (L2-24)
 
-Version 1.3 — 2026-11-24 — validée par Nicolas ; la carte centrée cède la place à l'île (maquette v3, G1 sans « Annuler »)
+Version 1.3 — 2026-11-24 — validée par JuneI ; la carte centrée cède la place à l'île (maquette v3, G1 sans « Annuler »)
 
 ## Intention
 
@@ -47,7 +47,7 @@ que ce confort rende le compte plus facile à verrouiller.
 
 - `sudo` au terminal, trousseau (L2-25), empreinte (L2-37), verrouillage (L2-22), choix d'une autre identité.
 - Le mot de passe n'est jamais journalisé, écrit, copié, ni passé en argument ou par IPC.
-- Rien ne s'envoie sans geste de Nicolas ; jamais de réponse vide ; jamais d'envoi hors `isResponseRequired`.
+- Rien ne s'envoie sans geste de JuneI ; jamais de réponse vide ; jamais d'envoi hors `isResponseRequired`.
 - Un texte venu d'une application ne peut ni mettre en forme, ni remplacer les libellés de DuneI : `Text.PlainText`.
 - 0 % de processeur au repos ; aucune fenêtre construite sans demande.
 
@@ -55,11 +55,11 @@ que ce confort rende le compte plus facile à verrouiller.
 
 | Approche | Avantage | Coût |
 |---|---|---|
-| **Dans la coque (choisie par Nicolas le 24 novembre)** | La plus courte ; `Scene`, thème et registre des attentions repris tels quels | Un plantage de Quickshell emporte la coque, que systemd relance |
+| **Dans la coque (choisie par JuneI le 24 novembre)** | La plus courte ; `Scene`, thème et registre des attentions repris tels quels | Un plantage de Quickshell emporte la coque, que systemd relance |
 | Second Quickshell réservé à l'agent (recommandée par Claude) | Un plantage ne coûte que la demande | Unité de plus, mémoire, registre partagé entre deux processus |
 | Programme propre à DuneI | Vraie file, commande complète | Code de sécurité à écrire et à entretenir |
 
-`hyprpolkitagent` reste le secours possible ; un seul agent peut être enregistré par session. Nicolas a aussi accepté la
+`hyprpolkitagent` reste le secours possible ; un seul agent peut être enregistré par session. JuneI a aussi accepté la
 règle PAM ci-dessous, et demandé que le compte tolère cinq mots de passe
 faux au lieu de trois.
 
@@ -74,7 +74,7 @@ faux au lieu de trois.
 - **`CadreAutorisation`** : `Encoche`, `VignetteVerre`, `ChampSecret`, `Bouton`, cotes et couleurs des jetons seuls.
 - **Débrayage** : `autorisation.active` dans `tokens.toml` ; faux, le `Loader` ne construit rien.
 - **Garde de développement** : `~/.config/quickshell/dunei` est un lien vers le dépôt, donc tout module écrit est vivant.
-  `autorisation.active` reste faux jusqu'à la preuve de la règle PAM et l'accord de Nicolas ; le commit qui l'active est
+  `autorisation.active` reste faux jusqu'à la preuve de la règle PAM et l'accord de JuneI ; le commit qui l'active est
   le dernier.
 - **Garde de marche** : l'agent ne s'enregistre que si `/etc/pam.d/polkit-1` porte la marque de DuneI.
 - **Enregistrement manqué** : le `Loader` est reconstruit après 2, 10 puis 60 s ; au-delà, une notification de la coque
@@ -84,7 +84,7 @@ faux au lieu de trois.
 ### Surface
 
 La première carte, centrée, n'a pas plu ; trois maquettes ont suivi (`.superpowers/preview/autorisation-v1` à `v3.html`).
-Nicolas a choisi la demande dans la presqu'île, agencement G1, sans bouton « Annuler ».
+JuneI a choisi la demande dans la presqu'île, agencement G1, sans bouton « Annuler ».
 
 ```
   ╲__________________________________________╱
@@ -161,17 +161,17 @@ la ligne dit seulement « Mot de passe incorrect. » et le champ reste ouvert : 
 ## Vérification
 
 - **Essais isolés** (flux factice) : chaque état, vide refusé, garde de frappe, fermetures, seconde demande, débrayage.
-- **Essais réels sur caladan**, sans VM, par choix de Nicolas, qui accepte un verrou de dix minutes. Chacun est annoncé
-  avec son risque, `faillock --user` lu avant et après, et rien ne remet le compteur à zéro sans Nicolas. La règle ne
-  touche que polkit ; Nicolas la pose lui-même (`sudo`), un terminal `sudo -s` ouvert.
+- **Essais réels sur caladan**, sans VM, par choix de JuneI, qui accepte un verrou de dix minutes. Chacun est annoncé
+  avec son risque, `faillock --user` lu avant et après, et rien ne remet le compteur à zéro sans JuneI. La règle ne
+  touche que polkit ; JuneI la pose lui-même (`sudo`), un terminal `sudo -s` ouvert.
   1. Règle PAM : une seule annulation, 0 échec attendu. Un échec compté arrête les essais.
   2. Sonde des demandes simultanées et du demandeur tué, la règle prouvée.
   3. Mauvais mot de passe : un échec compté et « Quatre essais restants », puis le bon mot de passe.
   4. Coque tuée pendant une demande (clavier rendu), rechargement, verrou au cinquième échec : en dernier, avec l'accord
-     de Nicolas, le verrou fermant aussi `sudo` et hyprlock.
+     de JuneI, le verrou fermant aussi `sudo` et hyprlock.
 - **Retour arrière** : `autorisation.active` à faux suffit pour l'agent. Pour les règles, annuler le commit qui les pose
   (sinon `make install` les repose), puis `sudo rm /etc/pam.d/polkit-1` et commenter `deny` dans `faillock.conf`.
-- **Recette** par Nicolas ; documentation : bible (tableau des surfaces), journal, backlog (L2-24), carnet, notes.
+- **Recette** par JuneI ; documentation : bible (tableau des surfaces), journal, backlog (L2-24), carnet, notes.
 
 ## Historique des versions
 

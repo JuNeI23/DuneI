@@ -383,12 +383,12 @@ dernier paragraphe), journal (Dxx neuf, numéro relu sur `origin/main`), fiche (
 - [ ] **Étape 1 : suite complète.** `df -h /run/user/$UID` d'abord, puis `make test` et `make check` : tout vert.
 - [ ] **Étape 2 : coque relancée** (`systemctl --user restart dunei-coque`, la bibliothèque JS n'est pas relue à chaud)
   et `make install` pour le module Hyprland ; vérifier par `qs -c dunei ipc call ecrans etat`.
-- [ ] **Étape 3 : recette avec Nicolas, à l'écran** : glisser le TERRA à gauche, puis au-dessus ; changer l'échelle,
+- [ ] **Étape 3 : recette avec JuneI, à l'écran** : glisser le TERRA à gauche, puis au-dessus ; changer l'échelle,
   laisser expirer (retour en 15 s), puis Garder ; `kill` de la coque pendant un compte à rebours (le minuteur
   recharge) ; débrancher et rebrancher le TERRA ; fermer le capot avec le TERRA branché ; redémarrer Hyprland
-  (agencement repris). Ce qui ne peut se faire sur caladan est noté « couvert sur le banc » et validé par Nicolas.
+  (agencement repris). Ce qui ne peut se faire sur caladan est noté « couvert sur le banc » et validé par JuneI.
 - [ ] **Étape 4 : documentation**, puis relecture finale de la branche (sous-agent, diff découpé).
-- [ ] **Étape 5 : committer, pousser, PR**, fusion par `gh pr merge <n> --merge` après validation de Nicolas ;
+- [ ] **Étape 5 : committer, pousser, PR**, fusion par `gh pr merge <n> --merge` après validation de JuneI ;
   arrêter le serveur d'aperçu et le Firefox isolé lancés pour la maquette.
 
 ## Historique des versions

@@ -17,7 +17,7 @@ n'est chargé qu'à la fin.
 
 - Aucun essai automatique n'ouvre de conversation PAM ou polkit : flux factice, mot de passe factice « essai ».
 - Aucune commande `sudo`, `pkexec`, `pkcheck`, `su` ni `faillock --reset` par Claude, hors des essais réels numérotés
-  ci-dessous, annoncés à Nicolas et acceptés un par un ; `faillock --user junei` lu avant et après chacun.
+  ci-dessous, annoncés à JuneI et acceptés un par un ; `faillock --user junei` lu avant et après chacun.
 - Le mot de passe n'est ni journalisé, ni écrit, ni copié, ni passé en argument ou par IPC ; champ vidé à l'envoi.
 - `autorisation.active` reste `false` jusqu'à la tâche 7 : le dépôt est la coque vivante.
 - `Text.PlainText` pour tout texte reçu ; couleurs et cotes des jetons seuls ; icônes Phosphor bold.
@@ -89,9 +89,9 @@ session    include                     system-auth
 ```
 
   Chaque fichier porte en commentaire son rôle et sa raison (D à venir). Tests → OK, commit.
-- [ ] **Step 3 (Nicolas):** ouvrir un terminal `sudo -s`, puis `! make install` ; vérifier les deux fichiers.
+- [ ] **Step 3 (JuneI):** ouvrir un terminal `sudo -s`, puis `! make install` ; vérifier les deux fichiers.
 - [ ] **Step 4, essai réel 1, annoncé :** sonde jetable, **une** demande, annulée. Attendu : aucune ligne de plus dans
-  `faillock --user junei`. Une ligne de plus : arrêt, code rendu relevé dans le journal, règle revue avec Nicolas.
+  `faillock --user junei`. Une ligne de plus : arrêt, code rendu relevé dans le journal, règle revue avec JuneI.
 - [ ] **Step 5, essai réel 2, annoncé, seulement si 1 réussit :** sonde, deux demandes simultanées (annuler le premier
   flux en gardant le second), puis un demandeur tué. Noter : le second flux survit-il ; `isCancelled` et signaux reçus ;
   `flow` après la mort du demandeur ; plantage ou non. Consigner les résultats dans la fiche (1.1), commit.
@@ -170,7 +170,7 @@ ligne d'état, « Annuler » et « Autoriser » (« Fermer » seul si verrouill�
   « Autoriser » passent par `soumettre` ; chaque touche appelle `frappe` ; mouvement réduit : pas de déplacement.
 - [ ] **Step 2–4:** échec, écriture (chaque passage d'état s'anime : `Ressort`, fondu, `ColorSpring` visant un jeton),
   tests → OK.
-- [ ] **Step 5:** capture `grim` de la coque d'essai, jour et nuit, comparée à la fiche ; Nicolas valide à l'écran ; commit.
+- [ ] **Step 5:** capture `grim` de la coque d'essai, jour et nuit, comparée à la fiche ; JuneI valide à l'écran ; commit.
 
 ### Task 7: activation
 
@@ -182,12 +182,12 @@ reconstruit après 2, 10, 60 s, puis une notification. Au chargement, `isActive`
 
 - [ ] **Step 1:** essais avec un faux agent : règle absente → aucun chargement ; échecs → trois reprises puis une seule
   notification ; `active` faux → rien. Échec, écriture, OK, commit avec `active = false`.
-- [ ] **Step 2:** accord de Nicolas, `active = true`, `make tokens`, coque relancée ; `journalctl` montre l'agent
+- [ ] **Step 2:** accord de JuneI, `active = true`, `make tokens`, coque relancée ; `journalctl` montre l'agent
   enregistré, aucun avertissement.
-- [ ] **Step 3, essai réel 3, annoncé :** un mauvais mot de passe (par Nicolas) → une ligne de plus, « Quatre essais
+- [ ] **Step 3, essai réel 3, annoncé :** un mauvais mot de passe (par JuneI) → une ligne de plus, « Quatre essais
   restants » ; puis le bon → compteur remis à zéro par PAM.
 - [ ] **Step 4, essai réel 4, en dernier, accord explicite :** coque tuée pendant une demande (clavier rendu), rechargement
-  pendant une demande, demandeur tué, puis verrou au cinquième échec si Nicolas le veut.
-- [ ] **Step 5:** relecture de toute la branche, `make check`, recette par Nicolas.
+  pendant une demande, demandeur tué, puis verrou au cinquième échec si JuneI le veut.
+- [ ] **Step 5:** relecture de toute la branche, `make check`, recette par JuneI.
 - [ ] **Step 6:** documentation (journal D222 et suivantes, backlog L2-24 fait, carnet, bible, notes de direction et
   prochaine étape), PR, fusion par `gh pr merge <n> --merge` après validation, procédure après fusion.

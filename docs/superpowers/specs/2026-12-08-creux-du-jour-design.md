@@ -4,11 +4,11 @@ Version 1.2 — 2026-12-08
 
 ## Intention
 
-À la recette de la page Son (L2-66), Nicolas a relevé que, le jour, le fond d'une jauge posée sur une carte de réglages
+À la recette de la page Son (L2-66), JuneI a relevé que, le jour, le fond d'une jauge posée sur une carte de réglages
 se lit blanc sur blanc : la piste vide disparaît et seule la partie remplie se voit (D367). La page Écran avait déjà le
 défaut. La cause tient au système et non à la page : la `Jauge` peint sa barre au fond de la primitive `field`, qui
 prend le jour l'échelon 3, le blanc pur, comme la carte (`elevation.card`) ; elle n'a pas d'ombre interne pour la
-détacher. Nicolas a demandé d'aligner tout le système d'un coup.
+détacher. JuneI a demandé d'aligner tout le système d'un coup.
 
 macOS ne donne jamais à la piste d'un contrôle une couleur de surface opaque : pistes de curseur, contrôles segmentés,
 interrupteurs éteints et boutons ronds du Centre de contrôle prennent ses couleurs « fill », la couleur du texte à
@@ -30,9 +30,9 @@ filet posé sur le verre (`material.glassLine`, D103). L2-97 l'étend aux pistes
 ## Hors du périmètre
 
 - **Les champs de saisie.** `Champ`, `ChampSecret`, `Recherche` et `Compteur` gardent le jour leur fond clair creusé
-  par l'ombre interne, comme Nicolas l'a choisi sur maquettes (D87). macOS fait la même distinction : ses champs de
+  par l'ombre interne, comme JuneI l'a choisi sur maquettes (D87). macOS fait la même distinction : ses champs de
   saisie gardent un fond blanc et un contour.
-- **La nuit.** Rien ne change la nuit dans cette feature. Une planche avant/après la montre à Nicolas, qui tranche ;
+- **La nuit.** Rien ne change la nuit dans cette feature. Une planche avant/après la montre à JuneI, qui tranche ;
   s'il retient le remplissage translucide la nuit aussi, il fait l'objet d'une version suivante de cette fiche.
 - **Les surfaces** (fenêtres, cartes, verre) et les applications GTK et Qt : le rôle `control-off` n'est émis que pour
   la coque.
@@ -60,7 +60,7 @@ filet posé sur le verre (`material.glassLine`, D103). L2-97 l'étend aux pistes
 3. **Un gris opaque calculé pour chaque support** à la génération des jetons. Le dessous du verre est le fond d'écran,
    inconnu à la génération : la voie échoue précisément sur les popovers. Écartée.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 - 8 décembre 2026 : le remplissage translucide ne vise que les pistes ; les champs de saisie gardent leur fond clair
   creusé (D87 tient). Option « A » contre « tout ce qui se creuse » et « la Jauge au gris plein des Onglets ».
@@ -85,7 +85,7 @@ faisant sur les valeurs sRGB :
 
 Ces opacités sont des jetons du moment jour, dans `tokens.toml`, sous `[moments.jour.controls]` : `off_fill_opacity`,
 `off_fill_hover_opacity` et `off_fill_pressed_opacity` ; le désactivé garde l'opacité du repos. Elles se règlent
-sur la planche, et Nicolas les valide à l'écran. Les autres sélections de `control-off` (`active`, `inactive`,
+sur la planche, et JuneI les valide à l'écran. Les autres sélections de `control-off` (`active`, `inactive`,
 `activeMuted`), qui portent l'accent ou ses variantes, restent opaques et inchangées.
 
 ### Le contrôle de contraste
@@ -129,7 +129,7 @@ Une planche avant/après, capturée sur la coque réelle (Firefox isolé pour un
 côte à côte, le jour : une carte de la page Son et de la page Écran, le popover du son et le popover Bluetooth sur un
 fond d'écran clair puis sombre, et une carte portant un interrupteur, des onglets et un curseur. La nuit : les mêmes
 vues, avant (aujourd'hui) et après (remplissage translucide clair, `text-primary` de nuit à faible opacité), pour que
-Nicolas tranche.
+JuneI tranche.
 
 ## Ce qui reste au constructeur
 
@@ -140,7 +140,7 @@ Nicolas tranche.
 - Les essais : émetteur (ARGB du jour, nuit inchangée), contrôles de contraste, golden, et les essais de composants
   qui lisent les couleurs des pistes.
 
-## Décisions de Claude, à vérifier par Nicolas
+## Décisions de Claude, à vérifier par JuneI
 
 - **Le Curseur et la Progression suivent.** Ce sont des pistes ; les laisser sur `e0` laisserait deux gris de piste
   différents côte à côte (le curseur est sur la page Notifications).
@@ -166,7 +166,7 @@ d'une liste qui paraissent et s'effacent sans griser. La nuit : planche avant/ap
 
 ## Recette
 
-Nicolas a validé le jour à l'écran le 8 décembre 2026 (D368). La recette a apporté trois corrections :
+JuneI a validé le jour à l'écran le 8 décembre 2026 (D368). La recette a apporté trois corrections :
 
 - **Pas de plaque autour des jauges des Paramètres.** La plaque K2 de la `ZoneCurseur` d'une jauge isolée (page Écran,
   rangées « Volume » et rangées d'application de la page Son) débordait de la barre. Ces zones sont désormais neutres
@@ -177,14 +177,14 @@ Nicolas a validé le jour à l'écran le 8 décembre 2026 (D368). La recette a a
 - **Toute la jauge réagit au survol.** Le jour, la barre fonce au survol et à la pression au pas de la piste d'un
   interrupteur éteint ; seule la partie remplie changeait, d'un écart trop faible pour se voir.
 
-La nuit est inchangée, comme la fiche le prévoyait : Claude a lu la validation de Nicolas comme le maintien du creux
-sombre d'aujourd'hui, et Nicolas ne l'a pas contesté. La variante translucide de la planche, sous le plancher
+La nuit est inchangée, comme la fiche le prévoyait : Claude a lu la validation de JuneI comme le maintien du creux
+sombre d'aujourd'hui, et JuneI ne l'a pas contesté. La variante translucide de la planche, sous le plancher
 `knob-off` (Lc 93,8 et 95,6 contre 98), n'est pas retenue.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 |---------|------|------------|
-| 1.0 | 2026-12-08 | Première version : périmètre A et approche 1 choisis par Nicolas. |
+| 1.0 | 2026-12-08 | Première version : périmètre A et approche 1 choisis par JuneI. |
 | 1.1 | 2026-12-08 | Le ressort de couleur interpole en couleurs prémultipliées (décision de Claude, relevée au plan). |
 | 1.2 | 2026-12-08 | Recette : jour validé, jauges des Paramètres sans plaque, survol sans retard, barre de la jauge qui fonce au survol, nuit inchangée ; vignette neutre opaque ; survol rendu `#d0d0d0`. |

@@ -5,7 +5,7 @@ Version 0.3 — 2026-11-21
 ## Intention
 
 `SUPER + Tab` appelle aujourd'hui `hl.dsp.window.cycle_next` : la fenêtre suivante prend le focus sans que
-Nicolas voie où il va. Le sélecteur remplace ce saut aveugle par le geste tenu de macOS : SUPER reste
+JuneI voie où il va. Le sélecteur remplace ce saut aveugle par le geste tenu de macOS : SUPER reste
 enfoncé, chaque Tab avance d'une vignette, le relâchement de SUPER amène la fenêtre choisie. Un `SUPER + Tab`
 bref ramène à la fenêtre précédente sans rien afficher, ce qui fait de l'aller-retour entre deux fenêtres le
 geste le plus court de la session.
@@ -37,7 +37,7 @@ le menu de déconnexion.
 
 ## Approches considérées
 
-- **A. Geste tenu (retenue par Nicolas).** SUPER tenu, Tab avance, relâcher valide, ordre « plus récemment
+- **A. Geste tenu (retenue par JuneI).** SUPER tenu, Tab avance, relâcher valide, ordre « plus récemment
   utilisée ». Vrai remplaçant du raccourci actuel ; demande le clavier exclusif pendant le geste et l'ordre
   des fenêtres récentes.
 - **B. Vue d'ensemble façon Exposé.** Grille ouverte jusqu'à Entrée ; plus simple, mais le retour à la
@@ -64,7 +64,7 @@ Deux voies ont été éprouvées par une coque jetable, sur le vrai `SUPER + Tab
 1. `SUPER + Tab`, sélecteur fermé : la coque relève la liste des fenêtres, place la sélection sur la
    deuxième (la première est la fenêtre active) et ouvre le calque, clavier exclusif, **sans rien afficher**.
 2. Chaque `SUPER + Tab` suivant avance la sélection d'un cran, en boucle ; `SHIFT + Tab`, SUPER tenu, recule.
-   `SUPER + SHIFT + Tab` n'est pas lié au compositeur (décision de Nicolas, 2026-11-21) : sélecteur fermé, il
+   `SUPER + SHIFT + Tab` n'est pas lié au compositeur (décision de JuneI, 2026-11-21) : sélecteur fermé, il
    ne fait rien, et la grammaire « SUPER + SHIFT emporte » reste intacte ; sélecteur ouvert, il arrive au
    calque en `Key_Backtab`, comme l'essai l'a montré.
 3. Si SUPER est encore tenu après le délai `delays.selecteur` (150 ms, nouveau jeton de `motion.toml`), le
@@ -107,7 +107,7 @@ Moins de deux fenêtres : `SUPER + Tab` ne fait rien.
   survol déplace donc le curseur.
 - Sous la rangée, une seule ligne pour la vignette choisie : icône de l'application (médaillon du lanceur),
   titre en `text-primary`, puis « bureau n » en `text-secondary`.
-- **Neutre pur** (portée tranchée par Nicolas le 2026-11-21) : la règle vise l'image seule. La capture de
+- **Neutre pur** (portée tranchée par JuneI le 2026-11-21) : la règle vise l'image seule. La capture de
   chaque fenêtre s'affiche telle quelle, sans voile ni teinte posés dessus ; les vignettes non choisies ne
   portent pas le voile de la galerie. Le cadre en verre et la fenêtre schématique d'attente gardent les
   surfaces du thème déjà validées : aucune couleur nouvelle. L'accent n'appartient qu'à la plaque.

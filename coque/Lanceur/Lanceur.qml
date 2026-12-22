@@ -24,7 +24,7 @@ import "../Applications/applications.js" as Apps
 // perdait aussitôt le clavier qu'elle venait de prendre (recette 2). La copie fait exception : sous Wayland, le
 // presse-papiers ne s'écrit que depuis une fenêtre qui a le focus, elle se fait donc avant la fermeture.
 // Entrées : ouvert ; saisie ; clavierExclusif, vrai par défaut, que la fenêtre applique (une coque d'essai le met à
-//           faux pour ne jamais prendre le clavier de Nicolas) ; executeur, null par défaut : une fonction qui reçoit
+//           faux pour ne jamais prendre le clavier de JuneI) ; executeur, null par défaut : une fonction qui reçoit
 //           l'action à la place de son exécution réelle (coques d'essai) ; fenetree, vrai par défaut : faux,
 //           aucune fenêtre n'est construite (coque d'essai hors écran, qui pose elle-même un CadreLanceur) ; tous trois
 //           sont transmis à la scène.

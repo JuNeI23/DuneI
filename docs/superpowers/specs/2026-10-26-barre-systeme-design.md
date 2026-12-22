@@ -5,7 +5,7 @@ Version 1.3 — 2026-10-26. Éléments du backlog : L2-08, L2-09 ; L2-10 déplac
 ## 1. Objet et raison
 
 La coque n'existe aujourd'hui que sur des planches et des bancs d'essai : rien ne tourne dans la session de
-Nicolas. La barre système est le premier composant de la coque qu'il verra en permanence, et le premier usage réel
+JuneI. La barre système est le premier composant de la coque qu'il verra en permanence, et le premier usage réel
 des primitives livrées par L2-01 à L2-05. Sans elle, ni l'heure ni l'état de la machine ne sont visibles, et les
 indicateurs à venir (réseau, son, énergie, Bluetooth, avis de mises à jour) n'ont nulle part où vivre.
 
@@ -13,10 +13,10 @@ Cette feature pose le socle : la surface, la disposition, l'horloge et des indic
 de la machine sans encore ouvrir de popover. Elle fixe aussi l'architecture qui accueillera la presqu'île, la forme
 centrale qui s'étire à la manière de l'îlot dynamique, sans la développer.
 
-La référence de Nicolas est la barre des menus de macOS, dans sa forme de macOS Tahoe : « on reprend la barre
+La référence de JuneI est la barre des menus de macOS, dans sa forme de macOS Tahoe : « on reprend la barre
 macOS : transparente », « le tout suit donc parfaitement la D.A. macOS comme voulu ».
 
-## 2. Ce que Nicolas a fixé
+## 2. Ce que JuneI a fixé
 
 Arbitrages pris en séance du 2026-10-26, sur les maquettes `.superpowers/preview/barre-v1.html` et `barre-v2.html` :
 
@@ -111,7 +111,7 @@ aujourd'hui le bouton jour/nuit ; le masque de clic de la barre couvre donc auss
   `bluetooth-active`, `bluetooth-disabled`, `emblem-system`, et une cloche (à choisir parmi celles
   qu'Adwaita fournit, sa variante barrée comprise).
 - L'allure de macOS viendra du jeu Phosphor prévu en L4-12, qui reprendra ces mêmes noms : la barre n'aura rien
-  à changer. Nicolas en est informé.
+  à changer. JuneI en est informé.
 - Les formes barrées d'Adwaita se valident à l'écran.
 
 ## 7. Architecture
@@ -139,7 +139,7 @@ aujourd'hui le bouton jour/nuit ; le masque de clic de la barre couvre donc auss
 - Tests automatiques : la directive de niveaux de gris, la présence du namespace réservé de la presqu'île, la
   génération de la clé du fond du bureau et le choix du jeu clair ou foncé selon sa luminance, l'unité systemd et
   sa ligne dans `session.toml`. `make check` au vert.
-- Recette à l'écran par Nicolas, sur caladan : disposition, couleur, survol et teinte d'appui, et fonctionnement du
+- Recette à l'écran par JuneI, sur caladan : disposition, couleur, survol et teinte d'appui, et fonctionnement du
   bouton jour/nuit, coupure du Wi-Fi et du Bluetooth (forme barrée), retour à l'état normal, débranchement du
   secteur (batterie), « ne pas déranger » de dunst. Aucune fenêtre ne passant sous la barre, le masque de clic
   se vérifie seulement en ce que la barre ne prend jamais le focus clavier ; il servira pleinement à la

@@ -1,7 +1,7 @@
 # Pastilles de fenêtre révélées par la gouttière — plan d'exécution (L2-42)
 
 > **Pour l'exécutant :** exécution directe, une tâche par tour, registre `.superpowers/sdd/pastilles-fenetres/progress.md`,
-> demande de `/compact` à Nicolas en fin de tâche. Les étapes se cochent (`- [ ]`).
+> demande de `/compact` à JuneI en fin de tâche. Les étapes se cochent (`- [ ]`).
 
 **But :** toute fenêtre, Firefox et applications GTK comprises, se ferme, bascule entre flottante et tuilée, et s'agrandit
 à la souris, par un encart de trois pastilles qui ne paraît que lorsque le pointeur passe dans la gouttière au-dessus de
@@ -90,14 +90,14 @@ La maquette validée est `.superpowers/preview/l2-42-pastilles-v1.html`.
   `org.gnome.desktop.wm.preferences button-layout` posée à `':'`.
 
 - [ ] **Étape 1 : épreuve à la main sur `caladan`, avant tout code.**
-  - Annoncer d'abord à Nicolas que les boutons de Firefox vont disparaître le temps de l'essai.
+  - Annoncer d'abord à JuneI que les boutons de Firefox vont disparaître le temps de l'essai.
   - Noter la valeur actuelle (`'appmenu:close'`), puis lancer `gsettings set org.gnome.desktop.wm.preferences
     button-layout ':'`.
-  - Faire regarder à Nicolas une fenêtre Firefox ouverte et une application GTK 4 (par exemple
+  - Faire regarder à JuneI une fenêtre Firefox ouverte et une application GTK 4 (par exemple
     `gtk4-demo`, si elle est présente ; sinon une application libadwaita installée).
   - Résultat attendu : plus aucun bouton de fenêtre.
   - Si Firefox garde sa croix, essayer `browser.tabs.inTitlebar = 0` par `about:config`, noter le résultat et le
-    signaler à Nicolas avant de continuer.
+    signaler à JuneI avant de continuer.
   - Laisser la valeur `':'` en place si l'épreuve réussit.
 - [ ] **Étape 2 : écrire les tests qui échouent.** Dans `tests/test_deploy.py`, à côté des tests de `plan_icones` :
   - `test_settings_ini_sans_boutons` : le texte écrit contient la ligne `gtk-decoration-layout=:`, sous `[Settings]`.
@@ -309,7 +309,7 @@ La maquette validée est `.superpowers/preview/l2-42-pastilles-v1.html`.
   - Redémarrer la coque si un singleton ou une bibliothèque a changé (mémoire « bibliothèque JS périmée »).
   - Vérifier par IPC que `cible` suit le survol.
   - Capturer l'encart avec grim et le comparer à la maquette, à la même échelle, en nuit puis en jour (banc chargé des
-    jetons du jour, sans basculer le thème de Nicolas).
+    jetons du jour, sans basculer le thème de JuneI).
 - [ ] **Étape 6 : valider le commit** « Fenêtres : encart des pastilles révélé par la gouttière (L2-42) ».
 
 ### Tâche 6 : documentation et recette
@@ -335,7 +335,7 @@ La maquette validée est `.superpowers/preview/l2-42-pastilles-v1.html`.
     - l'encart toujours en couleur.
 - [ ] **Étape 2 : lancer `df /run/user/1000`, puis la suite complète `make test check`.** Résultat attendu : tout
   passe, ou un échec connu (mémoire « essais intermittents ») relancé seul et vert.
-- [ ] **Étape 3 : recette avec Nicolas à l'écran.**
+- [ ] **Étape 3 : recette avec JuneI à l'écran.**
   - Tuile par la bande haute et par la bande gauche.
   - Flottante (le terminal des mises à jour).
   - Les trois actions sur kitty, Firefox et Dolphin.
@@ -343,5 +343,5 @@ La maquette validée est `.superpowers/preview/l2-42-pastilles-v1.html`.
   - Plein écran et accueil sans encart.
   - Deux flottantes empilées.
   - Nuit et jour ; mouvement réduit.
-- [ ] **Étape 4 : valider le commit, pousser, ouvrir la PR.** Après la validation de Nicolas, fusionner par
+- [ ] **Étape 4 : valider le commit, pousser, ouvrir la PR.** Après la validation de JuneI, fusionner par
   `gh pr merge <n> --merge`, puis appliquer la procédure après fusion du carnet (D32).

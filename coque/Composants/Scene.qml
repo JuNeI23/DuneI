@@ -21,7 +21,7 @@ import "../Theme"
 //           composant posé au centre de l'écran, qui reçoit le focus (le Loader de la fenêtre est une portée de
 //           focus : la racine du cadre, ou l'élément qui doit recevoir les touches, porte focus: true) ;
 //           clavierExclusif, vrai par défaut, que la fenêtre applique (une coque d'essai le met à faux pour ne jamais
-//           prendre le clavier de Nicolas) ;
+//           prendre le clavier de JuneI) ;
 //           executeur, null par défaut : une fonction qui reçoit l'action à la place du signal realiser (coques
 //           d'essai) ; fenetree, vrai par défaut : faux, aucune fenêtre n'est construite et l'action part aussitôt ;
 //           montee, vrai par défaut : le cadre monte du bas de l'écran au ressort window ; faux, il grandit depuis

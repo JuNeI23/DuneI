@@ -5,7 +5,7 @@ Version 1.0 — 2026-12-06
 ## Intention
 
 La galerie de fonds d'écran (`SUPER + W`, L2-60) tire aujourd'hui chacune de ses vignettes de l'image pleine taille :
-la coque la décode à la taille affichée, de façon asynchrone et sans cache. Sur le dossier réel de Nicolas (six images,
+la coque la décode à la taille affichée, de façon asynchrone et sans cache. Sur le dossier réel de JuneI (six images,
 9,6 Mo), rien ne se voit ; sur un gros dossier (trente images lourdes, 467 Mo), les vignettes centrales arrivent environ
 0,6 s après la fin de l'étirement, et le décodage d'un PNG 4K a une crête de 32 Mio dans la coque (D135). L2-63 rend
 l'ouverture instantanée quelle que soit la taille du dossier et retire ce décodage du processus de la coque, en lisant
@@ -27,7 +27,7 @@ des miniatures précalculées sur disque.
 
 ## Approches considérées
 
-- **A. Cache propre à DuneI, généré hors de la coque (retenue par Nicolas le 2026-12-06).** Un script Pillow fabrique les
+- **A. Cache propre à DuneI, généré hors de la coque (retenue par JuneI le 2026-12-06).** Un script Pillow fabrique les
   miniatures recadrées ; la clé de chaque fichier porte sa propre invalidation ; la coque calcule le nom par `Qt.md5` à
   partir des rôles de `FolderListModel`, sans lire le disque. C'est le modèle de caelestia et de noctalia (repérage du
   2026-12-06).
@@ -82,7 +82,7 @@ Script Python, dans `config/bin/`, installé comme les autres par `make install`
   précédente tourne encore, l'appel est sans effet. Un code de sortie non nul s'écrit au journal, comme pour
   `dunei-fond`. La commande est une propriété, que les essais remplacent.
 
-## Décisions de Claude, à vérifier par Nicolas
+## Décisions de Claude, à vérifier par JuneI
 
 - WebP plutôt que PNG ou JPEG : il garde la transparence, pèse 5 à 9 Kio par miniature, et `qt6-imageformats` est déjà une
   dépendance déclarée (D123).
@@ -92,11 +92,11 @@ Script Python, dans `config/bin/`, installé comme les autres par `make install`
 
 ## Mesures de départ
 
-Sur les six fonds de Nicolas, Pillow fabrique une miniature en 20 à 265 ms selon l'image (les JPEG profitent du mode
+Sur les six fonds de JuneI, Pillow fabrique une miniature en 20 à 265 ms selon l'image (les JPEG profitent du mode
 `draft`), et chaque miniature pèse 5 à 9 Kio.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 |---|---|---|
-| 1.0 | 2026-12-06 | Première version, approche A retenue par Nicolas |
+| 1.0 | 2026-12-06 | Première version, approche A retenue par JuneI |

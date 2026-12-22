@@ -102,7 +102,7 @@ Attendu : ÉCHEC, `compose` introuvable.
 Dans `[controls]`, à la base : `off_fill_opacity = 0.0`, `off_fill_hover_opacity = 0.0`,
 `off_fill_pressed_opacity = 0.0`, commentés (0 : piste au rôle opaque `control-off` ; au-dessus de 0 : `text-primary`
 à cette opacité, quel que soit le support, D103). Dans `[moments.jour.controls]` : 0.16, 0.21, 0.24, avec cette
-raison en commentaire : sur blanc, ces valeurs reproduisent le gris plein validé par Nicolas (L 0,89). Retirer
+raison en commentaire : sur blanc, ces valeurs reproduisent le gris plein validé par JuneI (L 0,89). Retirer
 `control-off = 4` de `[moments.jour.roles]`, et réécrire le commentaire du rôle à la base (ligne 140) : le jour, le
 modèle compose le rôle.
 
@@ -310,7 +310,7 @@ Attendu : tout passe, `test_controles_blancs` compris : le jour, il lit désorma
   - Backlog : statut de L2-97, version.
   - Notes de direction : un paragraphe, et la prochaine étape.
   - Fiche : épreuves, version.
-- [ ] **Étape 4 : recette à l'écran avec Nicolas.** Montrer la planche avant/après, puis la coque réelle de jour
+- [ ] **Étape 4 : recette à l'écran avec JuneI.** Montrer la planche avant/après, puis la coque réelle de jour
   selon la section « Recette à l'écran » de la fiche ; les popovers se capturent pendant la recette. Il tranche la
   nuit : si le remplissage translucide s'étend à la nuit, ce sera une version 1.2 de la fiche et une tâche de plus.
 - [ ] **Étape 5 : relecture finale** par superpowers:requesting-code-review, sur toute la branche ; corriger ce

@@ -5,7 +5,7 @@ Version 1.0 — 12 décembre 2026
 ## Intention
 
 Rien, dans la coque, ne montre aujourd'hui où l'on se trouve quand une surface défile, ni qu'une page a une suite
-sous son bord : il n'existe aucune barre de défilement, ni celle de Qt ni une barre maison. Nicolas ne savait pas dire
+sous son bord : il n'existe aucune barre de défilement, ni celle de Qt ni une barre maison. JuneI ne savait pas dire
 ce qui lui manquait ; une proposition calquée sur macOS lui a été faite, puis montée en essai jetable dans la page
 Son de Paramètres (branche locale `essai/barre-defilement`, jamais poussée). Il l'a validée à l'écran le 12 décembre
 2026 : « c'est très bien, on garde ».
@@ -70,10 +70,10 @@ deux coques Quickshell publiques, caelestia et end-4.
   caelestia, qui l'a choisie, réécrit par-dessus l'apparition, la position et la souris ; end-4 ne la montre qu'au
   survol.
 
-**Choix de Nicolas : A** (12 décembre 2026), sur la recommandation qui lui en a été faite : l'essai validé fonctionne
+**Choix de JuneI : A** (12 décembre 2026), sur la recommandation qui lui en a été faite : l'essai validé fonctionne
 déjà ainsi, et B obligerait à contourner Qt pour retrouver le même comportement.
 
-## Ce que Nicolas a tranché
+## Ce que JuneI a tranché
 
 1. Le comportement de l'essai, à la façon de macOS (validé à l'écran le 12 décembre 2026) :
    - invisible au repos ;
@@ -162,7 +162,7 @@ Rôles existants, sans aucune couleur nouvelle :
   (`stateColors("controlOff", "none", "rest").fill`) le jour quand `controls.offTrack` est vrai, et le fond enfoncé
   `elevation.field.fill` la nuit.
 
-L'essai n'a été vu qu'à la nuit : le jour se montre à Nicolas à la recette.
+L'essai n'a été vu qu'à la nuit : le jour se montre à JuneI à la recette.
 
 ### Surfaces
 
@@ -188,14 +188,14 @@ dépasser, elles reçoivent le témoin ; sinon, rien.
 - Backlog : L2-33 passe à « Fait ».
 - Notes de direction : un paragraphe, et la prochaine étape.
 
-## Décisions prises par Claude, à vérifier par Nicolas
+## Décisions prises par Claude, à vérifier par JuneI
 
 - Le mode témoin est la valeur par défaut du composant : une surface future qui oublie de choisir ne vole aucun clic.
 - La zone de saisie se réduit à la marge libre de l'hôte (12 px dans le panneau des notifications), point soulevé
   par la relecture de la fiche.
 - Le saut de page dans la piste avance d'une hauteur de vue entière, sans recouvrement, et ne se répète pas.
 - Les cotes de l'essai (retrait de 2 px, longueur minimale de 24 px, zone de 20 px) deviennent les jetons tels
-  quels, puisque Nicolas a validé l'essai qui les portait.
+  quels, puisque JuneI a validé l'essai qui les portait.
 - Le délai de 800 ms est tenu pour validé à l'usage par l'essai : l'annexe C de la bible le note.
 
 ## Laissé au constructeur
@@ -217,4 +217,4 @@ dépasser, elles reçoivent le témoin ; sinon, rien.
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.0 | 2026-12-12 | Première version, après l'essai validé et les choix A et B de Nicolas |
+| 1.0 | 2026-12-12 | Première version, après l'essai validé et les choix A et B de JuneI |

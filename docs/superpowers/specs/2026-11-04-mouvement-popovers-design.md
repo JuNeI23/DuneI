@@ -4,7 +4,7 @@ Version 0.4, 2026-11-04.
 
 ## Intention
 
-Les popovers de la barre apparaissaient et disparaissaient d'un coup, et le passage de l'un à l'autre était sec. Nicolas
+Les popovers de la barre apparaissaient et disparaissaient d'un coup, et le passage de l'un à l'autre était sec. JuneI
 veut qu'un clic se lise comme un seul geste : l'icône descend et le popover naît d'elle, ou y retourne ; d'un popover à
 l'autre, la même surface se transforme. Le lot pose aussi le mouvement réduit, pour que ce premier vrai usage du
 vocabulaire le respecte dès sa création.
@@ -14,7 +14,7 @@ la référence du ressenti : la version propre doit le reproduire, pas le réint
 « Essai jetable » de la branche `feat/mouvement` (`coque/Barre/HotePopovers.qml` et retouches d'`Overlay`, de
 `Ressort`, d'`ElementBarre`, de `Barre`).
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 - **Survol :** rien ne bouge ; l'assombrissement existant suffit.
 - **Clic :** la couleur de l'icône change plus souplement, l'icône descend un peu et le popover apparaît.
@@ -114,7 +114,7 @@ Aucune valeur n'est écrite dans le QML.
   pour supprimer la fin de mouvement qui rampe) et `passage_content_at = 0.65`. `dunei_motion/checks.py` les exige et
   les borne, et le golden suit.
 - Ce changement part dans son propre commit et se contrôle à l'écran tôt dans le plan. Si l'effet sur les calques de
-  Hyprland déplaît, ces éléments sont rattachés dans `[hyprland]` à une transition existante, après accord de Nicolas ;
+  Hyprland déplaît, ces éléments sont rattachés dans `[hyprland]` à une transition existante, après accord de JuneI ;
   le vocabulaire de sept transitions ne change pas.
 
 ### 8. Fluidité
@@ -128,7 +128,7 @@ L'essai a supprimé les images de 70 à 117 ms au clic. La version propre doit a
 Budget, mesuré par la coque sur `caladan` : l'icône réagit dès la première image après le clic, la forme part en moins de
 50 ms, et aucune image ne dépasse 33 ms pendant un mouvement, sauf exception ci-dessous. Une cause hors de portée de la
 coque (NetworkManager, Quickshell, compositeur) ne bloque pas la fusion si elle est identifiée, mesurée, consignée au
-journal et sans gêne visible pour Nicolas ; le lancement ou l'arrêt d'un balayage peut être différé après le mouvement.
+journal et sans gêne visible pour JuneI ; le lancement ou l'arrêt d'un balayage peut être différé après le mouvement.
 
 ## Non-objectifs
 
@@ -174,7 +174,7 @@ coque à environ 200 Mo avec l'essai, pic de 238 Mo juste avant).
 Première tâche du plan : comparer l'occupation du GPU et le processeur de Hyprland sous une vidéo plein écran de bureau,
 avec et sans la fenêtre hôte. Sous 2 points de GPU d'écart moyen, la fenêtre reste à la taille de l'écran. À 2 points ou
 plus, la fenêtre se réduit au repos à la plus petite taille possible, à condition que cette réduction n'ajoute pas plus
-d'une image (16 ms) de retard à l'ouverture. Au-delà, **la réactivité prime, sur décision de Nicolas** : la fenêtre reste
+d'une image (16 ms) de retard à l'ouverture. Au-delà, **la réactivité prime, sur décision de JuneI** : la fenêtre reste
 à la taille de l'écran et son coût est consigné au journal. Le résultat va au journal dans tous les cas.
 
 ## Emplacement
@@ -202,7 +202,7 @@ d'une image (16 ms) de retard à l'ouverture. Au-delà, **la réactivité prime,
 - **Automatique :** `make test`, `make check`, `make golden` ; tests de `forme.js` (ouverture, fermeture, passage, trajet
   nul, interruption) ; contrôles de la table `[popover]` ; `Overlay` non hébergé inchangé dans les coques d'essai.
 - **Mesures sur `caladan` :** images au clic et pendant les trois mouvements, processeur au repos, coût de la fenêtre hôte.
-- **À l'écran, par Nicolas, avec de vrais gestes :** ouverture, fermeture, passage dans les deux sens, interruption par une
+- **À l'écran, par JuneI, avec de vrais gestes :** ouverture, fermeture, passage dans les deux sens, interruption par une
   troisième icône, clic à l'extérieur, Échap, départ de la souris, mot de passe Wi-Fi, radio coupée, mouvement réduit,
   thèmes jour et nuit.
 
@@ -212,5 +212,5 @@ d'une image (16 ms) de retard à l'ouverture. Au-delà, **la réactivité prime,
 | --- | --- | --- |
 | 0.4 | 2026-11-04 | Recette : le cadre du popover réseau attend 30 ms le retour de la liste Wi-Fi (D118) ; le budget de 50 ms avant le départ de la forme est dépassé ponctuellement pour ce popover |
 | 0.3 | 2026-11-04 | Écarts de la réalisation : le cadre et le contenu vivent dans `CadrePopovers.qml`, que `HotePopovers.qml` n'enveloppe que d'une fenêtre, pour se charger aussi sous la plateforme offscreen ; la fenêtre hôte se réduit à une ligne au repos (D109) ; la tâche 6 a précédé la tâche 5, pour que l'hôte trouve prêts `fonduContenu`, `fonduDisque` et `reinitialiser()` ; le mouvement réduit de l'implémentation fait paraître le cadre à sa forme finale, flou coupé pendant le fondu de 100 ms |
-| 0.2 | 2026-11-04 | Relecture du constructeur : la réactivité prime sur la réduction de la fenêtre hôte (décision de Nicolas), budget de fluidité, repli du réglage d'`overlay` |
+| 0.2 | 2026-11-04 | Relecture du constructeur : la réactivité prime sur la réduction de la fenêtre hôte (décision de JuneI), budget de fluidité, repli du réglage d'`overlay` |
 | 0.1 | 2026-11-04 | Première rédaction, après validation de l'essai jetable à l'écran |

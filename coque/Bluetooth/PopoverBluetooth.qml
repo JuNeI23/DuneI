@@ -7,7 +7,7 @@ import "../Composants"
 import "bluetooth.js" as Bt
 
 // PopoverBluetooth — popover du Bluetooth, ancré sous l'indicateur Bluetooth de la barre (L2-14).
-// Rôle : copie adaptée du popover réseau (PopoverReseau, décision de Nicolas : pas de base commune, D107). Un Overlay
+// Rôle : copie adaptée du popover réseau (PopoverReseau, décision de JuneI : pas de base commune, D107). Un Overlay
 // contextuel dont le contenu est construit une fois pour toutes et que l'hôte des popovers montre ou cache (il n'est
 // plus détruit à la fermeture ; D80 reste vrai pour un popover non hébergé), compact, carré, sur le verre de E3 (D103).
 // Il porte de haut en bas : l'en-tête, dont la bascule à glyphe allume ou coupe la radio (accent plein allumée, neutre
@@ -32,7 +32,7 @@ import "bluetooth.js" as Bt
 // passage d'une liste à l'autre ne dégèle rien), bouton de recherche excepté ; l'en-tête du popover et celui de « Mes
 // appareils » restent hors de la zone. Pendant le gel, la ligne d'un appareil disparu (BlueZ retire ses appareils
 // temporaires 30 s après une recherche) reste à sa place, inerte, avec l'instantané de son nom, de son icône, de son
-// statut et de son indicateur d'activité ; elle se referme au dégel. Seules celles des appareils que Nicolas vient
+// statut et de son indicateur d'activité ; elle se referme au dégel. Seules celles des appareils que JuneI vient
 // d'oublier, un ou plusieurs dans un même gel, se referment aussitôt. L'en-tête « Mes appareils » suit les lignes
 // montrées de sa liste et paraît ou s'efface avec elles, l'espacement qu'il porte sous son titre compris. Pour l'hôte,
 // le panneau offre fonduContenu et fonduDisque, deux fondus distincts (la bascule d'en-tête, posée sur un emplacement
@@ -278,7 +278,7 @@ Overlay {
         // Montrée à son rang tant que son appareil existe. Pendant le gel, la ligne d'un appareil disparu (BlueZ retire
         // ses appareils temporaires 30 s après une recherche) reste montrée, inerte, jusqu'au dégel : ses voisines ne
         // remontent pas sous le pointeur, où un clic viserait un autre appareil. Seules les lignes des appareils que
-        // Nicolas vient d'oublier (panneau.oubliees) se referment aussitôt, suite de son propre geste.
+        // JuneI vient d'oublier (panneau.oubliees) se referment aussitôt, suite de son propre geste.
         readonly property bool montre: rang >= 0 && (appareil !== null || conteneur.gel) && !panneau.oubliees[cle]
         readonly property bool ouverte: conteneur.appaires && panneau.deplie === cle
         readonly property string erreur: panneau.erreurs[cle] ?? ""
@@ -443,7 +443,7 @@ Overlay {
         property string deplie: ""
         // Adresse → message d'échec, effacé au clic suivant sur la ligne et à l'oubli de l'appareil.
         property var erreurs: ({})
-        // Adresses des appareils que Nicolas vient d'oublier (adresse → vrai), réaffectées à chaque ajout pour notifier
+        // Adresses des appareils que JuneI vient d'oublier (adresse → vrai), réaffectées à chaque ajout pour notifier
         // les lignes : chacune se referme aussitôt, même pendant le gel, et plusieurs oublis peuvent se suivre dans un
         // même gel. Vidées au dégel, pour qu'un appareil réappairé plus tard retrouve sa ligne.
         property var oubliees: ({})

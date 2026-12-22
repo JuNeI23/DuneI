@@ -190,7 +190,7 @@ kitty 0.51, générateurs Python de `dunei_theme`.
 - [ ] Documentation : backlog (L2-38 fait), journal (D376 et suivantes, numéros vérifiés sur `origin/main`), notes de
   direction (dernier paragraphe : prochaine étape), carnet (section mises à jour), bible (annexe E, barre : l'avis),
   versions et historiques.
-- [ ] Recette à l'écran par Nicolas (liste de la fiche) ; préchargement réussi au réveil suivant, relevé au journal.
+- [ ] Recette à l'écran par JuneI (liste de la fiche) ; préchargement réussi au réveil suivant, relevé au journal.
 - [ ] PR, fusion `gh pr merge <n> --merge`, procédure après fusion, étiquette si fin de lot.
 
 ## Historique des versions

@@ -1208,11 +1208,11 @@ git commit -m "Session et démarrage : greetd, champ utilisateur des fichiers sy
 
 ---
 
-### Tâche 7 : installation et essai de sécurité sur la session courante (avec Nicolas)
+### Tâche 7 : installation et essai de sécurité sur la session courante (avec JuneI)
 
 Cette tâche touche la machine : elle se fait dans la session principale, jamais par un sous-agent.
 
-- [ ] **Étape 1 : paquets** — Nicolas lance `! sudo pacman -S --needed greetd greetd-tuigreet`.
+- [ ] **Étape 1 : paquets** — JuneI lance `! sudo pacman -S --needed greetd greetd-tuigreet`.
   Relever les versions (`pacman -Q greetd greetd-tuigreet`) et `tuigreet --help` : confirmer `--cmd`
   et `--time` ; sinon corriger `dunei.toml` et `tests/test_greetd.py` avant d'aller plus loin.
 
@@ -1226,7 +1226,7 @@ hyprctl dispatch 'hl.dsp.submap("verrou-initial")'
 hyprlock --no-fade-in --immediate-render && hyprctl dispatch 'hl.dsp.submap("reset")'
 ```
 
-  Nicolas vérifie, dans l'ordre : `SUPER + Entrée` ne fait rien avant le verrou ; le mot de passe se
+  JuneI vérifie, dans l'ordre : `SUPER + Entrée` ne fait rien avant le verrou ; le mot de passe se
   tape dans `hyprlock` ; les touches de volume et de luminosité répondent sous le verrou ; après
   déverrouillage, `hyprctl submap` rend `default` et les raccourcis répondent. Si la saisie échoue, le
   filet rend le clavier en 60 s : arrêter et revenir à la conception.
@@ -1235,16 +1235,16 @@ hyprlock --no-fade-in --immediate-render && hyprctl dispatch 'hl.dsp.submap("res
   `clavier.lua` ; faire l'étape 3 d'abord si nécessaire, la bascule de greetd n'agissant qu'au
   redémarrage.
 
-- [ ] **Étape 3 : déploiement** — `python3 deploy.py --dry-run`, lu avec Nicolas, puis `make install`
+- [ ] **Étape 3 : déploiement** — `python3 deploy.py --dry-run`, lu avec JuneI, puis `make install`
   (demande `sudo`). Vérifier : `systemctl is-enabled greetd` → `enabled` ; `sddm` → `disabled` ;
   `systemctl --user is-enabled nm-applet.service` → `enabled` ;
   `systemctl --user show -p LoadState wayland-session-xdg-autostart@hyprland.desktop.target` → `masked`.
 
 ---
 
-### Tâche 8 : redémarrage et recette (avec Nicolas)
+### Tâche 8 : redémarrage et recette (avec JuneI)
 
-- [ ] **Étape 1** — Nicolas redémarre. Critères 1 à 4 de la spec : fond uni puis verrou, aucun
+- [ ] **Étape 1** — JuneI redémarre. Critères 1 à 4 de la spec : fond uni puis verrou, aucun
   raccourci avant, touches matérielles sous le verrou, après déverrouillage `hypridle` et `nm-applet`
   tournent (`systemctl --user is-active`), `print-applet` non (`pgrep -f print-applet` vide).
 - [ ] **Étape 2 : mesure** — `journalctl -b --user -o short-monotonic | grep -E "hyprland|hyprlock|dunei-verrou"`
@@ -1256,7 +1256,7 @@ hyprlock --no-fade-in --immediate-render && hyprctl dispatch 'hl.dsp.submap("res
   initial : `pkill -9 hyprlock` ; retour sur tty1 : la session est toujours verrouillée et `hyprlock`
   est relancé. Trois fois de suite : la session se ferme, tuigreet s'affiche.
 - [ ] **Étape 5 : critère 7** — `loginctl lock-session` verrouille ; `hypridle` tourne.
-- [ ] **Étape 6** — Nicolas valide à l'écran. Ensuite seulement : `! sudo pacman -Rns sddm`, et relever
+- [ ] **Étape 6** — JuneI valide à l'écran. Ensuite seulement : `! sudo pacman -Rns sddm`, et relever
   si `xorg-server` est parti.
 
 ---
@@ -1280,7 +1280,7 @@ hyprlock --no-fade-in --immediate-render && hyprctl dispatch 'hl.dsp.submap("res
   premier élément du lot 1 non fait) ; historique.
 - [ ] Spec : statut « implémentée », section « Écarts constatés à l'implémentation et à la recette ».
 - [ ] `make check` vert ; relecture finale de la branche (superpowers:requesting-code-review) ;
-  push, PR ; fusion par `gh pr merge <n> --merge` après validation de Nicolas ; procédure après
+  push, PR ; fusion par `gh pr merge <n> --merge` après validation de JuneI ; procédure après
   fusion du carnet (D32) ; étiquette si fin de lot.
 
 ## Historique des versions

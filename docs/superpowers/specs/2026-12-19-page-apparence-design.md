@@ -4,7 +4,7 @@ Version 1.1 — 2026-12-19
 
 ## Intention
 
-L2-52 demandait un popover réunissant le thème et la luminosité. Nicolas n'en veut plus : le bouton jour/nuit de la barre
+L2-52 demandait un popover réunissant le thème et la luminosité. JuneI n'en veut plus : le bouton jour/nuit de la barre
 garde sa bascule en un clic, et le thème reçoit une page dans l'application Paramètres. Aujourd'hui, la famille du thème
 (dominante ou thématisée) ne se choisit qu'en terminal, le fond d'écran ne se choisit que par la galerie et son raccourci, et le
 mouvement réduit que par `dunei-mouvement`. La page donne une interface à ces trois réglages.
@@ -36,7 +36,7 @@ donne la nuit neutre.
 ## Approches
 
 **Choix du thème.** A, trois vignettes (Jour, Nuit, Nuit thématisée) : un seul clic, mais des aperçus plus petits. B, deux
-vignettes et un interrupteur « Nuit thématisée » : aperçus plus grands, la famille devient une préférence de la nuit. **Nicolas a
+vignettes et un interrupteur « Nuit thématisée » : aperçus plus grands, la famille devient une préférence de la nuit. **JuneI a
 choisi B.**
 
 **Mémoire de la nuit** (choix de Claude).
@@ -88,7 +88,7 @@ cotes propres à la vignette vont dans `tokens.toml`. Le composant entre dans la
 
 ### La teinte de la page
 
-Règle de Nicolas, jusqu'ici suivie sans être écrite : les pages d'un même groupe ont des teintes similaires, donc voisines sur le
+Règle de JuneI, jusqu'ici suivie sans être écrite : les pages d'un même groupe ont des teintes similaires, donc voisines sur le
 cercle. Système va de l'orange au rose (Notifications 0°, Son −30°, Écran −60°), Réseau du jaune au cyan (VPN 40°, Filaire 95°,
 Wi-Fi 160°). Elle complète D362, qui donne à chaque page une teinte à elle, à au moins 30° des autres.
 
@@ -102,7 +102,7 @@ latérale. La règle entre dans la bible, à côté de D362.
   `test_appliquer_service` (couple retiré écrit dans `theme.json`), `test_dunei_verrou` (couleur du jour), `test_parametres`
   (inscription, recherche), un essai de la page (commandes envoyées, suivi des fichiers, échec), recensement des icônes.
 - Capture de la page réelle, nuit, nuit thématisée et jour, comparée à la maquette avant la recette.
-- Recette par Nicolas : vignettes et vague, interrupteur le jour puis retour à la nuit par la barre, galerie, mouvement réduit,
+- Recette par JuneI : vignettes et vague, interrupteur le jour puis retour à la nuit par la barre, galerie, mouvement réduit,
   parcours au clavier.
 
 ## Laissé au plan

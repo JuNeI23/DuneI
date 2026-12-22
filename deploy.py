@@ -106,7 +106,7 @@ REPO = Path(__file__).resolve().parent
 ENTRY = "config/hypr/hyprland.lua"            # Point d'entrée, lié sous hypr/hyprland.lua.
 SCRIPTS = "config/hypr/scripts"               # Scripts lancés par Hyprland : chacun doit être exécutable.
 LINKS = ("config/hypr/modules", "config/hypr/machines", "config/hypr/donnees",
-         SCRIPTS, "config/hypr/hyprlock.conf")   # Écrits à la main, liés sous hypr/ à leur nom.
+         SCRIPTS, "config/hypr/hyprlock.conf", "config/hypr/hyprlock-ouverture.conf")   # Écrits à la main, liés sous hypr/ à leur nom.
 # Fichiers de generated/ lus par Hyprland. energie.lua et hyprland-layers.lua d'abord : des modules liés, donc
 # déjà à jour, en dépendent (regles.lua pour le second), et une recharge déclenchée par une autre copie les trouve
 # ainsi déjà en place.

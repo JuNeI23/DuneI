@@ -49,7 +49,7 @@ ShellRoot {
         function onRawEvent(e) { if (e.name === "closelayer" && e.data === Deconnexion.espace) console.log("essai : calque retiré") }
     }
 
-    // Masque d'entrée vide, posé sur la fenêtre du menu de l'essai : le vrai pointeur de Nicolas, immobile au
+    // Masque d'entrée vide, posé sur la fenêtre du menu de l'essai : le vrai pointeur de JuneI, immobile au
     // centre de l'écran, ne la survole jamais, et seuls les points de l'IPC survoler atteignent le cadre.
     Region { id: sansPointeur }
 

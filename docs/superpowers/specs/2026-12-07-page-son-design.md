@@ -11,7 +11,7 @@ L2-66 crée la page « Son » de l'application Paramètres (L5-01), que ce lien 
 son, comme la page Wi-Fi face au popover réseau (D167) : elle reprend la sortie et le micro du popover, et y ajoute deux
 nouveautés, le volume de chaque application et le niveau en direct de chaque source, dessiné dans sa jauge.
 
-Nicolas a demandé une v1 sobre et un design très soigné. Il a validé la maquette
+JuneI a demandé une v1 sobre et un design très soigné. Il a validé la maquette
 `.superpowers/preview/parametres/son-v1.html` (version 3 de la maquette, le 7 décembre 2026), qui fait foi pour l'aspect.
 
 ## Objectifs
@@ -35,7 +35,7 @@ Nicolas a demandé une v1 sobre et un design très soigné. Il a validé la maqu
 - Les sons de notification, qui gardent leur carte dans la page Notifications (L2-68).
 
 L'égaliseur et les effets, le choix du profil, la balance et la sortie multiple sont inscrits au backlog comme suites de
-L2-66, ainsi que Claude l'a proposé et que Nicolas l'a accepté le 7 décembre 2026.
+L2-66, ainsi que Claude l'a proposé et que JuneI l'a accepté le 7 décembre 2026.
 
 ## Anti-objectifs
 
@@ -59,13 +59,13 @@ Ce qui ferait échouer la page même si elle fonctionne :
 - Écartée : intégrer pavucontrol. C'est une fenêtre étrangère au style de DuneI.
 
 **Vumètre.** La maquette a montré deux variantes : une rangée de segments sous la jauge du micro, à la façon du
-« Niveau d'entrée » de macOS, ou un niveau qui monte dans la jauge elle-même, à la façon de KDE Plasma. Nicolas a choisi
+« Niveau d'entrée » de macOS, ou un niveau qui monte dans la jauge elle-même, à la façon de KDE Plasma. JuneI a choisi
 le niveau dans la jauge, pour toutes les jauges de la page, micro compris.
 
 **Niveau des applications.** Montrer le niveau de chaque application coûte une écoute par flux tant que la page est
-visible. Claude le proposait hors de la v1 ; Nicolas l'a retenu.
+visible. Claude le proposait hors de la v1 ; JuneI l'a retenu.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 - Trois sections, Sortie, Micro et Applications, sous la carte d'en-tête ; tout le reste hors de la v1.
 - Le niveau en direct est dessiné dans la jauge de volume, partout : sortie, micro et chaque application.
@@ -272,7 +272,7 @@ application dont la jauge a le focus disparaît, le focus va à sa voisine d'éc
 - Le calcul exact de la bande selon les mesures sur le matériel (voir « Source »).
 - La manière d'animer l'arrivée de la première application dans une carte vide.
 
-## Décisions de Claude, à vérifier par Nicolas
+## Décisions de Claude, à vérifier par JuneI
 
 - La section s'appelle « Micro », comme dans le popover, et non « Entrée ».
 - La sortie et le micro en service se marquent comme dans le popover, par leur médaillon et leur titre, sans coche ni
@@ -308,7 +308,7 @@ application dont la jauge a le focus disparaît, le focus va à sa voisine d'éc
 - Le gel sous le pointeur ne vaut que page montrée : une fenêtre qui se cache sous le pointeur ne fige rien.
 - Le repli « Afficher les N autres… » ne commence qu'à sept flux, six étant montrés au plus : avec exactement six flux, la
   rangée « Afficher les 1 autres… » aurait pris la place de la sixième. Cela s'écarte de la première rédaction de la
-  fiche (« au-delà de cinq flux »), et **Nicolas le valide à la recette**. La page Wi-Fi a le même défaut avec ses
+  fiche (« au-delà de cinq flux »), et **JuneI le valide à la recette**. La page Wi-Fi a le même défaut avec ses
   réseaux ; il est inscrit au backlog.
 - `GroupeClavier` entre sur le premier membre dans l'ordre de l'écran, relu à cet instant, tant qu'aucun membre n'a eu le
   focus : des délégués incubés de façon asynchrone arrivent dans un ordre quelconque.
@@ -383,7 +383,7 @@ application ; plus de cinq applications ; la vignette de la nouvelle teinte dans
 
 | Version | Date | Changements |
 | --- | --- | --- |
-| 1.0 | 2026-12-07 | Première rédaction, après la validation de la maquette v3 par Nicolas. |
+| 1.0 | 2026-12-07 | Première rédaction, après la validation de la maquette v3 par JuneI. |
 | 1.3 | 2026-12-08 | Après la construction : arbitrages de Claude (micro Bluetooth seul, garde des gestes, vie des rangées, `Ligne`, repli à sept flux, bande cachée à volume nul, entrée « Volume »), règle de sept flux, épreuves du 7 décembre sur la bande, les flux, les écoutes et le bruit du micro. |
 | 1.2 | 2026-12-07 | Épreuve avec le Bose : aucune mesure possible d'un micro Bluetooth, aucune bascule en appel ; « Écouter » retiré. |
 | 1.1 | 2026-12-07 | Relecture du constructeur : annonces de la presqu'île, présence d'une rangée, jugement de la bande ; épreuve de `PwNodePeakMonitor` sur `caladan`. |

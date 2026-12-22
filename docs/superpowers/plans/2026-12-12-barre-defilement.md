@@ -31,7 +31,7 @@ est sur la branche locale `essai/barre-defilement` : il sert de point de départ
   `df -h /run/user/$UID`.
 - `git status` avant chaque commit : n'ajouter que ses fichiers. Chaque commit finit par la ligne `Co-Authored-By`
   du modèle qui l'a écrit.
-- Les essais restent sur les bureaux 1 à 4 et ne changent ni le thème ni le moment de Nicolas.
+- Les essais restent sur les bureaux 1 à 4 et ne changent ni le thème ni le moment de JuneI.
 
 ## Points de vigilance
 
@@ -242,9 +242,9 @@ gestionnaire de molette, et appelle les trois fonctions.
   prochaine étape nommée, version et historique.
 - [ ] **Étape 3 : suite complète.** `df -h /run/user/$UID` puis `make check` et `make test` → tout passe.
 - [ ] **Étape 4 : capturer** la vraie interface (grim) la nuit et, sur un banc chargé des jetons du jour, le jour,
-  sans basculer le thème de Nicolas : page Son défilée, barre visée, panneau des notifications, popover Wi-Fi.
+  sans basculer le thème de JuneI : page Son défilée, barre visée, panneau des notifications, popover Wi-Fi.
 - [ ] **Étape 5 : valider** la documentation (commit « Docs : barre de défilement faite (L2-33, Dxx à Dyy) »),
-  pousser la branche, ouvrir la PR ; recette à l'écran avec Nicolas ; fusion par `gh pr merge <n> --merge` après sa
+  pousser la branche, ouvrir la PR ; recette à l'écran avec JuneI ; fusion par `gh pr merge <n> --merge` après sa
   validation et une relecture finale propre.
 
 ## Historique des versions

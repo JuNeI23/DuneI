@@ -32,7 +32,7 @@ class ModelTest(unittest.TestCase):
     DEROGATIONS = {
         "jour": {
             "knob-off": "le knob blanc sur la piste éteinte grise du jour : la nuit, sur fond sombre, mesure Lc 98 (D83)",
-            "on-accent-muted": "accent muet du jour validé à 0,78 par Nicolas : état inactif volontairement atténué (D83)",
+            "on-accent-muted": "accent muet du jour validé à 0,78 par JuneI : état inactif volontairement atténué (D83)",
         },
     }
 
@@ -199,7 +199,7 @@ class ModelTest(unittest.TestCase):
 
     def test_piste_eteinte(self):
         """Vérifie le rôle control-off : à la nuit, la piste éteinte d'aujourd'hui sur un panneau (surface-raised) ;
-        au jour, un gris clair tranché à l'écran par Nicolas (L 0,80 à 0,90) sur lequel le knob blanc se détache
+        au jour, un gris clair tranché à l'écran par JuneI (L 0,80 à 0,90) sur lequel le knob blanc se détache
         (|Lc| ≥ 15)."""
         for f in ("thematisee", "dominante"):
             nuit = resolve(theme_data(self.data, f, "nuit"), 55)

@@ -9,7 +9,7 @@ les retrouve fenêtre fermée. Sur `caladan`, ce sont Steam et Bitwarden. Aujour
 ne tient le rôle de veilleur `org.kde.StatusNotifierWatcher` : leurs icônes n'ont nulle part où s'inscrire, et une
 application réduite dans la zone d'état n'est plus joignable qu'en la relançant.
 
-Nicolas veut que ces icônes trouvent leur place dans la barre de DuneI, avec leur menu, **rendu par la coque dans un
+JuneI veut que ces icônes trouvent leur place dans la barre de DuneI, avec leur menu, **rendu par la coque dans un
 popover DuneI** et non par le menu natif de Qt, qui serait le seul élément de la coque hors de la bible tant que le
 thème de plateforme (L2-49) n'est pas réglé.
 
@@ -30,11 +30,11 @@ thème de plateforme (L2-49) n'est pas réglé.
 ## Non-objectifs
 
 - Les infobulles au survol d'une icône tierce : elles viendront avec L2-21.
-- Le protocole XEmbed (icônes X11 d'avant SNI) et `xembedsniproxy` : aucune application de Nicolas n'en dépend, et
+- Le protocole XEmbed (icônes X11 d'avant SNI) et `xembedsniproxy` : aucune application de JuneI n'en dépend, et
   ce mandataire fait planter Quickshell (bogue #1129).
 - Le lancement automatique de Steam ou de Bitwarden à l'ouverture de session : seule la contrainte d'ordre est
   posée ici (voir « Ordre de démarrage »).
-- Le menu natif de Qt (`QsMenuAnchor`, `display()`), écarté par Nicolas.
+- Le menu natif de Qt (`QsMenuAnchor`, `display()`), écarté par JuneI.
 - Un repli de la rangée derrière un chevron : avec deux ou trois applications, il cacherait plus qu'il n'aiderait.
   On y reviendra si la rangée s'allonge.
 
@@ -80,14 +80,14 @@ Autres constats :
 
 ### Rendu du menu
 
-- **A. Popover DuneI (retenue par Nicolas).** La coque lit le menu DBusMenu par `QsMenuOpener` et le dessine avec
+- **A. Popover DuneI (retenue par JuneI).** La coque lit le menu DBusMenu par `QsMenuOpener` et le dessine avec
   ses propres composants, dans la fenêtre unique des popovers. Cohérent avec tout le reste ; il faut gérer soi-même
   séparateurs, cases, sous-menus et clavier.
 - B. Menu natif par `QsMenuAnchor`. Presque gratuit, mais au style du thème Qt de plateforme, non réglé (L2-49).
 
 ### Sous-menus
 
-- **A. Pile (retenue par Nicolas).** Le sous-menu remplace le menu dans le même cadre : la page glisse, un en-tête
+- **A. Pile (retenue par JuneI).** Le sous-menu remplace le menu dans le même cadre : la page glisse, un en-tête
   « ‹ parent » ramène en arrière, Échap remonte d'un niveau. Une seule surface, de taille constante pendant le
   glissement ; le choix de caelestia, end-4 et DankMaterialShell.
 - B. Cascade. Une fenêtre de calque par niveau, placement aux bords, fermeture en chaîne ; noctalia l'a écrite en QML
@@ -97,7 +97,7 @@ Autres constats :
 
 ### Clic sur l'icône
 
-- **A. Menu partout (retenue par Nicolas).** Clic gauche ou droit : le menu. Prévisible, sans exception ; comme les
+- **A. Menu partout (retenue par JuneI).** Clic gauche ou droit : le menu. Prévisible, sans exception ; comme les
   icônes de la barre de menus de macOS. Pour Bitwarden, « Show / Hide » est la première ligne du menu.
 - B. Activer, avec une table d'exceptions (Steam). Fidèle à chaque application, mais la table s'entretient et une
   nouvelle application qui refuse l'activation ne fait rien tant qu'on ne l'y ajoute pas.
@@ -117,12 +117,12 @@ Un module neuf (mémoire « Module de coque neuf » : liens `essai/` partout où
 
 - **`EtatZone`** — modèle des icônes à afficher, tiré de `SystemTray.items`. Il expose, pour chaque élément, la
   référence `SystemTrayItem`, son **nom** (`title`, sinon `tooltipTitle`, sinon `id`), son icône et son attention
-  (`status === NeedsAttention`). Les éléments passifs restent affichés (décision de Nicolas : c'est son seul accès à
+  (`status === NeedsAttention`). Les éléments passifs restent affichés (décision de JuneI : c'est son seul accès à
   Steam fenêtre fermée). Un élément sans menu (`hasMenu` faux) reste affiché : un clic l'active alors
   (`activate()`), seul cas où l'activation sert. Ordre : celui de l'arrivée.
 - **`IconeTierce`** — une icône de la rangée : l'image de l'application en `Theme.icons.sizes.dense` (16 px),
   intacte, jamais recolorée. La couleur d'état, qui porte le survol des glyphes, ne peut pas toucher une image
-  tierce ; choix de Nicolas à la maquette (variante R2) : **opacité 82 % au repos, pleine au survol, à l'appui et
+  tierce ; choix de JuneI à la maquette (variante R2) : **opacité 82 % au repos, pleine au survol, à l'appui et
   menu ouvert**, au ressort `state` ; menu ouvert, l'icône descend de `icon_travel_px` (3 px) au ressort `overlay`,
   comme les glyphes. Une **ombre légère** détache l'image du fond d'écran : décalage vertical 1 px, flou 1,5 px, noir
   à 45 %. **Demande d'attention** : la pastille de la cloche, sous sa forme sans nombre (une application tierce n'en
@@ -148,7 +148,7 @@ Un module neuf (mémoire « Module de coque neuf » : liens `essai/` partout où
   popovers de la barre.
 - **Lignes** : composants de la bible (`Liste`, `Rangee`, `Separateur`, `Case`, `Radio`), au gabarit du popover
   sobre (compact, actions en texte, lignes de 28 px). Curseur : **la plaque d'accent de la `Liste`** (variante C1,
-  choisie par Nicolas à la maquette), qui glisse d'une ligne à l'autre. Une
+  choisie par JuneI à la maquette), qui glisse d'une ligne à l'autre. Une
   ligne désactivée est grisée et ne prend pas le curseur. L'icône de ligne (`icon`) s'affiche quand l'application en
   fournit une.
 - **Clic sur une ligne** : `entry.triggered()`, puis fermeture du popover. Une case ou un bouton radio ne ferme pas
@@ -172,9 +172,9 @@ Un module neuf (mémoire « Module de coque neuf » : liens `essai/` partout où
 
 - La rangée des icônes tierces ouvre la partie droite de la barre : elle se pose **avant la cloche**, premier des
   indicateurs système (ordre actuel : cloche, batterie, jour/nuit, réseau, VPN, Bluetooth, audio, réglages). Un
-  **filet vertical** la sépare de la cloche (choix de Nicolas à la maquette) : 1 × 14 px, à l'encre de la barre
+  **filet vertical** la sépare de la cloche (choix de JuneI à la maquette) : 1 × 14 px, à l'encre de la barre
   (`Theme.texteBureau`) à 35 % d'opacité, à 4 px de chaque voisin en plus du pas des indicateurs. Rangée vide : ni
-  icône ni filet ; le filet paraît et disparaît en fondu avec la première et la dernière icône. Les icônes tierces se trouvent ainsi à gauche de tous les indicateurs système, comme Nicolas l'a validé.
+  icône ni filet ; le filet paraît et disparaît en fondu avec la première et la dernière icône. Les icônes tierces se trouvent ainsi à gauche de tous les indicateurs système, comme JuneI l'a validé.
 - Une icône qui arrive grandit de zéro à sa largeur et paraît en fondu, au ressort `state` ; une icône qui part fait
   l'inverse. Les indicateurs voisins glissent avec la rangée (mémoire « Repeater lié à un nombre » : modèle
   synchronisé, pour animer une arrivée sans recréer les autres).
@@ -202,9 +202,9 @@ la règle ; aucune application n'est lancée automatiquement aujourd'hui.
 
 ### Maquette
 
-Validée par Nicolas le 3 décembre 2026 : `.superpowers/preview/zone-etat/index.html` (variantes R2 et C1, ombre
+Validée par JuneI le 3 décembre 2026 : `.superpowers/preview/zone-etat/index.html` (variantes R2 et C1, ombre
 légère, filet à 35 %, pastille de la cloche). Avant le code, une maquette HTML de la rangée et des deux menus réels (Steam, Bitwarden), au jour et à la nuit, avec
-un niveau de sous-menu factice, validée par Nicolas à l'écran (aperçus dans `.superpowers/preview/`, Firefox isolé).
+un niveau de sous-menu factice, validée par JuneI à l'écran (aperçus dans `.superpowers/preview/`, Firefox isolé).
 
 ### Documentation
 

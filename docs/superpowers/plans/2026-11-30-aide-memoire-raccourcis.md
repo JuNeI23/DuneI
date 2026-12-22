@@ -116,7 +116,7 @@ ce plan ; les maquettes validées sont `.superpowers/preview/raccourcis-v1.html`
 - Consomme : `require("modules.clavier").remplacer(touches, nouvelles)` (tâche 1).
 
 - [ ] **Étape 1 : éprouver la liaison par symbole sous AZERTY** dans le banc imbriqué (Hyprland sous bwrap, sortie
-  sans tête, `kb_layout = "fr"`), jamais sur la session de Nicolas : lier `SUPER + SHIFT + slash` à une commande qui
+  sans tête, `kb_layout = "fr"`), jamais sur la session de JuneI : lier `SUPER + SHIFT + slash` à une commande qui
   écrit un fichier, envoyer `SUPER + SHIFT + :` (`wtype` ou `hyprctl dispatch sendshortcut`), constater si le
   fichier paraît. Consigner le résultat dans le compte rendu de la tâche.
 - [ ] **Étape 2 : écrire l'essai.** `test_arrakis_core_aide_memoire` : charger la machine `arrakis-core` avec le
@@ -124,7 +124,7 @@ ce plan ; les maquettes validées sont `.superpowers/preview/raccourcis-v1.html`
   `SUPER + SHIFT + code:60`, avec la description `"Session : Ces raccourcis"` ; `SUPER + slash` n'est plus liée.
   `caladan` garde `SUPER + slash`.
 - [ ] **Étape 3 : constater l'échec**, puis ajouter à `arrakis-core.lua` l'appel
-  `require("modules.clavier").remplacer("SUPER + slash", <touche retenue>)`, commenté (D159, décision de Nicolas).
+  `require("modules.clavier").remplacer("SUPER + slash", <touche retenue>)`, commenté (D159, décision de JuneI).
 - [ ] **Étape 4 : `python3 -m unittest tests.test_hyprland_machine tests.test_hyprland_clavier`** → tout passe.
 - [ ] **Étape 5 : valider.**
 
@@ -297,4 +297,4 @@ ce plan ; les maquettes validées sont `.superpowers/preview/raccourcis-v1.html`
   l'AZERTY (Maj + « : », résultat de l'épreuve de la tâche 2) ; glyphe Super dessiné ; prise du clavier qui ferme
   les autres calques.
 - [ ] **Étape 3 : suite complète.** `make check` puis `make test` → tout passe.
-- [ ] **Étape 4 : valider**, pousser la branche, ouvrir la PR ; la recette à l'écran de Nicolas précède la fusion.
+- [ ] **Étape 4 : valider**, pousser la branche, ouvrir la PR ; la recette à l'écran de JuneI précède la fusion.

@@ -28,7 +28,7 @@ vérifie le résultat avec le vrai `fc-match`.
 3. Le rendu effectif est : antialiasage actif, `hintslight`, sous-pixel désactivé (`rgba` à `none`).
 4. `make check` protège `generated/fonts.conf` comme les autres fichiers générés.
 5. `make install` déploie le fichier sans jamais écraser un fichier qu'il n'a pas posé lui-même.
-6. Nicolas valide le rendu à l'écran : page d'aperçu dans Firefox et terminal.
+6. JuneI valide le rendu à l'écran : page d'aperçu dans Firefox et terminal.
 
 **Hors périmètre**
 
@@ -160,7 +160,7 @@ Une page d'aperçu, `.superpowers/preview/polices.html`, ouverte dans Firefox, m
 - du monospace avec des pictogrammes Nerd ;
 - du japonais, des emoji et des symboles.
 
-Nicolas la compare avec un terminal. Une capture grim sert à la vérification de mon côté.
+JuneI la compare avec un terminal. Une capture grim sert à la vérification de mon côté.
 
 ## 8. Documentation
 
@@ -176,7 +176,7 @@ Nicolas la compare avec un terminal. Une capture grim sert à la vérification d
 ## 9. Livraison
 
 Branche `feat/polices`, partie de `main` à jour. Une seule PR, ouverte après la validation à l'écran.
-Nicolas la fusionne.
+JuneI la fusionne.
 
 ## Historique des versions
 

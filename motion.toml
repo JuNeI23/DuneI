@@ -120,14 +120,14 @@ exit_ratio = 0.70
 
 [transitions.navigate]
 usage      = "Changement de bureau : la vue glisse d'un bureau à l'autre."
-mass       = 1.00                 # Ressort posé, sans rebond, voulu par Nicolas à la recette de la galerie (L2-60) :
+mass       = 1.00                 # Ressort posé, sans rebond, voulu par JuneI à la recette de la galerie (L2-60) :
 stiffness  = 400                  # ζ ≈ 1,02, à peine sur-amorti, stabilisé à ±1 % en 353 ms (au lieu de 186 ms) ;
 dampening  = 41                   # il sert aussi à la bascule des bureaux de Hyprland et au glissement de la galerie.
 symmetric  = true                 # Aller et retour sont le même déplacement.
 
 
 # Transition jour/nuit en vague (L2-86). Seule courbe à durée fixe du système : elle appartient à `spectacle`,
-# moment sans contenu, et suit la courbe de swww, départ lent et arrivée amortie, que Nicolas a validée sur la
+# moment sans contenu, et suit la courbe de swww, départ lent et arrivée amortie, que JuneI a validée sur la
 # maquette vague-v2 le 18 décembre 2026 (onde à crête, frange à l'accent, 1 000 ms). Toute autre animation reste un
 # ressort. Les longueurs sont en pixels réels de l'écran, comme dans la maquette, qui tournait sur des captures.
 [vague]
@@ -138,7 +138,7 @@ marge_ms         = 1100                    # Attente après applique.json : Fire
 plafond_ms       = 2000                    # Attente au plus du signal de fin ; au-delà, l'onde part quand même.
 gel_ms           = 500                     # Attente au plus des images figées ; au-delà, bascule avec les écrans prêts.
 # Pendant le chargement, une crête se forme autour du glyphe et respire, sans rien révéler (maquette vague-v3,
-# variante « crête qui respire », validée par Nicolas) ; l'onde part ensuite de son rayon.
+# variante « crête qui respire », validée par JuneI) ; l'onde part ensuite de son rayon.
 anneau_px        = 34                      # Rayon que la crête atteint autour du glyphe.
 formation_ms     = 180                     # Constante de temps de la formation (approche exponentielle du rayon).
 respiration_ms   = 1100                    # Période de la respiration de la crête, entre 50 % et 100 % de son éclat.

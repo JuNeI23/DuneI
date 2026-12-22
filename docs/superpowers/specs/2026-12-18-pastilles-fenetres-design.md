@@ -10,7 +10,7 @@ barre de titre et celle de Qt est coupée (L1-14) : kitty, Dolphin et les autres
 Firefox et les applications GTK à décorations côté client n'ont que la croix que leur laisse le réglage GTK
 (`appmenu:close`), à droite. Seule Paramètres porte des pastilles (`PastillesFenetre`).
 
-Nicolas veut le résultat de macOS sans en payer le prix sous un gestionnaire en tuiles : les pastilles ne doivent
+JuneI veut le résultat de macOS sans en payer le prix sous un gestionnaire en tuiles : les pastilles ne doivent
 jamais occuper de place ni cacher de contenu au repos.
 
 ## Objectifs
@@ -29,7 +29,7 @@ jamais occuper de place ni cacher de contenu au repos.
 
 - Aucun titre de fenêtre et aucune barre de titre.
 - Pas de déplacement de la fenêtre en tirant l'encart : `SUPER` + glisser reste la manière de déplacer.
-- Pas d'encart sur l'accueil, le bureau spécial (choix de Nicolas, 18 décembre 2026) : ses gouttières laissent voir
+- Pas d'encart sur l'accueil, le bureau spécial (choix de JuneI, 18 décembre 2026) : ses gouttières laissent voir
   les fenêtres de dessous et non le fond, et tout s'y fait au clavier.
 - Pas d'encart pour une fenêtre en plein écran vrai (aucune gouttière) : on en sort au clavier.
 - Plus d'envoi au bureau spécial à la souris : il reste au clavier, et le rôle de l'orange change.
@@ -50,7 +50,7 @@ L'encart ne doit jamais :
 
 - Hyprland 0.57.2, configuré en Lua ; Quickshell 0.3.2.
 - Gouttières : `gaps_in` 4 (8 px entre tuiles), `gaps_out` 8 ; barre système de 28 px, zone exclusive.
-- Le clavier suit la souris (`input:follow_mouse = 1`). En traversant la gouttière d'une fenêtre B, Nicolas fait
+- Le clavier suit la souris (`input:follow_mouse = 1`). En traversant la gouttière d'une fenêtre B, JuneI fait
   passer le clavier sur B, et c'est voulu : les pastilles de B paraissent donc en couleur.
 - `general:resize_on_border` est faux : la gouttière n'a aujourd'hui aucun usage, ni au clic ni au glisser.
 - Couleurs, cotes et ressorts viennent des jetons (bible, mémoire « couleurs par jetons ») ; tout changement visible
@@ -93,7 +93,7 @@ Le repérage du 18 décembre 2026 a porté sur la documentation et sur les rices
 
 ## Approches
 
-1. **Par la coque (retenue par Nicolas).**
+1. **Par la coque (retenue par JuneI).**
    - Le calque du fond devient sensible au survol, là seulement où il se voit (les gouttières).
    - Pour les flottantes, une zone de révélation propre est posée hors de la fenêtre.
    - L'encart est un calque Overlay, posé à la demande d'après la géométrie lue au moment du survol, et caché à tout
@@ -212,11 +212,11 @@ La seconde est retenue : un seul geste, trois pastilles partout.
 - Ce réglage est posé par l'installation, à l'endroit où DuneI pose déjà ses réglages GTK. Il est vérifié sur
   Firefox, sur une application GTK 3 et sur une application libadwaita.
 - Si Firefox garde une croix malgré le réglage, on bascule sur `browser.tabs.inTitlebar = 0`, par le profil géré par
-  DuneI s'il en existe un. Ce choix est fait à l'exécution et signalé à Nicolas.
+  DuneI s'il en existe un. Ce choix est fait à l'exécution et signalé à JuneI.
 
-## Décisions de Claude, à vérifier par Nicolas
+## Décisions de Claude, à vérifier par JuneI
 
-- **Le vert agrandit (`SUPER + M`) au lieu du plein écran vrai.** Nicolas a demandé « le même comportement » qu'au
+- **Le vert agrandit (`SUPER + M`) au lieu du plein écran vrai.** JuneI a demandé « le même comportement » qu'au
   clavier, et le clavier n'a que l'agrandissement. Une fenêtre agrandie garde ses marges : l'encart s'y révèle donc
   aussi, et la ramener à sa tuile se fait à la souris.
 - Les zones de révélation suivent la gouttière, sans marge de plus.

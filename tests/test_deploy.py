@@ -133,7 +133,7 @@ class DeployTest(unittest.TestCase):
                                                 "XDG_DATA_HOME": str(t / "data"),
                                                 "XDG_CACHE_HOME": str(t / "cache"), "HOME": str(t / "home"),
                                                 "DUNEI_ATELIER_TOML": str(t / "atelier.toml"),
-                                                "FAKE_ENABLED": "enabled", "FAKE_ABSENTES": "nm-applet.service", "PATH": f"{fake}:{os.environ['PATH']}", **CROCHETS_POSES})
+                                                "FAKE_ENABLED": "enabled", "FAKE_ABSENTES": "nm-applet.service dunei-bouton-marche.service", "PATH": f"{fake}:{os.environ['PATH']}", **CROCHETS_POSES})
         self.env.start()
         curseurs_installes(t / "data")
         (self.root / DM).parent.mkdir(parents=True)
@@ -207,7 +207,7 @@ class DeployTest(unittest.TestCase):
         self.assertEqual((self.hypr / "generique.lua").read_text(encoding="utf-8"), GENERIC)
         self.assertEqual((self.hypr / "generique.lua").stat().st_ino, inode)
         self.assertEqual(sorted(p.name for p in self.hypr.iterdir()),
-                         ["donnees", "generated", "generique.lua", "hypridle.conf", "hyprland.lua", "hyprlock.conf", "machines",
+                         ["donnees", "generated", "generique.lua", "hypridle.conf", "hyprland.lua", "hyprlock-ouverture.conf", "hyprlock.conf", "machines",
                           "modules", "scripts"])
         self.assertIn("hyprctl reload", res.stdout)
 
@@ -526,10 +526,10 @@ class DeployTest(unittest.TestCase):
         dropin = self.cfg / "systemd/user/hypridle.service.d/10-dunei.conf"
         self.assertIn("ExecStart=/usr/bin/hypridle --quiet", dropin.read_text(encoding="utf-8"))
         calls = [l for l in self.journal() if l.startswith("systemctl --user") and "is-" not in l]
-        self.assertEqual(calls, ["systemctl --user disable --now nm-applet.service", "systemctl --user daemon-reload",
+        self.assertEqual(calls, ["systemctl --user disable --now nm-applet.service",
+                                 "systemctl --user disable --now dunei-bouton-marche.service", "systemctl --user daemon-reload",
                                  "systemctl --user restart hypridle.service",
                                  "systemctl --user restart dunei-coque.service",
-                                 "systemctl --user restart dunei-bouton-marche.service",
                                  "systemctl --user restart dunei-theme.path",
                                  "systemctl --user restart dunei-presse-papiers.service",
                                  # Destination theme, après services : portail neuf, puis le démon (L2-26).
@@ -548,7 +548,7 @@ class DeployTest(unittest.TestCase):
         return repo
 
     def test_session_real_list(self):
-        self.assertEqual(lire_session(ROOT), (["hypridle.service", "dunei-coque.service", "dunei-bouton-marche.service",
+        self.assertEqual(lire_session(ROOT), (["hypridle.service", "dunei-coque.service",
                                                "gcr-ssh-agent.socket", "gnome-keyring-daemon.socket", "dunei-theme.path",
                                                "dunei-presse-papiers.service"], []))
 
@@ -621,7 +621,7 @@ class DeployTest(unittest.TestCase):
                 self.assertTrue(any(word in e for e in err), err)
 
     def test_retires_reels(self):
-        self.assertEqual(lire_retires(ROOT), (["nm-applet.service"], []))
+        self.assertEqual(lire_retires(ROOT), (["nm-applet.service", "dunei-bouton-marche.service"], []))
         self.assertEqual(lire_retires(self.write_session('version = "0.1.0"\n[demarrage]\nservices = ["a.service"]\n')), ([], []))
 
     def test_conf_networkmanager_recharge(self):
@@ -635,7 +635,7 @@ class DeployTest(unittest.TestCase):
         self.assertNotIn("sudo systemctl reload NetworkManager", self.journal())
 
     def test_networkmanager_arrete_sans_rechargement(self):
-        with mock.patch.dict(os.environ, {"FAKE_ABSENTES": "nm-applet.service NetworkManager"}):
+        with mock.patch.dict(os.environ, {"FAKE_ABSENTES": "nm-applet.service dunei-bouton-marche.service NetworkManager"}):
             res = run(self.cfg)
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertTrue((self.root / "etc/NetworkManager/conf.d/50-dunei-connectivite.conf").exists())

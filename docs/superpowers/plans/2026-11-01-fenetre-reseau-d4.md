@@ -17,9 +17,9 @@ que FicheProfil et FicheNouveau prennent l'allure D4 sans réécriture de leur l
 Hyprland (règle de fenêtre).
 
 **Spec :** essai `.superpowers/preview/directions-reseau/Essai/FenetreD4.qml` (et ses briques ReglageLigne,
-Medaillon, Pas, Valeur, Oeil), décisions D102 et D103, arbitrages de Nicolas du 2026-11-01 ci-dessous.
+Medaillon, Pas, Valeur, Oeil), décisions D102 et D103, arbitrages de JuneI du 2026-11-01 ci-dessous.
 
-## Arbitrages de Nicolas (2026-11-01)
+## Arbitrages de JuneI (2026-11-01)
 
 - Un clic sur un réseau enregistré qui n'est pas le réseau joint ouvre une **sous-page de réglages** « ‹ Wi-Fi »
   (tout ce que porte la fiche actuelle : mot de passe, connexion automatique, priorité, facturation, IPv4 fixe,
@@ -34,16 +34,16 @@ Medaillon, Pas, Valeur, Oeil), décisions D102 et D103, arbitrages de Nicolas du
   restent en lecture seule, copiables.
 - Un réseau disponible inconnu se rejoint depuis la fenêtre comme depuis le popover : le mot de passe se déplie
   sous sa rangée.
-- L'angle de la fenêtre reste radius.window (12), comme toutes les fenêtres (Nicolas, 2026-11-01) : aucune règle
+- L'angle de la fenêtre reste radius.window (12), comme toutes les fenêtres (JuneI, 2026-11-01) : aucune règle
   Hyprland nouvelle. Le plateau latéral et les cartes prennent radius.panel (10), qui reste sous l'angle de la
   fenêtre ; aucun jeton de rayon n'est ajouté.
 
-## Report du VPN complet (Nicolas, 2026-11-01)
+## Report du VPN complet (JuneI, 2026-11-01)
 
 L'onglet VPN reste une page minimale : la liste des profils VPN et WireGuard déjà connus de NetworkManager, chacun
 avec son interrupteur de connexion. L'import d'un fichier, les identifiants (agent de secrets) et la sous-page d'un
 VPN sont laissés en chantier exprès, et inscrits au backlog : l'import attend le portail de sélection de fichiers,
-et Nicolas n'a pas encore d'accès VPN pour tester. Le repérage est gardé pour ce moment : import par
+et JuneI n'a pas encore d'accès VPN pour tester. Le repérage est gardé pour ce moment : import par
 `nmcli connection import type wireguard|openvpn file …` (WireGuard sans plugin ; OpenVPN par
 `networkmanager-vpn-plugin-openvpn`, sans GTK), portail FileChooser fourni par `xdg-desktop-portal-gtk`, identifiants
 gardés dans le profil ou demandés par un agent de secrets de la coque.
@@ -133,13 +133,13 @@ gardés dans le profil ou demandés par un agent de secrets de la coque.
 ### Tâche 7 : documentation et validation
 
 - Bible (fenêtre de réglages, cartes, onglets), carnet L2-11, notes de direction, backlog, journal ; captures
-  jour et nuit ; validation à l'écran par Nicolas, puis relecture finale de la branche.
+  jour et nuit ; validation à l'écran par JuneI, puis relecture finale de la branche.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 |---|---|---|
-| 0.1 | 2026-11-01 | Première rédaction, après les arbitrages de Nicolas sur la sous-page, le VPN et les formes. |
+| 0.1 | 2026-11-01 | Première rédaction, après les arbitrages de JuneI sur la sous-page, le VPN et les formes. |
 | 0.2 | 2026-11-01 | VPN ramené à une page minimale ; import et identifiants reportés au backlog. |
 | 0.3 | 2026-11-01 | L'angle de la fenêtre reste à 12 ; plateau et cartes à radius.panel, sans jeton de rayon nouveau. |
 | 0.4 | 2026-11-01 | Plan exécuté : les sept tâches sont faites et validées à l'écran, la documentation est écrite (D105) ; reste la fusion de la branche. |

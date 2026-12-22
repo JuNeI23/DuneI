@@ -18,7 +18,7 @@ Elle effectue aussi, une seule fois, la bascule depuis la configuration généri
 3. `make install` peut être relancé sans risque. Il n'écrase jamais un fichier qu'il n'a pas posé lui-même, et une
    situation douteuse l'arrête avant toute modification.
 4. Le retour à la configuration générique tient en une ligne, écrite dans le carnet.
-5. Nicolas valide le rendu et le mouvement à l'écran ; les amplitudes `popin 90%` et `popin 96%` sont
+5. JuneI valide le rendu et le mouvement à l'écran ; les amplitudes `popin 90%` et `popin 96%` sont
    réglées avec lui.
 
 **Hors périmètre**
@@ -181,16 +181,16 @@ se teste sans rien écrire, `apply` ne prend aucune décision.
 
 ## 8. Validation à l'écran
 
-Avant la fusion de la PR, sur `caladan`, avec Nicolas :
+Avant la fusion de la PR, sur `caladan`, avec JuneI :
 
-1. Nicolas lance `python3 deploy.py --dry-run`, lit les actions, puis lance `make install` et
+1. JuneI lance `python3 deploy.py --dry-run`, lit les actions, puis lance `make install` et
    `hyprctl reload`.
 2. Vérification sans capture d'écran :
    - `hyprctl configerrors` est vide ;
    - `hyprctl getoption` renvoie `general:gaps_in` 4, `general:gaps_out` 8, `general:border_size` 2,
      `decoration:rounding` 12, `decoration:shadow:enabled` faux, et les couleurs de bordure de la teinte ;
    - `hyprctl animations -j` montre les courbes `dunei-*` sur les éléments attendus.
-3. Nicolas regarde et valide :
+3. JuneI regarde et valide :
    - la bordure accentuée de la fenêtre active, neutre sur les autres ;
    - les coins et les gouttières ;
    - l'ouverture et la fermeture d'une fenêtre (`popin 90%`, léger dépassement) ;
@@ -211,7 +211,7 @@ Avant la fusion de la PR, sur `caladan`, avec Nicolas :
 
 ## 10. Livraison
 
-Branche `feat/branchement-hyprland`, une seule PR, ouverte après la validation à l'écran. Nicolas la
+Branche `feat/branchement-hyprland`, une seule PR, ouverte après la validation à l'écran. JuneI la
 fusionne.
 
 ## Historique des versions

@@ -32,7 +32,7 @@ par la chaîne de génération vers Hyprland et vers la coque.
   et documents en français accentué.
 - Couleurs et dimensions viennent de `Theme` (donc de `tokens.toml`), jamais écrites en dur dans le QML.
 - Tests : `make test` ; les essais qui lancent `qs` sautent sans Wayland ou sans Quickshell (CI), comme les autres.
-- Aucun test ne change le bureau réel de Nicolas : la logique s'éprouve par l'IPC d'une coque d'essai, et le
+- Aucun test ne change le bureau réel de JuneI : la logique s'éprouve par l'IPC d'une coque d'essai, et le
   comportement réel à la recette.
 
 ## Points de vigilance
@@ -170,7 +170,7 @@ par la chaîne de génération vers Hyprland et vers la coque.
 - [ ] **Étape 3 : vérifier une fois à la main** si `hl.dsp.focus({ workspace = n })` referme seul un spécial
   ouvert sur Hyprland 0.56.2 (ouvrir l'accueil par `Super+S`, puis `hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'`
   depuis le bureau 1, et regarder `hyprctl monitors -j | jq '.[0].specialWorkspace.name'`). Seulement après accord
-  de Nicolas, puisque cela change son bureau. Si le spécial se referme seul, `commandesClic` rend la seule
+  de JuneI, puisque cela change son bureau. Si le spécial se referme seul, `commandesClic` rend la seule
   commande `focus` ; sinon, `toggle_special` puis `focus`. Ajuster le dernier test en conséquence.
 - [ ] **Étape 4 : implémenter** `bureaux.js` (`.pragma library`, chaque fonction avec son en-tête) et les
   fonctions IPC de l'essai qui les exposent (les listes et objets sont rendus en JSON).
@@ -275,13 +275,13 @@ par la chaîne de génération vers Hyprland et vers la coque.
   paragraphe qui nomme la prochaine étape) ; chaque document change de version et reçoit sa ligne d'historique
 - Tests : aucun nouveau
 
-- [ ] **Étape 1 : recette avec Nicolas**, point par point, comme au § 8 de la conception : forme de nuit et de
+- [ ] **Étape 1 : recette avec JuneI**, point par point, comme au § 8 de la conception : forme de nuit et de
   jour, couleurs, rafale `Super+1` à `Super+4`, spécial ouvert puis fermé, clic, molette, survol, plein écran,
   aucun cinquième bureau (raccourcis, molette, geste). Chaque réglage demandé est appliqué, puis revu à l'écran.
 - [ ] **Étape 2 : ressources.** `coque/outils/mesure.sh` au repos : 0,0 % de processeur ; la mémoire de la
   coque est relevée, avant et après, dans le journal.
 - [ ] **Étape 3 : documentation**, puis `make check`.
-- [ ] **Étape 4 : valider, pousser, ouvrir la PR** ; fusion après la relecture finale et la validation de Nicolas
+- [ ] **Étape 4 : valider, pousser, ouvrir la PR** ; fusion après la relecture finale et la validation de JuneI
   (CLAUDE.md, Repères).
 
 ## Historique des versions

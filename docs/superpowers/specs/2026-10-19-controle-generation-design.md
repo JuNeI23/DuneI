@@ -14,24 +14,24 @@ a été modifié à la main », mais rien ne l'impose : ni crochet git, ni contr
 tourne que si quelqu'un pense à le lancer, et il ne voit pas un fichier de `generated/` jamais ajouté à git
 (`git diff` ignore les fichiers non suivis).
 
-**Le risque que Nicolas veut fermer** : Claude ou un sous-agent qui retouche `generated/` à la main, ou
+**Le risque que JuneI veut fermer** : Claude ou un sous-agent qui retouche `generated/` à la main, ou
 oublie de régénérer après un changement de source, et dont l'erreur traverse commit, push et fusion sans
 alerte, jusqu'à se voir à l'écran sous la forme d'une valeur légèrement fausse.
 
-**Choix de Nicolas (option D)** : deux étages.
+**Choix de JuneI (option D)** : deux étages.
 
 1. Un **crochet git** avant chaque commit, local, qui refuse en 0,3 s.
 2. Un **contrôle GitHub** sur chaque PR, `make check` complet, rendu obligatoire par une règle (*ruleset*)
    sur `main` : la fusion est refusée tant qu'il est rouge.
 
-**Contournement (choix de Nicolas, option 2)** : le rôle administrateur peut passer outre, par
-`gh pr merge --admin`, **réservé à Nicolas**. Claude ne passe jamais `--admin`, quelle que soit la
-situation : un contrôle rouge se corrige, ou se signale à Nicolas. Comme Claude travaille avec le compte
-GitHub de Nicolas, administrateur du dépôt, GitHub ne peut pas distinguer leurs fusions : la règle est
+**Contournement (choix de JuneI, option 2)** : le rôle administrateur peut passer outre, par
+`gh pr merge --admin`, **réservé à JuneI**. Claude ne passe jamais `--admin`, quelle que soit la
+situation : un contrôle rouge se corrige, ou se signale à JuneI. Comme Claude travaille avec le compte
+GitHub de JuneI, administrateur du dépôt, GitHub ne peut pas distinguer leurs fusions : la règle est
 écrite dans `CLAUDE.md` **et** rendue mécanique par des refus dans les réglages de Claude Code (§ 3.6),
-demandés par Nicolas après la relecture.
+demandés par JuneI après la relecture.
 
-**Le crochet, lui, reste contournable par Claude** (`git commit --no-verify`), sur décision de Nicolas : le
+**Le crochet, lui, reste contournable par Claude** (`git commit --no-verify`), sur décision de JuneI : le
 second étage est le verrou, le premier une alerte précoce.
 
 ## 2. Critères de réussite
@@ -149,8 +149,8 @@ sortie du lot 1 et étiquette `lot1`), bible (annexe des fichiers, si elle liste
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 0.1 | 2026-10-19 | Version initiale : options D et contournement 2 retenus par Nicolas |
-| 0.2 | 2026-10-19 | Après relecture : refus mécaniques de `--admin` et des fusions par `gh api` (Nicolas), `--no-verify` permis à Claude (Nicolas), `make check` ne refuse que les fichiers non suivis (Claude) |
+| 0.1 | 2026-10-19 | Version initiale : options D et contournement 2 retenus par JuneI |
+| 0.2 | 2026-10-19 | Après relecture : refus mécaniques de `--admin` et des fusions par `gh api` (JuneI), `--no-verify` permis à Claude (JuneI), `make check` ne refuse que les fichiers non suivis (Claude) |
 | 0.3 | 2026-10-19 | Implémentée |
 | 0.4 | 2026-10-19 | Recette passée ; `lua` au lieu de `luajit` dans le contrôle |
 | 0.5 | 2026-10-19 | Relecture finale : crochet jugé sur l'index, silencieux quand il accepte, orphelins refusés |

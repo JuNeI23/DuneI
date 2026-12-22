@@ -223,7 +223,7 @@ Actions par étape (chacune s'arrête en disant la suivante) :
 ### Tâche 5 : répétition complète en machine virtuelle
 
 Menée par Claude par QMP (D65), disque neuf (`rm ~/.cache/dunei-vm/disque.qcow2` et `tpm/`, après accord de
-Nicolas), ISO `archlinux-2026.10.01` déjà vérifiée dans `~/.cache/dunei-vm/`.
+JuneI), ISO `archlinux-2026.10.01` déjà vérifiée dans `~/.cache/dunei-vm/`.
 
 - [ ] Phase 1 selon le carnet, chiffrement choisi au menu. Relever : `cryptsetup luksDump` (version LUKS),
   `HOOKS` posés par `archinstall`, `/etc/kernel/cmdline`, nom du périphérique ouvert.
@@ -247,10 +247,10 @@ Nicolas), ISO `archlinux-2026.10.01` déjà vérifiée dans `~/.cache/dunei-vm/`
   chiffrement et ses étapes, *discards*, propriété des réglages d'amorçage, changement de phrase) ; backlog
   (L1-25 : fait sauf la réinstallation de `caladan`) ; direction (dernier paragraphe : réinstaller `caladan`
   selon le carnet, puis recette et clôture) ; spec : statut « implémentée, recette en machine virtuelle ».
-- [ ] PR, relecture finale, validation par Nicolas, `gh pr merge <n> --merge`, procédure après fusion (D32).
+- [ ] PR, relecture finale, validation par JuneI, `gh pr merge <n> --merge`, procédure après fusion (D32).
 
 ### Tâche 7 (hors de cette session) : réinstallation de `caladan`
 
-Nicolas suit le carnet depuis `main`, avec la clé USB. Ensuite, dans une session restaurée par l'atelier :
+JuneI suit le carnet depuis `main`, avec la clé USB. Ensuite, dans une session restaurée par l'atelier :
 recette sur `caladan` (étapes de la tâche 5 sauf la remise à zéro de la puce), étiquette et seconde PR de
 clôture (L1-25 fait, L1-03 fermé).

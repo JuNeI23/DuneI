@@ -5,7 +5,7 @@ Version 1.1 — 17 décembre 2026.
 ## Intention
 
 Depuis D57, `dunei-precharge` télécharge chaque jour les mises à jour dans le cache de pacman, sans les installer, et
-`dunei-maj` les installe en une commande, après lecture des actualités Arch. Rien ne dit à Nicolas que des paquets
+`dunei-maj` les installe en une commande, après lecture des actualités Arch. Rien ne dit à JuneI que des paquets
 l'attendent : il doit penser à lancer `dunei-maj`, si bien que la machine peut prendre du retard, correctifs de sécurité
 compris. L'avis montre dans la barre que des mises à jour sont prêtes, au bon moment seulement, et ouvre la mise à jour
 d'un clic.
@@ -15,7 +15,7 @@ dizaine depuis le 1er décembre 2026). Son minuteur, rattrapé à la sortie de v
 le réveil, avant le retour du Wi-Fi, et `checkupdates` répond « Cannot fetch updates » ; `network-online.target`, atteint
 depuis le démarrage, ne protège rien. La réparation fait partie de la feature.
 
-## Ce que Nicolas a décidé
+## Ce que JuneI a décidé
 
 - **Quand l'avis paraît** : dès qu'un paquet sensible attend, ou dès que quatre jours ont passé depuis la dernière mise à
   jour complète et qu'au moins un paquet attend. Hors de ces cas, rien dans la barre, même si des paquets attendent :
@@ -117,13 +117,13 @@ quittent d'eux-mêmes la liste (leur version locale rattrape la base durable) : 
 ### 6. Le terminal flottant
 
 - Clic : si `Hyprland.toplevels` porte une fenêtre de classe `dunei-maj`, la coque la focalise par son adresse
-  (`hl.dsp.focus`), ce qui fait sauter Nicolas sur le bureau où elle se trouve, comme il l'a choisi ; sinon elle lance `uwsm app -- kitty -1 --class dunei-maj -e dunei-maj --attendre` par
+  (`hl.dsp.focus`), ce qui fait sauter JuneI sur le bureau où elle se trouve, comme il l'a choisi ; sinon elle lance `uwsm app -- kitty -1 --class dunei-maj -e dunei-maj --attendre` par
   `Quickshell.execDetached`.
 - `dunei-maj --attendre` (option nouvelle) : à la fin, réussie ou non, affiche « Entrée pour fermer. » et attend une
   ligne ; sans l'option, rien ne change pour un appel au terminal.
 - Règle de fenêtre dans `M.behaviour` de `config/hypr/modules/regles.lua` :
   `{ name = "fenetre-maj", match = { class = "^dunei-maj$" }, float = true, size = { 860, 540 }, center = true,
-  animation = "slide bottom" }` : le terminal monte depuis le bas comme la fenêtre Paramètres (D172), choix de Nicolas,
+  animation = "slide bottom" }` : le terminal monte depuis le bas comme la fenêtre Paramètres (D172), choix de JuneI,
   la taille venant du jeton `[maj] terminal` par la génération des règles si celle-ci le permet (sinon, valeur écrite
   dans `regles.lua` avec renvoi au jeton, à arbitrer par le constructeur selon le motif des règles existantes).
 
@@ -150,5 +150,5 @@ transport de la taille du terminal du jeton vers la règle Hyprland.
 
 | Version | Date | Changement |
 | --- | --- | --- |
-| 1.0 | 2026-12-17 | Première version, après les choix de Nicolas (règle, clic, maquette, voie A), la relecture du constructeur (mise à jour réussie, script par bash), le saut sur le bureau du terminal et sa montée depuis le bas |
+| 1.0 | 2026-12-17 | Première version, après les choix de JuneI (règle, clic, maquette, voie A), la relecture du constructeur (mise à jour réussie, script par bash), le saut sur le bureau du terminal et sa montée depuis le bas |
 | 1.1 | 2026-12-17 | Relecture finale : l'attente du réseau passe en `ExecCondition`, avant le contrôle de connexion mesurée ; toute commande pacman efface le candidat de `derniere` (D377) |

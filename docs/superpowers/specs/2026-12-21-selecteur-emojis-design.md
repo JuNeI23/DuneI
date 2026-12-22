@@ -5,7 +5,7 @@ Version 0.2, 2026-12-21.
 ## Intention
 
 Écrire un émoji demande aujourd'hui de passer par un site ou par le sélecteur propre à une application, quand elle en a un.
-Nicolas veut un sélecteur à lui, ouvert par son propre raccourci, et qui ne soit pas une source du lanceur (backlog L2-72).
+JuneI veut un sélecteur à lui, ouvert par son propre raccourci, et qui ne soit pas une source du lanceur (backlog L2-72).
 Il se sert presque toujours des mêmes émojis : « 90 % du temps les mêmes ». Le sélecteur doit donc d'abord lui montrer ses
 habituels, sans rien taper, et lui laisser une barre de recherche pour le reste.
 
@@ -16,20 +16,20 @@ module de la presqu'île ouvert au clavier après la galerie (D126), et une sour
 
 - Les teintes de peau : seule la forme par défaut de chaque émoji est proposée en 1.0. Un choix de teinte, par appui long
   ou par réglage, serait une suite.
-- L'insertion directe dans l'application (frappe simulée) : écartée par Nicolas, voir « Décisions de Nicolas ».
+- L'insertion directe dans l'application (frappe simulée) : écartée par JuneI, voir « Décisions de JuneI ».
 - Les GIF, autocollants, symboles typographiques (flèches, caractères mathématiques) et kaomojis.
 - Une page de réglages du sélecteur (effacer les récents, changer la demi-vie) : aucun besoin exprimé.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 Prises le 21 décembre 2026, en conversation et sur les maquettes `.superpowers/preview/emojis-v1.html` (trois formes de
 fenêtre ou de popover) et `emojis-v2.html` (deux formes de presqu'île).
 
 1. **Des récents et une recherche.** En tête, les émojis qu'il utilise ; une barre de recherche pour les autres.
-2. **Un classement fréquent et récent.** Nicolas avait d'abord parlé d'un qLRU (liste « dernier utilisé en tête » où un
+2. **Un classement fréquent et récent.** JuneI avait d'abord parlé d'un qLRU (liste « dernier utilisé en tête » où un
    nouvel émoji n'entre qu'avec une probabilité q) ; présenté avec l'autre voie, un score qui monte à chaque usage et
    s'érode avec le temps, il a choisi ce dernier.
-3. **La copie seule.** Choisir un émoji le copie dans le presse-papiers ; Nicolas colle lui-même. L'insertion directe par
+3. **La copie seule.** Choisir un émoji le copie dans le presse-papiers ; JuneI colle lui-même. L'insertion directe par
    frappe simulée (`wtype`) et le collage simulé par Hyprland ont été présentés et écartés. Qu'un émoji occupe une des cinq
    places de l'historique du presse-papiers (L2-31) ne le gêne pas : l'historique est là pour retrouver la copie précédente.
 4. **La presqu'île qui s'étend, en bande compacte (variante D).** Écartées : une fenêtre centrée façon lanceur (A), une
@@ -113,7 +113,7 @@ L'ouverture de la galerie (`coque/Galerie/Ouvreuse.qml`) porte aujourd'hui seule
 modularité demande de la généraliser pour qu'elle serve aux deux modules plutôt que d'en écrire une copie.
 
 **L'arbitre.** Le sélecteur a le rang de la galerie dans l'arbitre de la presqu'île (D143) : c'est un module demandé par
-Nicolas, qui passe devant le volume et les bureaux. À rang égal, l'arbitre donne la victoire au premier arrivé : le
+JuneI, qui passe devant le volume et les bureaux. À rang égal, l'arbitre donne la victoire au premier arrivé : le
 remplacement de la galerie par le sélecteur, ou l'inverse, passe donc par l'exclusivité des surfaces ouvertes (D108), qui
 referme l'une avant d'ouvrir l'autre.
 
@@ -174,7 +174,7 @@ Une table `[emojis]` de `tokens.toml` porte la largeur de la bande, la taille de
 
 ## Recette
 
-Sur `caladan`, Nicolas valide à l'écran, de jour et de nuit :
+Sur `caladan`, JuneI valide à l'écran, de jour et de nuit :
 
 1. SUPER + F12 ouvre la bande dans la presqu'île de l'écran sous le pointeur, puis la referme ; Échap et un clic hors de
    l'encoche referment aussi, et 10 s sans geste ; en plein écran, rien ne s'ouvre.

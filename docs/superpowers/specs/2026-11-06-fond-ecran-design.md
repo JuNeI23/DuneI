@@ -4,26 +4,26 @@ Version 0.4, 2026-11-07.
 
 ## Intention
 
-DuneI n'affiche aujourd'hui aucune image : le bureau est l'aplat `#0f0703` du compositeur, le jour comme la nuit. Nicolas
+DuneI n'affiche aujourd'hui aucune image : le bureau est l'aplat `#0f0703` du compositeur, le jour comme la nuit. JuneI
 veut que le verre de la coque laisse passer la couleur de son fond d'écran, car l'harmonie entre DuneI et ce fond compte
 pour lui. Il garde une image longtemps, mais veut en changer vite et voir ce changement comme un geste animé. Cette
 feature pose l'image et son changement ; elle rend possibles les deux suivantes, la galerie et le verre du jour.
 
 ## Ce qui vient après, hors de cette fiche
 
-1. **La galerie dans la presqu'île** (nouvelle ligne du backlog, avec L2-48). Validé par Nicolas : SUPER + W agrandit la
+1. **La galerie dans la presqu'île** (nouvelle ligne du backlog, avec L2-48). Validé par JuneI : SUPER + W agrandit la
    presqu'île et y montre `~/Documents/Images/Wallpapers` en bande horizontale, trois vignettes entières et une vignette
    coupée de chaque côté (une seule au bord de la liste) ; flèches ou souris pour défiler ; clic ou Entrée pour valider.
    Elle appellera le contrat de cette fiche.
 2. **Le verre du jour.** Validé à l'écran : colonne des fenêtres de réglages en `surfacePanel` à 90 %, floutée, pleine
    hauteur et sans plateau détaché (écart à D104) ; contenu `surfaceWindow` opaque ; presqu'île à 82 % ; points en
-   `textDisabled`. Nicolas tranchera le verre des popovers (82 % ou 60 %, D103) une fois le fond d'écran en place.
+   `textDisabled`. JuneI tranchera le verre des popovers (82 % ou 60 %, D103) une fois le fond d'écran en place.
 
 Cette fiche ne couvre pas non plus l'image originale de DuneI (L4-23), le panneau de thème, ni l'extraction de teinte
-(L4-06). Nicolas a écarté toute teinte prélevée pour ce besoin : la couleur vient uniquement de ce qui est derrière le
+(L4-06). JuneI a écarté toute teinte prélevée pour ce besoin : la couleur vient uniquement de ce qui est derrière le
 verre.
 
-## Décisions de Nicolas
+## Décisions de JuneI
 
 - **Technique :** un calque de la coque Quickshell, sans démon de fond d'écran. awww lui a été présenté et il a choisi
   le calque. Conséquence acceptée : si la coque tombe, l'aplat du compositeur reparaît jusqu'à sa relance.
@@ -118,7 +118,7 @@ L'essai jetable du 2026-11-06 a validé cet enchaînement, à reproduire :
 **Piège rencontré :** `Ressort.poser()` met `moving` à faux. Sans le drapeau, la fin de vol se déclenche dès le départ et
 remplace l'ancienne image avant que la nouvelle ne monte.
 
-**Sens du ressort :** la cible descend vers 0, donc `Ressort` choisit de lui-même le réglage `out`, celui que Nicolas a
+**Sens du ressort :** la cible descend vers 0, donc `Ressort` choisit de lui-même le réglage `out`, celui que JuneI a
 validé. Le sens n'a pas à être forcé.
 
 ### Le flou
@@ -163,7 +163,7 @@ Tests automatiques, dans le style des tests existants :
   affiché à la fin du vol ;
 - la règle `no_anim` de `dunei-fond` est bien générée.
 
-À l'écran, avec Nicolas, sur les bureaux 1 à 4 uniquement :
+À l'écran, avec JuneI, sur les bureaux 1 à 4 uniquement :
 
 - montée ressentie identique à l'essai, devant le bureau vide ;
 - texte de la barre lisible sur une image claire et sur une image sombre ;

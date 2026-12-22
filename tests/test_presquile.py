@@ -374,7 +374,7 @@ class BureauxModuleTest(PresquileIpc, unittest.TestCase):
                 self.assertAlmostEqual(fin, debut)
 
 
-# Tracé de la variante D de la planche forme.html (132 × 34, évasement 13), validée à l'écran par Nicolas.
+# Tracé de la variante D de la planche forme.html (132 × 34, évasement 13), validée à l'écran par JuneI.
 TRACE_PLANCHE = "M0 0 H132 C124 0 120 3 119 12 V20 C119 29 115 34 105 34 H27 C17 34 13 29 13 20 V12 C12 3 8 0 0 0 Z"
 
 

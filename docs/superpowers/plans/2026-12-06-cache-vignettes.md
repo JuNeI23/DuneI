@@ -182,8 +182,8 @@ au rechargement des jetons et à chaque ouverture.
 - [ ] **Étape 2 :** capture de la galerie ouverte dans `.superpowers/preview/vignettes-apres.png`, comparée à la
   référence de la Tâche 2.
 - [ ] **Étape 3 :** suite complète (`df /run/user/$UID` d'abord), `make check`.
-- [ ] **Étape 4 :** documentation ; prochaine étape des notes : L2-66, à confirmer par Nicolas.
-- [ ] **Étape 5 :** relecture finale du diff de la branche, PR, recette de Nicolas à l'écran, fusion par
+- [ ] **Étape 4 :** documentation ; prochaine étape des notes : L2-66, à confirmer par JuneI.
+- [ ] **Étape 5 :** relecture finale du diff de la branche, PR, recette de JuneI à l'écran, fusion par
   `gh pr merge <n> --merge`.
 
 ## Historique des versions

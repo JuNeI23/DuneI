@@ -1501,13 +1501,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Tâche 6 : installation et recette à l'écran, avec Nicolas
+### Tâche 6 : installation et recette à l'écran, avec JuneI
 
-Cette tâche se fait dans la session principale, jamais par un sous-agent : chaque étape demande Nicolas.
+Cette tâche se fait dans la session principale, jamais par un sous-agent : chaque étape demande JuneI.
 
-- [x] **Étape 1 : paquets** — Nicolas lance `! sudo pacman -S --needed hypridle hyprlock`. Relever les
+- [x] **Étape 1 : paquets** — JuneI lance `! sudo pacman -S --needed hypridle hyprlock`. Relever les
   versions (`pacman -Q hypridle hyprlock`) : 0.1.8 et 0.9.6 attendues ; un écart se note au carnet.
-- [x] **Étape 2 : déploiement** — Nicolas lance `! make install` (sudo demandé pour le fichier logind).
+- [x] **Étape 2 : déploiement** — JuneI lance `! make install` (sudo demandé pour le fichier logind).
   Vérifier : `systemd-analyze cat-config systemd/logind.conf | tail -8`, `busctl get-property org.freedesktop.login1
   /org/freedesktop/login1 org.freedesktop.login1.Manager HandlePowerKey` (`s "suspend"`),
   `systemctl --user status hypridle` (actif), `journalctl --user -u hypridle -b | grep -i inhibit` (la ligne
@@ -1524,9 +1524,9 @@ Cette tâche se fait dans la session principale, jamais par un sous-agent : chaq
   (redémarrage de hypridle inclus).
 - [x] **Étape 5 : liste du carnet** — veille et réveil trois fois, l'écran verrouillé au réveil, sans image
   du bureau ; capot fermé puis rouvert ; bouton marche, appui court. La veille avec écran externe branché
-  est **en attente** (pas d'écran externe disponible, décision de Nicolas du 2026-10-15).
+  est **en attente** (pas d'écran externe disponible, décision de JuneI du 2026-10-15).
 - [ ] **Étape 6 : couvercle avec écran externe — EN ATTENTE** (pas d'écran externe disponible, décision de
-  Nicolas du 2026-10-15 ; L1-09 ne se clôt pas sans elle, la ligne du backlog le dit). Capot fermé : l'écran interne disparaît de
+  JuneI du 2026-10-15 ; L1-09 ne se clôt pas sans elle, la ligne du backlog le dit). Capot fermé : l'écran interne disparaît de
   `hyprctl monitors`, les fenêtres passent sur l'externe, la machine ne dort pas ; capot rouvert : l'écran
   interne revient à l'échelle 1,25. Débrancher l'externe capot fermé : verrouillage puis veille. Si
   `hl.monitor` ne s'applique pas à chaud, ou si `hl.on` ne se réabonne pas après rechargement, revenir au
@@ -1564,7 +1564,7 @@ Chaque constat, avec sa date, est noté pour la tâche 7.
   corrections.
 - [ ] **Étape 7 : PR** — `git push -u origin feat/energie-veille`, `gh pr create` (corps en français, terminé par
   la ligne d'attribution) ; fusion par `gh pr merge <n> --merge` seulement après la validation à l'écran de
-  Nicolas, puis procédure après fusion du carnet (D32) et étiquette si le lot se clôt.
+  JuneI, puis procédure après fusion du carnet (D32) et étiquette si le lot se clôt.
 
 ## Historique des versions
 
