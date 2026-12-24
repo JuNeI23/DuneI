@@ -8742,3 +8742,16 @@ motif. De même, l'essai de la barre qui refuse tout avertissement ignore celui 
 contrôleur Bluetooth. Sur `caladan`, les 46 essais tournent toujours. Simuler NetworkManager en entier a été écarté : trop lourd pour ce gain.
 
 *Touché : `tests/test_reseau.py`, `tests/test_barre.py`, carnet (phase 2, contrôle de Quickshell après une montée de Qt).*
+
+### D416 · L'invite de la puce a changé avec systemd 263
+
+24 décembre 2026 · recette de sortie du lot 2.
+
+La puce demandait « Please enter LUKS2 token PIN » ; sous systemd 263, elle demande « Please enter TPM2 PIN », texte que le
+carnet présentait comme un refus. `make chiffrement` interrogeait aussi sur l'ancienne invite, et l'on aurait répondu « non »
+à tort. Les deux citent désormais les deux textes, et la question ne porte plus que sur « un PIN ».
+
+Le secours a été rejoué en entier dans la machine virtuelle, puce bloquée : la même invite revient sans message, et celle de
+la clé de secours n'arrive qu'au cinquième refus. La clé ouvre alors le disque. Le carnet décrit ce chemin.
+
+*Touché : `chiffrement.py`, `tests/test_chiffrement.py`, carnet (chiffrement).*

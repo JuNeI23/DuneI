@@ -461,19 +461,19 @@ fait. », sans proposition de retrait ; relancer. Si la vérification de la puce
 retiré : « La vérification sans redémarrage n'a pas abouti : le redémarrage fera foi, ta phrase d'origine
 reste en place. »
 
-**Second redémarrage.** L'invite devient **« Please enter LUKS2 token PIN: (press TAB for no echo) »** :
-c'est la puce, qui attend la phrase. Le disque met une vingtaine de secondes à s'ouvrir (la phrase est
+**Second redémarrage.** L'invite devient **« Please enter TPM2 PIN: (press TAB for no echo) »** (« Please enter LUKS2
+token PIN » avant systemd 263, D416) : c'est la puce, qui attend la phrase. Le disque met une vingtaine de secondes à s'ouvrir (la phrase est
 durcie par Argon2id : 24 s et 1,9 Gio de mémoire en machine virtuelle). Une phrase mal tapée fait revenir
 la même invite, mais **chaque phrase fausse compte contre la puce**, qui finit par se bloquer : voir
-« Verrouillage de la puce ». Si « Please enter TPM2 PIN » apparaît ensuite, la puce a refusé : ouvrir par la
-phrase d'origine à l'invite suivante, et répondre « non » au passage suivant. Si l'invite est au contraire
+« Verrouillage de la puce ». Si la bonne phrase est refusée elle aussi, la puce n'a pas ouvert le disque : aller jusqu'à
+une autre invite, ouvrir par la phrase d'origine, et répondre « non » au passage suivant. Si l'invite est au contraire
 « Please enter passphrase for disk root », la puce n'a pas ouvert le disque : taper la phrase, démarrer, et
 répondre « non » au passage suivant.
 
 **3. Retrait de la phrase d'origine.** « Il resterait deux voies : la puce avec ta phrase, et la clé de
-secours. Au démarrage, la puce demande « Please enter LUKS2 token PIN » ; « Please enter passphrase for disk
-root » est la phrase d'origine. », puis « Au dernier démarrage, l'invite était-elle celle de la puce (LUKS2
-token PIN) ? [o/N] » : `o` seulement si c'était le cas. La commande éprouve encore la puce (« Chaque phrase
+secours. Au démarrage, la puce demande un PIN (« Please enter TPM2 PIN », ou « Please enter LUKS2 token PIN »
+avant systemd 263) ; « Please enter passphrase for disk root » est la phrase d'origine. », puis « Au dernier
+démarrage, l'invite était-elle celle de la puce (un PIN) ? [o/N] » : `o` seulement si c'était le cas. La commande éprouve encore la puce (« Chaque phrase
 fausse compte : la puce se bloque après quelques échecs. », « Vérification : tape ta phrase de démarrage. »,
 « Token 1 requires PIN. Enter token 1 PIN: », la phrase) et refuse de continuer si elle n'ouvre pas le
 disque. Puis elle fait retaper la clé de secours : « Retape la clé de secours, en la lisant dans Bitwarden :
@@ -509,10 +509,10 @@ virtuelle par `mkinitcpio -P` suivi d'un redémarrage, sur `linux` comme sur `li
 passer les *discards*, ce qui donne son effet à `fstrim.timer` (D71) ; avant `make chiffrement`, la racine
 les refuse.
 
-**Ligne rouge au démarrage.** En machine virtuelle, chaque démarrage affiche « [FAILED] Failed to start
-Early TPM SRK Setup. », dès l'amorçage d'origine, avant que DuneI n'y touche : c'est la puce simulée
-(`swtpm`) avec systemd 262, sans effet sur le déverrouillage. À relever sur `caladan` : `systemctl --failed`
-et `journalctl -b -u systemd-tpm2-setup-early`.
+**Lignes rouges au démarrage.** Avant `make chiffrement`, une machine à puce TPM affiche « [FAILED] Failed to start
+Early TPM SRK Setup. », et sous systemd 263 deux autres unités échouent (`systemd-pcrproduct`, `systemd-pcrlogin@1000`).
+Leurs mesures ne s'initialisent que dans un initramfs systemd, que l'amorçage d'origine n'a pas. Le passage 1 le pose,
+et les trois échecs disparaissent au redémarrage suivant (relevé en machine virtuelle le 24 décembre 2026).
 
 #### Changer la phrase — `make phrase`
 
@@ -550,10 +550,10 @@ session.
 
 Une mise à jour du BIOS qui efface la puce, un effacement de la puce dans le BIOS (« Clear Security Chip » sur
 un ThinkPad), un changement de carte mère, ou le disque déplacé dans une autre machine. Au démarrage :
-« Please enter LUKS2 token PIN » ; la phrase est refusée. Puis « Please enter TPM2 PIN: » ; refusée encore.
-Puis **« Please enter recovery key for disk root: (press TAB for no echo) »** : la clé de secours, lue dans
+« Please enter TPM2 PIN » ; la phrase est refusée, et la même invite revient. Après cinq refus au total (relevé en
+machine virtuelle sous systemd 263 ; deux suffisaient sous systemd 262), vient enfin **« Please enter recovery key for disk root: (press TAB for no echo) »** : la clé de secours, lue dans
 Bitwarden. Le disque s'ouvre ; le journal dit « TPM key integrity check failed. Key enrolled in superblock
-most likely does not belong to this TPM. » Il faut donc deux phrases refusées avant l'invite de la clé.
+most likely does not belong to this TPM. »
 
 Les mêmes invites viennent d'une puce **bloquée** par trop de phrases fausses (voir « Verrouillage de la
 puce ») : après l'ouverture, `sudo journalctl -b | grep -i tpm` tranche. « TPM key integrity check failed »
@@ -576,7 +576,7 @@ inscription de la nouvelle puce, retrait par systemd de l'ancienne inscription.
 
 `make phrase` inscrit la puce avec `--tpm2-pcrs=` et `--tpm2-pcrlock=` vides : sans eux, elle serait liée à
 l'état d'amorçage, et chaque mise à jour du micrologiciel redemanderait la clé de secours. Au redémarrage,
-« Please enter LUKS2 token PIN » revient. Ce chemin sur une puce remise à zéro reste à répéter en machine
+« Please enter TPM2 PIN » revient. Ce chemin sur une puce remise à zéro reste à répéter en machine
 virtuelle (voir « Recette »).
 
 #### Verrouillage de la puce
@@ -589,12 +589,12 @@ seule l'attente débloque), elle se bloque,
 et **la bonne phrase est refusée comme une fausse**. Ce n'est ni le disque ni la phrase qui sont cassés.
 Rien ne l'affiche : seul le journal dit « TPM is in dictionary attack lock-out mode ».
 
-- **Au démarrage**, le signe est l'invite qui change : la bonne phrase refusée à « Please enter LUKS2 token
-  PIN », puis **« Please enter TPM2 PIN: »** (et non plus « LUKS2 token PIN ») : la puce a refusé. La phrase y
-  sera refusée encore ; vient alors l'invite d'une phrase classique : y taper la phrase d'origine tant
-  qu'elle existe (avant le passage 3), sinon la clé de secours, lue dans Bitwarden (« Please enter recovery
-  key for disk root »). Avant le passage 3, répondre ensuite « non » à « Au dernier démarrage, l'invite
-  était-elle celle de la puce (LUKS2 token PIN) ? ».
+- **Au démarrage**, le seul signe est la bonne phrase refusée : « Please enter TPM2 PIN » revient à
+  l'identique, sans message. Continuer à valider jusqu'au cinquième refus : vient alors l'invite de la clé de
+  secours, lue dans Bitwarden (« Please enter recovery key for disk root »), et le disque s'ouvre (relevé en
+  machine virtuelle le 24 décembre 2026, systemd 263, puce bloquée). Avant le passage 3, la phrase d'origine
+  existe encore et ouvre aussi le disque. Avant le passage 3, répondre ensuite « non » à « Au dernier démarrage, l'invite
+  était-elle celle de la puce (un PIN) ? ».
 - **Le blocage s'use seul, machine allumée seulement** : la puce oublie un échec par délai écoulé sous
   tension (1000 s sur la puce simulée), jamais machine éteinte. Ne pas relancer `make chiffrement` ou `make
   phrase` en boucle : chaque essai recompte.
@@ -670,7 +670,7 @@ liste des emplacements avec `sudo systemd-cryptenroll <disque>` (types `password
   `sudo mkinitcpio -P`.
 - **Une puce sans la marque `/var/lib/dunei/chiffrement-puce`, la phrase d'origine encore là** : la marque a
   été effacée, et la preuve du second redémarrage manque. Redémarrer, constater l'invite « Please enter
-  LUKS2 token PIN », puis `echo redemarre | sudo tee /var/lib/dunei/chiffrement-puce` et relancer : le
+  TPM2 PIN », puis `echo redemarre | sudo tee /var/lib/dunei/chiffrement-puce` et relancer : le
   passage 3 éprouve encore la puce avant tout retrait.
 - **Aucune voie d'accès** : impossible sur un système démarré ; relire `--etat`.
 
