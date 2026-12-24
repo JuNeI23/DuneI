@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.37. Historique en fin de document.
+Version 2.38. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -882,6 +882,8 @@ Avant la recette de sortie du lot 2, deux lignes restaient hors du tri du 19 dé
 
 JuneI a validé la liste de la recette de sortie le 22 décembre 2026, et demandé cinq retouches avant de la passer (L2-105, D409 à D412). Le bouton marche, qui porte le lecteur d'empreinte et rendormait la machine quand il y posait le doigt, est sans effet. Au démarrage, un fond nu remplace l'écran de secours le temps que la coque se charge, et la coque n'est plus relancée pour rien. fprintd, que la veille laissait bloqué, est remis à neuf à chaque réveil. L'heure est relue chaque seconde, et le glyphe du doigt refusé est agrandi. JuneI a validé ces retouches sur `caladan` le jour même, après un redémarrage et une veille, et la PR #127 est fusionnée. À sa demande, le projet entier l'appelle désormais « JuneI » (D413). Prochaine étape : la recette de sortie du lot 2, en commençant par la machine virtuelle.
 
+La moitié en machine virtuelle de la recette de sortie est passée du 22 au 24 décembre 2026 : onze lignes sur treize. Elle a trouvé un défaut de la phase 2, `claude` absent du `PATH` avant le redémarrage (D414), des essais qui supposaient le matériel de `caladan` (D415), et une invite de la puce changée par systemd 263, que `make chiffrement` décrivait à tort (D416) ; tout est corrigé. Prochaine étape : JuneI décide si les deux lignes restantes sont réservées ou rejouées depuis zéro, puis passe sur `caladan` la recette visuelle, qui mène à l'étiquette `lot2`.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -920,6 +922,7 @@ JuneI a validé la liste de la recette de sortie le 22 décembre 2026, et demand
 | 2.35 | 2026-12-22 | Liste de la recette de sortie validée ; L2-105 écrit (D409 à D412), recette à l'écran en attente |
 | 2.36 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
 | 2.37 | 2026-12-22 | L2-105 : recette validée, PR #127 fusionnée ; prochaine étape : la recette de sortie du lot 2, en machine virtuelle |
+| 2.38 | 2026-12-24 | Recette de sortie du lot 2 : moitié en machine virtuelle passée, onze lignes sur treize ; prochaine étape : décision sur les deux lignes restantes, puis recette sur `caladan` |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.10. Historique en fin de document.
+Version 2.11. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3529,19 +3529,27 @@ matériel ne s'y juge pas : empreinte, luminosité et rétroéclairage du clavie
 profils d'énergie, veille, écran externe, sons réels, diode de sourdine et touche étoile ; la puce TPM n'y est
 que simulée. Tout cela se juge sur `caladan`.
 
-- [ ] La phase 1 passe selon ce carnet, depuis l'ISO, et le système démarre ensuite sur son disque
+- [x] La phase 1 passe selon ce carnet, depuis l'ISO, et le système démarre ensuite sur son disque
 - [ ] La phase 2 passe sans aucune commande non écrite : chaque écart au bloc « Phase 2, depuis le dépôt » est consigné, et un seul fait échouer la ligne
-- [ ] `make paquets` termine, et une seconde passe en `--dry-run` n'a plus rien à faire
+- [x] `make paquets` termine, et une seconde passe en `--dry-run` n'a plus rien à faire
 - [ ] `make install` termine sans autre avertissement que ceux que ce carnet annonce, et un second `make install` ne change rien
-- [ ] Après le redémarrage, la session s'ouvre ; `make chiffrement` va jusqu'au bout et la puce simulée ouvre ensuite le disque
-- [ ] Les services de session sont actifs : coque, presse-papiers, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
-- [ ] Les services système sont actifs : `ufw`, `power-profiles-daemon`, `fstrim.timer`, `dunei-precharge.timer` et `reflector.timer` ; seul Bluetooth peut échouer, faute de contrôleur
-- [ ] La coque est démarrée : `qs -c dunei ipc show` répond, la barre et la presqu'île sont à l'écran, et le journal de `dunei-coque` ne montre aucune erreur QML
-- [ ] Les fichiers déployés sont en place : lien de la coque vers le dépôt, fichiers de `~/.config/dunei/`, thèmes de curseurs, et `gsettings` nomme le thème de curseurs réel
-- [ ] Le portail répond sur `color-scheme`, et un aller-retour par `dunei-theme` bascule la coque et kitty
-- [ ] `git diff --exit-code generated/` est vert après `make generes`, et aucun fichier de `generated/` n'est hors de git
-- [ ] `make check` est vert dans la session graphique, après un `df /run/user/$UID`
-- [ ] `fc-match` renvoie Source Sans 3 et SauceCodePro Nerd Font Mono, et Fraunces est trouvée pour l'horloge du verrou
+- [x] Après le redémarrage, la session s'ouvre ; `make chiffrement` va jusqu'au bout et la puce simulée ouvre ensuite le disque
+- [x] Les services de session sont actifs : coque, presse-papiers, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
+- [x] Les services système sont actifs : `ufw`, `power-profiles-daemon`, `fstrim.timer`, `dunei-precharge.timer` et `reflector.timer` ; seul Bluetooth peut échouer, faute de contrôleur
+- [x] La coque est démarrée : `qs -c dunei ipc show` répond, la barre et la presqu'île sont à l'écran, et le journal de `dunei-coque` ne montre aucune erreur QML
+- [x] Les fichiers déployés sont en place : lien de la coque vers le dépôt, fichiers de `~/.config/dunei/`, thèmes de curseurs, et `gsettings` nomme le thème de curseurs réel
+- [x] Le portail répond sur `color-scheme`, et un aller-retour par `dunei-theme` bascule la coque et kitty
+- [x] `git diff --exit-code generated/` est vert après `make generes`, et aucun fichier de `generated/` n'est hors de git
+- [x] `make check` est vert dans la session graphique, après un `df /run/user/$UID`
+- [x] `fc-match` renvoie Source Sans 3 et SauceCodePro Nerd Font Mono, et Fraunces est trouvée pour l'horloge du verrou
+
+**Passée du 22 au 24 décembre 2026**, sur l'ISO du 1er décembre, puis sous systemd 263 et noyau 7.3.10 après un
+`dunei-maj`. Onze lignes sur treize passent. Les deux autres, la phase 2 et `make install`, ont échoué telles
+qu'écrites : `claude` manquait au `PATH`, et deux avertissements n'étaient pas annoncés. Le carnet est corrigé et la
+correction éprouvée sur place (D414), mais la phase 2 corrigée n'a pas été rejouée depuis zéro : JuneI décide si
+elles sont réservées ou rejouées. `make check` y est vert après trois corrections : Quickshell recompilé pour Qt 6.12.1,
+et deux groupes d'essais qui supposaient une carte Wi-Fi et un contrôleur Bluetooth (D415) ; `ReseauParametresTest` y
+est donc sauté. Le secours par la clé, puce bloquée, a été rejoué en plus (D416).
 
 ### Sur `caladan` : la barre et ses indicateurs
 
@@ -3668,6 +3676,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.08 | 2026-12-22 | Retouches d'avant recette (L2-105, D409 à D412) : bouton marche sans effet, lecteur d'empreinte remis à neuf au réveil, écran nu de l'ouverture de session ; deux lignes ajoutées à la recette de sortie |
 | 2.09 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
 | 2.10 | 2026-12-22 | Recette de sortie du lot 2 : les deux lignes de L2-105 validées sur `caladan` ; le clic sur une notification s'éprouve avec un vrai courriel |
+| 2.11 | 2026-12-24 | Recette de sortie du lot 2 en machine virtuelle : onze lignes sur treize ; phase 2 corrigée (D414), essais liés au matériel (D415), invite de la puce sous systemd 263 (D416) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |
