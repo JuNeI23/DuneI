@@ -8738,6 +8738,7 @@ par `Quickshell.Networking`, que le `nmcli` factice ne simule pas. La preuve : a
 `mac80211_hwsim`, il n'en restait que quatre, ceux du bouton « Actualiser », posé sur l'en-tête « Autres réseaux ».
 
 La classe exige donc une carte Wi-Fi, et ces quatre essais au moins un réseau visible ; sinon ils sont sautés, avec leur
-motif. Sur `caladan`, les 46 essais tournent toujours. Simuler NetworkManager en entier a été écarté : trop lourd pour ce gain.
+motif. De même, l'essai de la barre qui refuse tout avertissement ignore celui de Quickshell sur l'absence de `org.bluez`, sans
+contrôleur Bluetooth. Sur `caladan`, les 46 essais tournent toujours. Simuler NetworkManager en entier a été écarté : trop lourd pour ce gain.
 
-*Touché : `tests/test_reseau.py`, carnet (phase 2, contrôle de Quickshell après une montée de Qt).*
+*Touché : `tests/test_reseau.py`, `tests/test_barre.py`, carnet (phase 2, contrôle de Quickshell après une montée de Qt).*
