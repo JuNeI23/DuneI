@@ -18,6 +18,8 @@ from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
 
 ESSAI = ROOT / "coque" / "Reseau" / "essai"
 UUID = "11111111-2222-3333-4444-555555555555"
+# Vrai si le noyau présente une carte Wi-Fi : la coque lit les cartes de NetworkManager, que le nmcli factice ne simule pas.
+CARTE_WIFI = any(Path("/sys/class/net").glob("*/phy80211"))
 
 
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
@@ -2002,6 +2004,7 @@ class GroupeTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(m["aide"].lower(), jetons["color"]["textSecondary"].lower())
 
 
+@unittest.skipUnless(CARTE_WIFI, "carte Wi-Fi requise")
 @unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
 class ReseauParametresTest(EssaiCoque, unittest.TestCase):
     """Les pages du réseau dans l'application Paramètres, sur le vrai EtatReseau et un nmcli factice.
@@ -2037,6 +2040,16 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
         self.installer(55)
         self.lancer(self.dir)
         self.attendre("essai : prêt")
+
+    def exiger_voisins(self) -> None:
+        """Saute l'essai si aucun réseau Wi-Fi n'est visible : « Actualiser » se pose sur l'en-tête « Autres réseaux ».
+
+        Entrées, sortie : aucune. Erreurs : SkipTest sans réseau visible ; CalledProcessError si nmcli échoue.
+        Dépendances : le vrai nmcli, en lecture seule et sans lancer de recherche.
+        """
+        if not subprocess.run(["nmcli", "-t", "-f", "SSID", "device", "wifi", "list", "--rescan", "no"], check=True,
+                              capture_output=True, text=True, timeout=DELAI).stdout.strip():
+            self.skipTest("aucun réseau Wi-Fi visible")
 
     def ipc(self, cible: str, fonction: str, *args: str) -> str:
         """Appelle une fonction IPC de la coque d'essai.
@@ -2732,6 +2745,7 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
     def test_actualiser_garde_le_focus(self):
         # L2-77 : « Actualiser » garde le focus du clavier pendant la recherche (il ne devient pas inactif) et le montre
         # encore à la fin ; Entrée le relance.
+        self.exiger_voisins()
         self.ipc("parametres", "ouvrir", "wifi")
         self.jusqua(lambda e: e["fenetre"] and e["rangees"], "fenêtre construite")
         fin = time.monotonic() + DELAI
@@ -2755,6 +2769,7 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
     def test_actualiser_sans_plaque_au_survol_pendant_la_recherche(self):
         # « Actualiser » porte la plaque du curseur au survol de la souris ; pendant la recherche Wi-Fi, le survol ne la
         # pose plus, mais le focus du clavier y garde sa marque.
+        self.exiger_voisins()
         self.ipc("parametres", "ouvrir", "wifi")
         self.jusqua(lambda e: e["fenetre"] and e["rangees"], "fenêtre construite")
         lire = lambda: json.loads(self.ipc("essai", "actualiser"))
@@ -2849,6 +2864,7 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
 
     def test_actualiser_glisse_vers_son_en_tete(self):
         # L2-32 : « Actualiser » suit l'en-tête des autres réseaux par le ressort « reflow », sans saut, et s'y pose.
+        self.exiger_voisins()
         self.ipc("parametres", "ouvrir", "wifi")
         fin = time.monotonic() + DELAI
         while not self.ipc("essai", "ordonneeActualiser") and time.monotonic() < fin:
@@ -2872,6 +2888,7 @@ class ReseauParametresTest(EssaiCoque, unittest.TestCase):
     def test_aucun_accent_au_repos(self):
         # L2-73 : au repos, « Actualiser », « Rejoindre » (invite de rangée et bouton du pied) et « Ajouter » ont un
         # texte neutre : l'accent n'appartient qu'au curseur.
+        self.exiger_voisins()
         self.ipc("parametres", "ouvrir", "wifi")
         self.jusqua(lambda e: e["fenetre"] and e["rangees"], "fenêtre construite")
         self.ipc("essai", "nouveau")

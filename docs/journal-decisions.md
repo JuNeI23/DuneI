@@ -8728,3 +8728,16 @@ l'étape `claude`, placée avant le redémarrage, ne trouvait pas la commande.
   Firefox s'en charge en session, alors qu'en console il faudrait la recopier à la main.
 
 *Touché : carnet (phase 2).*
+
+### D415 · Les essais du réseau qui lisent une vraie carte Wi-Fi sont sautés sans elle
+
+24 décembre 2026 · recette de sortie du lot 2.
+
+Dans la machine virtuelle, 28 essais de `ReseauParametresTest` échouaient : la coque lit les cartes et les réseaux visibles
+par `Quickshell.Networking`, que le `nmcli` factice ne simule pas. La preuve : avec une carte simulée par le module
+`mac80211_hwsim`, il n'en restait que quatre, ceux du bouton « Actualiser », posé sur l'en-tête « Autres réseaux ».
+
+La classe exige donc une carte Wi-Fi, et ces quatre essais au moins un réseau visible ; sinon ils sont sautés, avec leur
+motif. Sur `caladan`, les 46 essais tournent toujours. Simuler NetworkManager en entier a été écarté : trop lourd pour ce gain.
+
+*Touché : `tests/test_reseau.py`, carnet (phase 2, contrôle de Quickshell après une montée de Qt).*

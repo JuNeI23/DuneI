@@ -286,6 +286,12 @@ que la phrase déverrouille ; `Ctrl + Alt + F3`, connexion avec le compte, `cd ~
 `make chiffrement`. Rien de la phase 2 ne dépend de lui, et la répétition l'a lancé sur un système complet.
 Il se relance après chaque redémarrage jusqu'à « Chiffrement terminé » : voir « Chiffrement ».
 
+**Quickshell et Qt, à contrôler après le redémarrage.** Arch ne reconstruit pas toujours Quickshell après une montée de Qt.
+Si cette commande affiche une ligne, suivre « Quickshell après une montée de Qt » (section « Les tokens de la coque »),
+après un `dunei-maj` si l'installation date de plus d'un jour :
+
+    journalctl --user -u dunei-coque -b | grep 'built against'
+
 **`make paquets`** (`paquets.py`) lit `paquets.toml`, vérifie tout avant d'agir, puis installe le manquant
 et marque comme explicite ce qui est déclaré mais installé en dépendance. Il affiche ensuite
 l'excédent et pose deux questions, réponse « non » par défaut : marquer l'excédent requis comme dépendance,
