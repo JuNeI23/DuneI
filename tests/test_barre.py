@@ -188,7 +188,8 @@ class IconesTest(BarreIpc, unittest.TestCase):
         self.appeler("regler", "", "lun. 26 oct. 09:41")
         self.assertEqual(self.appeler("elementVisible"), "true")
         self.assertNotIn("ERROR", self.journal())
-        self.assertNotIn("WARN", self.journal())
+        # Sans contrôleur Bluetooth, Quickshell signale l'absence de org.bluez : c'est la machine, pas l'élément.
+        self.assertNotIn("WARN", "\n".join(l for l in self.journal().splitlines() if '"org.bluez"' not in l))
 
     def test_police_du_texte_appliquee(self):
         """Le texte de l'élément suit l'échelon 3 de typo.scale et demande les chiffres tabulaires

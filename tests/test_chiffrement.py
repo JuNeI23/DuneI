@@ -418,7 +418,8 @@ class TestCommande(unittest.TestCase):
         self.assertLess(self.cmds.index(epreuve), self.cmds.index(self.CLE))
         self.assertLess(self.cmds.index(self.CLE), self.cmds.index(self.wipes()[0]), "clé retapée avant le retrait")
         self.assertIn("Chaque phrase fausse compte", out)
-        self.assertIn("« Please enter LUKS2 token PIN »", out)
+        for invite in ("« Please enter TPM2 PIN »", "« Please enter LUKS2 token PIN »"):
+            self.assertIn(invite, out)
         self.assertIn("« Please enter passphrase for disk root »", out)
         self.sudo_avant_secrets()
         self.assertEqual([p.name for p in self.r.rglob("*") if p.is_file() and "dunei" in p.name], [])

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.10. Historique en fin de document.
+Version 2.11. Historique en fin de document.
 
 Socle amorçable.
 
@@ -253,16 +253,29 @@ Après le redémarrage, connecté en console avec le compte créé :
     git clone https://github.com/JuNeI23/DuneI ~/DuneI && cd ~/DuneI
     make paquets                                        # paquets.toml → système
     curl -fsSL https://claude.ai/install.sh | bash      # Claude Code, hors pacman
-    gh auth login -s workflow                           # HTTPS, « Yes » à l'identification de git
+    export PATH="$HOME/.local/bin:$PATH"                # claude joignable dès maintenant, pour make install
+    gh auth login -s workflow                           # HTTPS, gh comme aide d'identification de git
     make install                                        # configuration, fichiers système, services, atelier
-    claude                                              # connexion au compte, confiance accordée à ~/DuneI
-    reboot                                              # greetd et le PATH prennent effet ; puis Ctrl + Alt + F3
-    make chiffrement                                    # puce + phrase, clé de secours : deux redémarrages
+    reboot                                              # greetd et le PATH prennent effet
+    claude                                              # dans la session, SUPER + Q : connexion au compte, confiance accordée à ~/DuneI
+    make chiffrement                                    # en console, Ctrl + Alt + F3 : puce + phrase, clé de secours, deux redémarrages
 
 Le Wi-Fi rejoint depuis l'ISO n'est pas repris par le système installé : `archinstall` y pose
 NetworkManager sans profil, et `git clone` échouerait. `nmcli --ask` demande la clé du réseau (option placée
 avant `device`) ; NetworkManager la garde, et la connexion revient seule aux démarrages suivants. Avec un
 câble, rien à faire. `nmtui` fait la même chose par menus.
+
+**`export PATH` avant `make install`** (D414). L'installateur pose `claude` dans `~/.local/bin`, que le `PATH` de cette
+première console ne contient pas : sans cette ligne, `make install` ne pose pas les plugins de Claude Code et
+le signale (« claude est absent du PATH »). Elle ne sert qu'à cette console ; après le redémarrage,
+`/etc/profile.d/dunei-bin.sh` prend le relais.
+
+**`gh auth login`** pose quatre questions, la réponse par défaut convenant à chacune : GitHub.com, navigateur, HTTPS,
+puis « Set up gh as your Git credential helper ». La console n'a pas de navigateur : gh affiche un code, que l'on
+saisit sur `github.com/login/device` depuis un autre appareil, dans le quart d'heure environ.
+
+**`claude` se lance après le redémarrage** (D414), dans un terminal de la session : la connexion passe par une longue
+adresse, que Firefox ouvre de lui-même et qu'il faudrait recopier à la main en console.
 
 `git clone` prend `main`. `make install` refuse les arbres de travail secondaires : le dépôt vit dans
 `~/DuneI`.
@@ -272,6 +285,12 @@ répétition en machine virtuelle : `make install`, puis redémarrage ; greetd o
 que la phrase déverrouille ; `Ctrl + Alt + F3`, connexion avec le compte, `cd ~/DuneI`, puis
 `make chiffrement`. Rien de la phase 2 ne dépend de lui, et la répétition l'a lancé sur un système complet.
 Il se relance après chaque redémarrage jusqu'à « Chiffrement terminé » : voir « Chiffrement ».
+
+**Quickshell et Qt, à contrôler après le redémarrage.** Arch ne reconstruit pas toujours Quickshell après une montée de Qt.
+Si cette commande affiche une ligne, suivre « Quickshell après une montée de Qt » (section « Les tokens de la coque »),
+après un `dunei-maj` si l'installation date de plus d'un jour :
+
+    journalctl --user -u dunei-coque -b | grep 'built against'
 
 **`make paquets`** (`paquets.py`) lit `paquets.toml`, vérifie tout avant d'agir, puis installe le manquant
 et marque comme explicite ce qui est déclaré mais installé en dépendance. Il affiche ensuite
@@ -288,7 +307,10 @@ de miroirs, la pose par `sudo install`, puis lance `sudo pacman -Syu`, une synch
 jour partielle. `--dry-run` annonce le dépôt sans l'activer, et les noms de la section ne sont vérifiés qu'une fois
 le dépôt configuré. Un dépôt déclaré pour une autre machine, ou étranger à `paquets.toml`, reste refusé.
 
-Sur une installation neuve, `pacman` pose lui-même deux questions pendant l'installation : le fournisseur
+Sur une installation neuve, `make paquets` commence par poser `fakeroot`, puis construit et pose le paquet local
+`dunei-sans-portail-kde` : deux premières confirmations « Proceed with installation? [Y/n] » (Entrée). La ligne
+« libfakeroot internal error: payload not recognized! » qui peut y paraître est sans conséquence. `pacman` pose
+ensuite deux questions pour le reste des paquets : le fournisseur
 de `qt6-multimedia-backend` (« 1) qt6-multimedia-ffmpeg 2) qt6-multimedia-gstreamer », Entrée choisit le
 premier), puis « Proceed with installation? [Y/n] » (Entrée). La transaction dure plusieurs minutes, et
 `sudo` peut redemander son mot de passe pour les questions qui suivent. L'excédent affiché vient
@@ -334,7 +356,10 @@ après son installation. La transaction suivante échoue alors, et `make paquets
 fois, à chaque connexion (D67). `/etc/profile` le lit en console ; uwsm le reprend pour la session
 graphique, et kitty en hérite. Il prend effet à la connexion suivante : sur une machine neuve,
 `make install` finit par « attention : /home/<utilisateur>/.local/bin n'est pas encore dans le PATH de cette
-session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion », note sans conséquence. Relevé
+session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion », note sans conséquence (`export PATH`
+l'évite). Une seconde note, « login.keyring manque », est normale elle aussi : le trousseau naît au premier
+déverrouillage de la session par la phrase (L2-25). Un `make install` relancé recopie toujours les mêmes fichiers
+générés, à l'identique, et réapplique le thème : ces lignes ne signalent aucun changement. Relevé
 en machine virtuelle : le dossier figure une fois dans le `PATH` de kitty et dans celui d'une console.
 
 **Services système.** `services.toml` est la liste blanche des unités système que DuneI active, sur le
@@ -436,19 +461,19 @@ fait. », sans proposition de retrait ; relancer. Si la vérification de la puce
 retiré : « La vérification sans redémarrage n'a pas abouti : le redémarrage fera foi, ta phrase d'origine
 reste en place. »
 
-**Second redémarrage.** L'invite devient **« Please enter LUKS2 token PIN: (press TAB for no echo) »** :
-c'est la puce, qui attend la phrase. Le disque met une vingtaine de secondes à s'ouvrir (la phrase est
+**Second redémarrage.** L'invite devient **« Please enter TPM2 PIN: (press TAB for no echo) »** (« Please enter LUKS2
+token PIN » avant systemd 263, D416) : c'est la puce, qui attend la phrase. Le disque met une vingtaine de secondes à s'ouvrir (la phrase est
 durcie par Argon2id : 24 s et 1,9 Gio de mémoire en machine virtuelle). Une phrase mal tapée fait revenir
 la même invite, mais **chaque phrase fausse compte contre la puce**, qui finit par se bloquer : voir
-« Verrouillage de la puce ». Si « Please enter TPM2 PIN » apparaît ensuite, la puce a refusé : ouvrir par la
-phrase d'origine à l'invite suivante, et répondre « non » au passage suivant. Si l'invite est au contraire
+« Verrouillage de la puce ». Si la bonne phrase est refusée elle aussi, la puce n'a pas ouvert le disque : aller jusqu'à
+une autre invite, ouvrir par la phrase d'origine, et répondre « non » au passage suivant. Si l'invite est au contraire
 « Please enter passphrase for disk root », la puce n'a pas ouvert le disque : taper la phrase, démarrer, et
 répondre « non » au passage suivant.
 
 **3. Retrait de la phrase d'origine.** « Il resterait deux voies : la puce avec ta phrase, et la clé de
-secours. Au démarrage, la puce demande « Please enter LUKS2 token PIN » ; « Please enter passphrase for disk
-root » est la phrase d'origine. », puis « Au dernier démarrage, l'invite était-elle celle de la puce (LUKS2
-token PIN) ? [o/N] » : `o` seulement si c'était le cas. La commande éprouve encore la puce (« Chaque phrase
+secours. Au démarrage, la puce demande un PIN (« Please enter TPM2 PIN », ou « Please enter LUKS2 token PIN »
+avant systemd 263) ; « Please enter passphrase for disk root » est la phrase d'origine. », puis « Au dernier
+démarrage, l'invite était-elle celle de la puce (un PIN) ? [o/N] » : `o` seulement si c'était le cas. La commande éprouve encore la puce (« Chaque phrase
 fausse compte : la puce se bloque après quelques échecs. », « Vérification : tape ta phrase de démarrage. »,
 « Token 1 requires PIN. Enter token 1 PIN: », la phrase) et refuse de continuer si elle n'ouvre pas le
 disque. Puis elle fait retaper la clé de secours : « Retape la clé de secours, en la lisant dans Bitwarden :
@@ -484,10 +509,10 @@ virtuelle par `mkinitcpio -P` suivi d'un redémarrage, sur `linux` comme sur `li
 passer les *discards*, ce qui donne son effet à `fstrim.timer` (D71) ; avant `make chiffrement`, la racine
 les refuse.
 
-**Ligne rouge au démarrage.** En machine virtuelle, chaque démarrage affiche « [FAILED] Failed to start
-Early TPM SRK Setup. », dès l'amorçage d'origine, avant que DuneI n'y touche : c'est la puce simulée
-(`swtpm`) avec systemd 262, sans effet sur le déverrouillage. À relever sur `caladan` : `systemctl --failed`
-et `journalctl -b -u systemd-tpm2-setup-early`.
+**Lignes rouges au démarrage.** Avant `make chiffrement`, une machine à puce TPM affiche « [FAILED] Failed to start
+Early TPM SRK Setup. », et sous systemd 263 deux autres unités échouent (`systemd-pcrproduct`, `systemd-pcrlogin@1000`).
+Leurs mesures ne s'initialisent que dans un initramfs systemd, que l'amorçage d'origine n'a pas. Le passage 1 le pose,
+et les trois échecs disparaissent au redémarrage suivant (relevé en machine virtuelle le 24 décembre 2026).
 
 #### Changer la phrase — `make phrase`
 
@@ -525,10 +550,10 @@ session.
 
 Une mise à jour du BIOS qui efface la puce, un effacement de la puce dans le BIOS (« Clear Security Chip » sur
 un ThinkPad), un changement de carte mère, ou le disque déplacé dans une autre machine. Au démarrage :
-« Please enter LUKS2 token PIN » ; la phrase est refusée. Puis « Please enter TPM2 PIN: » ; refusée encore.
-Puis **« Please enter recovery key for disk root: (press TAB for no echo) »** : la clé de secours, lue dans
+« Please enter TPM2 PIN » ; la phrase est refusée, et la même invite revient. Après cinq refus au total (relevé en
+machine virtuelle sous systemd 263 ; deux suffisaient sous systemd 262), vient enfin **« Please enter recovery key for disk root: (press TAB for no echo) »** : la clé de secours, lue dans
 Bitwarden. Le disque s'ouvre ; le journal dit « TPM key integrity check failed. Key enrolled in superblock
-most likely does not belong to this TPM. » Il faut donc deux phrases refusées avant l'invite de la clé.
+most likely does not belong to this TPM. »
 
 Les mêmes invites viennent d'une puce **bloquée** par trop de phrases fausses (voir « Verrouillage de la
 puce ») : après l'ouverture, `sudo journalctl -b | grep -i tpm` tranche. « TPM key integrity check failed »
@@ -551,7 +576,7 @@ inscription de la nouvelle puce, retrait par systemd de l'ancienne inscription.
 
 `make phrase` inscrit la puce avec `--tpm2-pcrs=` et `--tpm2-pcrlock=` vides : sans eux, elle serait liée à
 l'état d'amorçage, et chaque mise à jour du micrologiciel redemanderait la clé de secours. Au redémarrage,
-« Please enter LUKS2 token PIN » revient. Ce chemin sur une puce remise à zéro reste à répéter en machine
+« Please enter TPM2 PIN » revient. Ce chemin sur une puce remise à zéro reste à répéter en machine
 virtuelle (voir « Recette »).
 
 #### Verrouillage de la puce
@@ -564,12 +589,12 @@ seule l'attente débloque), elle se bloque,
 et **la bonne phrase est refusée comme une fausse**. Ce n'est ni le disque ni la phrase qui sont cassés.
 Rien ne l'affiche : seul le journal dit « TPM is in dictionary attack lock-out mode ».
 
-- **Au démarrage**, le signe est l'invite qui change : la bonne phrase refusée à « Please enter LUKS2 token
-  PIN », puis **« Please enter TPM2 PIN: »** (et non plus « LUKS2 token PIN ») : la puce a refusé. La phrase y
-  sera refusée encore ; vient alors l'invite d'une phrase classique : y taper la phrase d'origine tant
-  qu'elle existe (avant le passage 3), sinon la clé de secours, lue dans Bitwarden (« Please enter recovery
-  key for disk root »). Avant le passage 3, répondre ensuite « non » à « Au dernier démarrage, l'invite
-  était-elle celle de la puce (LUKS2 token PIN) ? ».
+- **Au démarrage**, le seul signe est la bonne phrase refusée : « Please enter TPM2 PIN » revient à
+  l'identique, sans message. Continuer à valider jusqu'au cinquième refus : vient alors l'invite de la clé de
+  secours, lue dans Bitwarden (« Please enter recovery key for disk root »), et le disque s'ouvre (relevé en
+  machine virtuelle le 24 décembre 2026, systemd 263, puce bloquée). Avant le passage 3, la phrase d'origine
+  existe encore et ouvre aussi le disque. Avant le passage 3, répondre ensuite « non » à « Au dernier démarrage, l'invite
+  était-elle celle de la puce (un PIN) ? ».
 - **Le blocage s'use seul, machine allumée seulement** : la puce oublie un échec par délai écoulé sous
   tension (1000 s sur la puce simulée), jamais machine éteinte. Ne pas relancer `make chiffrement` ou `make
   phrase` en boucle : chaque essai recompte.
@@ -645,7 +670,7 @@ liste des emplacements avec `sudo systemd-cryptenroll <disque>` (types `password
   `sudo mkinitcpio -P`.
 - **Une puce sans la marque `/var/lib/dunei/chiffrement-puce`, la phrase d'origine encore là** : la marque a
   été effacée, et la preuve du second redémarrage manque. Redémarrer, constater l'invite « Please enter
-  LUKS2 token PIN », puis `echo redemarre | sudo tee /var/lib/dunei/chiffrement-puce` et relancer : le
+  TPM2 PIN », puis `echo redemarre | sudo tee /var/lib/dunei/chiffrement-puce` et relancer : le
   passage 3 éprouve encore la puce avant tout retrait.
 - **Aucune voie d'accès** : impossible sur un système démarré ; relire `--etat`.
 
@@ -3504,19 +3529,27 @@ matériel ne s'y juge pas : empreinte, luminosité et rétroéclairage du clavie
 profils d'énergie, veille, écran externe, sons réels, diode de sourdine et touche étoile ; la puce TPM n'y est
 que simulée. Tout cela se juge sur `caladan`.
 
-- [ ] La phase 1 passe selon ce carnet, depuis l'ISO, et le système démarre ensuite sur son disque
+- [x] La phase 1 passe selon ce carnet, depuis l'ISO, et le système démarre ensuite sur son disque
 - [ ] La phase 2 passe sans aucune commande non écrite : chaque écart au bloc « Phase 2, depuis le dépôt » est consigné, et un seul fait échouer la ligne
-- [ ] `make paquets` termine, et une seconde passe en `--dry-run` n'a plus rien à faire
+- [x] `make paquets` termine, et une seconde passe en `--dry-run` n'a plus rien à faire
 - [ ] `make install` termine sans autre avertissement que ceux que ce carnet annonce, et un second `make install` ne change rien
-- [ ] Après le redémarrage, la session s'ouvre ; `make chiffrement` va jusqu'au bout et la puce simulée ouvre ensuite le disque
-- [ ] Les services de session sont actifs : coque, presse-papiers, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
-- [ ] Les services système sont actifs : `ufw`, `power-profiles-daemon`, `fstrim.timer`, `dunei-precharge.timer` et `reflector.timer` ; seul Bluetooth peut échouer, faute de contrôleur
-- [ ] La coque est démarrée : `qs -c dunei ipc show` répond, la barre et la presqu'île sont à l'écran, et le journal de `dunei-coque` ne montre aucune erreur QML
-- [ ] Les fichiers déployés sont en place : lien de la coque vers le dépôt, fichiers de `~/.config/dunei/`, thèmes de curseurs, et `gsettings` nomme le thème de curseurs réel
-- [ ] Le portail répond sur `color-scheme`, et un aller-retour par `dunei-theme` bascule la coque et kitty
-- [ ] `git diff --exit-code generated/` est vert après `make generes`, et aucun fichier de `generated/` n'est hors de git
-- [ ] `make check` est vert dans la session graphique, après un `df /run/user/$UID`
-- [ ] `fc-match` renvoie Source Sans 3 et SauceCodePro Nerd Font Mono, et Fraunces est trouvée pour l'horloge du verrou
+- [x] Après le redémarrage, la session s'ouvre ; `make chiffrement` va jusqu'au bout et la puce simulée ouvre ensuite le disque
+- [x] Les services de session sont actifs : coque, presse-papiers, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
+- [x] Les services système sont actifs : `ufw`, `power-profiles-daemon`, `fstrim.timer`, `dunei-precharge.timer` et `reflector.timer` ; seul Bluetooth peut échouer, faute de contrôleur
+- [x] La coque est démarrée : `qs -c dunei ipc show` répond, la barre et la presqu'île sont à l'écran, et le journal de `dunei-coque` ne montre aucune erreur QML
+- [x] Les fichiers déployés sont en place : lien de la coque vers le dépôt, fichiers de `~/.config/dunei/`, thèmes de curseurs, et `gsettings` nomme le thème de curseurs réel
+- [x] Le portail répond sur `color-scheme`, et un aller-retour par `dunei-theme` bascule la coque et kitty
+- [x] `git diff --exit-code generated/` est vert après `make generes`, et aucun fichier de `generated/` n'est hors de git
+- [x] `make check` est vert dans la session graphique, après un `df /run/user/$UID`
+- [x] `fc-match` renvoie Source Sans 3 et SauceCodePro Nerd Font Mono, et Fraunces est trouvée pour l'horloge du verrou
+
+**Passée du 22 au 24 décembre 2026**, sur l'ISO du 1er décembre, puis sous systemd 263 et noyau 7.3.10 après un
+`dunei-maj`. Onze lignes sur treize passent. Les deux autres, la phase 2 et `make install`, ont échoué telles
+qu'écrites : `claude` manquait au `PATH`, et deux avertissements n'étaient pas annoncés. Le carnet est corrigé et la
+correction éprouvée sur place (D414), mais la phase 2 corrigée n'a pas été rejouée depuis zéro : JuneI décide si
+elles sont réservées ou rejouées. `make check` y est vert après trois corrections : Quickshell recompilé pour Qt 6.12.1,
+et deux groupes d'essais qui supposaient une carte Wi-Fi et un contrôleur Bluetooth (D415) ; `ReseauParametresTest` y
+est donc sauté. Le secours par la clé, puce bloquée, a été rejoué en plus (D416).
 
 ### Sur `caladan` : la barre et ses indicateurs
 
@@ -3643,6 +3676,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.08 | 2026-12-22 | Retouches d'avant recette (L2-105, D409 à D412) : bouton marche sans effet, lecteur d'empreinte remis à neuf au réveil, écran nu de l'ouverture de session ; deux lignes ajoutées à la recette de sortie |
 | 2.09 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
 | 2.10 | 2026-12-22 | Recette de sortie du lot 2 : les deux lignes de L2-105 validées sur `caladan` ; le clic sur une notification s'éprouve avec un vrai courriel |
+| 2.11 | 2026-12-24 | Recette de sortie du lot 2 en machine virtuelle : onze lignes sur treize ; phase 2 corrigée (D414), essais liés au matériel (D415), invite de la puce sous systemd 263 (D416) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

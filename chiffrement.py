@@ -534,9 +534,9 @@ def retirer_phrase(racine: Path, e: Etat, v: Voies) -> int:
     # Phrase de puce et phrase d'origine sont la même chaîne : seule l'invite vue au démarrage distingue
     # l'ouverture par la puce d'un repli sur la phrase d'origine (invites relevées en machine virtuelle, tâche 5).
     print("Il resterait deux voies : la puce avec ta phrase, et la clé de secours. Au démarrage, la puce "
-          f"demande « Please enter LUKS2 token PIN » ; « Please enter passphrase for disk {e.nom} » est la "
-          "phrase d'origine.")
-    if not demander("Au dernier démarrage, l'invite était-elle celle de la puce (LUKS2 token PIN) ? [o/N] "):
+          "demande un PIN (« Please enter TPM2 PIN », ou « Please enter LUKS2 token PIN » avant systemd 263) ; "
+          f"« Please enter passphrase for disk {e.nom} » est la phrase d'origine.")
+    if not demander("Au dernier démarrage, l'invite était-elle celle de la puce (un PIN) ? [o/N] "):
         print("Rien n'a été retiré. Si la puce n'a pas ouvert le disque, voir la section chiffrement du carnet.")
         return 0
     if not verifier_puce(e.periph, v.puces[0][0]):
