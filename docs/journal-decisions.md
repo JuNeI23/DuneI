@@ -8713,3 +8713,18 @@ dépôt, pour ne pas toucher aux autres projets de la machine ; ce réglage est 
 L'historique git déjà publié et les anciennes descriptions de PR ne sont pas modifiés par cette décision.
 
 *Touché : tout le dépôt, l'atelier, la configuration git locale.*
+
+### D414 · `claude` est joignable avant `make install`, et se connecte après le redémarrage
+
+24 décembre 2026 · recette de sortie du lot 2, accord de JuneI.
+
+Dans la machine virtuelle neuve, la phase 2 du carnet ne passait pas telle qu'écrite : l'installateur de Claude Code pose
+`claude` dans `~/.local/bin`, absent du `PATH` jusqu'à la connexion suivante. `make install` ne posait donc aucun plugin, et
+l'étape `claude`, placée avant le redémarrage, ne trouvait pas la commande.
+
+- **Une ligne `export PATH` suit l'installateur.** Éprouvée sur place : les plugins se posent et `claude` répond. Chercher
+  `claude` hors du `PATH` dans `atelier.py` a été écarté : cela n'aurait pas réparé l'étape suivante.
+- **`claude` passe après le redémarrage**, dans un terminal de la session. La connexion demande d'ouvrir une longue adresse :
+  Firefox s'en charge en session, alors qu'en console il faudrait la recopier à la main.
+
+*Touché : carnet (phase 2).*

@@ -253,16 +253,29 @@ Après le redémarrage, connecté en console avec le compte créé :
     git clone https://github.com/JuNeI23/DuneI ~/DuneI && cd ~/DuneI
     make paquets                                        # paquets.toml → système
     curl -fsSL https://claude.ai/install.sh | bash      # Claude Code, hors pacman
-    gh auth login -s workflow                           # HTTPS, « Yes » à l'identification de git
+    export PATH="$HOME/.local/bin:$PATH"                # claude joignable dès maintenant, pour make install
+    gh auth login -s workflow                           # HTTPS, gh comme aide d'identification de git
     make install                                        # configuration, fichiers système, services, atelier
-    claude                                              # connexion au compte, confiance accordée à ~/DuneI
-    reboot                                              # greetd et le PATH prennent effet ; puis Ctrl + Alt + F3
-    make chiffrement                                    # puce + phrase, clé de secours : deux redémarrages
+    reboot                                              # greetd et le PATH prennent effet
+    claude                                              # dans la session, SUPER + Q : connexion au compte, confiance accordée à ~/DuneI
+    make chiffrement                                    # en console, Ctrl + Alt + F3 : puce + phrase, clé de secours, deux redémarrages
 
 Le Wi-Fi rejoint depuis l'ISO n'est pas repris par le système installé : `archinstall` y pose
 NetworkManager sans profil, et `git clone` échouerait. `nmcli --ask` demande la clé du réseau (option placée
 avant `device`) ; NetworkManager la garde, et la connexion revient seule aux démarrages suivants. Avec un
 câble, rien à faire. `nmtui` fait la même chose par menus.
+
+**`export PATH` avant `make install`** (D414). L'installateur pose `claude` dans `~/.local/bin`, que le `PATH` de cette
+première console ne contient pas : sans cette ligne, `make install` ne pose pas les plugins de Claude Code et
+le signale (« claude est absent du PATH »). Elle ne sert qu'à cette console ; après le redémarrage,
+`/etc/profile.d/dunei-bin.sh` prend le relais.
+
+**`gh auth login`** pose quatre questions, la réponse par défaut convenant à chacune : GitHub.com, navigateur, HTTPS,
+puis « Set up gh as your Git credential helper ». La console n'a pas de navigateur : gh affiche un code, que l'on
+saisit sur `github.com/login/device` depuis un autre appareil, dans le quart d'heure environ.
+
+**`claude` se lance après le redémarrage** (D414), dans un terminal de la session : la connexion passe par une longue
+adresse, que Firefox ouvre de lui-même et qu'il faudrait recopier à la main en console.
 
 `git clone` prend `main`. `make install` refuse les arbres de travail secondaires : le dépôt vit dans
 `~/DuneI`.
@@ -288,7 +301,10 @@ de miroirs, la pose par `sudo install`, puis lance `sudo pacman -Syu`, une synch
 jour partielle. `--dry-run` annonce le dépôt sans l'activer, et les noms de la section ne sont vérifiés qu'une fois
 le dépôt configuré. Un dépôt déclaré pour une autre machine, ou étranger à `paquets.toml`, reste refusé.
 
-Sur une installation neuve, `pacman` pose lui-même deux questions pendant l'installation : le fournisseur
+Sur une installation neuve, `make paquets` commence par poser `fakeroot`, puis construit et pose le paquet local
+`dunei-sans-portail-kde` : deux premières confirmations « Proceed with installation? [Y/n] » (Entrée). La ligne
+« libfakeroot internal error: payload not recognized! » qui peut y paraître est sans conséquence. `pacman` pose
+ensuite deux questions pour le reste des paquets : le fournisseur
 de `qt6-multimedia-backend` (« 1) qt6-multimedia-ffmpeg 2) qt6-multimedia-gstreamer », Entrée choisit le
 premier), puis « Proceed with installation? [Y/n] » (Entrée). La transaction dure plusieurs minutes, et
 `sudo` peut redemander son mot de passe pour les questions qui suivent. L'excédent affiché vient
@@ -334,7 +350,10 @@ après son installation. La transaction suivante échoue alors, et `make paquets
 fois, à chaque connexion (D67). `/etc/profile` le lit en console ; uwsm le reprend pour la session
 graphique, et kitty en hérite. Il prend effet à la connexion suivante : sur une machine neuve,
 `make install` finit par « attention : /home/<utilisateur>/.local/bin n'est pas encore dans le PATH de cette
-session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion », note sans conséquence. Relevé
+session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion », note sans conséquence (`export PATH`
+l'évite). Une seconde note, « login.keyring manque », est normale elle aussi : le trousseau naît au premier
+déverrouillage de la session par la phrase (L2-25). Un `make install` relancé recopie toujours les mêmes fichiers
+générés, à l'identique, et réapplique le thème : ces lignes ne signalent aucun changement. Relevé
 en machine virtuelle : le dossier figure une fois dans le `PATH` de kitty et dans celui d'une console.
 
 **Services système.** `services.toml` est la liste blanche des unités système que DuneI active, sur le
