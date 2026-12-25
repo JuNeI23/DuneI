@@ -1059,5 +1059,21 @@ class DuneiVerrouTest(unittest.TestCase):
         self.assertEqual(self.run_script("--sec", "--sec").returncode, 2)
 
 
+class EcartTest(unittest.TestCase):
+    """L'écart entre l'horloge murale et l'horloge de démarrage ne bouge pas tant que l'heure ne recule pas (D417)."""
+
+    def test_ecart_stable_dans_la_seconde(self):
+        # Le script est lu jusqu'à la définition d'ecart, puis l'écart est relevé pendant plus d'une seconde : tronqué à
+        # la seconde, il varierait de près de 1000 ms et la garde ($RECUL) croirait voir un recul de l'horloge.
+        source = SCRIPT.read_text(encoding="utf-8")
+        fonctions = "\n".join(l for l in source.splitlines() if l.startswith(("maintenant() {", "ecart() {")))
+        recul = int(re.search(r"\bRECUL=(\d+)", source)[1])
+        sortie = subprocess.run(["sh", "-c", fonctions + "\nfor _ in $(seq 40); do ecart; sleep 0.03; done"],
+                                check=True, capture_output=True, text=True, timeout=30).stdout
+        ecarts = [int(e) for e in sortie.split()]
+        self.assertEqual(len(ecarts), 40)
+        self.assertLess(max(ecarts) - min(ecarts), recul)
+
+
 if __name__ == "__main__":
     unittest.main()

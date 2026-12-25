@@ -358,7 +358,9 @@ graphique, et kitty en hérite. Il prend effet à la connexion suivante : sur un
 `make install` finit par « attention : /home/<utilisateur>/.local/bin n'est pas encore dans le PATH de cette
 session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion », note sans conséquence (`export PATH`
 l'évite). Une seconde note, « login.keyring manque », est normale elle aussi : le trousseau naît au premier
-déverrouillage de la session par la phrase (L2-25). Un `make install` relancé recopie toujours les mêmes fichiers
+déverrouillage de la session par la phrase (L2-25). Une troisième l'est aussi, « settings.json existait déjà :
+conservé sous le nom settings.json.avant-dunei » : Claude Code écrit ce fichier quand `make install` pose ses
+plugins, juste avant que le lien de l'atelier ne prenne sa place. Un `make install` relancé recopie toujours les mêmes fichiers
 générés, à l'identique, et réapplique le thème : ces lignes ne signalent aucun changement. Relevé
 en machine virtuelle : le dossier figure une fois dans le `PATH` de kitty et dans celui d'une console.
 

@@ -8755,3 +8755,15 @@ Le secours a été rejoué en entier dans la machine virtuelle, puce bloquée : 
 la clé de secours n'arrive qu'au cinquième refus. La clé ouvre alors le disque. Le carnet décrit ce chemin.
 
 *Touché : `chiffrement.py`, `tests/test_chiffrement.py`, carnet (chiffrement).*
+
+### D417 · L'écart des horloges du verrou se mesure au centième de seconde
+
+25 décembre 2026 · recette de sortie du lot 2, défaut de D410.
+
+À l'ouverture de la machine virtuelle, la coque a été relancée comme « supplantée » alors que l'horloge n'avait pas bougé :
+l'accueil est venu trois secondes plus tard. `dunei-verrou` prouve l'absence de recul en comparant l'heure murale à
+`/proc/uptime`, qu'il tronquait à la seconde : l'écart variait seul de 971 ms, pour 100 ms de tolérance. Selon l'instant du
+démarrage, la garde voyait donc un recul qui n'existait pas. Les centièmes sont désormais comptés, et l'écart ne varie plus
+que de 10 ms. Élargir la tolérance à une seconde a été écarté : un vrai petit recul serait passé.
+
+*Touché : `config/hypr/scripts/dunei-verrou`, `tests/test_dunei_verrou.py`.*
