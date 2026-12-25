@@ -1029,6 +1029,8 @@ class SourceTest(unittest.TestCase):
         self.assertIn("Verrou.saisie.touche(event.key, event.text)", surface)
         self.assertIn("event.accepted = true", surface)
         self.assertRegex(surface, r"focus:\s*true")
+        # Au retour d'une console, Qt ne rend pas le focus : la surface le reprend elle-même (D419).
+        self.assertIn("onActiveFocusChanged: if (!activeFocus) Qt.callLater(clavier.forceActiveFocus)", surface)
         self.assertRegex(self.lire("Verrou/Verrou.qml"), r"surface:\s*Component\s*\{\s*Surface\s*\{\s*\}\s*\}")
         self.assertIn("Surface 1.0 Surface.qml", self.lire("Verrou/qmldir"))
 

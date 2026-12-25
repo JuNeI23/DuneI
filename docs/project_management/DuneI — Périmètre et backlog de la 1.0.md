@@ -2,9 +2,9 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.46. Historique en fin de document.
+Version 2.47. Historique en fin de document.
 
-La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **216 éléments** répartis en **cinq lots**, sur six chantiers.
+La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **217 éléments** répartis en **cinq lots**, sur six chantiers.
 
 Ce document dit ce qui est attendu, dans quel ordre, et à quelle condition c'est terminé. Il ne dit pas à quoi ça ressemble — c'est le rôle de la bible de design. En cas de contradiction : la bible l'emporte sur l'apparence, ce document l'emporte sur le périmètre.
 
@@ -359,6 +359,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L2-103 | C | Fait | Agencement des écrans, suites mineures de la relecture finale de L2-102 — **fait (D393)** : (a) le fichier d'état est relu avant chaque écriture, et copié en `ecrans.lua.copie` quand la coque ne sait pas le lire ; (b) un écran dont la description commence celle d'un autre écran branché est visé par son port |
 | L2-104 | B | Écrit | Course du verrou à l'échéance d'hyprlock — `test_sans_onlocklocked_relais_a_l_echeance` échoue environ une fois sur quarante, sur `main` comme sur la branche de L2-52 : à l'échéance de 2,5 s sans `onLockLocked`, `dunei-verrou` passe parfois par la voie « verrou non pris » (`kill -KILL`) au lieu du relais à la coque qui tient (`kill -TERM`) ; chercher la cause dans le script avant de toucher au test — **fait (D407)** : l'échéance était lue deux fois dans un même tour, par `relayer` puis par le kill ; passée entre les deux, après la sonde de la coque, elle menait au kill au lieu du relais. Elle est lue une seule fois par tour ; reproduit 3 fois sur 30 sous charge forcée avant, 0 sur 60 après |
 | L2-105 | A | Écrit | Retouches avant la recette de sortie du lot 2 (D409 à D412) — **fait, recette validée le 2026-12-22** : bouton marche sans effet ; écran nu au démarrage, jusqu'à la coque ; fprintd remis à neuf au réveil ; heure relue chaque seconde ; glyphe du doigt refusé à 56 px |
+| L2-106 | A | Écrit | Verrou sourd au clavier après un passage en console — **fait (D419)** : la surface du verrou reprend elle-même le clavier que Qt ne rend pas ; éprouvé en machine virtuelle, à revoir sur `caladan` dans la recette de sortie |
 
 ### Lot 3 — la bascule
 
@@ -600,6 +601,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.44 | 2026-12-22 | Ajout de L2-105, retouches avant la recette de sortie du lot 2 (D409 à D412) ; 216 éléments |
 | 2.45 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
 | 2.46 | 2026-12-22 | L2-105 : recette validée sur `caladan` |
+| 2.47 | 2026-12-25 | Ajout de L2-106, verrou sourd après un passage en console, fait (D419) ; 217 éléments |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

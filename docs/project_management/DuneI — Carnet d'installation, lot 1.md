@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.11. Historique en fin de document.
+Version 2.12. Historique en fin de document.
 
 Socle amorçable.
 
@@ -358,7 +358,9 @@ graphique, et kitty en hérite. Il prend effet à la connexion suivante : sur un
 `make install` finit par « attention : /home/<utilisateur>/.local/bin n'est pas encore dans le PATH de cette
 session : /etc/profile.d/dunei-bin.sh l'y met à la prochaine connexion », note sans conséquence (`export PATH`
 l'évite). Une seconde note, « login.keyring manque », est normale elle aussi : le trousseau naît au premier
-déverrouillage de la session par la phrase (L2-25). Un `make install` relancé recopie toujours les mêmes fichiers
+déverrouillage de la session par la phrase (L2-25). Une troisième l'est aussi, « settings.json existait déjà :
+conservé sous le nom settings.json.avant-dunei » : Claude Code écrit ce fichier quand `make install` pose ses
+plugins, juste avant que le lien de l'atelier ne prenne sa place. Un `make install` relancé recopie toujours les mêmes fichiers
 générés, à l'identique, et réapplique le thème : ces lignes ne signalent aucun changement. Relevé
 en machine virtuelle : le dossier figure une fois dans le `PATH` de kitty et dans celui d'une console.
 
@@ -511,8 +513,10 @@ les refuse.
 
 **Lignes rouges au démarrage.** Avant `make chiffrement`, une machine à puce TPM affiche « [FAILED] Failed to start
 Early TPM SRK Setup. », et sous systemd 263 deux autres unités échouent (`systemd-pcrproduct`, `systemd-pcrlogin@1000`).
-Leurs mesures ne s'initialisent que dans un initramfs systemd, que l'amorçage d'origine n'a pas. Le passage 1 le pose,
-et les trois échecs disparaissent au redémarrage suivant (relevé en machine virtuelle le 24 décembre 2026).
+Leurs mesures ne s'initialisent que dans un initramfs systemd, que l'amorçage d'origine n'a pas ; le passage 1 le pose.
+Ces lignes peuvent encore revenir à certains démarrages, quand systemd 263 interroge la puce avant qu'udev l'ait
+préparée (« udev has not processed the TPM2 device yet »), puis manquer au suivant. L'ouverture du disque n'est pas
+touchée, et il n'y a rien à faire (relevé en machine virtuelle les 24 et 25 décembre 2026).
 
 #### Changer la phrase — `make phrase`
 
@@ -1649,6 +1653,7 @@ disque et non dans `/tmp`, qui tient en mémoire vive, avec quatre compilations 
 ```sh
 git clone https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git ~/.cache/dunei-construction/quickshell
 cd ~/.cache/dunei-construction/quickshell
+sed -i -e 's|^source=.*|source=("$pkgname::git+$url#commit=4f508be500dea6e5732cc3d50382a0048b17e7b1")|' -e "s|^sha256sums=.*|sha256sums=('SKIP')|" PKGBUILD
 sudo pacman -S --needed --asdeps cli11 cmake ninja vulkan-headers gcc pkgconf debugedit
 CMAKE_BUILD_PARALLEL_LEVEL=4 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 nice -n 19 makepkg -f
 sudo pacman -U quickshell-<version>-x86_64.pkg.tar.zst
@@ -1656,6 +1661,13 @@ systemctl --user restart dunei-coque
 ```
 
 Le paquet garde le numéro de version officiel : la prochaine publication d'Arch le remplace d'elle-même.
+
+**Le `sed` et la somme de contrôle (D418).** Depuis le 25 décembre 2026, le site de Quickshell sert la même archive sous un
+autre nom de dossier : sa somme ne correspond plus à celle du `PKGBUILD` d'Arch, et `makepkg` s'arrête. Le `sed` prend le
+code par l'identifiant de commit de la version 0.3.2, qui en fige le contenu ; il a été comparé, fichier par fichier, à
+l'archive dont la somme avait été vérifiée. Il ne vaut que pour cette version : pour une autre, reprendre le commit de son
+étiquette (`git ls-remote <url> 'refs/tags/v<version>^{}'`), et essayer d'abord sans lui. **Une somme fausse ne se contourne
+jamais sans cette comparaison.**
 
 ### Fichiers et chemins
 
@@ -3530,9 +3542,9 @@ profils d'énergie, veille, écran externe, sons réels, diode de sourdine et to
 que simulée. Tout cela se juge sur `caladan`.
 
 - [x] La phase 1 passe selon ce carnet, depuis l'ISO, et le système démarre ensuite sur son disque
-- [ ] La phase 2 passe sans aucune commande non écrite : chaque écart au bloc « Phase 2, depuis le dépôt » est consigné, et un seul fait échouer la ligne
+- [x] La phase 2 passe sans aucune commande non écrite : chaque écart au bloc « Phase 2, depuis le dépôt » est consigné, et un seul fait échouer la ligne
 - [x] `make paquets` termine, et une seconde passe en `--dry-run` n'a plus rien à faire
-- [ ] `make install` termine sans autre avertissement que ceux que ce carnet annonce, et un second `make install` ne change rien
+- [x] `make install` termine sans autre avertissement que ceux que ce carnet annonce, et un second `make install` ne change rien
 - [x] Après le redémarrage, la session s'ouvre ; `make chiffrement` va jusqu'au bout et la puce simulée ouvre ensuite le disque
 - [x] Les services de session sont actifs : coque, presse-papiers, `hypridle`, trousseau et agent SSH ; `dunei-theme.path` attend ; `nm-applet` est absent
 - [x] Les services système sont actifs : `ufw`, `power-profiles-daemon`, `fstrim.timer`, `dunei-precharge.timer` et `reflector.timer` ; seul Bluetooth peut échouer, faute de contrôleur
@@ -3543,13 +3555,23 @@ que simulée. Tout cela se juge sur `caladan`.
 - [x] `make check` est vert dans la session graphique, après un `df /run/user/$UID`
 - [x] `fc-match` renvoie Source Sans 3 et SauceCodePro Nerd Font Mono, et Fraunces est trouvée pour l'horloge du verrou
 
-**Passée du 22 au 24 décembre 2026**, sur l'ISO du 1er décembre, puis sous systemd 263 et noyau 7.3.10 après un
-`dunei-maj`. Onze lignes sur treize passent. Les deux autres, la phase 2 et `make install`, ont échoué telles
-qu'écrites : `claude` manquait au `PATH`, et deux avertissements n'étaient pas annoncés. Le carnet est corrigé et la
-correction éprouvée sur place (D414), mais la phase 2 corrigée n'a pas été rejouée depuis zéro : JuneI décide si
-elles sont réservées ou rejouées. `make check` y est vert après trois corrections : Quickshell recompilé pour Qt 6.12.1,
-et deux groupes d'essais qui supposaient une carte Wi-Fi et un contrôleur Bluetooth (D415) ; `ReseauParametresTest` y
-est donc sauté. Le secours par la clé, puce bloquée, a été rejoué en plus (D416).
+**Passée du 22 au 25 décembre 2026**, sur l'ISO du 1er décembre, en deux installations depuis zéro. La première, mise
+à jour en cours de route vers systemd 263 et le noyau 7.3.10, a validé onze lignes sur treize : `claude` manquait au
+`PATH` et deux avertissements n'étaient pas annoncés (D414). JuneI a demandé de rejouer l'installation avec le carnet
+corrigé plutôt que de réserver les deux lignes.
+
+La seconde passe valide la phase 2 et `make install` : aucune commande non écrite, aucun avertissement non annoncé. Un
+second `make install`, en session, ne fait que ses quatorze actions habituelles, qui reposent des fichiers identiques.
+`make check` y est vert d'un seul passage (2847 essais ; `ReseauParametresTest` sauté, faute de carte Wi-Fi, D415).
+Elle a aussi trouvé :
+
+- une note de `make install` que ce carnet n'annonçait pas, la copie `settings.json.avant-dunei` : elle l'est
+  désormais, en phase 2 ;
+- la coque relancée à tort au premier démarrage, corrigée (D417) ;
+- la recompilation de Quickshell arrêtée par une archive amont réemballée, corrigée (D418) ;
+- le verrou sourd au clavier après un passage en console, corrigé (L2-106, D419).
+
+Le secours par la clé, puce bloquée, a été rejoué en plus lors de la première passe (D416).
 
 ### Sur `caladan` : la barre et ses indicateurs
 
@@ -3580,6 +3602,7 @@ est donc sauté. Le secours par la clé, puce bloquée, a été rejoué en plus 
 ### Sur `caladan` : le verrou, l'authentification et la déconnexion
 
 - [ ] `SUPER + L` fait tomber le verrou ; un mauvais mot de passe est signalé, le bon déverrouille (L2-22, L2-104)
+- [ ] Session verrouillée, un aller-retour en console (`Ctrl + Alt + F3`, puis `Ctrl + Alt + F1`) laisse le verrou répondre au clavier (L2-106)
 - [ ] Le doigt déverrouille le verrou, et `sudo` accepte le doigt ou le mot de passe (L2-37)
 - [ ] `pkexec true` ouvre l'îlot d'autorisation, et une annulation ne coûte aucun essai à faillock ; Claude annonce le risque avant cet essai, qui touche PAM (L2-24)
 - [ ] Après un verrou, le trousseau est ouvert et `secret-tool lookup` ne demande rien (L2-25)
@@ -3677,6 +3700,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.09 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
 | 2.10 | 2026-12-22 | Recette de sortie du lot 2 : les deux lignes de L2-105 validées sur `caladan` ; le clic sur une notification s'éprouve avec un vrai courriel |
 | 2.11 | 2026-12-24 | Recette de sortie du lot 2 en machine virtuelle : onze lignes sur treize ; phase 2 corrigée (D414), essais liés au matériel (D415), invite de la puce sous systemd 263 (D416) |
+| 2.12 | 2026-12-25 | Recette de sortie du lot 2 : seconde installation depuis zéro, les treize lignes en machine virtuelle passent ; lignes rouges de la puce TPM précisées ; aller-retour en console ajouté à la recette de `caladan` (D417 à D419) |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

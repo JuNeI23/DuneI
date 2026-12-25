@@ -8755,3 +8755,48 @@ Le secours a été rejoué en entier dans la machine virtuelle, puce bloquée : 
 la clé de secours n'arrive qu'au cinquième refus. La clé ouvre alors le disque. Le carnet décrit ce chemin.
 
 *Touché : `chiffrement.py`, `tests/test_chiffrement.py`, carnet (chiffrement).*
+
+### D417 · L'écart des horloges du verrou se mesure au centième de seconde
+
+25 décembre 2026 · recette de sortie du lot 2, défaut de D410.
+
+À l'ouverture de la machine virtuelle, la coque a été relancée comme « supplantée » alors que l'horloge n'avait pas bougé :
+l'accueil est venu trois secondes plus tard. `dunei-verrou` prouve l'absence de recul en comparant l'heure murale à
+`/proc/uptime`, qu'il tronquait à la seconde : l'écart variait seul de 971 ms, pour 100 ms de tolérance. Selon l'instant du
+démarrage, la garde voyait donc un recul qui n'existait pas. Les centièmes sont désormais comptés, et l'écart ne varie plus
+que de 10 ms. Élargir la tolérance à une seconde a été écarté : un vrai petit recul serait passé.
+
+*Touché : `config/hypr/scripts/dunei-verrou`, `tests/test_dunei_verrou.py`.*
+
+### D418 · Quickshell se recompile depuis son commit, non depuis son archive
+
+25 décembre 2026 · recette de sortie du lot 2.
+
+La recompilation de Quickshell s'est arrêtée sur une somme de contrôle fausse, alors qu'elle passait la veille. L'archive
+servie par le site amont a changé : seul le nom du dossier racine diffère, ses 587 fichiers sont identiques à ceux de
+l'archive vérifiée le 3 décembre. La procédure prend désormais le code au commit `4f508be`, celui de l'étiquette `v0.3.2`,
+dont le contenu a été comparé de la même façon : l'identifiant fige le contenu, quelle que soit la façon de l'emballer.
+
+*Touché : carnet (tokens de la coque, Quickshell après une montée de Qt).*
+
+### D419 · La surface du verrou reprend elle-même le clavier au retour d'une console
+
+25 décembre 2026 · L2-106, recette de sortie du lot 2.
+
+- **Défaut.** Session verrouillée par la coque, un aller-retour vers une console (`Ctrl + Alt + F3`, puis
+  `Ctrl + Alt + F1`) laissait le verrou sourd : plus aucune touche, donc plus de mot de passe. `hyprlock` seul n'a pas ce
+  défaut. Le secours était de relancer `dunei-coque` depuis la console.
+- **Cause.** Elle est dans Qt 6.12.1. En partant, le clavier disparaît du poste et Qt retire le focus à la fenêtre, sans
+  oublier quelle surface l'avait. Au retour, Hyprland rend le clavier à la même surface et lui envoie les touches (relevé
+  dans la trace Wayland), mais Qt, croyant que rien n'a changé, ne rend pas le focus : la fenêtre reçoit les touches sans
+  élément actif pour les prendre.
+- **Décision.** L'élément clavier de `Surface.qml` redemande le focus au tour de boucle suivant chaque perte. Une surface
+  à laquelle le compositeur n'envoie aucune touche n'en reçoit pas davantage : la sûreté du verrou ne change pas.
+- **Écarté.** Relancer la coque au retour de console : le verrou passerait un temps à `hyprlock`, pour un défaut d'une
+  ligne. Corriger Qt : le paquet serait à refaire à chaque mise à jour.
+- **Preuve.** En machine virtuelle, où le défaut se reproduisait à chaque essai : retour après 62 secondes, puis deux
+  allers-retours sous un même verrou ; les touches s'affichent, l'heure est à jour et le mot de passe ouvre la session.
+- **Limite.** D'après le code de Qt, toute fenêtre Qt qui tenait le clavier au départ peut être touchée ; hors du verrou,
+  donner le clavier à une autre fenêtre puis revenir suffit. Rien n'est ajouté pour ces cas.
+
+*Touché : `coque/Verrou/Surface.qml`, `tests/test_verrou.py`, carnet, backlog, notes de direction.*

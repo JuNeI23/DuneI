@@ -85,7 +85,9 @@ maintenant() { date +%s%3N; }
 # ecart — écart entre l'horloge murale et l'horloge de démarrage, qui ne recule jamais, veille comprise.
 # Entrées : aucune. Sortie : l'écart en ms ; il baisse quand l'horloge murale recule. Erreurs : /proc/uptime illisible
 # → l'heure murale seule. Dépendances : maintenant ; /proc/uptime (centièmes de seconde).
-ecart() { u=0.00; read -r u _ </proc/uptime; echo $(($(maintenant) - ${u%.*} * 1000)); }
+# Les centièmes comptent : tronqué à la seconde, l'écart varierait de près de 1000 ms et simulerait un recul (D417). Le 1
+# placé devant eux évite que « 08 » soit lu en octal.
+ecart() { u=0.00; read -r u _ </proc/uptime; echo $(($(maintenant) - ${u%.*} * 1000 - (1${u#*.} - 100) * 10)); }
 
 # journal — écrit un message au journal système, sous l'étiquette du lanceur, en 0,2 s au plus : un journald saturé
 # (socket /dev/log pleine, bloquante) ne retarde jamais un verrou. Entrées : le message. Sortie : aucune.
