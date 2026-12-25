@@ -8778,3 +8778,25 @@ l'archive vérifiée le 3 décembre. La procédure prend désormais le code au c
 dont le contenu a été comparé de la même façon : l'identifiant fige le contenu, quelle que soit la façon de l'emballer.
 
 *Touché : carnet (tokens de la coque, Quickshell après une montée de Qt).*
+
+### D419 · La surface du verrou reprend elle-même le clavier au retour d'une console
+
+25 décembre 2026 · L2-106, recette de sortie du lot 2.
+
+- **Défaut.** Session verrouillée par la coque, un aller-retour vers une console (`Ctrl + Alt + F3`, puis
+  `Ctrl + Alt + F1`) laissait le verrou sourd : plus aucune touche, donc plus de mot de passe. `hyprlock` seul n'a pas ce
+  défaut. Le secours était de relancer `dunei-coque` depuis la console.
+- **Cause.** Elle est dans Qt 6.12.1. En partant, le clavier disparaît du poste et Qt retire le focus à la fenêtre, sans
+  oublier quelle surface l'avait. Au retour, Hyprland rend le clavier à la même surface et lui envoie les touches (relevé
+  dans la trace Wayland), mais Qt, croyant que rien n'a changé, ne rend pas le focus : la fenêtre reçoit les touches sans
+  élément actif pour les prendre.
+- **Décision.** L'élément clavier de `Surface.qml` redemande le focus au tour de boucle suivant chaque perte. Une surface
+  à laquelle le compositeur n'envoie aucune touche n'en reçoit pas davantage : la sûreté du verrou ne change pas.
+- **Écarté.** Relancer la coque au retour de console : le verrou passerait un temps à `hyprlock`, pour un défaut d'une
+  ligne. Corriger Qt : le paquet serait à refaire à chaque mise à jour.
+- **Preuve.** En machine virtuelle, où le défaut se reproduisait à chaque essai : retour après 62 secondes, puis deux
+  allers-retours sous un même verrou ; les touches s'affichent, l'heure est à jour et le mot de passe ouvre la session.
+- **Limite.** D'après le code de Qt, toute fenêtre Qt qui tenait le clavier au départ peut être touchée ; hors du verrou,
+  donner le clavier à une autre fenêtre puis revenir suffit. Rien n'est ajouté pour ces cas.
+
+*Touché : `coque/Verrou/Surface.qml`, `tests/test_verrou.py`, carnet, backlog, notes de direction.*

@@ -19,8 +19,18 @@ WlSessionLockSurface {
     color: Theme.color?.surfaceBase ?? "transparent"
 
     Item {
+        id: clavier
+
         anchors.fill: parent
         focus: true
+
+        // onActiveFocusChanged — reprend le clavier dès qu'il est perdu. Au passage en console, le clavier disparaît et Qt
+        // retire le focus à la fenêtre ; au retour, le compositeur le rend à la même surface, mais Qt (6.12) la croit
+        // déjà servie et ne le rend pas : les touches arrivent à une fenêtre sans élément actif, et le verrou reste
+        // sourd (D419). La reprise attend le tour de boucle suivant : ici, Qt n'a pas fini de retirer le focus.
+        // Entrées, sortie : aucune. Erreurs : aucune ; une surface sans clavier ne reçoit de toute façon aucune touche.
+        // Dépendances : aucune.
+        onActiveFocusChanged: if (!activeFocus) Qt.callLater(clavier.forceActiveFocus)
 
         // Keys.onPressed — transmet chaque touche à la saisie du verrou et relance une empreinte arrêtée (la reprise
         // après une veille passe par la première touche). Entrée : event (key, text). Sortie : aucune, l'événement est
