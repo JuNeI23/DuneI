@@ -8767,3 +8767,14 @@ démarrage, la garde voyait donc un recul qui n'existait pas. Les centièmes son
 que de 10 ms. Élargir la tolérance à une seconde a été écarté : un vrai petit recul serait passé.
 
 *Touché : `config/hypr/scripts/dunei-verrou`, `tests/test_dunei_verrou.py`.*
+
+### D418 · Quickshell se recompile depuis son commit, non depuis son archive
+
+25 décembre 2026 · recette de sortie du lot 2.
+
+La recompilation de Quickshell s'est arrêtée sur une somme de contrôle fausse, alors qu'elle passait la veille. L'archive
+servie par le site amont a changé : seul le nom du dossier racine diffère, ses 587 fichiers sont identiques à ceux de
+l'archive vérifiée le 3 décembre. La procédure prend désormais le code au commit `4f508be`, celui de l'étiquette `v0.3.2`,
+dont le contenu a été comparé de la même façon : l'identifiant fige le contenu, quelle que soit la façon de l'emballer.
+
+*Touché : carnet (tokens de la coque, Quickshell après une montée de Qt).*

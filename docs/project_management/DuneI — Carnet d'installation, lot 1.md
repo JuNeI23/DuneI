@@ -1651,6 +1651,7 @@ disque et non dans `/tmp`, qui tient en mémoire vive, avec quatre compilations 
 ```sh
 git clone https://gitlab.archlinux.org/archlinux/packaging/packages/quickshell.git ~/.cache/dunei-construction/quickshell
 cd ~/.cache/dunei-construction/quickshell
+sed -i -e 's|^source=.*|source=("$pkgname::git+$url#commit=4f508be500dea6e5732cc3d50382a0048b17e7b1")|' -e "s|^sha256sums=.*|sha256sums=('SKIP')|" PKGBUILD
 sudo pacman -S --needed --asdeps cli11 cmake ninja vulkan-headers gcc pkgconf debugedit
 CMAKE_BUILD_PARALLEL_LEVEL=4 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 nice -n 19 makepkg -f
 sudo pacman -U quickshell-<version>-x86_64.pkg.tar.zst
@@ -1658,6 +1659,13 @@ systemctl --user restart dunei-coque
 ```
 
 Le paquet garde le numéro de version officiel : la prochaine publication d'Arch le remplace d'elle-même.
+
+**Le `sed` et la somme de contrôle (D418).** Depuis le 25 décembre 2026, le site de Quickshell sert la même archive sous un
+autre nom de dossier : sa somme ne correspond plus à celle du `PKGBUILD` d'Arch, et `makepkg` s'arrête. Le `sed` prend le
+code par l'identifiant de commit de la version 0.3.2, qui en fige le contenu ; il a été comparé, fichier par fichier, à
+l'archive dont la somme avait été vérifiée. Il ne vaut que pour cette version : pour une autre, reprendre le commit de son
+étiquette (`git ls-remote <url> 'refs/tags/v<version>^{}'`), et essayer d'abord sans lui. **Une somme fausse ne se contourne
+jamais sans cette comparaison.**
 
 ### Fichiers et chemins
 
