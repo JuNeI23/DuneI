@@ -8800,3 +8800,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   donner le clavier à une autre fenêtre puis revenir suffit. Rien n'est ajouté pour ces cas.
 
 *Touché : `coque/Verrou/Surface.qml`, `tests/test_verrou.py`, carnet, backlog, notes de direction.*
+
+### D420 · Lot 2 clos : l'usage quotidien vaut recette sur `caladan`
+
+25 décembre 2026 · recette de sortie du lot 2.
+
+- **Décision.** JuneI valide en entier la moitié de la recette qui se passe sur `caladan`, sans la rejouer ligne à ligne, et
+  l'étiquette `lot2` est posée.
+- **Raison.** Chaque fonction a déjà été éprouvée à sa livraison, et JuneI utilise la coque au quotidien : refaire la liste
+  n'apprendrait rien. L'installation, elle, ne sert pas tous les jours ; elle a été rejouée depuis zéro en machine virtuelle.
+- **Périmètre.** Trois points avaient été signalés à JuneI comme sans validation claire : le verrou au retour d'une console
+  sur `caladan` (D419), le clic sur la notification d'un vrai courriel (D182), et la veille avec l'écran externe. JuneI les
+  valide avec le reste ; aucun relevé n'en a été fait ce jour-là. Les autres réserves du carnet sont reconduites.
+- **Pour les lots suivants.** La recette de sortie ne reprend que ce qui n'a pas été validé à sa livraison.
+
+*Touché : carnet, backlog, notes de direction.*

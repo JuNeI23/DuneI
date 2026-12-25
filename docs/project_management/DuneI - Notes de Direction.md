@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.39. Historique en fin de document.
+Version 2.40. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -886,6 +886,8 @@ La moitié en machine virtuelle de la recette de sortie est passée du 22 au 24 
 
 JuneI a choisi de rejouer l'installation depuis zéro : les treize lignes de la moitié en machine virtuelle passent, le 25 décembre 2026. Cette seconde passe a trouvé trois autres défauts, corrigés : la coque relancée à tort au démarrage (D417), la recompilation de Quickshell bloquée par une archive amont réemballée (D418), et l'écran de verrouillage qui n'acceptait plus le mot de passe après un passage en console (L2-106, D419). Prochaine étape : JuneI redémarre `caladan` sous systemd 263, puis la recette visuelle s'y passe groupe par groupe, en commençant par la barre, et mène à l'étiquette `lot2`.
 
+Le lot 2 est clos le 25 décembre 2026 (D420). JuneI a validé en entier la recette sur `caladan` sans la rejouer : chaque fonction avait déjà été éprouvée à sa livraison, et la coque lui sert au quotidien. L'étiquette `lot2` est posée. Prochaine étape : ouvrir le lot 3, la bascule, par les portails de bureau et le partage d'écran (L3-01 à L3-04), dont dépendent le navigateur et la visioconférence.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -926,6 +928,7 @@ JuneI a choisi de rejouer l'installation depuis zéro : les treize lignes de la 
 | 2.37 | 2026-12-22 | L2-105 : recette validée, PR #127 fusionnée ; prochaine étape : la recette de sortie du lot 2, en machine virtuelle |
 | 2.38 | 2026-12-24 | Recette de sortie du lot 2 : moitié en machine virtuelle passée, onze lignes sur treize ; prochaine étape : décision sur les deux lignes restantes, puis recette sur `caladan` |
 | 2.39 | 2026-12-25 | Recette de sortie du lot 2 : moitié en machine virtuelle passée en entier, L2-106 fait (D417 à D419) ; prochaine étape : redémarrage puis recette sur `caladan` |
+| 2.40 | 2026-12-25 | Lot 2 clos (D420), étiquette `lot2` ; prochaine étape : le lot 3, par les portails de bureau (L3-01 à L3-04) |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |
