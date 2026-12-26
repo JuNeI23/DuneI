@@ -140,8 +140,8 @@ de type `VideoSource` ; `EtatPartage.arreter(id)`, qui lance `pw-cli destroy <id
 **Fichiers :** créer `config/hypr/xdph.conf`, `coque/outils/partage-banc.sh` ; modifier `deploy.py`, `tests/test_deploy.py`.
 
 - [ ] Écrire les tests du déploiement : `xdph.conf` copié et `xdg-desktop-portal-hyprland.service` redémarré s'il change,
-  ni l'un ni l'autre sinon ; un fichier étranger est refusé. `dunei-partage` y figure par son chemin absolu, substitué à
-  la pose, car le portail n'a pas `~/.local/bin` dans son `PATH`, à vérifier.
+  ni l'un ni l'autre sinon ; un fichier étranger est refusé. `dunei-partage` y figure par son seul nom : le
+  portail en service a `~/.local/bin` dans son `PATH` (relevé le 2026-12-26), et le banc le confirme.
 - [ ] Les voir échouer, généraliser `PORTAIL` en une liste de triplets (source, cible, service), les voir passer.
 - [ ] Banc sur bus privé, avec le vrai script et le vrai portail : écran, fenêtre, zone, refus, coque absente.
 - [ ] Commit.
