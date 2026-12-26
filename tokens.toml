@@ -355,15 +355,17 @@ halo_reach = 0.75            # portée du halo, en part du côté
 namespaces = ["dunei-barre", "dunei-attention", "dunei-presquile", "dunei-popovers", "dunei-notifications", "dunei-panneau",
               "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
               "dunei-attention-autorisation", "dunei-verrou", "dunei-raccourcis",
-              "dunei-presse-papiers", "dunei-encart"]   # calques de la coque floutés ; un namespace par client de Scene
+              "dunei-presse-papiers", "dunei-encart", "dunei-attention-partage"]   # calques de la coque floutés ; un namespace par client de Scene
                                                                   # (L2-80, L2-81) ; le bloc du verrou, pour le verre de sa presqu'île (L2-22) ;
                                                                   # l'encoche de l'aide-mémoire des raccourcis (L2-28) ;
                                                                   # l'encoche gauche de l'historique du presse-papiers (L2-31)
-                                                                  # la plaque des pastilles de fenêtre (L2-42)
+                                                                  # la plaque des pastilles de fenêtre (L2-42) ; le choix de partage d'écran (L3-02)
 xray = ["dunei-barre"]       # flou du seul fond ; jamais un calque qui porte de l'E3
 fondu = ["dunei-attention", "dunei-attention-selecteur", "dunei-attention-deconnexion", "dunei-attention-lanceur",
-         "dunei-attention-autorisation"]   # calques qui apparaissent et disparaissent en fondu seul, sans le popin de layersIn/layersOut
+         "dunei-attention-autorisation", "dunei-attention-partage"]   # calques qui apparaissent et disparaissent en fondu seul, sans le popin de layersIn/layersOut
 ignore_alpha = 0.58          # > shade_opacity et scrim (jamais floutés), < opacité minimale du verre (0,60, D103)
+voile_flou = ["dunei-attention-partage"]   # calques dont le voile lui-même est flouté : titre et onglets posés à nu (L3-02)
+ignore_alpha_voile = 0.3     # leur seuil, sous render.scrim_opacity
 blur_size = 8
 blur_passes = 2
 e2_opacity = 1.0             # opacité du verre de l'élévation 2 (la nuit : opaque, plus beau sur fonds sombres)

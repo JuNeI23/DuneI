@@ -69,8 +69,9 @@ def _validate_glass(raw: dict) -> None:
     Sortie : aucune.
     Erreurs : ValueError si glass.ignore_alpha ne dépasse pas l'ombrage d'élévation ni le voile
               (render.scrim_opacity), qui ne doivent jamais être floutés, si elle atteint l'opacité
-              minimale du verre sur tous les moments (la config Hyprland est unique), ou si glass.xray ou
-              glass.fondu nomme un calque absent de glass.namespaces.
+              minimale du verre sur tous les moments (la config Hyprland est unique), si glass.ignore_alpha_voile,
+              seuil des calques de glass.voile_flou, n'est pas entre 0 et l'opacité du voile, ou si glass.xray,
+              glass.fondu ou glass.voile_flou nomme un calque absent de glass.namespaces.
     Dépendances : aucune.
     """
     g = raw["glass"]
@@ -81,7 +82,10 @@ def _validate_glass(raw: dict) -> None:
     if not plancher < g["ignore_alpha"] < plafond:
         raise ValueError(f"glass.ignore_alpha = {g['ignore_alpha']} : doit dépasser {plancher} (ombre, voile) "
                          f"et rester sous {plafond} (verre)")
-    for cle in ("xray", "fondu"):
+    if not 0 < g["ignore_alpha_voile"] < raw["render"]["scrim_opacity"]:
+        raise ValueError(f"glass.ignore_alpha_voile = {g['ignore_alpha_voile']} : doit rester entre 0 et "
+                         f"{raw['render']['scrim_opacity']} (voile)")
+    for cle in ("xray", "fondu", "voile_flou"):
         if horsliste := [n for n in g.get(cle, []) if n not in g["namespaces"]]:
             raise ValueError(f"glass.{cle} = {horsliste} : calques absents de glass.namespaces {g['namespaces']}")
 
@@ -179,6 +183,7 @@ def emit_layer_rules(model: dict) -> str:
     Entrée : model — sortie de model.resolve.
     Sortie : contenu de hyprland-layers.lua (une liste Lua retournée, appliquée par modules/regles.lua),
              une règle par calque de glass.namespaces : flou, flou des popups, seuil d'alpha ignoré
+             (plus bas pour les calques de glass.voile_flou, dont le voile est flouté)
              et, pour les calques de glass.xray seulement, flou du fond seul ; pour ceux de glass.fondu,
              l'animation « fade » (apparition et disparition en fondu, sans le popin des calques) ; puis la règle du fond d'écran
              ([bureau].namespace), sans flou, qui retire seulement l'animation d'apparition du calque.
@@ -188,7 +193,7 @@ def emit_layer_rules(model: dict) -> str:
     g = model["raw"]["glass"]
     _validate_glass(model["raw"])
     rules = [f'    {{ name = "dunei-verre-{ns}", match = {{ namespace = "^{ns}$" }}, blur = true, '
-             f'blur_popups = true, ignore_alpha = {g["ignore_alpha"]}, xray = {str(ns in g["xray"]).lower()}'
+             f'blur_popups = true, ignore_alpha = {g["ignore_alpha_voile" if ns in g["voile_flou"] else "ignore_alpha"]}, xray = {str(ns in g["xray"]).lower()}'
              f'{", animation = \"fade\"" if ns in g.get("fondu", []) else ""} }},'
              for ns in g["namespaces"]]
     fond = model["raw"]["bureau"]["namespace"]

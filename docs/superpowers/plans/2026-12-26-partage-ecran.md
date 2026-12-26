@@ -98,14 +98,14 @@ et leurs liens, `tests/test_partage.py` ; modifier `coque/shell.qml` (réveil du
 **Consomme :** `C.Scene.executer`, `C.VignetteFenetre` (`anneau` et `survolActif` faux), `Theme.selecteur`,
 `selecteur.js` (`largeur`, `decalage`), `ScreencopyView` pour la vignette d'écran.
 
-- [ ] Écrire les tests : ouverture sur « Écran » sans fenêtre ; Tab et Maj + Tab bouclent sur les trois onglets ; les
+- [x] Écrire les tests : ouverture sur « Écran » sans fenêtre ; Tab et Maj + Tab bouclent sur les trois onglets ; les
   flèches bornent l'index ; un clic partage ; un clic sur le voile refuse ; la réponse part après le retrait du calque.
-- [ ] Les voir échouer, écrire le cadre selon la maquette (titre à l'échelon 5, onglets en texte seul :
+- [x] Les voir échouer, écrire le cadre selon la maquette (titre à l'échelon 5, onglets en texte seul :
   `bureau.texteClair` pour l'actif, `texteClairSurvol` pour les autres, fondu au ressort `state` ; le contenu d'un onglet
   à l'autre se croise en fondu), les voir passer.
-- [ ] `make tokens`, `make golden` ; vérifier que seules les lignes du nouveau namespace changent.
-- [ ] Capturer la scène réelle sur le bureau 4, en nuit et en jour, et la comparer à la maquette.
-- [ ] Commit.
+- [x] `make tokens`, `make golden` ; vérifier que seules les lignes du nouveau namespace changent.
+- [x] Capturer la scène réelle sur le bureau 4, en nuit et en jour, et la comparer à la maquette.
+- [x] Commit.
 
 ### Tâche 4 : la zone
 

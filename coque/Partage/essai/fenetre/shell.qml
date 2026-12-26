@@ -1,3 +1,5 @@
+//@ pragma IconTheme DuneI
+//@ pragma Env QSG_DISTANCEFIELD_ANTIALIASING=gray
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -7,24 +9,82 @@ import "Partage"
 
 // Coque d'essai du partage d'écran (L3-02), dans la vraie session Wayland, sans jamais prendre le clavier.
 // Rôle : charge le singleton EtatPartage, ouvre sa prise au chemin de l'essai (jamais celui de la coque de session) et
-// nourrit l'état de fausses fenêtres. tests/test_partage.py (PriseTest) la pilote, avec le vrai script dunei-partage.
-// Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; DUNEI_ESSAI_PRISE, le chemin de la prise ; IPC « essai » : injecter,
-// verrouiller, recharger. Sortie : « essai : prêt » au démarrage et à chaque rechargement. Erreurs : celles
+// nourrit l'état de fausses fenêtres. Le clavier exclusif est coupé et le pointeur réel de JuneI est retiré de la
+// fenêtre (masque d'entrée vide). tests/test_partage.py (PriseTest, SceneTest) la pilote, avec le vrai script.
+// Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; DUNEI_ESSAI_PRISE, le chemin de la prise ;
+// DUNEI_ESSAI_FENETRE, non vide pour construire la scène ; IPC « essai » : pret, injecter, verrouiller, recharger, cadre,
+// cliquer, voile, attention, hatif. Sortie : « essai : prêt » au démarrage et à chaque rechargement. Erreurs : celles
 // d'EtatPartage, dans le journal. Dépendances : quickshell ≥ 0.3, Partage, Composants ; liens essai/fenetre/ vers les
 // modules, car Quickshell ne suit pas les imports hors du dossier de la coque.
 ShellRoot {
+    id: essai
+
+    // Presser Entrée à l'instant même où le choix s'ouvre (voir hatif).
+    property bool frappeHative: false
+
     // Component.onCompleted — nourrit l'état de deux fausses fenêtres, ouvre la prise et signale que la coque est prête.
     // Entrées : aucune. Sortie : la ligne « essai : prêt ». Erreurs : aucune. Dépendances : EtatPartage, Quickshell.env.
     Component.onCompleted: {
         EtatPartage.source = [
             { adresse: "b1", classe: "kitty", titre: "Terminal", bureau: "1", historique: 1 },
             { adresse: "b2", classe: "firefox", titre: "DuneI — Firefox", bureau: "2", historique: 0 }]
+        EtatPartage.clavierExclusif = false
+        EtatPartage.fenetree = Boolean(Quickshell.env("DUNEI_ESSAI_FENETRE"))
         EtatPartage.prise = Quickshell.env("DUNEI_ESSAI_PRISE")
         console.log("essai : prêt")
     }
 
+    // Masque d'entrée vide, posé sur la fenêtre de la scène.
+    Region { id: sansPointeur }
+    Connections {
+        target: EtatPartage
+        // onFenetreChanged — retire le pointeur réel de la fenêtre construite. Entrées, sortie : aucune. Erreurs :
+        // aucune. Dépendances : EtatPartage.fenetre, sansPointeur.
+        function onFenetreChanged() { if (EtatPartage.fenetre) EtatPartage.fenetre.mask = sansPointeur }
+        // onOuvertChanged — la frappe hâtive : Entrée, avant que le choix soit montré. Entrées : aucune. Sortie : « essai :
+        // frappe hâtive ». Erreurs : aucune. Dépendances : frappeHative, EtatPartage.
+        function onOuvertChanged() {
+            if (!EtatPartage.ouvert || !essai.frappeHative) return
+            EtatPartage.touche("entree")
+            console.log("essai : frappe hâtive")
+        }
+    }
+
     IpcHandler {
         target: "essai"
+
+        // pret — vrai une fois les jetons et le mouvement chargés. Sortie : « true » ou « false ».
+        function pret(): string { return String(Theme.ready && Theme.motion !== null) }
+
+        // cadre — état affiché, en JSON : pour les deux rangées, l'opacité, le nombre de vignettes, celles dont l'image est
+        // arrivée et leurs largeurs ; « null » sans fenêtre. Erreurs : aucune. Dépendances : EtatPartage.fenetre.cadre.
+        function cadre(): string {
+            const c = EtatPartage.fenetre?.cadre
+            const r = x => { const v = Array.from({ length: x.vignettes.count }, (_, i) => x.vignettes.itemAt(i))
+                return { opacite: x.opacity, largeurs: v.map(e => e.width), capturees: v.map(e => e.capturee) } }
+            return c ? JSON.stringify({ fenetres: r(c.fenetres), ecrans: r(c.ecrans), largeur: c.width }) : "null"
+        }
+
+        // cliquer — clique la vignette i de la rangée (« fenetres » ou « ecrans »), ou l'onglet i (« onglets »).
+        // Sortie : aucune. Erreurs : sans fenêtre ou hors de la rangée, l'erreur part au journal.
+        function cliquer(rangee: string, i: int): void {
+            const c = EtatPartage.fenetre.cadre
+            if (rangee === "onglets") c.onglets.itemAt(i).clic()
+            else c[rangee].vignettes.itemAt(i).activee()
+        }
+
+        // hatif — arme la frappe hâtive de la prochaine ouverture. Entrées, sortie : aucune. Dépendances : frappeHative.
+        function hatif(): void { essai.frappeHative = true }
+
+        // voile — clique le voile près du coin de l'écran. Entrées, sortie : aucune. Dépendances : FenetreScene.
+        function voile(): void { EtatPartage.fenetre.cliquerVoile(5, 5) }
+
+        // attention — valide le choix si valider est vrai, puis ouvre une autre attention dans le même appel, avant le
+        // retrait du calque. Entrée : valider. Sortie : aucune. Erreurs : aucune. Dépendances : EtatPartage, C.Overlays.
+        function attention(valider: bool): void {
+            if (valider) EtatPartage.valider()
+            C.Overlays.ouvrir({ famille: "attention", ouvert: true })
+        }
 
         // injecter — remplace les fenêtres vues par la coque. Entrée : json, objet {fenetres}, au format
         // d'Applications.toplevels(). Sortie : aucune. Erreurs : aucune. Dépendances : EtatPartage.source.

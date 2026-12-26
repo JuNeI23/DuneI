@@ -1,10 +1,10 @@
 """Tests du partage d'écran dans la coque (L3-02).
 
 Rôle : éprouve la logique pure de partage.js dans un vrai Quickshell, par la coque d'essai coque/Partage/essai/logique ;
-puis la prise et l'état du choix (EtatPartage), avec le vrai script config/bin/dunei-partage, par la coque d'essai
-coque/Partage/essai/fenetre. Ni le portail ni la prise de la coque de session ne sont touchés.
+puis la prise et l'état du choix (EtatPartage), avec le vrai script config/bin/dunei-partage, sans fenêtre puis avec la
+scène ouverte pour de bon dans la session, sans clavier, par la coque d'essai coque/Partage/essai/fenetre. Ni le portail ni la prise de la coque de session ne sont touchés.
 Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
-Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque).
+Dépendances : qs (Quickshell ≥ 0.3), hyprctl, tests.test_coque_theme (EssaiCoque), tests.test_lanceur (plein_ecran).
 """
 import json
 import os
@@ -15,6 +15,7 @@ import time
 import unittest
 
 from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
+from tests.test_lanceur import plein_ecran
 
 SCRIPT = ROOT / "config" / "bin" / "dunei-partage"
 # Fenêtres du portail : 7 et 8 sont connues de la coque d'essai (b1 et b2), 9 ne l'est pas.
@@ -76,19 +77,19 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
                 self.assertEqual(self.appeler("reponse", genre, valeur), attendu)
 
 
-@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
-class PriseTest(EssaiCoque, unittest.TestCase):
-    """La prise et l'état du choix, servis au vrai script dunei-partage."""
+class ServeurEssai(EssaiCoque):
+    """Harnais commun : la coque d'essai sur une prise temporaire, et le vrai script dunei-partage pour client."""
 
     essai = ROOT / "coque" / "Partage" / "essai" / "fenetre"
     teintes = ()
+    fenetre = ""  # non vide : la scène est construite
 
     def setUp(self):
         """Lance la coque d'essai sur une prise temporaire. Entrées, sortie : aucune. Erreurs : échec au délai.
         Dépendances : EssaiCoque, demarrer."""
         super().setUp()
         self.prise = self.dir / "dunei-partage.sock"
-        self.environnement = {"DUNEI_ESSAI_PRISE": str(self.prise)}
+        self.environnement = {"DUNEI_ESSAI_PRISE": str(self.prise), "DUNEI_ESSAI_FENETRE": self.fenetre}
         self.demarrer()
 
     def demarrer(self):
@@ -128,11 +129,11 @@ class PriseTest(EssaiCoque, unittest.TestCase):
                 self.fail(f"{message} attendu :\n{self.journal()}")
             time.sleep(0.05)
 
-    def script(self, fenetres: str = FENETRES) -> subprocess.Popen:
-        """Lance le vrai script comme le portail. Entrées : fenetres, sa liste. Sortie : le processus. Le PATH est vidé
+    def script(self, fenetres: str = FENETRES, ecrans: str = ECRANS) -> subprocess.Popen:
+        """Lance le vrai script comme le portail. Entrées : fenetres et ecrans, ses listes. Sortie : le processus. Le PATH est vidé
         du sélecteur d'origine : un repli échouerait au lieu d'ouvrir une fenêtre. Dépendances : dunei-partage."""
         env = {**os.environ, "PATH": str(self.dir), "XDG_RUNTIME_DIR": str(self.dir),
-               "XDPH_WINDOW_SHARING_LIST": fenetres, "XDPH_OUTPUT_SHARING_LIST": ECRANS}
+               "XDPH_WINDOW_SHARING_LIST": fenetres, "XDPH_OUTPUT_SHARING_LIST": ecrans}
         p = subprocess.Popen([sys.executable, str(SCRIPT)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.addCleanup(p.communicate)
         self.addCleanup(p.kill)
@@ -141,7 +142,7 @@ class PriseTest(EssaiCoque, unittest.TestCase):
     def demander(self) -> subprocess.Popen:
         """Lance une demande et attend que le choix s'ouvre. Sortie : le processus. Dépendances : script, etat."""
         p = self.script()
-        self.jusqua(lambda: self.etat()["ouvert"], "choix ouvert")
+        self.jusqua(lambda: self.etat()["montre"], "choix montré")
         return p
 
     def rendu(self, p: subprocess.Popen, sortie: str, code: int = 0):
@@ -154,6 +155,11 @@ class PriseTest(EssaiCoque, unittest.TestCase):
     def refuse(self, p: subprocess.Popen):
         """Vérifie qu'un script est refusé. Entrée : p. Sortie : aucune. Dépendances : rendu."""
         self.rendu(p, "", 1)
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class PriseTest(ServeurEssai, unittest.TestCase):
+    """La prise et l'état du choix, sans fenêtre."""
 
     def test_entree_partage_la_fenetre_choisie(self):
         """La plus récente des fenêtres vient en tête, quel que soit l'ordre du portail."""
@@ -252,6 +258,84 @@ class PriseTest(EssaiCoque, unittest.TestCase):
             self.assertEqual([lignes.readline(), lignes.readline()], [b"accuse\n", b"refus\n"])
         self.assertFalse(self.etat()["ouvert"])
         self.demander()
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class SceneTest(ServeurEssai, unittest.TestCase):
+    """La scène de choix, ouverte brièvement dans la session, sans clavier ni pointeur."""
+
+    teintes = (55,)
+    fenetre = "1"
+
+    def setUp(self):
+        """Pose les jetons avant le lancement. Entrées, sortie : aucune. Erreurs : test sauté si la fenêtre active est
+        en plein écran. Dépendances : plein_ecran, ServeurEssai."""
+        if plein_ecran():
+            self.skipTest("fenêtre active en plein écran : la scène ne doit pas la couvrir")
+        super().setUp()
+
+    def demarrer(self):
+        """Pose les jetons, lance la coque et attend le thème. Entrées, sortie : aucune. Erreurs : échec au délai.
+        Dépendances : installer, ServeurEssai.demarrer."""
+        self.installer(55)
+        super().demarrer()
+        self.jusqua(lambda: self.appel("essai", "pret") == "true", "jetons chargés")
+
+    def cadre(self) -> dict:
+        """État affiché. Entrées : aucune. Sortie : le JSON de essai.cadre. Dépendances : appel."""
+        return json.loads(self.appel("essai", "cadre"))
+
+    def calque(self) -> bool:
+        """Dit si le calque de la scène est présent. Sortie : booléen. Dépendances : hyprctl."""
+        return "dunei-attention-partage" in subprocess.run(["hyprctl", "layers"], capture_output=True, text=True,
+                                                           timeout=DELAI).stdout
+
+    def test_choix_rendu_au_retrait_du_calque(self):
+        """La réponse ne part qu'une fois le calque retiré : la première image partagée ne montre pas le choix."""
+        p = self.demander()
+        self.assertTrue(self.calque())
+        self.touches("entree")
+        self.assertIsNone(p.poll(), "réponse partie avant le retrait")
+        self.rendu(p, "[SELECTION]/window:8\n")
+        self.assertFalse(self.calque())
+        self.assertEqual(self.etat()["dernier"], "DuneI — Firefox")
+
+    def test_aucune_touche_avant_l_affichage(self):
+        """Une frappe destinée à l'application, à l'instant où le choix s'ouvre, ne partage rien."""
+        self.appel("essai", "hatif")
+        p = self.demander()
+        self.assertIn("essai : frappe hâtive", self.journal())
+        self.assertTrue(self.etat()["ouvert"])
+        self.assertIsNone(p.poll())
+
+    def test_clics(self):
+        """Un clic sur un onglet le montre en fondu ; un clic sur une vignette la partage."""
+        p = self.demander()
+        self.assertEqual(self.cadre()["ecrans"]["largeurs"], [224, 249])
+        self.appel("essai", "cliquer", "onglets", "1")
+        self.jusqua(lambda: (self.cadre()["fenetres"]["opacite"], self.cadre()["ecrans"]["opacite"]) == (0, 1), "fondu posé")
+        self.appel("essai", "cliquer", "ecrans", "1")
+        self.rendu(p, "[SELECTION]/screen:DP-1\n")
+
+    def test_clic_sur_le_voile(self):
+        p = self.demander()
+        self.appel("essai", "voile")
+        self.refuse(p)
+
+    def test_image_de_l_ecran_prise_avant_l_affichage(self):
+        """L'écran réel est capturé dès l'ouverture, avant que l'onglet « Écran » soit montré."""
+        nom = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=DELAI).stdout)[0]["name"]
+        self.script("", f"{len(nom)}:{nom}:0:0:1536:960;")
+        self.jusqua(lambda: self.etat()["montre"], "choix montré")
+        self.assertEqual(self.cadre()["ecrans"]["capturees"], [True])
+
+    def test_autre_attention(self):
+        """Une autre attention qui s'ouvre refuse, même entre la validation et le retrait du calque."""
+        for valider in ("false", "true"):
+            with self.subTest(valider=valider):
+                p = self.demander()
+                self.appel("essai", "attention", valider)
+                self.refuse(p)
 
 
 if __name__ == "__main__":

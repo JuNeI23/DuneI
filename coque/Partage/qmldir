@@ -1,2 +1,3 @@
 module Partage
 singleton EtatPartage 1.0 EtatPartage.qml
+CadrePartage 1.0 CadrePartage.qml

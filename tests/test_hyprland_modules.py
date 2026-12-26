@@ -89,6 +89,7 @@ class ModulesTest(unittest.TestCase):
                                                      "layer\tdunei-verre-dunei-raccourcis\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-presse-papiers\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-encart\tnil\tnil\tnil",
+                                                     "layer\tdunei-verre-dunei-attention-partage\tnil\tnil\tnil",
                                                      "layer\tdunei-fond\tnil\tnil\ttrue",
                                                      "layer\tdunei-verrou\t-100\tnil\ttrue",
                                                      "layer\tdunei-vague\tnil\tnil\ttrue",

@@ -4,27 +4,37 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "../Applications"
+import "../Theme"
 import "../Composants" as C
+import "../Ecrans/ecrans.js" as Ecrans
 import "partage.js" as Logique
 
-// EtatPartage — contrôleur unique du partage d'écran (L3-02) : prise, choix en cours et IPC.
+// EtatPartage — contrôleur unique du partage d'écran (L3-02) : prise, scène, choix en cours et IPC.
 // Rôle : tient la prise Unix à laquelle se connecte config/bin/dunei-partage, lancé par le portail à chaque demande.
 // Chaque demande est accusée aussitôt, car sans accusé le script ouvre le sélecteur d'origine ; elle est refusée si elle
 // est illisible, si un autre choix est ouvert ou si la session est verrouillée. Sinon le choix s'ouvre sur les fenêtres,
 // figées pour toute sa durée, ou sur les écrans s'il n'y a aucune fenêtre. Une seule réponse part, par repondre() : le
 // choix, ou « refus » pour Échap, une fermeture, le verrouillage ou une fenêtre disparue. Si le script s'en va (portail
-// relancé), le choix se referme. Le clavier est traité ici, par touche(), qu'appellent la scène et l'IPC des essais.
+// relancé), le choix se referme. Le choix est montré par une Scene de la famille « attention » (CadrePartage) : le choix
+// accordé ne part qu'au retrait de son calque, pour que la première image partagée ne le montre pas, tandis qu'un refus
+// part aussitôt ; un choix que la scène abandonne (une autre attention s'ouvre avant ce retrait) vaut un refus. La scène
+// ne se montre qu'après delays.selecteur, le temps de prendre l'image des écrans sans elle ; jusque-là, aucune touche
+// n'agit, pour qu'une frappe destinée à l'application ne partage rien. Le clavier est traité ici, par touche(), qu'appellent la scène et l'IPC des essais.
 // Entrées : prise, le chemin de la prise, vide par défaut : seule la coque de session la pose (coque/shell.qml, sur
 //           priseSession), pour qu'une coque d'essai qui charge ce singleton ne prenne jamais les demandes du portail ;
 //           source, null par défaut : un tableau de fenêtres qui remplace Applications.toplevels() (coques d'essai).
+//           clavierExclusif et fenetree, vrais par défaut, transmis à la scène (coques d'essai) ; espace, le namespace du
+//           calque.
 //           IPC « partage » : etat, refuser, touche.
-// Sorties : ouvert (le mettre à faux refuse) ; demande ({fenetres, ecrans}, ou null) ; onglet (« fenetres », « ecran »
-//           ou « zone ») ; liste (les éléments de l'onglet, vide pour la zone) ; index (la sélection) ; choisi (l'élément
+// Sorties : ouvert (alias de la scène ; le mettre à faux refuse) ; fenetre (la FenetreScene ouverte, ou null) ; demande ({fenetres, ecrans}, ou null) ; onglet (« fenetres », « ecran »
+//           ou « zone ») ; liste (les éléments de l'onglet, vide pour la zone) ; rangs (la sélection de chaque onglet) ; index (celle de
+//           l'onglet montré) ; choisi (l'élément
 //           sous la sélection, ou null) ; dernier (libellé du dernier choix accordé, « » sans aucun) ; priseSession.
 // Erreurs : une prise qui ne peut être ouverte est journalisée par Quickshell ; le script ouvre alors le sélecteur
 //           d'origine.
 // Dépendances : Quickshell (Singleton, env), Quickshell.Io (SocketServer, Socket, SplitParser, IpcHandler),
-//           Quickshell.Hyprland (refreshToplevels), Applications.toplevels, C.Overlays.verrou, partage.js.
+//           Quickshell.Hyprland (refreshToplevels), Applications.toplevels, C.Scene, C.Overlays.verrou, CadrePartage,
+//           Theme.motion, ecrans.js (libelle), partage.js.
 Singleton {
     id: partage
 
@@ -32,19 +42,45 @@ Singleton {
     readonly property var onglets: ["fenetres", "ecran", "zone"]
     property string prise: ""
     property var source: null
-    property bool ouvert: false
+    property alias ouvert: scene.ouvert
+    readonly property var fenetre: scene.fenetre
+    property bool clavierExclusif: true
+    property bool fenetree: true
+    property string espace: "dunei-attention-partage"
     property var demande: null
     property string onglet: "fenetres"
-    property int index: 0
+    property var rangs: ({})
+    readonly property int index: rangs[onglet] ?? 0
     property string dernier: ""
     // Prise du script dont la demande est ouverte, null sans demande.
     property var client: null
     readonly property var liste: !demande || onglet === "zone" ? [] : onglet === "ecran" ? demande.ecrans : demande.fenetres
     readonly property var choisi: liste[index] ?? null
 
-    // onOuvertChanged — une fermeture venue d'ailleurs que d'un choix vaut un refus. Entrées, sortie : aucune.
-    // Erreurs : aucune. Dépendances : refuser.
-    onOuvertChanged: if (!ouvert) refuser()
+    C.Scene {
+        id: scene
+        cadre: Component { CadrePartage {} }
+        clavierExclusif: partage.clavierExclusif
+        fenetree: partage.fenetree
+        espace: partage.espace
+        montee: false
+        delai: Theme.motion?.delays.selecteur ?? 0
+
+        // onRealiser — le calque est retiré : le choix accordé part. Entrée : action, {ligne, libelle}. Sortie : dernier.
+        // Erreurs : aucune ; une demande refusée entre-temps n'est plus servie. Dépendances : client, dernier, repondre.
+        onRealiser: action => {
+            if (!partage.client) return
+            partage.dernier = action.libelle
+            partage.repondre(action.ligne)
+        }
+        // onOuvertChanged — une fermeture sans choix en attente vaut un refus. Entrées, sortie : aucune. Erreurs :
+        // aucune. Dépendances : differee, refuser.
+        onOuvertChanged: if (!ouvert && differee === null) partage.refuser()
+        // onDiffereeChanged — le choix en attente est parti ou a été abandonné : s'il reste une demande sans réponse au tour
+        // de boucle suivant, elle est refusée, car le script attendrait sans fin. Entrées, sortie : aucune. Erreurs :
+        // aucune. Dépendances : differee, ouvert, refuser, Qt.callLater.
+        onDiffereeChanged: if (differee === null) Qt.callLater(() => { if (!scene.ouvert && scene.differee === null) partage.refuser() })
+    }
 
     Connections {
         target: C.Overlays
@@ -88,21 +124,23 @@ Singleton {
         if (!d || client || C.Overlays.verrou) { ecrire(s, "refus"); return }
         if (!source) Hyprland.refreshToplevels()
         client = s
-        demande = { fenetres: Logique.ordonner(d.fenetres, releve()), ecrans: d.ecrans }
+        demande = { fenetres: Logique.ordonner(d.fenetres, releve()), ecrans: d.ecrans.map(e => Object.assign({}, e, {
+            titre: Ecrans.libelle({ nom: e.nom, interne: Ecrans.INTERNE.test(e.nom),
+                modele: Quickshell.screens.find(s => s.name === e.nom)?.model }, "Écran intégré") })) }
         onglet = d.fenetres.length ? "fenetres" : "ecran"
-        index = 0
+        rangs = {}
         ouvert = true
     }
 
     // repondre — rend la réponse au script et referme le choix. La prise est oubliée d'abord : une seule réponse part.
+    // La demande est gardée jusqu'à la suivante : le cadre la montre encore pendant son fondu de sortie.
     // Entrée : ligne, « refus » ou un choix de Logique.reponse. Sortie : aucune. Erreurs : aucune ; sans demande, rien.
-    // Dépendances : client, ecrire, ouvert, demande.
+    // Dépendances : client, ecrire, ouvert.
     function repondre(ligne: string) {
         if (!client) return
         const s = client
         client = null
         ouvert = false
-        demande = null
         ecrire(s, ligne)
     }
 
@@ -110,33 +148,36 @@ Singleton {
     // Dépendances : repondre.
     function refuser() { repondre("refus") }
 
-    // choisir — pose la sélection. Entrée : i, son rang dans liste. Sortie : aucune. Erreurs : aucune ; hors de la liste,
-    // rien. Dépendances : liste, index.
-    function choisir(i: int) { if (i >= 0 && i < liste.length) index = i }
+    // choisir — pose la sélection de l'onglet montré. Entrée : i, son rang dans liste. Sortie : aucune. Erreurs : aucune ; hors de la liste,
+    // rien. Dépendances : liste, onglet, rangs.
+    function choisir(i: int) { if (i >= 0 && i < liste.length) rangs = Object.assign({}, rangs, { [onglet]: i }) }
 
-    // changerOnglet — passe à un autre onglet, en boucle, sur son premier élément. Entrée : pas, +1 ou -1. Sortie :
-    // aucune. Erreurs : aucune. Dépendances : onglets, onglet, index.
+    // montrerOnglet — montre un onglet, sur l'élément qui y était choisi. Entrée : nom, l'un d'onglets. Sortie : aucune.
+    // Erreurs : aucune ; fermé, rien. Dépendances : ouvert, onglet.
+    function montrerOnglet(nom: string) { if (ouvert) onglet = nom }
+
+    // changerOnglet — passe à un autre onglet, en boucle. Entrée : pas, +1 ou -1. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : onglets, onglet, montrerOnglet.
     function changerOnglet(pas: int) {
-        onglet = onglets[(onglets.indexOf(onglet) + pas + onglets.length) % onglets.length]
-        index = 0
+        montrerOnglet(onglets[(onglets.indexOf(onglet) + pas + onglets.length) % onglets.length])
     }
 
     // valider — partage l'élément choisi. Entrées, sortie : aucune. Erreurs : aucune ; sans élément choisi, rien ; une
     // fenêtre que la coque connaissait et qui a disparu depuis vaut un refus, car le portail pourrait avoir donné son
-    // identifiant à une autre. Dépendances : choisi, releve, Logique.reponse, repondre, dernier.
+    // identifiant à une autre. La réponse part au retrait du calque. Dépendances : ouvert, choisi, releve, Logique.reponse,
+    // scene.executer.
     function valider() {
         const c = choisi
-        if (!c) return
+        if (!ouvert || !c) return
         if (c.connue && !releve().some(f => f.adresse === c.adresse)) { refuser(); return }
-        dernier = c.titre || c.nom || c.classe
-        repondre(Logique.reponse(onglet, c))
+        scene.executer({ ligne: Logique.reponse(onglet, c), libelle: c.titre || c.nom || c.classe })
     }
 
     // touche — entrée clavier unique du choix. Entrée : nom, « gauche », « droite », « onglet », « ongletInverse »,
-    // « entree » ou « echap ». Sortie : aucune. Erreurs : aucune ; fermé, ou pour un autre nom, rien.
+    // « entree » ou « echap ». Sortie : aucune. Erreurs : aucune ; choix fermé ou pas encore montré, ou autre nom, rien.
     // Dépendances : choisir, changerOnglet, valider, refuser.
     function touche(nom: string) {
-        if (!ouvert) return
+        if (!ouvert || !scene.montre) return
         if (nom === "gauche") choisir(index - 1)
         else if (nom === "droite") choisir(index + 1)
         else if (nom === "onglet") changerOnglet(1)
@@ -152,10 +193,10 @@ Singleton {
         function refuser(): void { partage.refuser() }
         function touche(nom: string): void { partage.touche(nom) }
 
-        // etat — état du choix en JSON : ouvert, onglet, index, ids (identifiants des fenêtres proposées), dernier.
+        // etat — état du choix en JSON : ouvert, montre (visible, touches actives), onglet, index, ids (identifiants des fenêtres proposées), dernier.
         // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : partage.
         function etat(): string {
-            return JSON.stringify({ ouvert: partage.ouvert, onglet: partage.onglet, index: partage.index,
+            return JSON.stringify({ ouvert: partage.ouvert, montre: scene.montre, onglet: partage.onglet, index: partage.index,
                 ids: (partage.demande?.fenetres ?? []).map(f => f.id), dernier: partage.dernier })
         }
     }
