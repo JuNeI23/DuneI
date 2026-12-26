@@ -1,6 +1,6 @@
 # Partage d'écran et portails (L3-01 à L3-04) — fiche de conception
 
-Version 0.1 — 2026-12-26
+Version 0.2 — 2026-12-26
 
 ## Intention
 
@@ -22,6 +22,8 @@ l'arrêter. Le navigateur (L3-20) et la visioconférence (L3-21) reposeront sur 
 - Le nom de l'application qui demande : le portail ne le transmet pas au sélecteur.
 - Le choix du client de visioconférence (L3-21), l'import d'un VPN (L2-51), l'accent par le portail d'apparence (D265).
 - Un sélecteur de fichiers propre à DuneI.
+- « Se souvenir de ce choix » (drapeau `r` du portail), retiré par JuneI : une application pourrait reprendre un partage
+  sans redemander, pour un gain limité aux logiciels de capture comme OBS. À rouvrir si l'un d'eux est adopté.
 
 ## Anti-buts
 
@@ -64,8 +66,8 @@ la presqu'île, dont les vignettes seraient trop petites pour distinguer deux te
 ### Le sélecteur
 
 - Une `Scene` de la famille « attention », de namespace `dunei-attention-partage`, sans cadre ni plaque de verre :
-  titre « Partager l'écran », onglets « Fenêtres », « Écran » et « Zone », rangée de vignettes et légende, puis « Se
-  souvenir de ce choix ».
+  titre « Partager l'écran », onglets « Fenêtres », « Écran » et « Zone », rangée de vignettes et légende. Les
+  onglets sont en texte seul, sans plaque.
 - **Fenêtres** : les fenêtres reçues du portail, reliées aux `Toplevel` de la coque par leur adresse, dans l'ordre et
   l'aspect du sélecteur de fenêtres. La légende porte le médaillon, le titre et le bureau.
 - **Écran** : une vignette par écran, avec son nom.
@@ -74,8 +76,7 @@ la presqu'île, dont les vignettes seraient trop petites pour distinguer deux te
 - **Clavier** : flèches pour choisir, Tab et Maj + Tab pour changer d'onglet, Entrée pour partager, Échap pour refuser.
   Un clic sur une vignette partage ; un clic sur le voile refuse. La marque du curseur est celle du sélecteur de
   fenêtres : agrandissement et estompe, sans accent.
-- **« Se souvenir de ce choix »** : éteint à chaque ouverture, il ajoute le drapeau `r`. La touche S le bascule, puisque
-  Tab est pris par les onglets.
+- La réponse ne porte jamais le drapeau `r` : chaque partage passe par un choix.
 - Le partage n'est répondu qu'au retrait du calque, pour que la première image ne montre pas le sélecteur.
 
 ### Le pont entre le portail et la coque
@@ -90,7 +91,7 @@ la presqu'île, dont les vignettes seraient trop petites pour distinguer deux te
 
 ### Le témoin de la barre
 
-- Un indicateur `Partage`, absent hors partage, lit les nœuds PipeWire du portail par leur nom, sans processus de plus.
+- Un indicateur `Partage`, à l'icône « screencast » de Phosphor bold, absent hors partage, lit les nœuds PipeWire du portail par leur nom, sans processus de plus.
 - Un clic ouvre un popover de 288 px au motif des réglages rapides : « Partage en cours », ce qui est partagé quand la
   coque l'a choisi elle-même (sinon « Écran partagé »), et « Arrêter » en texte. Plusieurs partages donnent autant de
   lignes.
@@ -114,16 +115,16 @@ la presqu'île, dont les vignettes seraient trop petites pour distinguer deux te
 - Coque d'essai au patron du sélecteur de fenêtres, clavier exclusif coupé.
 - Banc sur bus privé, repris des essais du 2026-12-26, avec le vrai script.
 - Recette sur `caladan` : un partage de fenêtre, d'écran et de zone depuis Firefox, l'arrêt par la barre et l'arrêt par
-  Firefox, « Se souvenir », et le repli coque arrêtée.
+  Firefox, et le repli coque arrêtée.
 
 ## Laissé au constructeur
 
-La découpe des fichiers, la forme exacte du message JSON, les cotes des vignettes, l'icône du témoin parmi celles de
-Phosphor bold, et la manière dont le calque de la capture rend une zone sans écrire d'image. L'aspect est jugé sur
-maquette, puis à l'écran.
+La découpe des fichiers, la forme exacte du message JSON, les cotes des vignettes, et la manière dont le calque de la capture rend une zone sans écrire d'image. L'aspect suit la
+maquette validée par JuneI (`.superpowers/preview/partage/partage-v1.html`, sans la case), puis se juge à l'écran.
 
 ## Historique des versions
 
 | Version | Date | Changement |
 |---|---|---|
 | 0.1 | 2026-12-26 | Première rédaction, après les essais sur bus privé et le choix du voile par JuneI |
+| 0.2 | 2026-12-26 | Fiche et maquette validées par JuneI ; « Se souvenir de ce choix » retiré, icône du témoin fixée |
