@@ -78,7 +78,7 @@ et leurs liens, `tests/test_partage.py` ; modifier `coque/shell.qml` (réveil du
   `changerOnglet(pas)`, `valider()`, `refuser()`, `touche(nom)`, `dernier` (libellé du dernier choix accordé) ; propriétés
   d'essai `fenetree`, `clavierExclusif`, `prise`. IPC « partage » : `etat`, `refuser`, `touche`.
 
-- [ ] Écrire les tests de logique, puis ceux de la prise, avec le vrai script contre la coque d'essai :
+- [x] Écrire les tests de logique, puis ceux de la prise, avec le vrai script contre la coque d'essai :
   - Demande, `touche("entree")` : le script rend `[SELECTION]/window:<id>` de la fenêtre choisie.
   - Échap : code 1. Script tué : `ouvert` retombe à faux.
   - Seconde demande pendant la première : refusée, la première reste ouverte.
@@ -86,8 +86,8 @@ et leurs liens, `tests/test_partage.py` ; modifier `coque/shell.qml` (réveil du
   - Fenêtre choisie disparue de `toplevels` avant `valider()` : refus.
   - Coque d'essai tuée par SIGKILL puis relancée sur la même prise : une nouvelle demande aboutit.
   - Ligne illisible : refus, la prise continue de servir.
-- [ ] Les voir échouer, écrire le module, les voir passer : `python -m unittest tests.test_partage`.
-- [ ] Commit.
+- [x] Les voir échouer, écrire le module, les voir passer : `python -m unittest tests.test_partage`.
+- [x] Commit.
 
 ### Tâche 3 : la scène de choix
 

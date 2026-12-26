@@ -1,0 +1,258 @@
+"""Tests du partage d'écran dans la coque (L3-02).
+
+Rôle : éprouve la logique pure de partage.js dans un vrai Quickshell, par la coque d'essai coque/Partage/essai/logique ;
+puis la prise et l'état du choix (EtatPartage), avec le vrai script config/bin/dunei-partage, par la coque d'essai
+coque/Partage/essai/fenetre. Ni le portail ni la prise de la coque de session ne sont touchés.
+Entrées : aucune. Sorties : résultats unittest. Erreurs : échecs de test.
+Dépendances : qs (Quickshell ≥ 0.3), tests.test_coque_theme (EssaiCoque).
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import unittest
+
+from tests.test_coque_theme import DELAI, QS, ROOT, EssaiCoque
+
+SCRIPT = ROOT / "config" / "bin" / "dunei-partage"
+# Fenêtres du portail : 7 et 8 sont connues de la coque d'essai (b1 et b2), 9 ne l'est pas.
+FENETRES = "".join(f"{i}[HC>]portail[HT>]titre du portail {i}[HE>]{a}[HA>]" for i, a in ((7, 0xb1), (8, 0xb2), (9, 0)))
+ECRANS = "5:eDP-1:0:0:1536:960;4:DP-1:1536:0:1920:1080;"
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class LogiqueTest(EssaiCoque, unittest.TestCase):
+    """La logique du partage (partage.js), appelée par l'IPC d'une coque d'essai sans fenêtre."""
+
+    essai = ROOT / "coque" / "Partage" / "essai" / "logique"
+    teintes = ()
+
+    def setUp(self):
+        """Lance la coque d'essai et attend qu'elle soit prête. Entrées, sortie : aucune. Erreurs : échec au délai.
+        Dépendances : EssaiCoque."""
+        super().setUp()
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def appeler(self, fonction: str, *args):
+        """Appelle une fonction de partage.js. Entrées : fonction, son nom ; args, ses arguments. Sortie : la valeur
+        décodée du JSON. Erreurs : échec du test si la fonction lève. Dépendances : qs, lancer."""
+        sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "appeler", fonction,
+                                 json.dumps({"args": list(args)})], check=True, capture_output=True, text=True,
+                                timeout=DELAI).stdout.strip()
+        self.assertFalse(sortie.startswith("erreur"), sortie)
+        return json.loads(sortie)
+
+    def test_lire_demande(self):
+        demande = {"fenetres": [], "ecrans": [{"nom": "eDP-1", "x": 0, "y": 0, "largeur": 1536, "hauteur": 960}]}
+        self.assertEqual(self.appeler("lireDemande", json.dumps(demande)), demande)
+        for ligne in ("", "pas du json", "null", "3", "{}", '{"fenetres": []}', '{"fenetres": 1, "ecrans": []}'):
+            with self.subTest(ligne):
+                self.assertIsNone(self.appeler("lireDemande", ligne))
+
+    def test_ordonner(self):
+        """L'ordre est celui de l'historique ; titre, classe et bureau viennent de la coque, pas du portail, qui
+        n'échappe pas les titres ; les inconnues ferment la liste, dans l'ordre du portail."""
+        def f(id_, adresse):
+            return {"id": id_, "classe": "portail", "titre": "portail", "adresse": adresse}
+
+        def t(adresse, historique):
+            return {"adresse": adresse, "classe": "c" + adresse, "titre": "t" + adresse, "bureau": "2",
+                    "historique": historique}
+        liste = self.appeler("ordonner", [f("1", ""), f("2", "a"), f("3", "b"), f("4", "zz")], [t("a", 5), t("b", 0)])
+        self.assertEqual([(x["id"], x["titre"], x["classe"], x["bureau"], x["connue"]) for x in liste],
+                         [("3", "tb", "cb", "2", True), ("2", "ta", "ca", "2", True),
+                          ("1", "portail", "portail", "", False), ("4", "portail", "portail", "", False)])
+
+    def test_reponse(self):
+        zone = {"ecran": "eDP-1", "x": -3.2, "y": 10.6, "largeur": 400.4, "hauteur": 299.5}
+        for genre, valeur, attendu in (("fenetres", {"id": "7"}, "window:7"), ("ecran", {"nom": "DP-1"}, "screen:DP-1"),
+                                       ("zone", zone, "region:eDP-1@0,11,400,300"), ("fenetres", None, "refus"),
+                                       ("fenetres", {"id": ""}, "refus"), ("ecran", {}, "refus"), ("zone", None, "refus"),
+                                       ("zone", {**zone, "largeur": 0.2}, "refus"), ("autre", {"id": "7"}, "refus")):
+            with self.subTest(genre=genre, valeur=valeur):
+                self.assertEqual(self.appeler("reponse", genre, valeur), attendu)
+
+
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class PriseTest(EssaiCoque, unittest.TestCase):
+    """La prise et l'état du choix, servis au vrai script dunei-partage."""
+
+    essai = ROOT / "coque" / "Partage" / "essai" / "fenetre"
+    teintes = ()
+
+    def setUp(self):
+        """Lance la coque d'essai sur une prise temporaire. Entrées, sortie : aucune. Erreurs : échec au délai.
+        Dépendances : EssaiCoque, demarrer."""
+        super().setUp()
+        self.prise = self.dir / "dunei-partage.sock"
+        self.environnement = {"DUNEI_ESSAI_PRISE": str(self.prise)}
+        self.demarrer()
+
+    def demarrer(self):
+        """Lance (ou relance) la coque et attend que sa prise réponde. Entrées, sortie : aucune. Erreurs : échec au
+        délai. Dépendances : lancer, attendre, ecoute."""
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+        self.jusqua(self.ecoute, "prise ouverte")
+
+    def ecoute(self) -> bool:
+        """Dit si quelqu'un écoute sur la prise. Entrées : aucune. Sortie : booléen. Erreurs : aucune.
+        Dépendances : socket."""
+        with socket.socket(socket.AF_UNIX) as client:
+            return client.connect_ex(str(self.prise)) == 0
+
+    def appel(self, cible: str, fonction: str, *args: str) -> str:
+        """Appelle une fonction IPC. Entrées : cible, « partage » ou « essai » ; fonction ; args. Sortie : texte rendu.
+        Erreurs : CalledProcessError. Dépendances : qs, lancer."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", cible, fonction, *args], check=True,
+                              capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def etat(self) -> dict:
+        """État du partage. Entrées : aucune. Sortie : le JSON de partage.etat. Dépendances : appel."""
+        return json.loads(self.appel("partage", "etat"))
+
+    def touches(self, *noms: str):
+        """Presse des touches dans l'ordre. Entrées : noms. Sortie : aucune. Dépendances : appel."""
+        for nom in noms:
+            self.appel("partage", "touche", nom)
+
+    def jusqua(self, condition, message: str):
+        """Attend qu'une condition soit vraie. Entrées : condition ; message, ce qui est attendu. Sortie : aucune.
+        Erreurs : échec du test au délai, avec le journal. Dépendances : journal."""
+        fin = time.monotonic() + DELAI
+        while not condition():
+            if time.monotonic() > fin:
+                self.fail(f"{message} attendu :\n{self.journal()}")
+            time.sleep(0.05)
+
+    def script(self, fenetres: str = FENETRES) -> subprocess.Popen:
+        """Lance le vrai script comme le portail. Entrées : fenetres, sa liste. Sortie : le processus. Le PATH est vidé
+        du sélecteur d'origine : un repli échouerait au lieu d'ouvrir une fenêtre. Dépendances : dunei-partage."""
+        env = {**os.environ, "PATH": str(self.dir), "XDG_RUNTIME_DIR": str(self.dir),
+               "XDPH_WINDOW_SHARING_LIST": fenetres, "XDPH_OUTPUT_SHARING_LIST": ECRANS}
+        p = subprocess.Popen([sys.executable, str(SCRIPT)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(p.communicate)
+        self.addCleanup(p.kill)
+        return p
+
+    def demander(self) -> subprocess.Popen:
+        """Lance une demande et attend que le choix s'ouvre. Sortie : le processus. Dépendances : script, etat."""
+        p = self.script()
+        self.jusqua(lambda: self.etat()["ouvert"], "choix ouvert")
+        return p
+
+    def rendu(self, p: subprocess.Popen, sortie: str, code: int = 0):
+        """Vérifie la fin d'un script. Entrées : p ; sortie et code attendus. Sortie : aucune. Erreurs :
+        AssertionError, TimeoutExpired. Dépendances : subprocess."""
+        recu, erreur = p.communicate(timeout=DELAI)
+        self.assertEqual((recu, p.returncode), (sortie, code), erreur + self.journal())
+        self.assertNotIn("Traceback", erreur, "le script s'est replié ou a échoué")
+
+    def refuse(self, p: subprocess.Popen):
+        """Vérifie qu'un script est refusé. Entrée : p. Sortie : aucune. Dépendances : rendu."""
+        self.rendu(p, "", 1)
+
+    def test_entree_partage_la_fenetre_choisie(self):
+        """La plus récente des fenêtres vient en tête, quel que soit l'ordre du portail."""
+        p = self.demander()
+        self.assertEqual((self.etat()["onglet"], self.etat()["ids"]), ("fenetres", ["8", "7", "9"]))
+        self.touches("droite", "entree")
+        self.rendu(p, "[SELECTION]/window:7\n")
+        etat = self.etat()
+        self.assertEqual((etat["ouvert"], etat["dernier"]), (False, "Terminal"))
+
+    def test_ecran(self):
+        """Tab passe à l'onglet « Écran » ; les flèches bornent la sélection."""
+        p = self.demander()
+        self.touches("onglet", "droite", "droite", "droite", "entree")
+        self.rendu(p, "[SELECTION]/screen:DP-1\n")
+        self.assertEqual(self.etat()["dernier"], "DP-1")
+
+    def test_onglets_en_boucle(self):
+        self.demander()
+        vus = []
+        for touche in ("onglet", "onglet", "onglet", "ongletInverse"):
+            self.touches(touche)
+            vus.append(self.etat()["onglet"])
+        self.assertEqual(vus, ["ecran", "zone", "fenetres", "zone"])
+
+    def test_sans_fenetre_ouverture_sur_ecran(self):
+        self.script("")
+        self.jusqua(lambda: self.etat()["ouvert"], "choix ouvert")
+        self.assertEqual(self.etat()["onglet"], "ecran")
+
+    def test_echap_refuse(self):
+        p = self.demander()
+        self.touches("echap")
+        self.refuse(p)
+        self.assertEqual(self.etat()["dernier"], "")
+
+    def test_script_tue(self):
+        self.demander().kill()
+        self.jusqua(lambda: not self.etat()["ouvert"], "choix refermé")
+        p = self.demander()
+        self.touches("entree")
+        self.rendu(p, "[SELECTION]/window:8\n")
+
+    def test_seconde_demande_refusee(self):
+        p = self.demander()
+        self.refuse(self.script())
+        self.assertTrue(self.etat()["ouvert"])
+        self.touches("entree")
+        self.rendu(p, "[SELECTION]/window:8\n")
+
+    def test_verrou(self):
+        """Verrouiller pendant le choix refuse ; une demande sous le verrou est refusée aussitôt."""
+        p = self.demander()
+        self.appel("essai", "verrouiller", "true")
+        self.refuse(p)
+        self.refuse(self.script())
+        self.assertFalse(self.etat()["ouvert"])
+
+    def test_fenetre_fermee_avant_l_envoi(self):
+        p = self.demander()
+        self.appel("essai", "injecter", json.dumps({"fenetres": []}))
+        self.touches("entree")
+        self.refuse(p)
+
+    def test_coque_tuee_puis_relancee(self):
+        """Une coque tuée pendant un choix vaut un refus ; la suivante rouvre la même prise."""
+        p = self.demander()
+        self.arreter()
+        self.refuse(p)
+        self.assertTrue(self.prise.exists(), "l'essai suppose une prise abandonnée")
+        self.demarrer()
+        p = self.demander()
+        self.touches("entree")
+        self.rendu(p, "[SELECTION]/window:8\n")
+
+    def test_rechargement(self):
+        """Un rechargement à chaud refuse le choix en cours et rouvre la prise, plusieurs fois de suite."""
+        for _ in range(2):
+            p = self.demander()
+            avant = self.journal().count("essai : prêt")
+            self.appel("essai", "recharger")
+            self.refuse(p)
+            self.jusqua(lambda: self.journal().count("essai : prêt") > avant, "coque rechargée")
+            time.sleep(1.5)  # la prise n'est rouverte qu'une seconde après, une fois l'ancienne instance détruite
+            self.assertTrue(self.ecoute(), self.journal())
+        p = self.demander()
+        self.touches("entree")
+        self.rendu(p, "[SELECTION]/window:8\n")
+
+    def test_ligne_illisible(self):
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(DELAI)
+            client.connect(str(self.prise))
+            client.sendall(b"pas du json\n")
+            lignes = client.makefile("rb")
+            self.assertEqual([lignes.readline(), lignes.readline()], [b"accuse\n", b"refus\n"])
+        self.assertFalse(self.etat()["ouvert"])
+        self.demander()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,2 @@
+module Partage
+singleton EtatPartage 1.0 EtatPartage.qml
