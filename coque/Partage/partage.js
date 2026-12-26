@@ -29,13 +29,15 @@ function ordonner(fenetres, toplevels) {
 
 // reponse — ligne rendue au script pour un choix. Entrées : genre, l'onglet (« fenetres », « ecran » ou « zone ») ;
 // valeur, la fenêtre ({id}), l'écran ({nom}) ou la zone ({ecran, x, y, largeur, hauteur}, en pixels logiques relatifs à
-// l'écran). Sortie : « window:<id> », « screen:<nom> » ou « region:<nom>@<x>,<y>,<l>,<h> », la zone arrondie à l'entier
-// et son origine bornée à zéro ; « refus » si le genre est inconnu, la valeur vide ou la zone sans surface.
+// l'écran). Sortie : « window:<id> », « screen:<nom> » ou « region:<nom>@<x>,<y>,<l>,<h> », les quatre bords de la zone
+// arrondis à l'entier et son origine bornée à zéro : arrondir la largeur elle-même pourrait passer d'un point le bord de
+// l'écran, que le portail ne vérifie pas ; « refus » si le genre est inconnu, la valeur vide ou la zone sans surface.
 // Erreurs : aucune. Dépendances : aucune.
 function reponse(genre, valeur) {
     if (genre === "fenetres" && valeur?.id) return "window:" + valeur.id
     if (genre === "ecran" && valeur?.nom) return "screen:" + valeur.nom
     if (genre !== "zone" || !valeur?.ecran) return "refus"
-    const [x, y, l, h] = [valeur.x, valeur.y, valeur.largeur, valeur.hauteur].map(n => Math.max(0, Math.round(n)))
+    const x0 = Math.max(0, valeur.x), y0 = Math.max(0, valeur.y), x = Math.round(x0), y = Math.round(y0)
+    const l = Math.round(x0 + valeur.largeur) - x, h = Math.round(y0 + valeur.hauteur) - y
     return l > 0 && h > 0 ? "region:" + valeur.ecran + "@" + [x, y, l, h].join(",") : "refus"
 }

@@ -28,6 +28,8 @@ ShellRoot {
     // Vrai : l'image n'est confiée à EtatCapture qu'à l'appel de terminer ; en attente, le chemin retenu.
     property bool differer: false
     property string retenu: ""
+    // Zones rendues à demanderZone, dans l'ordre, null pour un abandon.
+    property var zones: []
     // Fausse image de grabToImage : son écriture réussit sans rien écrire.
     readonly property var image: ({ saveToFile: chemin => true })
 
@@ -79,6 +81,7 @@ ShellRoot {
             // Le pointeur n'est pas relié : Qt Quick rejoue un survol synthétique au point (0, 0) quand la scène change
             // sous le pointeur, qui viendrait contredire les gestes donnés par l'IPC. Seules les touches passent.
             onTouche: cle => EtatCapture.touche(cle)
+            onAnnule: EtatCapture.annuler()
         }
     }
 
@@ -121,6 +124,22 @@ ShellRoot {
         // enregistrements — signaux enregistrer reçus. Entrées : aucune. Sortie : JSON de la liste.
         // Erreurs : aucune. Dépendances : essai.enregistrements.
         function enregistrements(): string { return JSON.stringify(essai.enregistrements) }
+
+        // demanderZone — demande une zone, comme le partage d'écran, et consigne ce qui est rendu. Entrées, sortie :
+        // aucune. Erreurs : aucune. Dépendances : EtatCapture.demanderZone, essai.zones.
+        function demanderZone(): void { EtatCapture.demanderZone(z => { essai.zones = essai.zones.concat([z]) }) }
+
+        // zones — ce qui a été rendu à demanderZone. Entrées : aucune. Sortie : JSON de la liste. Erreurs : aucune.
+        // Dépendances : essai.zones.
+        function zones(): string { return JSON.stringify(essai.zones) }
+
+        // effacer — annonce le calque effacé, comme le fait CalqueCapture. Entrées, sortie : aucune. Erreurs : aucune.
+        // Dépendances : EtatCapture.effacer.
+        function effacer(): void { EtatCapture.effacer() }
+
+        // clicDroit — clic droit reçu par la forme. Entrées, sortie : aucune. Erreurs : aucune. Dépendances :
+        // forme.annule.
+        function clicDroit(): void { forme.annule() }
 
         // differer — retient l'image du prochain enregistrement jusqu'à terminer. Entrée : oui. Sortie : aucune.
         // Erreurs : aucune. Dépendances : essai.differer.

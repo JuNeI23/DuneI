@@ -70,9 +70,12 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
     def test_reponse(self):
         zone = {"ecran": "eDP-1", "x": -3.2, "y": 10.6, "largeur": 400.4, "hauteur": 299.5}
         for genre, valeur, attendu in (("fenetres", {"id": "7"}, "window:7"), ("ecran", {"nom": "DP-1"}, "screen:DP-1"),
-                                       ("zone", zone, "region:eDP-1@0,11,400,300"), ("fenetres", None, "refus"),
+                                       ("zone", zone, "region:eDP-1@0,11,400,299"), ("fenetres", None, "refus"),
                                        ("fenetres", {"id": ""}, "refus"), ("ecran", {}, "refus"), ("zone", None, "refus"),
-                                       ("zone", {**zone, "largeur": 0.2}, "refus"), ("autre", {"id": "7"}, "refus")):
+                                       ("zone", {**zone, "largeur": 0.2}, "refus"),
+                                       # À l'échelle 2, bords droit et bas de l'écran 1536 × 960 : jamais au-delà.
+                                       ("zone", {**zone, "x": 1035.5, "y": 659.5, "largeur": 500.5, "hauteur": 300.5},
+                                        "region:eDP-1@1036,660,500,300"), ("autre", {"id": "7"}, "refus")):
             with self.subTest(genre=genre, valeur=valeur):
                 self.assertEqual(self.appeler("reponse", genre, valeur), attendu)
 
@@ -249,6 +252,51 @@ class PriseTest(ServeurEssai, unittest.TestCase):
         self.touches("entree")
         self.rendu(p, "[SELECTION]/window:8\n")
 
+    def vers_la_zone(self) -> subprocess.Popen:
+        """Ouvre un choix, passe à l'onglet « Zone » et valide : le tracé commence. Entrées : aucune. Sortie : le
+        processus du script, sans réponse. Erreurs : échec au délai. Dépendances : demander, touches, appel."""
+        p = self.demander()
+        self.touches("ongletInverse", "entree")
+        self.jusqua(lambda: self.appel("capture", "etat") == "zone", "tracé ouvert")
+        self.assertFalse(self.etat()["ouvert"])
+        self.assertIsNone(p.poll(), "réponse partie avant le tracé")
+        return p
+
+    def tracer(self, ecran: str = "eDP-1"):
+        """Trace la zone de 400 × 300 en (100, 100). Entrée : ecran. Sortie : aucune. Dépendances : appel."""
+        self.appel("essai", "appuyer", ecran, "100", "100")
+        self.appel("essai", "glisser", "500", "400")
+        self.appel("essai", "relacher")
+
+    def test_zone(self):
+        """La zone tracée est rendue en pixels logiques ; une nouvelle demande est ensuite servie."""
+        p = self.vers_la_zone()
+        self.tracer()
+        self.rendu(p, "[SELECTION]/region:eDP-1@100,100,400,300\n")
+        self.assertEqual((self.etat()["dernier"], self.appel("capture", "etat")), ("Zone de l’écran", ""))
+        p = self.demander()
+        self.touches("entree")
+        self.rendu(p, "[SELECTION]/window:8\n")
+
+    def test_zone_abandonnee(self):
+        """Échap, Print, SHIFT + Print, le verrou ou un refus pendant le tracé refusent et referment le calque."""
+        for cible, *geste in (("capture", "annuler"), ("capture", "zone"), ("capture", "fenetre"),
+                              ("partage", "refuser"), ("essai", "verrouiller", "true")):
+            with self.subTest(geste=geste):
+                p = self.vers_la_zone()
+                self.appel(cible, *geste)
+                self.refuse(p)
+                self.assertEqual(self.appel("capture", "etat"), "")
+
+    def test_script_tue_pendant_le_trace(self):
+        """Le portail relancé pendant le tracé referme le calque ; une seconde demande, elle, est refusée sans le fermer."""
+        p = self.vers_la_zone()
+        self.refuse(self.script())
+        self.assertEqual(self.appel("capture", "etat"), "zone")
+        p.kill()
+        self.jusqua(lambda: self.appel("capture", "etat") == "", "calque refermé")
+        self.demander()
+
     def test_ligne_illisible(self):
         with socket.socket(socket.AF_UNIX) as client:
             client.settimeout(DELAI)
@@ -316,6 +364,26 @@ class SceneTest(ServeurEssai, unittest.TestCase):
         self.jusqua(lambda: (self.cadre()["fenetres"]["opacite"], self.cadre()["ecrans"]["opacite"]) == (0, 1), "fondu posé")
         self.appel("essai", "cliquer", "ecrans", "1")
         self.rendu(p, "[SELECTION]/screen:DP-1\n")
+
+    def test_zone(self):
+        """Le vrai calque, sans clavier ni pointeur : ouvert au retrait de la scène, il rend la zone une fois effacé."""
+        nom = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=DELAI).stdout)[0]["name"]
+        p = self.demander()
+        self.appel("essai", "cliquer", "onglets", "2")
+        self.appel("essai", "inviter")
+        self.jusqua(lambda: self.appel("capture", "etat") == "zone", "tracé ouvert")
+        self.assertFalse(self.calque(), "calque ouvert sous la scène : l'image figée la montrerait")
+        time.sleep(0.5)  # le temps que l'image figée arrive et que le voile paraisse
+        self.appel("essai", "appuyer", nom, "100", "100")
+        self.appel("essai", "glisser", "500", "400")
+        self.appel("essai", "relacher")
+        self.rendu(p, f"[SELECTION]/region:{nom}@100,100,400,300\n")
+        self.assertNotRegex(self.journal(), "effacé à temps|TypeError|ReferenceError")
+
+    def test_icone_de_l_application(self):
+        """La légende porte l'icône de l'application, même si les entrées de bureau arrivent après l'ouverture."""
+        self.demander()
+        self.jusqua(lambda: "firefox" in self.cadre()["icone"], "icône de Firefox")
 
     def test_clic_sur_le_voile(self):
         p = self.demander()

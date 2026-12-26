@@ -6,6 +6,7 @@ import Quickshell.Io
 import "Theme"
 import "Composants" as C
 import "Partage"
+import "Capture"
 
 // Coque d'essai du partage d'écran (L3-02), dans la vraie session Wayland, sans jamais prendre le clavier.
 // Rôle : charge le singleton EtatPartage, ouvre sa prise au chemin de l'essai (jamais celui de la coque de session) et
@@ -13,7 +14,9 @@ import "Partage"
 // fenêtre (masque d'entrée vide). tests/test_partage.py (PriseTest, SceneTest) la pilote, avec le vrai script.
 // Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; DUNEI_ESSAI_PRISE, le chemin de la prise ;
 // DUNEI_ESSAI_FENETRE, non vide pour construire la scène ; IPC « essai » : pret, injecter, verrouiller, recharger, cadre,
-// cliquer, voile, attention, hatif. Sortie : « essai : prêt » au démarrage et à chaque rechargement. Erreurs : celles
+// cliquer, inviter, voile, attention, hatif, appuyer, glisser, relacher. Les calques de la capture, pour la zone, ne sont
+// posés qu'avec la scène, sans clavier ni pointeur (EtatCapture.saisie) ; sans eux, un écran « eDP-1 » de 1536 × 960 à
+// l'échelle 1,25 est injecté. Sortie : « essai : prêt » au démarrage et à chaque rechargement. Erreurs : celles
 // d'EtatPartage, dans le journal. Dépendances : quickshell ≥ 0.3, Partage, Composants ; liens essai/fenetre/ vers les
 // modules, car Quickshell ne suit pas les imports hors du dossier de la coque.
 ShellRoot {
@@ -30,9 +33,14 @@ ShellRoot {
             { adresse: "b2", classe: "firefox", titre: "DuneI — Firefox", bureau: "2", historique: 0 }]
         EtatPartage.clavierExclusif = false
         EtatPartage.fenetree = Boolean(Quickshell.env("DUNEI_ESSAI_FENETRE"))
+        EtatCapture.saisie = false
+        if (!EtatPartage.fenetree)
+            EtatCapture.substitut = { ecrans: { "eDP-1": { largeur: 1536, hauteur: 960, echelle: 1.25 } } }
         EtatPartage.prise = Quickshell.env("DUNEI_ESSAI_PRISE")
         console.log("essai : prêt")
     }
+
+    FenetreCapture { fenetree: Boolean(Quickshell.env("DUNEI_ESSAI_FENETRE")) }
 
     // Masque d'entrée vide, posé sur la fenêtre de la scène.
     Region { id: sansPointeur }
@@ -57,12 +65,12 @@ ShellRoot {
         function pret(): string { return String(Theme.ready && Theme.motion !== null) }
 
         // cadre — état affiché, en JSON : pour les deux rangées, l'opacité, le nombre de vignettes, celles dont l'image est
-        // arrivée et leurs largeurs ; « null » sans fenêtre. Erreurs : aucune. Dépendances : EtatPartage.fenetre.cadre.
+        // arrivée et leurs largeurs ; l'icône de la légende des fenêtres ; « null » sans fenêtre. Erreurs : aucune. Dépendances : EtatPartage.fenetre.cadre.
         function cadre(): string {
             const c = EtatPartage.fenetre?.cadre
             const r = x => { const v = Array.from({ length: x.vignettes.count }, (_, i) => x.vignettes.itemAt(i))
                 return { opacite: x.opacity, largeurs: v.map(e => e.width), capturees: v.map(e => e.capturee) } }
-            return c ? JSON.stringify({ fenetres: r(c.fenetres), ecrans: r(c.ecrans), largeur: c.width }) : "null"
+            return c ? JSON.stringify({ fenetres: r(c.fenetres), ecrans: r(c.ecrans), icone: String(c.fenetres.icone), largeur: c.width }) : "null"
         }
 
         // cliquer — clique la vignette i de la rangée (« fenetres » ou « ecrans »), ou l'onglet i (« onglets »).
@@ -72,6 +80,15 @@ ShellRoot {
             if (rangee === "onglets") c.onglets.itemAt(i).clic()
             else c[rangee].vignettes.itemAt(i).activee()
         }
+
+        // inviter — clique l'invite de la zone. Entrées, sortie : aucune. Dépendances : EtatPartage.valider.
+        function inviter(): void { EtatPartage.valider() }
+
+        // appuyer, glisser, relacher — gestes du tracé de la zone. Entrées : ecran, son nom ; x, y, en points logiques.
+        // Sortie : aucune. Erreurs : aucune. Dépendances : EtatCapture.
+        function appuyer(ecran: string, x: real, y: real): void { EtatCapture.appuyer(ecran, x, y) }
+        function glisser(x: real, y: real): void { EtatCapture.glisser(x, y) }
+        function relacher(): void { EtatCapture.relacher() }
 
         // hatif — arme la frappe hâtive de la prochaine ouverture. Entrées, sortie : aucune. Dépendances : frappeHative.
         function hatif(): void { essai.frappeHative = true }

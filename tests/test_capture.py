@@ -395,6 +395,57 @@ class FenetreTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.journal_appels(), ["chemin"])
         self.assertEqual(self.mode(), "")
 
+    def zones(self) -> list:
+        """Zones rendues au demandeur, null pour un abandon. Sortie : la liste. Erreurs : voir appel."""
+        return json.loads(self.appel("essai", "zones"))
+
+    def tracer_demandee(self) -> None:
+        """Demande une zone et trace celle de 400 × 300 en (100, 100). Erreurs : voir appel. Dépendances : appel."""
+        self.appel("essai", "demanderZone")
+        self.assertEqual(self.mode(), "zone")
+        self.appel("essai", "appuyer", "ESSAI-1", 100, 100)
+        self.appel("essai", "glisser", 500, 400)
+        self.appel("essai", "relacher")
+
+    def test_zone_demandee(self):
+        """L3-02 : la zone n'est rendue qu'au calque effacé, une seule fois, sans chemin ni image."""
+        self.tracer_demandee()
+        self.assertEqual((self.mode(), self.zones()), ("", []))
+        self.appel("essai", "effacer")
+        self.appel("essai", "effacer")
+        self.assertEqual(self.zones(), [{"ecran": "ESSAI-1", "x": 100, "y": 100, "w": 400, "h": 300}])
+        time.sleep(1.2)  # au-delà de la garde
+        self.assertEqual((len(self.zones()), self.journal_appels(), self.enregistrements()), (1, [], []))
+        self.tracer()
+        self.jusqua(lambda: len(self.journal_appels()) == 2, "capture ordinaire ensuite")
+        self.assertEqual(len(self.zones()), 1)
+
+    def test_zone_demandee_sans_effacement(self):
+        """Un calque qui ne s'annonce jamais effacé (écran débranché) : la garde rend la zone."""
+        self.tracer_demandee()
+        self.jusqua(lambda: len(self.zones()) == 1, "zone rendue par la garde")
+        self.assertIn("effacé à temps", self.journal())
+
+    def test_zone_demandee_abandonnee(self):
+        """Échap, clic droit, Print et SHIFT + Print rendent null une fois ; un clic simple garde le calque."""
+        for i, geste in enumerate((("essai", "touche", "Escape"), ("essai", "clicDroit"), ("capture", "zone"),
+                                   ("capture", "fenetre")), 1):
+            with self.subTest(geste=geste):
+                self.appel("essai", "demanderZone")
+                self.appel("essai", "appuyer", "ESSAI-1", 100, 100)
+                self.appel("essai", "relacher")
+                self.assertEqual(self.mode(), "zone")
+                self.appel(*geste)
+                self.appel("essai", "effacer")
+                self.assertEqual((self.mode(), self.zones()), ("", [None] * i))
+        self.assertEqual(self.journal_appels(), [])
+
+    def test_zone_demandee_pendant_une_capture(self):
+        """Une capture déjà ouverte n'est pas prise : la demande est rendue vide et la capture continue."""
+        self.appel("capture", "zone")
+        self.appel("essai", "demanderZone")
+        self.assertEqual((self.mode(), self.zones()), ("zone", [None]))
+
     def test_script_absent(self):
         """dunei-capture qui ne démarre pas : la capture s'annule, et une nouvelle touche rouvre le calque."""
         (self.dir.parent / "bin" / "dunei-capture").chmod(stat.S_IRUSR)

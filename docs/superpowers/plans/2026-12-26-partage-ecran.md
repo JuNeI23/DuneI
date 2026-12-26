@@ -115,10 +115,10 @@ et leurs liens, `tests/test_partage.py` ; modifier `coque/shell.qml` (réveil du
 **Produit :** `EtatCapture.demanderZone(rendre)`, où `rendre` reçoit une seule fois `{ecran, x, y, w, h}` après
 l'effacement du calque, ou null si la sélection est abandonnée.
 
-- [ ] Écrire les tests : une zone de 400 × 300 à 100, 100 rend `region:eDP-1@100,100,400,300` ; Échap, clic droit et
+- [x] Écrire les tests : une zone de 400 × 300 à 100, 100 rend `region:eDP-1@100,100,400,300` ; Échap, clic droit et
   Print rendent null une seule fois ; `dunei-capture chemin` n'est jamais appelé ; la capture ordinaire est inchangée.
-- [ ] Les voir échouer, écrire, les voir passer : `tests.test_capture` et `tests.test_partage`.
-- [ ] Commit.
+- [x] Les voir échouer, écrire, les voir passer : `tests.test_capture` et `tests.test_partage`.
+- [x] Commit.
 
 ### Tâche 5 : le témoin de la barre
 

@@ -76,6 +76,7 @@ Item {
         property var tailles: []
         property string vide: ""
         readonly property alias vignettes: vignettes
+        readonly property alias icone: medaillon.image
         readonly property int index: EtatPartage.rangs[genre] ?? 0
         readonly property bool montree: EtatPartage.onglet === genre
         readonly property var choisi: elements[index] ?? null
@@ -159,7 +160,10 @@ Item {
             C.Medaillon {
                 id: medaillon
                 visible: rangee.genre === "fenetres"
-                image: Applications.icone(DesktopEntries.heuristicLookup(rangee.choisi?.classe ?? "")?.icon ?? "")
+                // Lire la liste des entrées de bureau relance la recherche quand elles arrivent : heuristicLookup ne
+                // prévient pas, et l'icône générique resterait si le choix s'ouvrait avant elles.
+                image: DesktopEntries.applications.values.length
+                    && Applications.icone(DesktopEntries.heuristicLookup(rangee.choisi?.classe ?? "")?.icon ?? "")
                     || Applications.icone("application-x-executable")
                 refletRepos: true
             }

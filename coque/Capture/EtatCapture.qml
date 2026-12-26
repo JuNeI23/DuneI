@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "../Theme"
 import "capture.js" as Logique
 
 // EtatCapture — état unique de la capture d'écran de la coque (L2-30) : mode, sélection, fenêtre survolée et IPC.
@@ -21,22 +22,27 @@ import "capture.js" as Logique
 // final, le retrait de l'image entière, puis la copie et la
 // notification. Tant que ce chemin et cette écriture sont en cours (attente), les gestes sont ignorés ; une
 // annulation pendant ce temps (Échap, rechargement) n'écrit ni n'annonce rien.
+// Le partage d'écran (L3-02) emprunte le mode zone par demanderZone(rendre) : la zone tracée n'est alors ni écrite ni
+// annoncée, mais rendue à rendre, une fois le calque effacé de son écran, pour que la première image partagée ne le
+// montre pas ; tout abandon, Print et SHIFT + Print compris, rend null aussitôt.
 // Entrées : IPC « capture » : zone, fenetre, annuler, etat ; substitut, réservé aux coques d'essai : {ecrans: {nom:
 //           {largeur, hauteur, echelle}}}, à la place de Quickshell.screens et de Hyprland.monitors, que la plateforme
-//           offscreen n'a pas.
+//           offscreen n'a pas ; saisie, vrai par défaut : faux, les calques ne prennent ni clavier ni pointeur (coques
+//           d'essai) ; demanderZone, effacer.
 // Sorties : mode (« », « zone » ou « fenetre ») ; ouvert ; ecran, nom de l'écran où la sélection a commencé (« »
 //           sinon) ; selection ({x, y, w, h} logiques et {pw, ph} réels, ou null) ; survol (fenêtre sous le pointeur,
 //           même forme plus adresse, ou null) ; rayon, decoration:rounding de Hyprland lu à l'ouverture ; gels ;
 //           listes, les fenêtres figées de chaque écran ;
-//           attente ; signal enregistrer(ecran, selection, chemin). Sélection et survol restent posés après la
+//           attente ; zone, la zone demandée qui attend l'effacement du calque ({ecran, x, y, w, h}, ou null) ; signal enregistrer(ecran, selection, chemin). Sélection et survol restent posés après la
 //           fermeture, pour le fondu de sortie, et sont effacés à l'ouverture suivante.
 // Erreurs : aucune levée ; un chemin introuvable, un script qui ne démarre pas ou une écriture manquée referment le
 //           calque, se journalisent par console.warn et sont notifiés (« Capture échouée », echouer) : une capture
-//           n'est jamais perdue en silence ; un relevé illisible laisse les écrans sans fenêtre.
+//           n'est jamais perdue en silence ; un relevé illisible laisse les écrans sans fenêtre ; un calque qui ne
+//           s'annonce pas effacé en delays.garde (écran débranché) est journalisé et la zone est rendue quand même.
 // Dépendances : quickshell ≥ 0.3 (Singleton, Process, StdioCollector, IpcHandler, Quickshell.execDetached,
 //           Hyprland.monitors), dunei-capture (chemin, rogner), hyprctl (clients, monitors, cursorpos, getoption),
 //           notify-send (« Capture échouée »), capture.js
-//           (rectangle, assezGrand, SEUIL, fenetres, sous).
+//           (rectangle, assezGrand, SEUIL, fenetres, sous), Theme.motion (delays.garde).
 Singleton {
     id: racine
 
@@ -49,6 +55,10 @@ Singleton {
     property int gels: 0
     property bool attente: false
     property var substitut: null
+    property bool saisie: true
+    // Demandeur d'une zone (voir demanderZone), null pour une capture ordinaire ; zone tracée qui attend l'effacement.
+    property var rendre: null
+    property var zone: null
     // Point de départ de la sélection de zone pendant l'appui, null sinon.
     property var depart: null
     // Fenêtres figées de chaque écran pour l'ouverture en cours, par nom d'écran.
@@ -69,21 +79,48 @@ Singleton {
     // variante, annule ; ouvert dans l'autre, change de mode sans nouveau gel, et découpe aussitôt la fenêtre sous la
     // dernière position connue du pointeur.
     // Entrée : variante, « zone » ou « fenetre ». Sortie : aucune. Erreurs : aucune ; une autre variante, ou une
-    // demande pendant l'écriture, ne fait rien. Dépendances : ouvrir, annuler, pointeur, survoler.
+    // demande pendant l'écriture, ne fait rien ; pendant une zone demandée, l'une ou l'autre l'abandonne.
+    // Dépendances : ouvrir, annuler, pointeur, survoler, rendre.
     function demander(variante: string) {
         if (attente || (variante !== "zone" && variante !== "fenetre")) return
         if (!ouvert) ouvrir(variante)
-        else if (variante === mode) annuler()
+        else if (variante === mode || rendre) annuler()
         else {
             mode = variante; selection = null; survol = null; depart = null
             if (pointeur) survoler(pointeur.ecran, pointeur.x, pointeur.y)
         }
     }
 
+    // demanderZone — ouvre le calque en mode zone pour un demandeur, sans rien écrire ni annoncer.
+    // Entrée : rendre, une fonction appelée une seule fois, avec {ecran, x, y, w, h} (points logiques, relatifs à
+    // l'écran) après l'effacement du calque, ou avec null si le tracé est abandonné. Sortie : aucune. Erreurs : aucune ;
+    // un calque déjà ouvert rend null aussitôt et n'est pas touché. Dépendances : ouvrir, rendre.
+    function demanderZone(rendre: var) {
+        if (ouvert) return rendre(null)
+        ouvrir("zone")
+        racine.rendre = rendre
+    }
+
+    // effacer — le calque de l'écran tracé n'est plus visible : la zone demandée est rendue. Appelée par CalqueCapture.
+    // Entrées, sortie : aucune. Erreurs : aucune ; sans zone en attente, rien. Dépendances : zone, rendreZone.
+    function effacer() { if (zone) rendreZone(zone) }
+
+    // rendreZone — remet sa réponse au demandeur, oublié d'abord : une seule réponse part.
+    // Entrée : valeur, la zone ou null. Sortie : aucune. Erreurs : aucune ; sans demandeur, rien.
+    // Dépendances : rendre, zone, garde.
+    function rendreZone(valeur: var) {
+        const r = rendre
+        rendre = null; zone = null
+        garde.stop()
+        if (r) r(valeur)
+    }
+
     // ouvrir — gèle les écrans et ouvre le calque dans un mode : efface la sélection précédente, relève fenêtres,
-    // moniteurs et rayon des fenêtres. Entrée : variante. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : releveClients, releveMoniteurs, releveCurseur, arrondi.
+    // moniteurs et rayon des fenêtres ; une zone demandée qui attendait l'effacement est abandonnée, car le calque
+    // reparaîtrait dans le partage. Entrée : variante. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : rendreZone, releveClients, releveMoniteurs, releveCurseur, arrondi.
     function ouvrir(variante: string) {
+        rendreZone(null)
         ecran = ""; selection = null; survol = null; depart = null; listes = ({}); clients = null; moniteurs = null
         pointeur = null; curseur = null
         gels++
@@ -112,9 +149,10 @@ Singleton {
         if (pointeur) survoler(pointeur.ecran, pointeur.x, pointeur.y)
     }
 
-    // annuler — referme le calque sans rien enregistrer (Échap, clic droit, IPC, rechargement de la coque).
-    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : mode, attente, depart.
-    function annuler() { mode = ""; attente = false; demande = false; depart = null }
+    // annuler — referme le calque sans rien enregistrer (Échap, clic droit, IPC, rechargement de la coque) ; une zone
+    // demandée est rendue nulle.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : mode, attente, depart, rendreZone.
+    function annuler() { mode = ""; attente = false; demande = false; depart = null; rendreZone(null) }
 
     // geometrie — taille logique et échelle d'un écran.
     // Entrée : nom, celui de l'écran. Sortie : {largeur, hauteur, echelle}.
@@ -226,9 +264,16 @@ Singleton {
         annuler()
     }
 
-    // valider — fige la sélection et demande un chemin de fichier ; la suite vient à la fin de demandeChemin.
-    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : attente, demandeChemin.
+    // valider — fige la sélection et demande un chemin de fichier ; la suite vient à la fin de demandeChemin. Une zone
+    // demandée referme seulement le calque : elle est rendue à son effacement (effacer), au plus tard à la garde.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : attente, demandeChemin, rendre, zone, garde.
     function valider() {
+        if (rendre) {
+            zone = { ecran, x: selection.x, y: selection.y, w: selection.w, h: selection.h }
+            garde.restart()
+            mode = ""
+            return
+        }
         attente = true
         demande = true
         demandeChemin.running = true
@@ -251,6 +296,14 @@ Singleton {
                                      String(Math.round(s.y * e)), String(s.pw), String(s.ph)])
         else return echouer("l'image de l'écran n'a pas pu être écrite")
         annuler()
+    }
+
+    Timer {
+        id: garde
+        interval: Theme.motion?.delays.garde ?? 0
+        // onTriggered — le calque ne s'est pas annoncé effacé : la zone est rendue quand même. Entrées, sortie :
+        // aucune. Erreurs : journalisée par console.warn. Dépendances : racine.effacer.
+        onTriggered: { console.warn("capture : calque non effacé à temps"); racine.effacer() }
     }
 
     Process {

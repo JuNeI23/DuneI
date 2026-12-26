@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "../Applications"
+import "../Capture"
 import "../Theme"
 import "../Composants" as C
 import "../Ecrans/ecrans.js" as Ecrans
@@ -19,7 +20,9 @@ import "partage.js" as Logique
 // accordé ne part qu'au retrait de son calque, pour que la première image partagée ne le montre pas, tandis qu'un refus
 // part aussitôt ; un choix que la scène abandonne (une autre attention s'ouvre avant ce retrait) vaut un refus. La scène
 // ne se montre qu'après delays.selecteur, le temps de prendre l'image des écrans sans elle ; jusque-là, aucune touche
-// n'agit, pour qu'une frappe destinée à l'application ne partage rien. Le clavier est traité ici, par touche(), qu'appellent la scène et l'IPC des essais.
+// n'agit, pour qu'une frappe destinée à l'application ne partage rien. L'onglet « Zone » passe la main, au retrait de la
+// scène, au calque de la capture (EtatCapture.demanderZone) : la demande reste ouverte pendant le tracé, sa zone est
+// rendue au script une fois ce calque effacé, un abandon la refuse, et un refus venu d'ailleurs referme le calque. Le clavier est traité ici, par touche(), qu'appellent la scène et l'IPC des essais.
 // Entrées : prise, le chemin de la prise, vide par défaut : seule la coque de session la pose (coque/shell.qml, sur
 //           priseSession), pour qu'une coque d'essai qui charge ce singleton ne prenne jamais les demandes du portail ;
 //           source, null par défaut : un tableau de fenêtres qui remplace Applications.toplevels() (coques d'essai).
@@ -34,6 +37,7 @@ import "partage.js" as Logique
 //           d'origine.
 // Dépendances : Quickshell (Singleton, env), Quickshell.Io (SocketServer, Socket, SplitParser, IpcHandler),
 //           Quickshell.Hyprland (refreshToplevels), Applications.toplevels, C.Scene, C.Overlays.verrou, CadrePartage,
+//           EtatCapture (demanderZone, annuler),
 //           Theme.motion, ecrans.js (libelle), partage.js.
 Singleton {
     id: partage
@@ -54,6 +58,8 @@ Singleton {
     property string dernier: ""
     // Prise du script dont la demande est ouverte, null sans demande.
     property var client: null
+    // Vrai pendant que la zone se trace sur le calque de la capture, scène fermée et demande encore ouverte.
+    property bool trace: false
     readonly property var liste: !demande || onglet === "zone" ? [] : onglet === "ecran" ? demande.ecrans : demande.fenetres
     readonly property var choisi: liste[index] ?? null
 
@@ -66,20 +72,23 @@ Singleton {
         montee: false
         delai: Theme.motion?.delays.selecteur ?? 0
 
-        // onRealiser — le calque est retiré : le choix accordé part. Entrée : action, {ligne, libelle}. Sortie : dernier.
-        // Erreurs : aucune ; une demande refusée entre-temps n'est plus servie. Dépendances : client, dernier, repondre.
+        // onRealiser — le calque est retiré : le choix accordé part, ou le tracé de la zone commence. Entrée : action,
+        // {ligne, libelle}, ou {zone: true}. Sortie : aucune. Erreurs : aucune ; une demande refusée entre-temps n'est
+        // plus servie. Dépendances : client, accorder, tracer.
         onRealiser: action => {
             if (!partage.client) return
-            partage.dernier = action.libelle
-            partage.repondre(action.ligne)
+            if (action.zone) partage.tracer()
+            else partage.accorder(action.ligne, action.libelle)
         }
-        // onOuvertChanged — une fermeture sans choix en attente vaut un refus. Entrées, sortie : aucune. Erreurs :
-        // aucune. Dépendances : differee, refuser.
-        onOuvertChanged: if (!ouvert && differee === null) partage.refuser()
+        // onOuvertChanged — une fermeture sans choix en attente ni tracé en cours vaut un refus. Entrées, sortie : aucune.
+        // Erreurs : aucune. Dépendances : differee, trace, refuser.
+        onOuvertChanged: if (!ouvert && differee === null && !partage.trace) partage.refuser()
         // onDiffereeChanged — le choix en attente est parti ou a été abandonné : s'il reste une demande sans réponse au tour
         // de boucle suivant, elle est refusée, car le script attendrait sans fin. Entrées, sortie : aucune. Erreurs :
-        // aucune. Dépendances : differee, ouvert, refuser, Qt.callLater.
-        onDiffereeChanged: if (differee === null) Qt.callLater(() => { if (!scene.ouvert && scene.differee === null) partage.refuser() })
+        // aucune. Dépendances : differee, ouvert, trace, refuser, Qt.callLater.
+        onDiffereeChanged: if (differee === null) Qt.callLater(() => {
+            if (!scene.ouvert && scene.differee === null && !partage.trace) partage.refuser()
+        })
     }
 
     Connections {
@@ -132,15 +141,36 @@ Singleton {
         ouvert = true
     }
 
-    // repondre — rend la réponse au script et referme le choix. La prise est oubliée d'abord : une seule réponse part.
+    // tracer — passe la main au calque de la capture, en mode zone. Entrées, sortie : aucune. Erreurs : aucune ; un tracé
+    // abandonné, ou un calque déjà ouvert par une capture, vaut un refus. Dépendances : trace, EtatCapture.demanderZone,
+    // Logique.reponse, accorder, refuser.
+    function tracer() {
+        trace = true
+        EtatCapture.demanderZone(z => {
+            trace = false
+            if (z) accorder(Logique.reponse("zone", { ecran: z.ecran, x: z.x, y: z.y, largeur: z.w, hauteur: z.h }), "Zone de l’écran")
+            else refuser()
+        })
+    }
+
+    // accorder — rend un choix au script et retient son libellé. Entrées : ligne, de Logique.reponse ; libelle. Sortie :
+    // dernier. Erreurs : aucune ; sans demande, rien. Dépendances : client, dernier, repondre.
+    function accorder(ligne: string, libelle: string) {
+        if (!client) return
+        dernier = libelle
+        repondre(ligne)
+    }
+
+    // repondre — rend la réponse au script et referme le choix, ou le calque si une zone se traçait. La prise est oubliée d'abord : une seule réponse part.
     // La demande est gardée jusqu'à la suivante : le cadre la montre encore pendant son fondu de sortie.
     // Entrée : ligne, « refus » ou un choix de Logique.reponse. Sortie : aucune. Erreurs : aucune ; sans demande, rien.
-    // Dépendances : client, ecrire, ouvert.
+    // Dépendances : client, ecrire, ouvert, trace, EtatCapture.annuler.
     function repondre(ligne: string) {
         if (!client) return
         const s = client
         client = null
         ouvert = false
+        if (trace) EtatCapture.annuler()
         ecrire(s, ligne)
     }
 
@@ -162,12 +192,14 @@ Singleton {
         montrerOnglet(onglets[(onglets.indexOf(onglet) + pas + onglets.length) % onglets.length])
     }
 
-    // valider — partage l'élément choisi. Entrées, sortie : aucune. Erreurs : aucune ; sans élément choisi, rien ; une
+    // valider — partage l'élément choisi, ou commence le tracé dans l'onglet « Zone ». Entrées, sortie : aucune. Erreurs :
+    // aucune ; sans élément choisi, rien ; une
     // fenêtre que la coque connaissait et qui a disparu depuis vaut un refus, car le portail pourrait avoir donné son
     // identifiant à une autre. La réponse part au retrait du calque. Dépendances : ouvert, choisi, releve, Logique.reponse,
     // scene.executer.
     function valider() {
         const c = choisi
+        if (ouvert && onglet === "zone") return scene.executer({ zone: true })
         if (!ouvert || !c) return
         if (c.connue && !releve().some(f => f.adresse === c.adresse)) { refuser(); return }
         scene.executer({ ligne: Logique.reponse(onglet, c), libelle: c.titre || c.nom || c.classe })
