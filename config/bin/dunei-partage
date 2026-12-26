@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+# dunei-partage — sélecteur de partage d'écran désigné à xdg-desktop-portal-hyprland, servi par la coque (L3-02).
+# Rôle : le portail lance ce script à chaque demande de partage (screencopy:custom_picker_binary). Il transmet à la
+#   coque, par sa prise Unix, les fenêtres et les écrans proposés, attend le choix de JuneI et le rend au portail. Si la
+#   coque ne répond pas, il laisse sa place au sélecteur d'origine, hyprland-share-picker, avec les mêmes arguments et le
+#   même environnement : un partage n'est jamais perdu. Dès que la coque a accusé réception, il n'y a plus de repli ni de
+#   délai de garde : JuneI prend le temps de choisir, et toute anomalie vaut un refus, jamais un partage.
+# Entrées : arguments du portail (--allow-token), transmis au seul sélecteur d'origine ; XDPH_WINDOW_SHARING_LIST et
+#   XDPH_OUTPUT_SHARING_LIST, les fenêtres et les écrans proposés ; XDG_RUNTIME_DIR, le dossier de la prise.
+# Sortie : « [SELECTION]/<choix> » et code 0 ; rien et code 1 pour un refus. Le drapeau « r » (se souvenir du choix)
+#   n'est jamais posé.
+# Erreurs : une erreur Python (sélecteur d'origine absent lors du repli) sort en code 1, ce que le portail lit comme un refus.
+# Dépendances : Python 3, la coque (coque/Partage), hyprland-share-picker (xdg-desktop-portal-hyprland) pour le repli.
+import json
+import os
+import re
+import socket
+import sys
+from pathlib import Path
+
+FENETRE = re.compile(r"(\d+)\[HC>\](.*?)\[HT>\](.*?)\[HE>\](\d+)\[HA>\]", re.DOTALL)
+REGION = re.compile(r"region:(.*)@\d+,\d+,[1-9]\d*,[1-9]\d*", re.ASCII)
+
+
+def lire_fenetres(liste: str) -> list[dict]:
+    """Lit la liste des fenêtres du portail, suite de « <id>[HC>]<classe>[HT>]<titre>[HE>]<adresse>[HA>] ».
+    Le portail n'échappe pas les séparateurs : un « [HE>] » isolé dans un titre est gardé dans ce titre.
+    Entrées : liste, la valeur de XDPH_WINDOW_SHARING_LIST. Sortie : pour chaque fenêtre complète, id (chaîne décimale),
+    classe, titre et adresse Hyprland en hexadécimal minuscule sans « 0x », vide si le portail donne 0.
+    Erreurs : aucune ; une fin tronquée est ignorée. Dépendances : FENETRE."""
+    return [{"id": id_, "classe": classe, "titre": titre, "adresse": f"{int(adresse):x}" if int(adresse) else ""}
+            for id_, classe, titre, adresse in FENETRE.findall(liste)]
+
+
+def lire_ecrans(liste: str) -> list[dict]:
+    """Lit la liste des écrans du portail, suite de « <longueur>:<nom>:<x>:<y>:<largeur>:<hauteur>; ».
+    Entrées : liste, la valeur de XDPH_OUTPUT_SHARING_LIST ; la longueur du nom y est en octets. Sortie : pour chaque
+    écran complet, nom, x, y, largeur et hauteur, en pixels logiques. Erreurs : aucune ; la lecture s'arrête à la
+    première entrée malformée ou tronquée. Dépendances : os (conversion en octets), re."""
+    reste, ecrans = os.fsencode(liste), []
+    while longueur := re.match(rb"(\d+):", reste):
+        fin = longueur.end() + int(longueur[1])
+        cotes = re.match(rb":(-?\d+):(-?\d+):(\d+):(\d+);", reste[fin:])
+        if not cotes:
+            break
+        x, y, largeur, hauteur = map(int, cotes.groups())
+        ecrans.append({"nom": os.fsdecode(reste[longueur.end():fin]), "x": x, "y": y, "largeur": largeur, "hauteur": hauteur})
+        reste = reste[fin + cotes.end():]
+    return ecrans
+
+
+def demander(prise: Path, demande: dict, delai: float = 2) -> str | None:
+    """Transmet la demande à la coque et attend le choix.
+    Entrées : prise, le chemin de la prise Unix de la coque ; demande, {"fenetres", "ecrans"} ; delai, les secondes
+    laissées à chaque échange jusqu'à l'accusé. Sortie : la réponse de la coque (« refus » si la prise se ferme après
+    l'accusé), ou None quand la coque n'a pas accusé réception, ce qui appelle le repli. Erreurs : aucune ; celles de
+    la prise sont rendues par ces deux valeurs. Dépendances : socket, json."""
+    accuse = False
+    try:
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(delai)
+            client.connect(str(prise))
+            client.sendall(json.dumps(demande).encode() + b"\n")
+            lignes = client.makefile("rb")
+            accuse = lignes.readline() == b"accuse\n"
+            if not accuse:
+                return None
+            client.settimeout(None)
+            return os.fsdecode(lignes.readline()).removesuffix("\n") or "refus"
+    except OSError:
+        return "refus" if accuse else None
+
+
+def main() -> int:
+    """Sert une demande du portail. Entrées, sortie et erreurs : voir l'en-tête du script ; un choix qui ne désigne pas
+    un élément de la demande vaut un refus. Sortie : le code de retour ; ne revient pas en cas de repli (os.execvp).
+    Dépendances : lire_fenetres, lire_ecrans, demander."""
+    demande = {"fenetres": lire_fenetres(os.environ.get("XDPH_WINDOW_SHARING_LIST", "")),
+               "ecrans": lire_ecrans(os.environ.get("XDPH_OUTPUT_SHARING_LIST", ""))}
+    dossier = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    choix = demander(Path(dossier) / "dunei-partage.sock", demande)
+    if choix is None:
+        os.execvp("hyprland-share-picker", ["hyprland-share-picker", *sys.argv[1:]])
+    ecrans = {e["nom"] for e in demande["ecrans"]}
+    region = REGION.fullmatch(choix)
+    if not (choix in {f"window:{f['id']}" for f in demande["fenetres"]} | {f"screen:{nom}" for nom in ecrans}
+            or region and region[1] in ecrans):
+        return 1
+    sys.stdout.buffer.write(os.fsencode(f"[SELECTION]/{choix}\n"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

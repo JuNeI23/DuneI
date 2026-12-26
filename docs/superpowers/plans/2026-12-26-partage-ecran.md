@@ -50,7 +50,7 @@ La coque répond `accuse`, puis une seule ligne : `refus`, `window:<id>`, `scree
 `demander(prise: Path, demande: dict, delai: float = 2) -> str | None` (None = repli ; « refus » sinon par défaut),
 `main() -> int`.
 
-- [ ] Écrire les tests, contre une fausse prise tenue par un fil :
+- [x] Écrire les tests, contre une fausse prise tenue par un fil :
   - `lire_fenetres("7[HC>]kitty[HT>]a [x] é[HE>]255[HA>]8[HC>]c[HT>][HE>]0[HA>]")` rend deux fenêtres, d'adresses `ff` et « ».
   - `lire_ecrans("5:eDP-1:0:0:1536:960;")` ; un nom contenant `:` ou `;` est lu par sa longueur en octets ; une liste
     tronquée rend les entrées complètes.
@@ -59,9 +59,9 @@ La coque répond `accuse`, puis une seule ligne : `refus`, `window:<id>`, `scree
   - Prise absente, puis coque muette pendant `delai` : un faux `hyprland-share-picker` du `PATH` est exécuté et reçoit
     `--allow-token` et `XDPH_WINDOW_SHARING_LIST`.
   - Un choix rendu 3 s après l'accusé est accepté : aucun délai de garde après l'accusé.
-- [ ] Les voir échouer : `python -m unittest tests.test_dunei_partage`.
-- [ ] Écrire le script ; repli par `os.execvp`. Les voir passer.
-- [ ] Commit.
+- [x] Les voir échouer : `python -m unittest tests.test_dunei_partage`.
+- [x] Écrire le script ; repli par `os.execvp`. Les voir passer.
+- [x] Commit.
 
 ### Tâche 2 : la prise et la logique dans la coque
 
