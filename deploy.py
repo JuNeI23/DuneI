@@ -40,7 +40,7 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   fontconfig de ce dossier est rafraîchi par fc-cache s'il existe et si une copie a eu lieu.
 - applis : la configuration de chaque application de DuneI est liée à sa place sous le dossier de
   configuration ; l'application doit être installée. Les autres fichiers de son dossier sont laissés
-  en place. Y figurent kitty, le terminal provisoire (L1-18), le fragment d'environnement uwsm qui donne
+  en place. Y figurent kitty, le terminal (L1-18, L3-11), le fragment d'environnement uwsm qui donne
   SSH_AUTH_SOCK à la session et electron-flags.conf, qui range les secrets d'Electron dans le trousseau (L2-25).
 - trousseau : credential.helper de git vaut libsecret si aucune aide n'est posée (une aide étrangère est
   gardée) ; une note signale l'absence du trousseau « login » ($XDG_DATA_HOME/keyrings/login.keyring), que
@@ -157,7 +157,7 @@ DM = "etc/systemd/system/display-manager.service"            # Alias du gestionn
 VERROUILLEUR = "hyprlock"                                    # Verrouilleur exigé, lancé par dunei-verrou (L2-22).
 # Configuration liée sous le dossier de configuration : (exécutable exigé, paquet, source, cible). Sans exécutable
 # (None), le fichier est lié sans contrôle : electron-flags.conf vaut pour toute application Electron installée.
-APPLIS = (("kitty", "kitty", "config/kitty/kitty.conf", "kitty/kitty.conf"),   # Terminal provisoire jusqu'à L3-11 (L1-18).
+APPLIS = (("kitty", "kitty", "config/kitty/kitty.conf", "kitty/kitty.conf"),   # Terminal (L1-18, L3-11).
           ("uwsm", "uwsm", "config/uwsm/env.d/dunei-ssh-agent", "uwsm/env.d/dunei-ssh-agent"),  # SSH_AUTH_SOCK (L2-25).
           ("uwsm", "uwsm", "config/uwsm/env.d/dunei-curseurs", "uwsm/env.d/dunei-curseurs"),  # Thème de curseurs (L2-43).
           (None, None, "config/electron-flags.conf", "electron-flags.conf"))  # Secrets d'Electron au trousseau (L2-25).

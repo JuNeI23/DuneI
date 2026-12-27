@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.19. Historique en fin de document.
+Version 2.20. Historique en fin de document.
 
 Socle amorçable.
 
@@ -26,7 +26,7 @@ Relevé sur `caladan` avant tout développement. **Aucun choix logiciel de ce ca
 | Compositeur | Hyprland 0.56, **configuration en Lua** (`hyprland.lua`) | Acquis |
 | Configuration | Fichier générique autogénéré par Hyprland, non modifié | Renommé `generique.lua` par `make install`, chargé en premier par le point d'entrée DuneI et réduit feature après feature |
 | Gestionnaire de connexion | `sddm`, activé | Remplacé par greetd à la feature session (L1-10, D49) ; SDDM désinstallé après la recette |
-| Terminal | `kitty` | Conservé à la feature terminal (L1-18, D52) : configuration versionnée, instance unique ; choix définitif à L3-11 |
+| Terminal | `kitty` | Conservé à la feature terminal (L1-18, D52) : configuration versionnée, instance unique ; choix définitif (L3-11, D432) |
 | Fenêtrage | dwindle, bordure dégradée, flou, ombre sur toutes les fenêtres | Tranché à la feature fenêtrage (D28 à D31) : `general`, `decoration`, dispositions et règles de fenêtre retirés de `generique.lua` |
 | Échelle d'affichage | `auto` → 1,5 | Tranchée à la feature écran : 1,25, soit 1536 × 960 (D27) ; la règle générique est retirée de `generique.lua` |
 | Réseau, audio, énergie | NetworkManager, PipeWire + WirePlumber, power-profiles-daemon | Acquis |
@@ -77,7 +77,7 @@ DuneI/
 │   │   ├── donnees/        # tables de données : raccourcis, rôles (L1-16)
 │   │   ├── machines/       # un fichier par machine, choisi par nom d'hôte
 │   │   └── scripts/        # scripts de la session (atténuation, verrou initial…)
-│   ├── kitty/kitty.conf    # terminal provisoire (L1-18)
+│   ├── kitty/kitty.conf    # terminal (L1-18, L3-11)
 │   └── systemd/user/       # unités de session (dunei-coque, surcharge de hypridle)
 ├── systeme/etc/            # fichiers système copiés sous /etc par make install (greetd, logind, pacman, profile.d, systemd)
 ├── tokens.toml             # source du thème
@@ -1313,7 +1313,8 @@ kitty less man-db
 ```
 
 kitty, déjà présent, reste le terminal du lot 1 (D52) ; foot, proposé par la version précédente de ce
-carnet, est écarté après repérage. Le choix définitif revient à la grille de L3-11, kitty face à Konsole.
+carnet, est écarté après repérage. kitty est le terminal définitif depuis L3-11,
+face à Konsole (D432).
 
 - `config/kitty/kitty.conf`, lié sous `~/.config/kitty/` par `make install` : `font_family monospace`
   (Source Code Pro Nerd Font Mono par `fonts.conf`) et `shell_integration enabled`. Aucune couleur avant le
@@ -3834,6 +3835,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.17 | 2026-12-27 | La messagerie (L3-22, D430) : dans Firefox, rien à installer |
 | 2.18 | 2026-12-27 | Contrôle GitHub : une PR de documents seuls saute `make check` (D431) |
 | 2.19 | 2026-12-27 | Recette de l'éditeur de développement (L3-23) validée par JuneI |
+| 2.20 | 2026-12-27 | kitty, terminal définitif (L3-11, D432) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |

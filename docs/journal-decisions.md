@@ -8969,3 +8969,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   administrateur : il ôterait le verrou au lieu de l'adapter.
 
 *Touché : `.github/workflows/controle.yml`, `tests/test_controle.py`, `CLAUDE.md`, carnet.*
+
+### D432 · kitty est le terminal définitif
+
+27 décembre 2026 · L3-11, choix de JuneI, clôt la question laissée ouverte par D52.
+
+- **Décision.** kitty reste le terminal de DuneI, sans changement de configuration.
+- **Raison.** « kitty est simple et épuré et configurable avec des fichiers texte » (JuneI). Il suit déjà nos couleurs à chaud, et le
+  raccourci, l'avis des mises à jour et le démon de thème sont construits autour de lui.
+- **Dérogation.** La bible (chapitre 12) veut toute la suite dans la famille coopérative, celle de KDE. kitty n'en fait pas partie :
+  l'exception y est écrite. Sans barre d'interface, il n'a aucun chrome à accorder avec les autres applications.
+- **Écartée.** Konsole, comparé sur documentation et non essayé : il apporte la recherche, l'enregistrement de la sortie et la
+  surveillance d'un onglet dans ses menus, mais aucune preuve n'a été trouvée qu'une fenêtre ouverte y prenne une nouvelle teinte à chaud.
+- **Limite.** Les seize couleurs ANSI restent celles de kitty jusqu'au lot 4.
+
+*Touché : `config/kitty/kitty.conf` et `deploy.py` (commentaires seuls), bible, carnet, backlog, notes de direction.*
