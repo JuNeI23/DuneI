@@ -54,6 +54,7 @@ graisse = "bold"
 "video-display" = "monitor"
 "preferences-desktop-theme" = "palette"
 "software-update-available" = "package"
+"screen-shared" = "screencast"
 
 # Noms du popover réseau (L2-11).
 [reseau]

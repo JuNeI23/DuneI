@@ -22,7 +22,8 @@ import "../Theme"
 // qu'à l'élément sous le curseur du clavier. Sans anneau (le sélecteur marque le curseur par l'agrandissement et l'estompe), ni anneau ni fondu
 // d'anneau ; l'échelle demeure. Sans survolActif (le sélecteur, où le survol déplace déjà la sélection), le survol ne
 // soulève ni ne grandit la vignette : la seule marque du curseur reste celle de la sélection. Un clic amène sa fenêtre.
-// Entrées : adresse, adresse Hyprland de la fenêtre ; choisie, vrai quand le curseur du clavier est dessus ;
+// Entrées : adresse, adresse Hyprland de la fenêtre ; source, ce que la vignette capture, le Toplevel de cette fenêtre par
+// défaut (un écran pour le choix de partage, L3-02) ; choisie, vrai quand le curseur du clavier est dessus ;
 // anneau, vrai par défaut, montre l'anneau d'accent de la vignette choisie ; survolActif, vrai par défaut, soulève la
 // vignette survolée ; agrandi, facteur de la vignette choisie (galerie.echelle par défaut, selecteur.agrandi dans le
 // sélecteur) ; estompe, opacité de la vignette entière, repli compris (1 par défaut, selecteur.estompe pour les
@@ -44,6 +45,7 @@ Item {
     property real estompe: 1
     // Vrai tant que le pointeur est sur la vignette, que survolActif soulève celle-ci ou non (le sélecteur s'en sert).
     readonly property bool survolee: pointeur.hovered
+    property var source: toplevel?.wayland ?? null
     readonly property var toplevel: Hyprland.toplevels.values.find(t => t.address === adresse) ?? null
     // Échelle affichée, ressorts compris ; lue par les essais.
     readonly property real echelle: grandeur.value + (Theme.vignette?.survol ?? 0) * survol.value
@@ -112,7 +114,7 @@ Item {
         width: sourceSize.width
         height: sourceSize.height
         visible: false
-        captureSource: vignette.toplevel?.wayland ?? null
+        captureSource: vignette.source
         live: false
     }
 

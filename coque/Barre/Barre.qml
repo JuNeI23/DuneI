@@ -7,15 +7,16 @@ import "../Reseau"
 import "../Bluetooth"
 import "../Audio"
 import "../Energie"
+import "../Partage"
 import "../ZoneEtat"
 
 // Barre — barre système de DuneI, posée en haut de chaque écran (L2-08, L2-09).
 // Rôle : fenêtre de calque transparente, haute de layout.systemBarHeight (28 px), qu'elle réserve en haut de l'écran ;
 // à gauche le logo et l'horloge, à droite les indicateurs, au centre rien. Aucun fond ni capsule : les éléments se
 // posent sur le bureau. Le masque de saisie ne couvre que le logo, la rangée des icônes tierces, la cloche, les
-// indicateurs batterie, réseau, Bluetooth et audio, l'interrupteur jour/nuit et l'entrée des réglages, seuls éléments
+// indicateurs partage, batterie, réseau, Bluetooth et audio, l'interrupteur jour/nuit et l'entrée des réglages, seuls éléments
 // cliquables : partout ailleurs les clics traversent la barre jusqu'au bureau. Elle ne prend jamais le focus clavier.
-// Elle porte le popover du réseau, ceux du Bluetooth, du son et de l'énergie, chacun ancré sous son indicateur et rendu
+// Elle porte le popover du réseau, ceux du Bluetooth, du son, de l'énergie et des partages d'écran, chacun ancré sous son indicateur et rendu
 // par la fenêtre unique HotePopovers, qui rend aussi le menu de chaque icône tierce (PopoverZone, porté par la rangée).
 // Entrées : modelData, l'écran que lui donne le Variants de la coque ; panneau, le panneau des notifications
 // (FenetrePanneau) que sa cloche ouvre et dont elle lit l'attente, null par défaut (coques d'essai) ; sourceZone, la
@@ -26,9 +27,9 @@ import "../ZoneEtat"
 // Erreurs : sans jeton de thème, les éléments restent invisibles (voir chacun), et la fenêtre n'est pas montrée tant
 // que sa hauteur n'est pas lue : une fenêtre de calque de hauteur nulle, ancrée en haut seulement, serait refusée.
 // Dépendances : quickshell ≥ 0.3 (PanelWindow, Region, WlrLayershell), QtQuick.Layouts, indicateurs du module
-// Barre (Logo, Horloge, Notifications, Batterie, JourNuit, Reseau, Vpn, Bluetooth, Audio, Parametres), PopoverReseau
+// Barre (Logo, Horloge, Partage, Notifications, Batterie, JourNuit, Reseau, Vpn, Bluetooth, Audio, Parametres), PopoverReseau
 // (module Reseau), RangeeZone (module Barre), IconeTierce (module ZoneEtat), PopoverBluetooth (module Bluetooth), PopoverAudio (module Audio),
-// PopoverEnergie (module Energie), HotePopovers, Theme.
+// PopoverEnergie (module Energie), PopoverPartage (module Partage), HotePopovers, Theme.
 PanelWindow {
     id: barre
 
@@ -96,6 +97,12 @@ PanelWindow {
             height: maj.height
         }
         Region {
+            x: rangee.x + droite.x + partage.x
+            y: rangee.y + droite.y + partage.y
+            width: partage.visible ? partage.width : 0
+            height: partage.height
+        }
+        Region {
             x: rangee.x + droite.x + cloche.x
             y: rangee.y + droite.y + cloche.y
             width: cloche.visible ? cloche.width : 0
@@ -140,6 +147,10 @@ PanelWindow {
 
             RangeeZone { id: zone; source: barre.sourceZone ?? [] }
             Maj { id: maj }
+            Partage {
+                id: partage
+                onOuvertChanged: popoverPartage.ouvert = ouvert
+            }
             Notifications { id: cloche; panneau: barre.panneau; barre: barre }
             Batterie {
                 id: batterie
@@ -198,10 +209,18 @@ PanelWindow {
         onFerme: batterie.ouvert = false
     }
 
-    // Fenêtre unique qui porte le cadre et le contenu de ces quatre popovers (D109), puis de ceux des icônes tierces,
+    // Popover des partages d'écran, accroché comme celui du réseau (voir ci-dessus).
+    PopoverPartage {
+        id: popoverPartage
+        heberge: true
+        ancre: partage
+        onFerme: partage.ouvert = false
+    }
+
+    // Fenêtre unique qui porte le cadre et le contenu de ces cinq popovers (D109), puis de ceux des icônes tierces,
     // un par icône, créés et détruits avec elle par la rangée (L2-15).
     HotePopovers {
         barre: barre
-        popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie].concat(zone.popovers)
+        popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie, popoverPartage].concat(zone.popovers)
     }
 }

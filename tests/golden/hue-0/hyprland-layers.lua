@@ -15,5 +15,6 @@ return {
     { name = "dunei-verre-dunei-raccourcis", match = { namespace = "^dunei-raccourcis$" }, blur = true, blur_popups = true, ignore_alpha = 0.58, xray = false },
     { name = "dunei-verre-dunei-presse-papiers", match = { namespace = "^dunei-presse-papiers$" }, blur = true, blur_popups = true, ignore_alpha = 0.58, xray = false },
     { name = "dunei-verre-dunei-encart", match = { namespace = "^dunei-encart$" }, blur = true, blur_popups = true, ignore_alpha = 0.58, xray = false },
+    { name = "dunei-verre-dunei-attention-partage", match = { namespace = "^dunei-attention-partage$" }, blur = true, blur_popups = true, ignore_alpha = 0.3, xray = false, animation = "fade" },
     { name = "dunei-fond", match = { namespace = "^dunei-fond$" }, no_anim = true },
 }

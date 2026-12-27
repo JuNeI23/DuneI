@@ -28,6 +28,8 @@ import "../Theme"
 // fenêtre devient transparente au pointeur aussitôt ; le fondu posé, elle signale scene.sortieFinie, qui la
 // décharge. Fermée avant l'affichage, elle est déchargée par la scène sans fondu. Une réouverture pendant la sortie
 // reprend la même fenêtre, toujours montrée. Un clic sur le voile, hors du cadre, ferme la scène.
+// Fermée par le compositeur (son écran est débranché), la fenêtre ferme la scène, qui resterait sinon ouverte sans rien à
+// l'écran.
 // Entrées : scene, la Scene qui la porte (ecran, cadre, ouvert, montre, delai, espace, clavierExclusif, montee,
 // positionner), requise.
 // Sorties : cadre, l'élément instancié depuis scene.cadre, ou null (lu par les essais) ; affiche, vrai quand la
@@ -53,6 +55,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: scene.espace
     WlrLayershell.keyboardFocus: clavierExclusif ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // onClosed — le compositeur a fermé le calque : la scène se ferme. Entrées, sortie : aucune. Erreurs : aucune.
+    // Dépendances : scene.ouvert.
+    onClosed: scene.ouvert = false
 
     // Avant l'affichage comme après la fermeture, la fenêtre ne prend pas le pointeur : la sortie ne bloque aucun clic.
     mask: Region { width: fenetre.affiche ? fenetre.width : 0; height: fenetre.affiche ? fenetre.height : 0 }

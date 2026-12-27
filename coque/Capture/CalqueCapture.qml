@@ -20,7 +20,9 @@ import Quickshell.Wayland
 // image exacte). Le rognage en pixels réels se fait ensuite hors de la coque (dunei-capture rogner) : une taille
 // logique fractionnaire serait arrondie par Qt, puis multipliée, d'où un pixel de trop pour certaines largeurs. Rien
 // ne bouge à l'écran : l'image figée reste sous le voile jusqu'à la fin du fondu. L'image faite, elle la confie à
-// EtatCapture.ecrire, qui l'écrit, la fait rogner et annoncer, et referme.
+// EtatCapture.ecrire, qui l'écrit, la fait rogner et annoncer, et referme. Pour une zone demandée (partage d'écran,
+// L3-02), aucune image n'est faite : le calque de l'écran tracé annonce à EtatCapture.effacer la première image
+// présentée sans la forme.
 // Entrées : modelData, l'écran (Quickshell.screens, par Variants).
 // Sorties : aucune ; les gestes et les touches de la forme passent à EtatCapture (appuyer, glisser, relacher,
 // survoler, annuler, touche) avec le nom de l'écran.
@@ -35,6 +37,8 @@ PanelWindow {
     // Vrai tant que l'image figée doit exister ; regel, vrai pendant l'attente d'une image présentée sans la forme.
     property bool gele: false
     property bool regel: false
+    // Vrai entre l'effacement de la forme et la première image présentée sans elle, pour une zone demandée ici.
+    property bool efface: false
 
     screen: modelData
     anchors { left: true; top: true; right: true; bottom: true }
@@ -42,8 +46,9 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "dunei-capture"
-    WlrLayershell.keyboardFocus: EtatCapture.ouvert ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: Region { width: forme.montre ? fenetre.width : 0; height: forme.montre ? fenetre.height : 0 }
+    WlrLayershell.keyboardFocus: EtatCapture.ouvert && EtatCapture.saisie ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    readonly property bool saisit: forme.montre && EtatCapture.saisie
+    mask: Region { width: fenetre.saisit ? fenetre.width : 0; height: fenetre.saisit ? fenetre.height : 0 }
 
     // geler — fige l'écran pour une ouverture ; une forme encore visible est d'abord effacée, et l'image attend la
     // présentation d'une image sans elle. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
@@ -53,6 +58,16 @@ PanelWindow {
         gele = false
         forme.eteindre()
         regel = true
+        sonde.Window.window?.update()
+    }
+
+    // liberer — la forme n'est plus visible : l'image figée est libérée et, si une zone tracée sur cet écran attend,
+    // la prochaine image présentée l'annoncera. Entrées, sortie : aucune. Erreurs : aucune.
+    // Dépendances : gele, efface, EtatCapture.zone, QQuickWindow.update.
+    function liberer() {
+        gele = false
+        if (EtatCapture.zone?.ecran !== nom) return
+        efface = true
         sonde.Window.window?.update()
     }
 
@@ -71,8 +86,8 @@ PanelWindow {
         // Erreurs : aucune. Dépendances : fenetre.geler.
         function onGelsChanged() { fenetre.geler() }
         // onOuvertChanged — fermé avant que la forme ait paru (image jamais reçue) : l'image est libérée aussitôt.
-        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : forme.charge, gele.
-        function onOuvertChanged() { if (!EtatCapture.ouvert && !forme.charge) fenetre.gele = false }
+        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : forme.charge, fenetre.liberer.
+        function onOuvertChanged() { if (!EtatCapture.ouvert && !forme.charge) fenetre.liberer() }
         // onEnregistrer — une sélection à écrire ; seul le calque de son écran répond, par l'image de l'écran entier.
         // Entrées : ecran, selection, chemin. Sortie : aucune. Erreurs : aucune. Dépendances : fenetre.photographier.
         function onEnregistrer(ecran, selection, chemin) { if (ecran === fenetre.nom) fenetre.photographier(chemin) }
@@ -83,9 +98,13 @@ PanelWindow {
 
     Connections {
         target: sonde.Window.window
-        // onFrameSwapped — une image sans la forme est présentée : le regel peut capturer l'écran.
-        // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : regel, gele.
-        function onFrameSwapped() { if (fenetre.regel) { fenetre.regel = false; fenetre.gele = true } }
+        // onFrameSwapped — une image sans la forme est présentée : le regel peut capturer l'écran, et une zone demandée
+        // peut être rendue. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : regel, gele, efface,
+        // EtatCapture.effacer.
+        function onFrameSwapped() {
+            if (fenetre.regel) { fenetre.regel = false; fenetre.gele = true }
+            if (fenetre.efface) { fenetre.efface = false; EtatCapture.effacer() }
+        }
     }
 
     FormeCapture {
@@ -104,7 +123,7 @@ PanelWindow {
         onAnnule: EtatCapture.annuler()
         onTouche: cle => EtatCapture.touche(cle)
         // Le fondu de sortie fini, l'image figée est libérée.
-        onChargeChanged: if (!charge && !EtatCapture.ouvert) fenetre.gele = false
+        onChargeChanged: if (!charge && !EtatCapture.ouvert) fenetre.liberer()
 
         // Image figée de l'écran entier, à sa taille logique.
         Loader {

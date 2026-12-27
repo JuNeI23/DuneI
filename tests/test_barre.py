@@ -29,7 +29,7 @@ NIVEAUX = [f"battery-level-{n}{s}" for n in range(0, 101, 10) for s in ("", "-ch
 ICONES = (NIVEAUX + ["battery-level-100-charged", "network-wireless-disabled", "network-wireless-offline",
                      "bluetooth-disabled", "bluetooth-active", "notifications-disabled",
                      "preferences-system-notifications", "weather-clear-night", "weather-clear",
-                     "software-update-available"]
+                     "software-update-available", "screen-shared"]
           + [f"network-wireless-signal-{p}" for p in ("none", "weak", "ok", "good", "excellent")]
          + ["network-wireless-no-route", "network-wireless-hotspot", "network-wired", "network-wired-no-route"])
 
@@ -202,7 +202,7 @@ class IconesTest(BarreIpc, unittest.TestCase):
         self.assertEqual(tnum, "1")
 
 
-INDICATEURS = ("Horloge", "Logo", "Maj", "Notifications", "Batterie", "JourNuit", "Reseau", "Vpn", "Bluetooth",
+INDICATEURS = ("Horloge", "Logo", "Maj", "Partage", "Notifications", "Batterie", "JourNuit", "Reseau", "Vpn", "Bluetooth",
                "Audio", "Parametres")
 
 
@@ -363,7 +363,7 @@ class IndicateursStatiqueTest(unittest.TestCase):
         self.assertRegex(qml["Barre.qml"], r"JourNuit \{ id: jourNuit; ecran: barre\.screen\?\.name")
         cliquables = sorted(nom for nom in INDICATEURS if "cliquable: true" in qml[f"{nom}.qml"])
         self.assertEqual(cliquables, ["Audio", "Batterie", "Bluetooth", "JourNuit", "Logo", "Maj", "Notifications",
-                                      "Parametres", "Reseau"])
+                                      "Parametres", "Partage", "Reseau"])
         # Le logo bascule le menu de déconnexion (L2-23).
         self.assertRegex(qml["Logo.qml"], r"onClicked:\s*Deconnexion\.basculer\(\)")
         # La cloche ouvre le panneau des notifications par son clic gauche et bascule « ne pas déranger » au droit.
@@ -410,9 +410,18 @@ class IndicateursStatiqueTest(unittest.TestCase):
         self.assertRegex(qml["Barre.qml"], r"Batterie \{\s*id: batterie\s*onOuvertChanged: popoverEnergie\.ouvert = ouvert")
         self.assertRegex(qml["Batterie.qml"], r"onClicked:\s*ouvert\s*=\s*!ouvert")
 
+    def test_popover_partage_accroche(self):
+        # Même accroche ; l'indicateur, entre l'avis des mises à jour et la cloche, a sa région de saisie.
+        qml = self.qml()
+        self.assertRegex(qml["Barre.qml"], r"PopoverPartage \{\s*id: popoverPartage\s*heberge: true\s*ancre: partage\s*"
+                                           r"onFerme: partage\.ouvert = false")
+        self.assertRegex(qml["Barre.qml"], r"Maj \{ id: maj \}\s*Partage \{\s*id: partage\s*"
+                                           r"onOuvertChanged: popoverPartage\.ouvert = ouvert\s*\}\s*Notifications")
+        self.assertIn("width: partage.visible ? partage.width : 0", qml["Barre.qml"])
+
     def test_hote_accroche(self):
-        # Une seule fenêtre hôte par barre, pour ses quatre popovers.
-        self.assertRegex(self.qml()["Barre.qml"], r"HotePopovers \{\s*barre: barre\s*popovers: \[popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie\]")
+        # Une seule fenêtre hôte par barre, pour ses cinq popovers.
+        self.assertRegex(self.qml()["Barre.qml"], r"HotePopovers \{\s*barre: barre\s*popovers: \[popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie, popoverPartage\]")
 
     def test_reseau_disparait_sans_materiel(self):
         # Ni carte ni filaire : l'icône est vide, donc l'élément (sans icône, image ni texte) est invisible.
@@ -1858,7 +1867,7 @@ class ZoneBarreTest(BusPrive, BarreIpc, unittest.TestCase):
     def test_passage_entre_tiers(self):
         # Statique : la barre ajoute les popovers de la rangée à ceux de l'hôte, après les quatre fixes.
         barre = (ROOT / "coque" / "Barre" / "Barre.qml").read_text(encoding="utf-8")
-        self.assertIn("popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie].concat(zone.popovers)",
+        self.assertIn("popovers: [popoverReseau, popoverBluetooth, popoverAudio, popoverEnergie, popoverPartage].concat(zone.popovers)",
                       barre)
         self.zone("injecterZone")
         self.lancer_factice("nom=Alpha")
