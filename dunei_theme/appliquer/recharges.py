@@ -42,15 +42,16 @@ def pids_kitty() -> list[int]:
     return out
 
 
-def recharger(changees: set[str], moment: str, emplacement_gtk3: str, executer=subprocess.run, journal=print,
-              lister_kitty=pids_kitty, signaler=os.kill, delai: float = DELAI_COMMANDE) -> list[str]:
+def recharger(changees: set[str], moment: str, emplacement_gtk3: str, icones: str = "", executer=subprocess.run,
+              journal=print, lister_kitty=pids_kitty, signaler=os.kill, delai: float = DELAI_COMMANDE) -> list[str]:
     """Recharge les applications dont une sortie a changé, dans l'ordre imposé.
 
-    Entrées : changees — cibles écrites (hyprland, gtk3, gtk4, kde, kitty, …) ; moment — « jour » (clair) ou
-              tout autre (sombre) ; emplacement_gtk3 — « A » ou « B » ; executer — appel de commande (défaut
+    Entrées : changees — cibles écrites (hyprland, gtk3, gtk4, kde, kitty, icones, …) ; moment — « jour » (clair) ou
+              tout autre (sombre) ; emplacement_gtk3 — « A » ou « B » ;
+              icones — thème d'icônes GTK à désigner, vide pour laisser l'actuel ; executer — appel de commande (défaut
               subprocess.run) ; journal — fonction de notes ; lister_kitty — pid kitty ; signaler — envoi de
               signal (défaut os.kill) ; delai — secondes accordées à chaque commande (défaut DELAI_COMMANDE, 10 s).
-    Sortie : noms des étapes exécutées, dans l'ordre : hyprland, gtk3, color-scheme, pulsation, kde, kitty.
+    Sortie : noms des étapes exécutées, dans l'ordre : hyprland, gtk3, icones, color-scheme, pulsation, kde, kitty.
              color-scheme n'est exécutée que si la valeur lue diffère ; rien n'est lancé si changees est vide.
     Erreurs : aucune ; un outil absent saute l'étape (notée), un échec est noté, jamais fatal ; une commande qui
     dépasse le délai est tuée (subprocess.TimeoutExpired, une SubprocessError) : l'étape est notée échouée et
@@ -102,6 +103,8 @@ def recharger(changees: set[str], moment: str, emplacement_gtk3: str, executer=s
     etapes = [(("hyprland" in changees), Etape("hyprland", "hyprctl", lambda: lancer("hyprctl", "reload", "config-only"))),
               ("gtk3" in changees, Etape("gtk3", "gsettings", lambda: lancer(
                   "gsettings", "set", SCHEMA, "gtk-theme", f"DuneI-{emplacement_gtk3}"))),
+              (icones and changees & {"gtk3", "icones"}, Etape("icones", "gsettings", lambda: lancer(
+                  "gsettings", "set", SCHEMA, "icon-theme", icones))),
               (bool(changees), Etape("color-scheme", "gsettings", schema)),
               ("gtk4" in changees, Etape("pulsation", "gsettings", pulsation)),
               ("kde" in changees, Etape("kde", "gdbus", lambda: lancer(

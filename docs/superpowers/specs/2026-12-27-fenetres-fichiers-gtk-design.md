@@ -1,6 +1,6 @@
 # Fenêtres de fichiers GTK (L3-29) — fiche de conception
 
-Version 0.1 — 2026-12-27, soumise à JuneI
+Version 0.2 — 2026-12-27, validée par JuneI
 
 ## Intention
 

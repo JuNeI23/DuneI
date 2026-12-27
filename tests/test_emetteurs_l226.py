@@ -60,6 +60,7 @@ class TestEmetteursL226(unittest.TestCase):
                 css = gtk.emit_gtk3_theme(m)
                 self.assertTrue(css.startswith(f'@import url("file:///usr/share/themes/{attendu}/gtk-3.0/gtk.css");\n'))
                 self.assertIn("@define-color", css)
+                self.assertIn("filechooser placessidebar image { color: @accent_color; }", css)
 
     def test_cibles_retirees(self):
         self.assertNotIn("tokens.css", TARGETS)

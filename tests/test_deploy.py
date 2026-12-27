@@ -1667,6 +1667,9 @@ class CurseursTest(unittest.TestCase):
         compiler.assert_called_once_with(actions[0][1], actions[0][2], [24, 30, 36, 48, 60])
 
 
+JETONS_ICONES = '[type]\ninterface = "Source Sans 3"\nbase_size = 13\n[icons]\nxdg_theme = "DuneI"\n'
+
+
 class IconesTest(unittest.TestCase):
     """Déploiement du thème d'icônes : lien, settings.ini GTK et gsettings simulé (L4-12)."""
 
@@ -1675,10 +1678,10 @@ class IconesTest(unittest.TestCase):
         t = Path(self.tmp.name)
         self.repo, self.cfg, self.data = t / "depot", t / "cfg", t / "data"
         (self.repo / "generated" / "icons" / "DuneI").mkdir(parents=True)
-        (self.repo / "tokens.toml").write_text('[icons]\nxdg_theme = "DuneI"\n', encoding="utf-8")
+        (self.repo / "tokens.toml").write_text(JETONS_ICONES, encoding="utf-8")
         for rel in deploy.GTK_SETTINGS:
             (self.cfg / rel).parent.mkdir(parents=True)
-        self.valeurs = {"icon-theme": "'Adwaita'", "button-layout": "'appmenu:close'"}  # Ce que rend le faux gsettings get, par clé.
+        self.valeurs = {"icon-theme": "'Adwaita'", "button-layout": "'appmenu:close'", "font-name": "'Adwaita Sans 11'"}  # Ce que rend le faux gsettings get, par clé.
         self.appels = []
         patches = [mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(self.data)}),
                    mock.patch("deploy.shutil.which", lambda exe: "/faux/" + exe),
@@ -1710,15 +1713,16 @@ class IconesTest(unittest.TestCase):
                                    ("ecrire", self.cfg / "gtk-3.0" / "settings.ini", texte),
                                    ("ecrire", self.cfg / "gtk-4.0" / "settings.ini", texte),
                                    ("gsettings", "org.gnome.desktop.interface", "icon-theme", "DuneI"),
-                                   ("gsettings", "org.gnome.desktop.wm.preferences", "button-layout", ":")])
+                                   ("gsettings", "org.gnome.desktop.wm.preferences", "button-layout", ":"),
+                                   ("gsettings", "org.gnome.desktop.interface", "font-name", "Source Sans 3 9.75")])
         self.assertIn("[Settings]\ngtk-icon-theme-name=DuneI\n", texte)
         self.assertIn("gtk-cursor-theme-name=DuneI-Curseurs\ngtk-cursor-theme-size=24\n", texte)
         self.assertIn(deploy.MARK, texte.splitlines()[1])
-        self.assertEqual(deploy.describe(actions[-2]), "régler org.gnome.desktop.interface icon-theme à DuneI")
+        self.assertEqual(deploy.describe(actions[-3]), "régler org.gnome.desktop.interface icon-theme à DuneI")
 
     def test_icones_theme_kde(self):
         """Le thème des applications KDE est lié à côté du premier, et GTK garde DuneI (L3-12)."""
-        (self.repo / "tokens.toml").write_text('[icons]\nxdg_theme = "DuneI"\nkde_theme = "DuneI-KDE"\n', encoding="utf-8")
+        (self.repo / "tokens.toml").write_text(JETONS_ICONES + 'kde_theme = "DuneI-KDE"\n', encoding="utf-8")
         (self.repo / "generated/icons/DuneI-KDE").mkdir()
         actions, err = self.plan()
         self.assertEqual(err, [])
@@ -1736,7 +1740,18 @@ class IconesTest(unittest.TestCase):
         """Une fois appliqué, le plan est vide, et gsettings n'a reçu qu'un set par clé."""
         deploy.apply(self.plan()[0])
         self.assertEqual(self.plan(), ([], []))
-        self.assertEqual([c[1] for c in self.appels].count("set"), 2)
+        self.assertEqual([c[1] for c in self.appels].count("set"), 3)
+
+    def test_icones_theme_gtk_du_demon(self):
+        """Le thème GTK est lié, et un thème d'icônes posé par le démon n'est jamais remplacé (L3-29)."""
+        (self.repo / "tokens.toml").write_text(JETONS_ICONES + 'gtk_theme = "DuneI-GTK"\n', encoding="utf-8")
+        (self.repo / "generated/icons/DuneI-GTK").mkdir()
+        voulu = ("gsettings", "org.gnome.desktop.interface", "icon-theme", "DuneI")
+        self.assertIn(voulu, self.plan()[0])
+        self.assertIn(self.data / "icons/DuneI-GTK", [a[2] for a in self.plan()[0] if a[0] == "link"])
+        for x in "AB":
+            self.valeurs["icon-theme"] = f"'DuneI-GTK-{x}'"
+            self.assertNotIn(voulu, self.plan()[0])
 
     def test_settings_ini_sans_boutons(self):
         """Le settings.ini écrit retire les boutons de fenêtre GTK, sous [Settings] (L2-42)."""

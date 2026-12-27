@@ -25,7 +25,7 @@ from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, emprei
 from .fond import Decision, decider
 from .curseur import MARQUE, aligner_curseur, montrer
 from .recharges import pids_kitty, recharger
-from .sorties import calculer
+from .sorties import calculer, theme_icones
 
 TOURS_MAX = 10  # garde contre une boucle d'écriture
 
@@ -183,7 +183,10 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
                 changees.add(s.cible)
         except OSError as e:
             journal.error("écriture de %s impossible : %s", s.chemin, e)
-    actives = recharger(changees, moment, emplacement, journal=journal.warning,
+    icones = theme_icones(data, emplacement) if any(s.cible == "icones" for s in sorties) else ""
+    if changees and not icones:
+        journal.warning("dossiers de Breeze introuvables : le thème d'icônes GTK reste inchangé")
+    actives = recharger(changees, moment, emplacement, icones, journal=journal.warning,
                         lister_kitty=(lambda: []) if env.get("DUNEI_THEME_SANS_KITTY") == "1" else pids_kitty)
     if aligner_curseur(moment, ch.data_dir / "icons", ch.applique.parent / MARQUE, journal=journal.warning):
         actives.append("curseur")

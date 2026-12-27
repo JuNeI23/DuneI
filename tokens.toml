@@ -800,6 +800,9 @@ xdg_inherits = ["Adwaita", "breeze-dark", "hicolor"]
 # et suivent l'accent, alors que KDE agrandit les images de 16 px d'Adwaita (L3-12).
 kde_theme = "DuneI-KDE"
 kde_inherits = ["breeze-dark", "Adwaita", "hicolor"]
+# Applications GTK : lieux pleins et types de fichiers de Breeze, par-dessus DuneI. Le démon de thème en dérive deux thèmes
+# alternés, suffixés -A et -B, qui portent les dossiers à la teinte (L3-29).
+gtk_theme = "DuneI-GTK"
 
 # ---------------------------------------------------------------------------
 # Icônes-OBJET — dossiers, disques, paquets, types de fichiers génériques.

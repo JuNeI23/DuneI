@@ -170,6 +170,19 @@ class IconesTest(unittest.TestCase):
             corbeille = (Path(d) / "DuneI-KDE/grands/user-trash.svg").read_text(encoding="utf-8")
             self.assertIn('class="ColorScheme-Accent"', corbeille)  # À la teinte, comme les autres dossiers.
 
+    def test_theme_gtk(self):
+        """Le thème GTK a les lieux pleins sous leur nom symbolique et les types de fichiers de Breeze, puis DuneI (L3-29)."""
+        with tempfile.TemporaryDirectory() as d:
+            generer(ROOT, Path(d))
+            gtk, index = Path(d) / "DuneI-GTK", configparser.ConfigParser()
+            index.read(gtk / "index.theme", encoding="utf-8")
+            self.assertEqual(index["Icon Theme"]["Inherits"], "DuneI,Adwaita,breeze-dark,hicolor")
+            for dossier in index["Icon Theme"]["Directories"].split(","):
+                self.assertIn(dossier, index)
+            self.assertEqual((gtk / "lieux/folder-music-symbolic.svg").read_bytes(),
+                             (Path(d) / "DuneI/symbolic/folder-music-fill-symbolic.svg").read_bytes())
+            self.assertEqual(str((gtk / "types").readlink()), "/usr/share/icons/breeze-dark/mimetypes/64")
+
     def test_recolorable(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">'
                '<path d="M0 0"/></svg>')

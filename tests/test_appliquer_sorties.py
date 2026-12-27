@@ -8,6 +8,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from dunei_theme import model
+from dunei_theme.color import to_hex
+from dunei_theme.emitters import icones_gtk
 from dunei_theme.appliquer import recharges
 from dunei_theme.appliquer.etat import Chemins
 from dunei_theme.appliquer.recharges import recharger
@@ -16,6 +18,7 @@ from dunei_theme.teintes import valides
 
 TOKENS = Path(__file__).resolve().parent.parent / "tokens.toml"
 TOUT = {"hyprland", "gtk3", "gtk4", "kde", "kitty"}
+SVG = '<svg><style id="current-color-scheme">.ColorScheme-Accent { color: #3daee9; }</style><path fill="#fff"/></svg>'
 
 
 class Enregistreur:
@@ -53,7 +56,7 @@ class TestSorties(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for f, m in model.themes(self.data):
                 sorties, home = self.rendre(f, m, tmp)
-                self.assertEqual({s.cible for s in sorties}, {"coque", "hyprland", "kitty", "gtk3", "gtk4", "kde"})
+                self.assertEqual({s.cible for s in sorties} - {"icones"}, {"coque", "hyprland", "kitty", "gtk3", "gtk4", "kde"})
                 self.assertTrue(all(s.texte.strip() for s in sorties))
         chemins = {s.cible: s.chemin for s in sorties}
         self.assertEqual(chemins["hyprland"], home / ".config/hypr/generated/hyprland-tokens.lua")
@@ -83,6 +86,45 @@ class TestSorties(unittest.TestCase):
         self.assertEqual(out, "# mon réglage\n[KDE]\nwidgetStyle=Breeze\n\n[General]\nColorScheme=DuneI\n"
                               "maCle=1\n# fin\nName=T\n\n[Colors:View]\nBackgroundNormal=1,2,3\n")
         self.assertEqual(fusionner_ini(out, ajout), out)
+
+
+class TestIconesGtk(unittest.TestCase):
+    """Dossiers de Breeze à la teinte pour GTK (L3-29) ; Breeze est simulé, car absent de la vérification GitHub."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = model.load(TOKENS)
+
+    def test_dossiers_a_l_accent(self):
+        """Chaque dossier prend l'accent du modèle, inode-directory reprend « folder », une image absente est omise."""
+        m = model.resolve(model.theme_data(self.data, "dominante", "jour"), valides(self.data)[0])
+        with tempfile.TemporaryDirectory() as tmp:
+            for n in ("folder", "folder-music"):
+                (Path(tmp) / f"{n}.svg").write_text(SVG)
+            textes = icones_gtk.emettre(m, "DuneI-GTK-A", Path(tmp))
+        self.assertEqual(set(textes), {"index.theme", "dossiers/folder.svg", "dossiers/inode-directory.svg", "dossiers/folder-music.svg"})
+        self.assertEqual(textes["dossiers/inode-directory.svg"], SVG.replace("#3daee9", to_hex(m["accent"])))
+        self.assertIn("Inherits=DuneI-GTK,DuneI,Adwaita,", textes["index.theme"])
+
+    def test_sans_breeze(self):
+        """Sans Breeze, aucun thème n'est écrit."""
+        m = model.resolve(model.theme_data(self.data, "dominante", "jour"), valides(self.data)[0])
+        self.assertEqual(icones_gtk.emettre(m, "X", Path("/absent")), {})
+
+    def test_sorties_dans_l_emplacement(self):
+        """Les fichiers vont sous data_dir/icons, dans l'emplacement alterné."""
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(icones_gtk, "emettre", lambda m, nom: {"index.theme": nom}):
+            s = calculer(self.data, "dominante", "nuit", valides(self.data)[0], Chemins.depuis_env({"HOME": tmp}), "B")[-1]
+        self.assertEqual((s.cible, s.chemin, s.texte),
+                         ("icones", Path(tmp) / ".local/share/icons/DuneI-GTK-B/index.theme", "DuneI-GTK-B"))
+
+    def test_icon_theme_bascule(self):
+        """icon-theme suit gtk3 comme icones, et n'est pas touché sans thème à désigner ni sans changement concerné."""
+        for changees, icones, attendu in (({"gtk3"}, "T-B", 1), ({"icones"}, "T-B", 1), ({"gtk3"}, "", 0), ({"kitty"}, "T-B", 0)):
+            ex = Enregistreur({"gsettings get": "'prefer-dark'"})
+            with self.subTest(changees=changees, icones=icones), mock.patch.object(recharges.shutil, "which", lambda o: o):
+                recharger(changees, "nuit", "B", icones, executer=ex, journal=lambda m: None, lister_kitty=lambda: [])
+                self.assertEqual(ex.appels.count(["gsettings", "set", recharges.SCHEMA, "icon-theme", "T-B"]), attendu)
 
 
 class TestFusionOctets(unittest.TestCase):

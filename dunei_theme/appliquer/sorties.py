@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import model as modele
-from ..emitters import gtk, hyprland, kde, kitty, quickshell
+from ..emitters import gtk, hyprland, icones_gtk, kde, kitty, quickshell
 from ..teintes import valides
 from .etat import Chemins
 
@@ -16,7 +16,7 @@ from .etat import Chemins
 class Sortie:
     """Fichier à écrire pour une cible.
 
-    Champs : cible — « coque », « hyprland », « kitty », « gtk3 », « gtk4 » ou « kde » ; chemin — destination ;
+    Champs : cible — « coque », « hyprland », « kitty », « gtk3 », « gtk4 », « kde » ou « icones » ; chemin — destination ;
              texte — contenu complet.
     """
 
@@ -105,15 +105,25 @@ def _lire(p: Path) -> str:
         return ""
 
 
+def theme_icones(data: dict, emplacement: str) -> str:
+    """Nom du thème d'icônes GTK d'un emplacement.
+
+    Entrées : data — TOML brut ; emplacement — « A » ou « B ». Sortie : le nom, par exemple « DuneI-GTK-A ».
+    Erreurs : KeyError si [icons].gtk_theme manque. Dépendances : aucune.
+    """
+    return f"{data['icons']['gtk_theme']}-{emplacement}"
+
+
 def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, emplacement_gtk3: str) -> list[Sortie]:
     """Calcule en mémoire toutes les sorties pour l'état lu.
 
     Entrées : data — TOML brut ; famille, moment — thème actif ; teinte — teinte voulue ; xdg — chemins (le dossier
               de configuration est le parent de coque_dir ; les thèmes GTK3 sont sous data_dir/themes) ; emplacement_gtk3 — « A » ou « B ».
     Sortie : six sorties (cibles coque, hyprland, kitty, gtk3, gtk4, kde), plus index.theme du thème GTK3
-             tant qu'il manque. La coque est résolue au thème par défaut ; le reste, au thème actif.
+             tant qu'il manque, et les fichiers du thème d'icônes GTK du même emplacement (cible icones, aucune sans
+             Breeze). La coque est résolue au thème par défaut ; le reste, au thème actif.
     Erreurs : ValueError si la teinte n'est pas permise (rien n'est rendu) ; KeyError si le TOML est incomplet.
-    Dépendances : teintes.valides, model, emitters, fusionner_ini.
+    Dépendances : teintes.valides, model, emitters, fusionner_ini, theme_icones.
     """
     if teinte not in valides(data):
         raise ValueError(f"teinte {teinte} non permise")
@@ -133,4 +143,6 @@ def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, e
         nom = f"DuneI-{emplacement_gtk3}"
         sorties.append(Sortie("gtk3", gtk3 / "index.theme", "[Desktop Entry]\nType=X-GNOME-Metatheme\n"
                               f"Name={nom}\n\n[X-GNOME-Metatheme]\nGtkTheme={nom}\n"))
-    return sorties
+    nom = theme_icones(data, emplacement_gtk3)
+    return sorties + [Sortie("icones", xdg.data_dir / "icons" / nom / rel, texte)
+                      for rel, texte in icones_gtk.emettre(actif, nom).items()]
