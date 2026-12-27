@@ -1,6 +1,6 @@
 # Gestionnaire de fichiers (L3-12) — fiche de conception
 
-Version 0.3 — 2026-12-27, validée par JuneI
+Version 0.4 — 2026-12-27, validée par JuneI
 
 ## Intention
 
@@ -65,16 +65,17 @@ Dolphin 26.12.0, `caladan`, 27 décembre 2026.
 5. **Applications par défaut.** `/etc/xdg/hyprland-mimeapps.list`, avec une première ligne : les dossiers à Dolphin. Placé dans
    `~/.config`, ce fichier l'emporterait sur les choix de JuneI ; dans `/etc/xdg`, il leur cède.
 6. **Terminal.** `kdeglobals`, déjà généré, reçoit kitty comme terminal de KDE.
-7. **Icônes de dossiers.** Breeze passe avant Adwaita dans l'héritage du thème d'icônes (`xdg_inherits`, `tokens.toml`).
-   L'ordre vaut pour tout le système : la coque et les applications GTK sont capturées avant et après. Si une icône s'y
-   dégrade, seules les icônes de lieux de Breeze sont reprises dans le thème DuneI.
+7. **Icônes de dossiers.** Un second thème, `DuneI-KDE`, reprend les pictogrammes de DuneI par un lien et place Breeze avant
+   Adwaita ; `kdeglobals` seul le nomme. Changer l'ordre du thème DuneI, première idée, aurait remplacé 263 icônes
+   symboliques d'Adwaita communes aux deux thèmes : la coque et les applications GTK gardent donc le leur.
+8. **Volet d'aperçu.** `/etc/xdg/baloofileinformationrc` masque les étiquettes, la note et le commentaire.
 
 ## À éprouver pendant la réalisation
 
 - Dolphin accepte un `dolphinui.rc` posé par nous, et ce qu'il en fait lorsque JuneI modifie sa barre.
 - Le volet d'aperçu peut être ouvert par défaut : son état vit dans un fichier d'état binaire. Sinon, une touche l'ouvre une
   première fois et Dolphin s'en souvient.
-- L'aperçu des fichiers `.docx` et `.xlsx`, non vérifié à ce jour.
+- L'aperçu des fichiers `.docx` et `.xlsx` : vérifié, il n'existe pas ; ils gardent leur icône. Les `.odt` ont le leur.
 - Les dossiers de Breeze sont nets à l'échelle 1,25 et suivent un changement de teinte à chaud.
 
 ## Vérification
@@ -86,6 +87,7 @@ de nuit : allure, aperçu de chaque type, raccourcis, « Ouvrir avec », termina
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.4 | 2026-12-27 | Après essai : thème DuneI-KDE, volet allégé, limite des fichiers de Microsoft Office |
 | 0.3 | 2026-12-27 | Fiche validée ; emplacements de système pour les trois fichiers ; les deux raccourcis ajoutés |
 | 0.2 | 2026-12-27 | Icônes de dossiers ajoutées, légèreté retirée, à la demande de JuneI |
 | 0.1 | 2026-12-27 | Première rédaction, voie A retenue par JuneI |

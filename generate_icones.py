@@ -122,17 +122,17 @@ def composer(base: str, pastille: str) -> str:
 
 
 def generer(repo: Path, sortie: Path) -> list[Path]:
-    """Écrit le thème d'icônes sous sortie/<nom du thème>.
+    """Écrit le thème d'icônes sous sortie/<nom du thème>, et celui des applications KDE à côté (L3-12).
 
     Entrées : repo — racine du dépôt (tokens.toml, table et SVG) ; sortie — dossier parent des thèmes.
-    Sortie : chemins des fichiers écrits, index.theme en tête puis les SVG dans l'ordre alphabétique des noms.
+    Sortie : chemins des fichiers écrits, index.theme en tête, les SVG dans l'ordre alphabétique des noms, puis l'index.theme du thème KDE.
     Les glyphes hors Phosphor (section [externes]) donnent la même image, monochrome, aux deux variantes.
     Erreurs : TypeError si une entrée compose plus de deux glyphes ; FileNotFoundError dont le message nomme le SVG source manquant ; OSError, ValueError (table,
               tokens.toml) en cas de lecture impossible. Dépendances : phosphor.charger, phosphor.externes,
               phosphor.nom_fichier, monochrome, recolorable, composer.
     """
     icones = tomllib.loads((repo / "tokens.toml").read_text(encoding="utf-8")).get("icons", {})
-    manquantes = [k for k in ("xdg_theme", "xdg_inherits") if k not in icones]
+    manquantes = [k for k in ("xdg_theme", "xdg_inherits", "kde_theme", "kde_inherits") if k not in icones]
     if manquantes:
         raise ValueError(f"tokens.toml : section [icons] absente ou incomplète, clé(s) manquante(s) : {', '.join(manquantes)}")
     nom = icones["xdg_theme"]
@@ -164,7 +164,13 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     for fichier, texte in contenus.items():
         ecrits.append(racine / "symbolic" / fichier)
         ecrits[-1].write_text(texte, encoding="utf-8")
-    return ecrits
+    # Thème des applications KDE : son propre héritage, et les pictogrammes du premier par un lien relatif.
+    kde = sortie / icones["kde_theme"]
+    shutil.rmtree(kde, ignore_errors=True)
+    kde.mkdir()
+    (kde / "symbolic").symlink_to(Path("..") / nom / "symbolic")
+    (kde / "index.theme").write_text(index_theme(kde.name, icones["kde_inherits"]), encoding="utf-8")
+    return [*ecrits, kde / "index.theme"]
 
 
 def main() -> int:

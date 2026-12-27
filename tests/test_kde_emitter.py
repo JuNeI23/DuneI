@@ -31,6 +31,11 @@ class KdeEmitterTest(unittest.TestCase):
         self.assertIn(f"smallestReadableFont={t['interface']},{petite},-1,5,{t['weight_regular']},0,0,0,0,0,0,0,0,0,0,1",
                       self.lignes)
 
+    def test_terminal(self):
+        """Dolphin ouvre kitty, et non Konsole, absent (L3-12)."""
+        self.assertIn("TerminalApplication=kitty", self.lignes)
+        self.assertIn("TerminalService=kitty.desktop", self.lignes)
+
     def test_taille_points(self):
         self.assertEqual("9.75", taille_points(13))
         self.assertEqual("12", taille_points(16))
@@ -41,8 +46,8 @@ class KdeEmitterTest(unittest.TestCase):
 
     def test_style_et_icones(self):
         self.assertIn("widgetStyle=Breeze", self.lignes)
-        self.assertIn(f"Theme={self.data['icons']['xdg_theme']}", self.lignes)
-        self.assertEqual("DuneI", self.data["icons"]["xdg_theme"])
+        self.assertIn(f"Theme={self.data['icons']['kde_theme']}", self.lignes)
+        self.assertEqual("DuneI-KDE", self.data["icons"]["kde_theme"])
 
 
 if __name__ == "__main__":

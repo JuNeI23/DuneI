@@ -1,0 +1,6 @@
+# Volet d'aperçu de Dolphin : lignes masquées par défaut.
+# Posé par DuneI (make install) : les choix de JuneI, dans ~/.config/baloofileinformationrc, gardent la priorité (L3-12).
+[Show]
+rating=false
+tags=false
+userComment=false

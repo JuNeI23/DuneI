@@ -1716,6 +1716,16 @@ class IconesTest(unittest.TestCase):
         self.assertIn(deploy.MARK, texte.splitlines()[1])
         self.assertEqual(deploy.describe(actions[-2]), "régler org.gnome.desktop.interface icon-theme à DuneI")
 
+    def test_icones_theme_kde(self):
+        """Le thème des applications KDE est lié à côté du premier, et GTK garde DuneI (L3-12)."""
+        (self.repo / "tokens.toml").write_text('[icons]\nxdg_theme = "DuneI"\nkde_theme = "DuneI-KDE"\n', encoding="utf-8")
+        (self.repo / "generated/icons/DuneI-KDE").mkdir()
+        actions, err = self.plan()
+        self.assertEqual(err, [])
+        self.assertEqual([a[0] for a in actions[:3]], ["mkdir", "link", "link"])
+        self.assertEqual(actions[2][2], self.data / "icons/DuneI-KDE")
+        self.assertIn("gtk-icon-theme-name=DuneI\n", actions[3][2])
+
     def test_icones_dossiers_gtk_manquants(self):
         """Un dossier gtk-3.0 absent est créé avant l'écriture de son settings.ini."""
         (self.cfg / "gtk-3.0").rmdir()

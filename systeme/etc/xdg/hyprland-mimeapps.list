@@ -1,0 +1,4 @@
+# Applications par défaut de DuneI, session Hyprland.
+# Posé par DuneI (make install) : un choix fait dans « Ouvrir avec » s'écrit dans ~/.config/mimeapps.list et l'emporte (L3-12).
+[Default Applications]
+inode/directory=org.kde.dolphin.desktop

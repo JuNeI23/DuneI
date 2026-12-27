@@ -145,6 +145,14 @@ class IconesTest(unittest.TestCase):
         for attendu in ("Inherits=Adwaita,breeze-dark,hicolor", "Directories=symbolic", "Type=Scalable", "FollowsColorScheme=true"):
             self.assertIn(attendu, t)
 
+    def test_theme_kde(self):
+        """Le thème KDE a les pictogrammes de DuneI et Breeze devant Adwaita ; celui de DuneI garde son ordre (L3-12)."""
+        with tempfile.TemporaryDirectory() as d:
+            generer(ROOT, Path(d))
+            self.assertIn("Inherits=breeze-dark,Adwaita,hicolor", (Path(d) / "DuneI-KDE/index.theme").read_text(encoding="utf-8"))
+            self.assertIn("Inherits=Adwaita,breeze-dark,hicolor", (Path(d) / "DuneI/index.theme").read_text(encoding="utf-8"))
+            self.assertTrue((Path(d) / "DuneI-KDE/symbolic").samefile(Path(d) / "DuneI/symbolic"))
+
     def test_recolorable(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">'
                '<path d="M0 0"/></svg>')

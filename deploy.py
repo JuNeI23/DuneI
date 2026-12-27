@@ -28,7 +28,7 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   cibles à la teinte choisie ; son échec devient une note et n'arrête pas l'installation. theme.json n'est jamais
   créé (D83). Ces étapes suivent l'installation des unités. Pour que Hyprland et la coque aient leurs jetons avant
   le démon, hypr et coque sèment hyprland-tokens.lua et coque-tokens.json depuis generated/ s'ils manquent (L2-26).
-- icones : generated/icons/<thème> (nom lu dans tokens.toml, [icons].xdg_theme) est lié sous
+- icones : generated/icons/<thème> (nom lu dans tokens.toml, [icons].xdg_theme), et celui des applications KDE ([icons].kde_theme, L3-12), sont liés sous
   $XDG_DATA_HOME/icons (~/.local/share/icons par défaut) ; gtk-3.0/settings.ini et gtk-4.0/settings.ini, sous
   le dossier de configuration, nomment ce thème et retirent les boutons de fenêtre (gtk-decoration-layout=:,
   L2-42) ; ils sont marqués DuneI, et un fichier étranger est refusé, jamais écrasé.
@@ -565,32 +565,30 @@ def plan_icones(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
 
     Entrées : repo — racine du dépôt ; home — dossier de configuration racine.
     Sortie : (création de icons/ sous le dossier de données s'il manque, lien icons/<thème> vers
-             generated/icons/<thème>, création des dossiers GTK manquants, écriture de chaque settings.ini
+             generated/icons/<thème>, de même pour le thème KDE s'il est nommé (L3-12), création des dossiers GTK manquants, écriture de chaque settings.ini
              GTK s'il manque ou diffère, puis réglage GSettings du thème d'icônes et des boutons de fenêtre
              pour chaque valeur qui diffère ; erreurs). Sans gsettings, ou s'il ne répond pas, une seule
              note gsettings-absent remplace les réglages.
     Erreurs : aucune exception ; nom de thème illisible dans tokens.toml, source manquante, lien étranger ou
               dossier réel à la place du lien, dossier GTK qui n'est pas un dossier réel, settings.ini
               sans la marque de DuneI, deviennent des messages.
-    Dépendances : tomllib, data_home, _links_to, _ours, shutil.which, subprocess, MARK, GTK_SETTINGS, GSETTINGS,
+    Dépendances : tomllib, data_home, _plan_lien, _ours, shutil.which, subprocess, MARK, GTK_SETTINGS, GSETTINGS,
                   BOUTONS.
     """
     try:
         with (repo / "tokens.toml").open("rb") as fh:
-            nom = tomllib.load(fh)["icons"]["xdg_theme"]
+            icones = tomllib.load(fh)["icons"]
+        nom = icones["xdg_theme"]
     except (OSError, tomllib.TOMLDecodeError, KeyError):
         return [], [f"{repo / 'tokens.toml'} ne donne pas [icons].xdg_theme"]
-    src, icons = repo / "generated" / "icons" / nom, data_home(os.environ) / "icons"
-    link, actions, err = icons / nom, [], []
-    if not src.is_dir():
-        err.append(f"source manquante : {src} (lancer make icones)")
-    if icons.is_symlink() or (icons.exists() and not icons.is_dir()):
-        err.append(f"{icons} existe mais n'est pas un dossier réel")
-    elif link.is_symlink() or link.exists():
-        if not _links_to(link, src):
-            err.append(f"{link} existe mais n'est pas un lien vers {src} : le déplacer, puis relancer")
-    else:
-        actions += ([] if icons.exists() else [("mkdir", icons)]) + [("link", src, link)]
+    icons, actions, err = data_home(os.environ) / "icons", [], []
+    for theme in (icones[k] for k in ("xdg_theme", "kde_theme") if k in icones):
+        src = repo / "generated" / "icons" / theme
+        if not src.is_dir():
+            err.append(f"source manquante : {src} (lancer make icones)")
+        a, e = _plan_lien(src, icons / theme)
+        actions += [x for x in a if x not in actions]  # Le dossier icons/ n'est créé qu'une fois.
+        err += [x for x in e if x not in err]
     texte = (f"# DuneI — thème d'icônes GTK et barres sans boutons\n# {MARK} — NE PAS MODIFIER À LA MAIN\n[Settings]\n"
              f"gtk-icon-theme-name={nom}\ngtk-decoration-layout={BOUTONS[2]}\n"
              f"gtk-cursor-theme-name={CURSEUR[0]}\ngtk-cursor-theme-size={CURSEUR[1]}\n")

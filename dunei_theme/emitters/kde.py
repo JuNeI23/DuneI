@@ -97,6 +97,9 @@ def emit(model: dict) -> str:
         f"ColorScheme={name}",
         f"Name=Theme machine (teinte {model['hue']}°)",
         "shadeSortColumn=true",
+        # Terminal ouvert par les applications KDE ; absent, elles cherchent Konsole (L3-12).
+        "TerminalApplication=kitty",
+        "TerminalService=kitty.desktop",
         police("font", t["interface"], t["base_size"]),
         police("fixed", t["mono"], t["base_size"]),
         # Menus et barres d'outils ont leur propre clé ; absente, KDE y met Noto Sans 10.
@@ -115,7 +118,7 @@ def emit(model: dict) -> str:
         "widgetStyle=Breeze",
         "",
         "[Icons]",
-        f"Theme={raw['icons']['xdg_theme']}",
+        f"Theme={raw['icons']['kde_theme']}",
         "",
     ]
     return "\n".join(out) + "\n"
