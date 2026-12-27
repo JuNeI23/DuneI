@@ -1,6 +1,6 @@
 # Gestionnaire de fichiers (L3-12) — fiche de conception
 
-Version 0.2 — 2026-12-27, à valider par JuneI
+Version 0.3 — 2026-12-27, validée par JuneI
 
 ## Intention
 
@@ -58,12 +58,12 @@ Dolphin 26.12.0, `caladan`, 27 décembre 2026.
    s'ajoutent, pour moins de 1 Mio hors dépendances.
 2. **Réglages.** Des valeurs par défaut de système, dans `systeme/etc/xdg/dolphinrc` : celles de JuneI, dans
    `~/.config/dolphinrc`, gardent la priorité, et Dolphin peut les écrire librement.
-3. **Barre et raccourcis.** Le fichier d'interface de Dolphin (`dolphinui.rc`), posé dans les données de l'utilisateur. Barre :
-   précédent, suivant, chemin, recherche, menu. Les raccourcis d'origine sont conservés ; s'y ajoutent seulement ceux qui
-   manquent, sans conflit, et leur liste est soumise à JuneI à la recette.
-4. **Menu d'applications.** `hyprland-applications.menu`, dans `~/.config/menus/`.
-5. **Applications par défaut.** `~/.config/hyprland-mimeapps.list`, versionné, avec une première ligne : les dossiers à
-   Dolphin. Le `mimeapps.list` de JuneI n'est pas touché et reste prioritaire là où la norme le prévoit.
+3. **Barre et raccourcis.** Le fichier d'interface de Dolphin, posé dans `/usr/local/share/kxmlgui5/dolphin/dolphinui.rc`. Barre :
+   précédent, suivant, chemin, recherche, menu. Les raccourcis d'origine sont conservés, avec deux ajouts : `Espace` bascule
+   le volet d'aperçu, comme `F11`, à la place du mode de sélection ; `Ctrl+Alt+T` ouvre kitty, comme `Maj+F4`.
+4. **Menu d'applications.** `/etc/xdg/menus/hyprland-applications.menu`.
+5. **Applications par défaut.** `/etc/xdg/hyprland-mimeapps.list`, avec une première ligne : les dossiers à Dolphin. Placé dans
+   `~/.config`, ce fichier l'emporterait sur les choix de JuneI ; dans `/etc/xdg`, il leur cède.
 6. **Terminal.** `kdeglobals`, déjà généré, reçoit kitty comme terminal de KDE.
 7. **Icônes de dossiers.** Breeze passe avant Adwaita dans l'héritage du thème d'icônes (`xdg_inherits`, `tokens.toml`).
    L'ordre vaut pour tout le système : la coque et les applications GTK sont capturées avant et après. Si une icône s'y
@@ -86,5 +86,6 @@ de nuit : allure, aperçu de chaque type, raccourcis, « Ouvrir avec », termina
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.3 | 2026-12-27 | Fiche validée ; emplacements de système pour les trois fichiers ; les deux raccourcis ajoutés |
 | 0.2 | 2026-12-27 | Icônes de dossiers ajoutées, légèreté retirée, à la demande de JuneI |
 | 0.1 | 2026-12-27 | Première rédaction, voie A retenue par JuneI |
