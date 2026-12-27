@@ -3278,7 +3278,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | Agent d'authentification et trousseau | Lot 2 — **rien ne s'installe depuis l'interface avant** |
 | Conception du chemin biométrique | Lot 5, chapitre des écrans système |
 | Configuration des portails et partage d'écran | Lot 3 — **fait** (L3-01 à L3-04, D421 à D425) |
-| Navigateur | Lot 3 (L3-20, D426 à D428) |
+| Navigateur | Lot 3 — **fait** (L3-20, D426 à D428) |
 | Suite applicative, impression | Lot 3 |
 | Thématisation Qt et GTK | Lot 4 |
 | Écran de connexion thématisé, amorçage graphique | Lot 5 |
@@ -3620,10 +3620,12 @@ Firefox Color sont à retirer pour la même raison.
 
 ### Recette
 
-- [ ] Cadre, menus et pages internes, la nuit puis le jour, par la vague
-- [ ] Changement de teinte
-- [ ] Fenêtre privée au jour
-- [ ] Extensions présentes
+Validée par JuneI dans son Firefox le 27 décembre 2026.
+
+- [x] Cadre, menus et pages internes, la nuit puis le jour, par la vague
+- [x] Changement de teinte
+- [x] Fenêtre privée au jour
+- [x] Extensions présentes
 
 ## Recette de sortie du lot 2
 
