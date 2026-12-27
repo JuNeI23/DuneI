@@ -28,6 +28,7 @@ COULEUR_REPLI = "#bebebe"
 # Thème des applications KDE : dossier de nos pictogrammes de lieux, taille maximale où ils servent, puis dossiers colorés de
 # Breeze au-delà, lus sur place par un lien. KDE arrondit l'échelle 1,25 à 2 : les 22 px de la colonne en demandent 44 (L3-12).
 LIEUX, LIEUX_MAX = "lieux", 47
+LIEUX_GTK = "lieux_gtk"  # Groupe de la table réservé aux applications GTK (L3-29).
 BREEZE = Path("/usr/share/icons/breeze-dark")
 BREEZE_TAILLES = {"places/48": 48, "places/64": 64, "places/96": 96, "devices/64": 64}
 # Breeze donne au Bureau une image multicolore : en grand, il reçoit son dossier, à la teinte de DuneI.
@@ -240,9 +241,11 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     (gtk / "types").symlink_to(TYPES)
     ecrits.append(gtk / "index.theme")
     ecrits[-1].write_text(index_gtk(gtk.name, [nom, *icones["xdg_inherits"]]), encoding="utf-8")
-    for lieu in sorted(tomllib.loads((repo / TABLE).read_text(encoding="utf-8")).get(LIEUX, {})):
+    table = tomllib.loads((repo / TABLE).read_text(encoding="utf-8"))
+    for lieu in sorted({**table.get(LIEUX, {}), **table.get(LIEUX_GTK, {})}):
         ecrits.append(gtk / LIEUX / f"{lieu}-symbolic.svg")
         ecrits[-1].write_text(contenus[f"{lieu}-fill-symbolic.svg"], encoding="utf-8")
+    for lieu in sorted(table.get(LIEUX, {})):
         ecrits.append(kde / LIEUX / f"{lieu}.svg")
         ecrits[-1].write_text(recolorable_kde(contenus[f"{lieu}-fill-symbolic.svg"]), encoding="utf-8")
     (kde / "index.theme").write_text(index_kde(kde.name, icones["kde_inherits"]), encoding="utf-8")

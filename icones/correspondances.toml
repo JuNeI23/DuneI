@@ -139,6 +139,11 @@ graisse = "bold"
 "dunei-emojis-symboles" = "heart"
 "dunei-emojis-drapeaux" = "flag"
 
+# Lieux des seules applications GTK (L3-29). KDE prendrait ce pictogramme jusque dans la vue en grand de Dolphin, car Breeze n'a
+# pas de grand dossier à ce nom.
+[lieux_gtk]
+"folder-projects" = "folder"
+
 # Glyphes hors Phosphor (recette 1 de L2-23) : nom freedesktop = SVG versionné sous icones/, à une seule forme, servi
 # pour la variante de la graisse comme pour la variante pleine, rendu monochrome et recolorable par la génération.
 # Lieux et volumes de la colonne de Dolphin et des sélecteurs de fichiers. Ce groupe seul est aussi écrit, sans le suffixe
