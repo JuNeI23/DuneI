@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.17. Historique en fin de document.
+Version 2.18. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1624,6 +1624,9 @@ gh api -X POST repos/JuNeI23/DuneI/rulesets --input setup/github/regle-main.json
 id=$(gh api repos/JuNeI23/DuneI/rulesets --jq '.[] | select(.name | startswith("main :")) | .id')
 gh api -X PUT "repos/JuNeI23/DuneI/rulesets/$id" --input setup/github/regle-main.json
 ```
+
+**Une PR sans code saute `make check`** (D431). Quand elle ne touche que des fichiers `.md`, la tâche `controle` passe au vert
+sans rien lancer. Tout autre fichier, une erreur de git ou un lancement à la main mènent au contrôle complet.
 
 **Passer outre est réservé à JuneI** : `gh pr merge <n> --merge --admin`, administrateur, par PR
 seulement. Claude ne le fait jamais ; ses réglages (`dunei-atelier`, `claude/settings.json`) refusent
@@ -3828,6 +3831,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.14 | 2026-12-27 | Les portails et le partage d'écran (L3-01 à L3-04, D421 à D425) : section, vérifications et recette |
 | 2.16 | 2026-12-27 | La visioconférence (L3-21, D429) : Google Meet dans Firefox, rien à installer |
 | 2.17 | 2026-12-27 | La messagerie (L3-22, D430) : dans Firefox, rien à installer |
+| 2.18 | 2026-12-27 | Contrôle GitHub : une PR de documents seuls saute `make check` (D431) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |

@@ -28,6 +28,8 @@ Le reste se lit seulement au besoin.
   puis tu appliques la procédure après fusion du carnet (D32). Jamais `--delete-branch` : il bascule
   l'arbre local sur l'ancien main avant de le tirer. Jamais `--admin` ni fusion par `gh api` : un contrôle
   rouge se corrige ou se signale (D77) ; `git commit --no-verify` est permis.
+- Une feature sans une ligne de code (fichiers `.md` seuls) ne passe pas par `make check`, ni ici ni sur GitHub : la
+  tâche `controle` se termine d'elle-même au vert (D431). On fusionne aussitôt.
 - make install refuse les arbres git secondaires : travailler dans ~/DuneI.
 - Atelier (L1-26) : ~/dunei-atelier, dépôt privé, porte mes réglages, instructions et mémoire ; tout
   changement y est validé et envoyé aussitôt (D64). rtk est épinglé dans atelier.toml.
