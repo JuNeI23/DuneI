@@ -1,6 +1,6 @@
 # Navigateur (L3-20) — fiche de conception
 
-Version 0.1 — 2026-12-27
+Version 0.2 — 2026-12-27
 
 ## Intention
 
@@ -48,13 +48,17 @@ Firefox 162.0.2, profil jetable, 27 décembre 2026.
 
 1. **Réglages.** `systeme/etc/firefox/policies/policies.json` pose `browser.theme.native-theme` et
    `toolkit.legacyUserProfileCustomizations.stylesheets`. Le code de Firefox 162 admet les deux dans une politique. Le JSON
-   n'ayant pas de commentaires, la marque « Posé par DuneI » exigée des fichiers système demandera une clé ou un cas à part.
+   n'ayant pas de commentaires, la marque « Posé par DuneI » exigée des fichiers système tient dans une clé `DuneI`, en
+   deuxième ligne, à côté de `policies` : Firefox ne lit que cette dernière.
 2. **Feuilles de style.** `config/firefox/userChrome.css` et `userContent.css` n'emploient que des couleurs système
-   (`-moz-headerbar`, `Field`, `AccentColor`, `AccentColorText`, `Canvas`). La seconde ne vise que les pages `about:`.
+   (`-moz-headerbar`, `Menu`, `AccentColor`, `AccentColorText`). La seconde ne vise que les pages `about:`, et seulement
+   par des noms en `-moz-` et l'accent : dans une page, Firefox remplace `Canvas`, `Field` et `Menu` par ses propres gris.
+   La page d'accueil privée garde son violet, qui la distingue.
 3. **Pose.** Une destination de `deploy.py` lie les deux fichiers dans le dossier `chrome/` du profil par défaut, lu dans
    `profiles.ini`. Sans profil, elle le signale sans échouer. Un fichier étranger n'est jamais écrasé.
-4. **Extensions.** La politique installe uBlock Origin, que JuneI garde libre de désactiver. Les autres
-   extensions restent à sa main.
+4. **Extensions.** « Toutes les extensions sont à installer » (JuneI) : la politique installe uBlock Origin, BetterTTV,
+   Return YouTube Dislike et Fonts Ninja depuis le catalogue de Mozilla, en `normal_installed`, donc désactivables.
+   Pywalfox et Firefox Color n'y sont pas : elles recolorent Firefox et passeraient devant DuneI.
 5. **Une fois, à la main.** JuneI choisit le thème du système à la place de Lagoon et retire Pywalfox et Firefox Color.
 6. **Vague jour/nuit.** Le délai de Firefox est remesuré avec le nouveau réglage ; la marge de 1 100 ms (L2-86) n'est
    relevée que si Firefox bascule après l'onde.
@@ -74,3 +78,4 @@ Le choix exact des variables de Firefox, le nom de la destination, la façon de 
 | Version | Date | Changement |
 |---|---|---|
 | 0.1 | 2026-12-27 | Première rédaction, après l'essai en profil jetable |
+| 0.2 | 2026-12-27 | Toutes les extensions de JuneI s'installent seules ; marque du JSON et couleurs système précisées par l'essai |
