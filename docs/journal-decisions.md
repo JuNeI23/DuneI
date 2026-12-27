@@ -8925,3 +8925,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   d'adw-gtk3 (`#36363a`), étranger au système.
 
 *Touché : `systeme/etc/firefox/policies/policies.json`, `config/firefox/userContent.css`, carnet.*
+
+### D429 · La visioconférence passe par Firefox
+
+27 décembre 2026 · L3-21, choix validé par JuneI.
+
+- **Décision.** Firefox est le client de visioconférence de DuneI, avec Google Meet ouvert depuis Google Agenda. Aucune
+  application dédiée n'est installée.
+- **Raison.** JuneI y tient déjà ses appels professionnels : « Jamais eu de problèmes ». Cet usage vaut recette, comme à la
+  clôture du lot 2 (D420).
+- **Écartées.** Une application dédiée ou un second navigateur : un paquet de plus à suivre, étranger aux couleurs de DuneI, pour
+  un problème qui n'existe pas. Une fenêtre Meet séparée, qui n'apporterait rien de plus que l'onglet.
+- **Limite.** Si un interlocuteur impose un autre service, sa version web s'essaie d'abord dans Firefox. La bascule d'un casque
+  Bluetooth en mode appel n'a pas été éprouvée ici ; elle reste rattachée à L3-05.
+
+*Touché : carnet, backlog, notes de direction.*
