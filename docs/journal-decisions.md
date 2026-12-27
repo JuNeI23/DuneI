@@ -8940,3 +8940,17 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   Bluetooth en mode appel n'a pas été éprouvée ici ; elle reste rattachée à L3-05.
 
 *Touché : carnet, backlog, notes de direction.*
+
+### D430 · La messagerie passe par Firefox
+
+27 décembre 2026 · L3-22, choix validé par JuneI.
+
+- **Décision.** Firefox est le client de messagerie de DuneI. Aucune application dédiée n'est installée.
+- **Raison.** JuneI ne voit pas en quoi une application serait plus pratique que Firefox, qui sert déjà à lire ses messages. Cet usage vaut
+  recette, comme pour la visioconférence (D429).
+- **Écartée.** Une application dédiée : un paquet de plus à suivre, des couleurs à accorder et des comptes à reconnecter sur une
+  machine neuve, sans gain à l'usage.
+- **Limite.** Un service web ne prévient d'un message que si Firefox tourne et que ce service a le droit d'envoyer des
+  notifications. Si des messages venaient à être manqués, la question se rouvrirait.
+
+*Touché : carnet, backlog, notes de direction.*

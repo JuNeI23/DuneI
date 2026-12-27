@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.43. Historique en fin de document.
+Version 2.44. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -894,6 +894,8 @@ Firefox porte désormais les couleurs de DuneI (L3-20, D426 à D428). Onglets, b
 
 La visioconférence passe par Firefox (L3-21, D429). JuneI tient déjà ses appels professionnels dans Google Meet, ouvert depuis Google Agenda, et n'y a jamais rencontré de problème : aucune application dédiée n'est installée, et cet usage vaut recette. Prochaine étape : le client de messagerie (L3-22).
 
+La messagerie passe elle aussi par Firefox (L3-22, D430). JuneI ne voit pas ce qu'une application dédiée apporterait de plus pratique : rien n'est installé, et cet usage vaut recette. Prochaine étape : confirmer à l'écran la navigation TypeScript de l'environnement de développement (L3-23), seul point qui y reste ouvert, puis ouvrir la suite applicative par le terminal (L3-11).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -938,6 +940,7 @@ La visioconférence passe par Firefox (L3-21, D429). JuneI tient déjà ses appe
 | 2.41 | 2026-12-27 | Lot 3 ouvert : portails et partage d'écran faits (L3-01 à L3-04, D421 à D425) ; prochaine étape : le navigateur (L3-20) |
 | 2.42 | 2026-12-27 | Navigateur fait (L3-20, D426 à D428) ; prochaine étape : la visioconférence (L3-21) |
 | 2.43 | 2026-12-27 | Visioconférence faite (L3-21, D429) : Firefox retenu ; prochaine étape : la messagerie (L3-22) |
+| 2.44 | 2026-12-27 | Messagerie faite (L3-22, D430) : Firefox retenu ; prochaine étape : solder L3-23, puis le terminal (L3-11) |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

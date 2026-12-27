@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.16. Historique en fin de document.
+Version 2.17. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3636,6 +3636,13 @@ problème, ce qui vaut recette.
 Si un interlocuteur impose un autre service, on essaie d'abord sa version web dans Firefox. La bascule d'un casque Bluetooth en
 mode appel n'a pas été éprouvée ici ; elle reste rattachée à L3-05.
 
+## La messagerie — L3-22
+
+Les messages se lisent dans Firefox (D430). Il n'y a rien à installer ni à régler : les liens `mailto:` s'ouvrent déjà dans le
+navigateur (L3-20). L'usage quotidien de JuneI vaut recette.
+
+Un service web ne prévient d'un message que si Firefox tourne et que ce service a le droit d'envoyer des notifications.
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3820,6 +3827,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.13 | 2026-12-25 | Recette de sortie du lot 2 validée en entier par JuneI (D420) : lot 2 clos, étiquette `lot2` |
 | 2.14 | 2026-12-27 | Les portails et le partage d'écran (L3-01 à L3-04, D421 à D425) : section, vérifications et recette |
 | 2.16 | 2026-12-27 | La visioconférence (L3-21, D429) : Google Meet dans Firefox, rien à installer |
+| 2.17 | 2026-12-27 | La messagerie (L3-22, D430) : dans Firefox, rien à installer |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
