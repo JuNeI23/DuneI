@@ -25,6 +25,28 @@ from phosphor import DEST, TABLE, charger, externes, glyphes, nom_fichier
 COULEUR_REPLI = "#bebebe"
 
 
+# Thème des applications KDE : dossier de nos pictogrammes de lieux, taille maximale où ils servent, puis dossiers colorés de
+# Breeze au-delà, lus sur place par un lien. KDE arrondit l'échelle 1,25 à 2 : les 22 px de la colonne en demandent 44 (L3-12).
+LIEUX, LIEUX_MAX = "lieux", 47
+BREEZE = Path("/usr/share/icons/breeze-dark")
+BREEZE_TAILLES = {"places/48": 48, "places/64": 64, "places/96": 96, "devices/64": 64}
+
+
+def index_kde(nom: str, herite: list[str]) -> str:
+    """Contenu du fichier index.theme des applications KDE.
+
+    Entrées : nom — nom du thème ; herite — thèmes parents, par ordre de priorité.
+    Sortie : index_theme complété des lieux de DuneI en petit et de ceux de Breeze en grand. KDE prend un nom dans le
+             premier thème qui le porte, à toute taille : sans les grands de Breeze ici, le dossier Documents deviendrait un
+             pictogramme dans la vue.
+    Erreurs : aucune. Dépendances : index_theme, LIEUX, LIEUX_MAX, BREEZE_TAILLES.
+    """
+    tailles = {f"breeze/{d}": f"Size={t}\nMinSize={t}\nMaxSize={t if t != 96 else 256}\n" for d, t in BREEZE_TAILLES.items()}
+    dossiers = {LIEUX: f"Size=22\nMinSize=8\nMaxSize={LIEUX_MAX}\n"} | tailles
+    return (index_theme(nom, herite).replace("Directories=symbolic", "Directories=" + ",".join(["symbolic", *dossiers]))
+            + "".join(f"\n[{d}]\n{corps}Type=Scalable\n" for d, corps in dossiers.items()))
+
+
 def index_theme(nom: str, herite: list[str]) -> str:
     """Contenu du fichier index.theme.
 
@@ -121,6 +143,19 @@ def composer(base: str, pastille: str) -> str:
     )
 
 
+def recolorable_kde(svg: str) -> str:
+    """Rend recolorable par KDE un SVG déjà passé par recolorable.
+
+    Entrée : svg — sortie de recolorable. Sortie : le même dessin, dont la feuille de style porte l'identifiant que KDE
+             remplace, et dont les tracés sont dans un groupe à la classe ColorScheme-Text : Qt n'applique pas la classe
+             de la racine, et le dessin resterait noir.
+    Erreurs : aucune. Dépendances : recolorable.
+    """
+    entete, corps = svg.split("</style>", 1)
+    entete = entete.replace("<style>", '<style type="text/css" id="current-color-scheme">').replace(' fill="currentColor" class="ColorScheme-Text"', "")
+    return f'{entete}</style><g fill="currentColor" class="ColorScheme-Text">{corps.rsplit("</svg>", 1)[0]}</g></svg>'
+
+
 def generer(repo: Path, sortie: Path) -> list[Path]:
     """Écrit le thème d'icônes sous sortie/<nom du thème>, et celui des applications KDE à côté (L3-12).
 
@@ -169,7 +204,12 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     shutil.rmtree(kde, ignore_errors=True)
     kde.mkdir()
     (kde / "symbolic").symlink_to(Path("..") / nom / "symbolic")
-    (kde / "index.theme").write_text(index_theme(kde.name, icones["kde_inherits"]), encoding="utf-8")
+    (kde / "breeze").symlink_to(BREEZE)
+    (kde / LIEUX).mkdir()
+    for lieu in sorted(tomllib.loads((repo / TABLE).read_text(encoding="utf-8")).get(LIEUX, {})):
+        ecrits.append(kde / LIEUX / f"{lieu}.svg")
+        ecrits[-1].write_text(recolorable_kde(contenus[f"{lieu}-symbolic.svg"]), encoding="utf-8")
+    (kde / "index.theme").write_text(index_kde(kde.name, icones["kde_inherits"]), encoding="utf-8")
     return [*ecrits, kde / "index.theme"]
 
 

@@ -1,5 +1,6 @@
 """Sources Phosphor versionnées et table de correspondance (jamais de réseau)."""
 
+import configparser
 import shutil
 import tempfile
 import tomllib
@@ -38,6 +39,10 @@ ATTENDUS = (
     + ["dunei-emojis-recents", "dunei-emojis-visages", "dunei-emojis-personnes", "dunei-emojis-nature",
        "dunei-emojis-nourriture", "dunei-emojis-voyages", "dunei-emojis-activites", "dunei-emojis-objets",
        "dunei-emojis-symboles", "dunei-emojis-drapeaux"]
+    + ["user-home", "user-desktop", "user-trash-full", "folder-documents", "folder-download", "folder-downloads",
+       "folder-music", "folder-pictures", "folder-videos", "folder-network", "folder-open-recent", "document-open-recent",
+       "go-jump-today", "view-calendar-day", "drive-harddisk", "drive-harddisk-root", "drive-removable-media",
+       "drive-removable-media-usb"]
 )
 
 
@@ -152,6 +157,16 @@ class IconesTest(unittest.TestCase):
             self.assertIn("Inherits=breeze-dark,Adwaita,hicolor", (Path(d) / "DuneI-KDE/index.theme").read_text(encoding="utf-8"))
             self.assertIn("Inherits=Adwaita,breeze-dark,hicolor", (Path(d) / "DuneI/index.theme").read_text(encoding="utf-8"))
             self.assertTrue((Path(d) / "DuneI-KDE/symbolic").samefile(Path(d) / "DuneI/symbolic"))
+            # Colonne de Dolphin : pictogrammes de DuneI, recolorables par KDE, en petit seulement.
+            lieu = (Path(d) / "DuneI-KDE/lieux/folder-documents.svg").read_text(encoding="utf-8")
+            self.assertIn('id="current-color-scheme"', lieu)
+            self.assertIn('</style><g fill="currentColor" class="ColorScheme-Text">', lieu)
+            self.assertEqual(lieu.count("currentColor"), 1)
+            index = configparser.ConfigParser()
+            index.read(Path(d) / "DuneI-KDE/index.theme", encoding="utf-8")
+            for dossier in index["Icon Theme"]["Directories"].split(","):
+                self.assertIn(dossier, index)
+            self.assertLess(int(index["lieux"]["MaxSize"]), int(index["breeze/places/48"]["MinSize"]))
 
     def test_recolorable(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">'

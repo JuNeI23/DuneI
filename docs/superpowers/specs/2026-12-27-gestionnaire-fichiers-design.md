@@ -1,6 +1,6 @@
 # Gestionnaire de fichiers (L3-12) — fiche de conception
 
-Version 0.4 — 2026-12-27, validée par JuneI
+Version 0.5 — 2026-12-27, validée par JuneI
 
 ## Intention
 
@@ -68,6 +68,8 @@ Dolphin 26.12.0, `caladan`, 27 décembre 2026.
 7. **Icônes de dossiers.** Un second thème, `DuneI-KDE`, reprend les pictogrammes de DuneI par un lien et place Breeze avant
    Adwaita ; `kdeglobals` seul le nomme. Changer l'ordre du thème DuneI, première idée, aurait remplacé 263 icônes
    symboliques d'Adwaita communes aux deux thèmes : la coque et les applications GTK gardent donc le leur.
+   Ce thème porte aussi, sans suffixe et en petite taille, les pictogrammes de lieux de DuneI (groupe `[lieux]`) pour la
+   colonne de gauche, dont JuneI n'aimait pas les icônes fines ; les grands dossiers restent ceux de Breeze.
 8. **Volet d'aperçu.** `/etc/xdg/baloofileinformationrc` masque les étiquettes, la note et le commentaire.
 
 ## À éprouver pendant la réalisation
@@ -87,6 +89,7 @@ de nuit : allure, aperçu de chaque type, raccourcis, « Ouvrir avec », termina
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.5 | 2026-12-27 | Première recette : allure validée, pictogrammes de la coque dans la colonne |
 | 0.4 | 2026-12-27 | Après essai : thème DuneI-KDE, volet allégé, limite des fichiers de Microsoft Office |
 | 0.3 | 2026-12-27 | Fiche validée ; emplacements de système pour les trois fichiers ; les deux raccourcis ajoutés |
 | 0.2 | 2026-12-27 | Icônes de dossiers ajoutées, légèreté retirée, à la demande de JuneI |
