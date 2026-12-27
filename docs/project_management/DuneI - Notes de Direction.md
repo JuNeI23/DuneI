@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.45. Historique en fin de document.
+Version 2.46. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -900,6 +900,10 @@ L'environnement de développement est fait (L3-23, D250). JuneI a confirmé à l
 de Code - OSS sur le projet de recette : le survol d'un import donne son type, et le saut ouvre sa définition. Prochaine étape :
 le terminal (L3-11), kitty face à Konsole, par la grille de sélection de la bible (chapitre 12).
 
+Le terminal est définitivement kitty (L3-11, D432). JuneI le garde face à Konsole parce qu'il est simple, épuré et configurable
+par des fichiers texte ; rien ne change à l'écran, et ses seize couleurs ANSI arrivent au lot 4. Prochaine étape : le gestionnaire
+de fichiers (L3-12), par la même grille.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -946,6 +950,7 @@ le terminal (L3-11), kitty face à Konsole, par la grille de sélection de la bi
 | 2.43 | 2026-12-27 | Visioconférence faite (L3-21, D429) : Firefox retenu ; prochaine étape : la messagerie (L3-22) |
 | 2.44 | 2026-12-27 | Messagerie faite (L3-22, D430) : Firefox retenu ; prochaine étape : solder L3-23, puis le terminal (L3-11) |
 | 2.45 | 2026-12-27 | L3-23 fait (D250), navigation TypeScript confirmée à l'écran ; prochaine étape : le terminal (L3-11) |
+| 2.46 | 2026-12-27 | L3-11 fait (D432) : kitty retenu définitivement ; prochaine étape : le gestionnaire de fichiers (L3-12) |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |
