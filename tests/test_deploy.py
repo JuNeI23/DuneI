@@ -1553,6 +1553,7 @@ class ThemeTest(unittest.TestCase):
         depot = Path(deploy.__file__).parent
         texte = (depot / "config/hypr/xdph.conf").read_text(encoding="utf-8")
         self.assertRegex(texte, r"(?m)^\s*custom_picker_binary = dunei-partage$")
+        self.assertRegex(texte, r"(?m)^\s*cursor_mode = 2$")
         self.assertTrue(os.access(depot / deploy.BIN / "dunei-partage", os.X_OK))
 
     def test_sorties_du_demon_marquees(self):
