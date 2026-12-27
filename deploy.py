@@ -22,7 +22,8 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
 - theme : le paquet dunei_theme et tokens.toml sont copiés sous $XDG_DATA_HOME/dunei/theme/ (dossier remplacé d'un
   bloc s'il diffère), où le démon de thème les lit ; gtk-4.0/gtk.css reçoit en tête la ligne qui importe dunei.css ;
   « Code - OSS »/User/settings.json reçoit la clé window.autoDetectColorScheme si elle manque (jamais réécrit
-  autrement) ; xdg-desktop-portal/hyprland-portals.conf est copié et, s'il change, xdg-desktop-portal redémarré ;
+  autrement) ; xdg-desktop-portal/hyprland-portals.conf et hypr/xdph.conf, qui désigne le sélecteur de partage d'écran
+  (L3-02), sont copiés et, si l'un change, le portail qui le lit est redémarré, ce qui coupe un partage en cours ;
   enfin dunei-theme-appliquer.service est lancé, qui écrit coque-tokens.json, hyprland-tokens.lua et les autres
   cibles à la teinte choisie ; son échec devient une note et n'arrête pas l'installation. theme.json n'est jamais
   créé (D83). Ces étapes suivent l'installation des unités. Pour que Hyprland et la coque aient leurs jetons avant
@@ -188,8 +189,9 @@ DEMON = "dunei-theme-appliquer.service"                      # Service du démon
 SORTIES_DEMON = ("dunei/coque-tokens.json",)
 GTK4_CSS = ("gtk-4.0/gtk.css", '@import url("dunei.css");')  # Feuille GTK4 de l'utilisateur et l'import ajouté en tête.
 CODE = ("Code - OSS/User/settings.json", '"window.autoDetectColorScheme"')  # Réglages de Code et la clé qui suit le portail.
-PORTAIL = ("config/xdg-desktop-portal/hyprland-portals.conf", "xdg-desktop-portal/hyprland-portals.conf")  # Source → cible.
-PORTAIL_SERVICE = "xdg-desktop-portal.service"              # Lit hyprland-portals.conf à son seul démarrage.
+# Réglages des portails : source, cible, et service redémarré quand le fichier change.
+PORTAILS = (("config/xdg-desktop-portal/hyprland-portals.conf", "xdg-desktop-portal/hyprland-portals.conf", "xdg-desktop-portal.service"),
+            ("config/hypr/xdph.conf", "hypr/xdph.conf", "xdg-desktop-portal-hyprland.service"))
 
 
 def config_home(env: Mapping[str, str]) -> Path:
@@ -506,13 +508,13 @@ def plan_theme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     Sortie : (actions, erreurs). Dans l'ordre : création de $XDG_DATA_HOME/dunei/ s'il manque et remplacement du
              dossier theme/ (dunei_theme et tokens.toml) s'il diffère du dépôt ; import de dunei.css en tête de
              gtk-4.0/gtk.css ; clé window.autoDetectColorScheme dans les réglages de Code - OSS ; copie de
-             hyprland-portals.conf suivie du redémarrage de xdg-desktop-portal s'il change ; enfin ("theme", DEMON),
+             chaque réglage de PORTAILS suivie du redémarrage de son service s'il change ; enfin ("theme", DEMON),
              lancement non bloquant du démon, qui écrit coque-tokens.json et hyprland-tokens.lua. theme.json n'est jamais visé (D83).
     Erreurs : aucune exception ; source absente, dossier qui n'en est pas un, sortie du démon ou portail sans la
               marque de DuneI, gtk.css ou settings.json non réel ou illisible, settings.json sans accolade
               deviennent des messages.
     Dépendances : data_home, _arbre, _plan_texte, _import_gtk4, _cle_code, _ours, MARK, SYSTEM_MARK, THEME_LIB,
-                  THEME_SOURCES, SORTIES_DEMON, GTK4_CSS, CODE, PORTAIL, PORTAIL_SERVICE, DEMON.
+                  THEME_SOURCES, SORTIES_DEMON, GTK4_CSS, CODE, PORTAILS, DEMON.
     """
     lib, actions = data_home(os.environ).joinpath(*THEME_LIB), []
     err = [f"source manquante : {repo / n}" for n in THEME_SOURCES if not (repo / n).exists()]
@@ -525,15 +527,16 @@ def plan_theme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     for rel, nouveau in ((GTK4_CSS[0], _import_gtk4), (CODE[0], _cle_code)):
         a, e = _plan_texte(home / rel, nouveau)
         actions, err = actions + a, err + e
-    src, dest = repo / PORTAIL[0], home / PORTAIL[1]
-    if not src.exists():
-        err.append(f"source manquante : {src}")
-    elif dest.parent.is_symlink() or (dest.parent.exists() and not dest.parent.is_dir()):
-        err.append(f"{dest.parent} existe mais n'est pas un dossier réel")
-    elif dest.is_symlink() or (dest.exists() and not _ours(dest, SYSTEM_MARK)):
-        err.append(f"{dest} existe mais n'a pas été posé par DuneI")
-    elif not dest.exists() or dest.read_bytes() != src.read_bytes():
-        actions += ([] if dest.parent.exists() else [("mkdir", dest.parent)]) + [("copy", src, dest), ("restart", PORTAIL_SERVICE)]
+    for source, cible, service in PORTAILS:
+        src, dest = repo / source, home / cible
+        if not src.exists():
+            err.append(f"source manquante : {src}")
+        elif dest.parent.is_symlink() or (dest.parent.exists() and not dest.parent.is_dir()):
+            err.append(f"{dest.parent} existe mais n'est pas un dossier réel")
+        elif dest.is_symlink() or (dest.exists() and not _ours(dest, SYSTEM_MARK)):
+            err.append(f"{dest} existe mais n'a pas été posé par DuneI")
+        elif not dest.exists() or dest.read_bytes() != src.read_bytes():
+            actions += ([] if dest.parent.exists() else [("mkdir", dest.parent)]) + [("copy", src, dest), ("restart", service)]
     return actions + [("theme", DEMON)], err
 
 

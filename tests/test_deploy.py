@@ -208,7 +208,7 @@ class DeployTest(unittest.TestCase):
         self.assertEqual((self.hypr / "generique.lua").stat().st_ino, inode)
         self.assertEqual(sorted(p.name for p in self.hypr.iterdir()),
                          ["donnees", "generated", "generique.lua", "hypridle.conf", "hyprland.lua", "hyprlock-ouverture.conf", "hyprlock.conf", "machines",
-                          "modules", "scripts"])
+                          "modules", "scripts", "xdph.conf"])
         self.assertIn("hyprctl reload", res.stdout)
 
     def test_second_run_changes_nothing(self):
@@ -534,6 +534,7 @@ class DeployTest(unittest.TestCase):
                                  "systemctl --user restart dunei-presse-papiers.service",
                                  # Destination theme, après services : portail neuf, puis le démon (L2-26).
                                  "systemctl --user restart xdg-desktop-portal.service",
+                                 "systemctl --user restart xdg-desktop-portal-hyprland.service",
                                  "systemctl --user start dunei-theme-appliquer.service"])
         self.log.unlink()
         self.assertEqual(run(self.cfg).returncode, 0)
@@ -1387,8 +1388,9 @@ class ThemeTest(unittest.TestCase):
         (self.repo / "dunei_theme" / "__init__.py").write_text("", encoding="utf-8")
         (self.repo / "dunei_theme" / "__pycache__" / "x.pyc").write_bytes(b"\0")
         (self.repo / "tokens.toml").write_text("version = 1\n", encoding="utf-8")
-        (self.repo / deploy.PORTAIL[0]).parent.mkdir(parents=True)
-        (self.repo / deploy.PORTAIL[0]).write_text("# Portails\n# Posé par DuneI\n[preferred]\n", encoding="utf-8")
+        for source, _, _ in deploy.PORTAILS:
+            (self.repo / source).parent.mkdir(parents=True)
+            (self.repo / source).write_text("# Portails\n# Posé par DuneI\n[preferred]\n", encoding="utf-8")
         self.cfg.mkdir()
         env = mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(self.data)})
         env.start()
@@ -1520,23 +1522,38 @@ class ThemeTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.lib.parent.iterdir()), ["theme"])
 
     def test_portail_copie_et_redemarre(self):
-        """Un portail absent ou différent est copié puis xdg-desktop-portal redémarré ; à jour, rien."""
-        dest = self.cfg / deploy.PORTAIL[1]
-        actions = self.plan()[0]
-        self.assertLess(actions.index(("copy", self.repo / deploy.PORTAIL[0], dest)),
-                        actions.index(("restart", "xdg-desktop-portal.service")))
-        dest.parent.mkdir()
-        dest.write_bytes((self.repo / deploy.PORTAIL[0]).read_bytes())
-        self.assertNotIn(("restart", "xdg-desktop-portal.service"), self.plan()[0])
+        """Chaque réglage de portail absent ou différent est copié puis son seul service redémarré ; à jour, rien."""
+        self.assertEqual([(cible, service) for _, cible, service in deploy.PORTAILS],
+                         [("xdg-desktop-portal/hyprland-portals.conf", "xdg-desktop-portal.service"),
+                          ("hypr/xdph.conf", "xdg-desktop-portal-hyprland.service")])
+        for source, cible, service in deploy.PORTAILS:
+            with self.subTest(cible=cible):
+                dest = self.cfg / cible
+                actions = self.plan()[0]
+                self.assertLess(actions.index(("copy", self.repo / source, dest)), actions.index(("restart", service)))
+                dest.parent.mkdir()
+                dest.write_bytes((self.repo / source).read_bytes())
+                self.assertNotIn(("restart", service), self.plan()[0])
+                self.assertNotIn(("copy", self.repo / source, dest), self.plan()[0])
 
     def test_portail_etranger_refuse(self):
-        """Un hyprland-portals.conf sans la marque de DuneI est refusé."""
-        dest = self.cfg / deploy.PORTAIL[1]
-        dest.parent.mkdir()
-        dest.write_text("[preferred]\ndefault=gtk\n", encoding="utf-8")
-        err = self.plan()[1]
-        self.assertEqual(len(err), 1)
-        self.assertIn("hyprland-portals.conf", err[0])
+        """Un réglage de portail sans la marque de DuneI est refusé."""
+        for _, cible, _ in deploy.PORTAILS:
+            with self.subTest(cible=cible):
+                dest = self.cfg / cible
+                dest.parent.mkdir()
+                dest.write_text("[preferred]\ndefault=gtk\n", encoding="utf-8")
+                err = self.plan()[1]
+                self.assertEqual(len(err), 1)
+                self.assertIn(cible, err[0])
+                dest.unlink()
+
+    def test_selecteur_de_partage_designe(self):
+        """Le portail de Hyprland est réglé sur dunei-partage, script livré et exécutable, désigné par son seul nom."""
+        depot = Path(deploy.__file__).parent
+        texte = (depot / "config/hypr/xdph.conf").read_text(encoding="utf-8")
+        self.assertRegex(texte, r"(?m)^\s*custom_picker_binary = dunei-partage$")
+        self.assertTrue(os.access(depot / deploy.BIN / "dunei-partage", os.X_OK))
 
     def test_sorties_du_demon_marquees(self):
         """Un coque-tokens.json marqué passe ; sans la marque, il est refusé : le démon l'écraserait."""
