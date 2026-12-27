@@ -1,0 +1,20 @@
+/* Pages internes de Firefox aux couleurs de DuneI (L3-20) : paramètres, modules, nouvel onglet.
+ * Lié dans chrome/ du profil par défaut par make install. Uniquement des couleurs système, et seules les pages about:
+ * sont visées : aucun site n'est touché. Dans une page, Firefox remplace Canvas, Field et Menu par ses propres gris ;
+ * les noms en -moz- et l'accent, eux, viennent bien du thème GTK. La page d'accueil privée garde son violet. */
+@-moz-document url-prefix("about:") {
+  :root:not(.private) {
+    --background-color-canvas: -moz-dialog !important;
+    --background-color-box: -moz-sidebar !important;
+    --text-color: -moz-dialogtext !important;
+    --newtab-text-primary-color: -moz-dialogtext !important;
+    --color-accent-primary: AccentColor !important;
+    --color-accent-primary-hover: AccentColor !important;
+    --color-accent-primary-active: AccentColor !important;
+    --color-accent-primary-selected: AccentColor !important;
+    --button-text-color-primary: AccentColorText !important;
+    --text-color-accent-primary-selected: AccentColorText !important;
+    --link-color: -moz-dialogtext !important;
+    --focus-outline-color: AccentColor !important;
+  }
+}

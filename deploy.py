@@ -45,6 +45,8 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
 - trousseau : credential.helper de git vaut libsecret si aucune aide n'est posée (une aide étrangère est
   gardée) ; une note signale l'absence du trousseau « login » ($XDG_DATA_HOME/keyrings/login.keyring), que
   pam_gnome_keyring crée au premier déverrouillage au mot de passe (L2-25).
+- navigateur : les deux feuilles de style de Firefox sont liées dans le dossier chrome/ de son profil par défaut, lu dans
+  profiles.ini. Sans profil, un signalement invite à ouvrir Firefox une fois ; un fichier étranger n'est jamais remplacé (L3-20).
 - bin : chaque fichier exécutable de config/bin/ est lié dans $XDG_BIN_HOME (~/.local/bin par défaut).
   Un fichier non exécutable, ou un fichier ou lien étranger à sa place, est refusé.
 - fonds : le dossier des fonds d'écran, nommé par tokens.toml ([bureau].dossier, relatif à $HOME), est créé
@@ -85,6 +87,7 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
 from __future__ import annotations
 
 import argparse
+import configparser
 import contextlib
 import grp
 import json
@@ -158,6 +161,8 @@ APPLIS = (("kitty", "kitty", "config/kitty/kitty.conf", "kitty/kitty.conf"),   #
           ("uwsm", "uwsm", "config/uwsm/env.d/dunei-ssh-agent", "uwsm/env.d/dunei-ssh-agent"),  # SSH_AUTH_SOCK (L2-25).
           ("uwsm", "uwsm", "config/uwsm/env.d/dunei-curseurs", "uwsm/env.d/dunei-curseurs"),  # Thème de curseurs (L2-43).
           (None, None, "config/electron-flags.conf", "electron-flags.conf"))  # Secrets d'Electron au trousseau (L2-25).
+# Feuilles de style de Firefox, liées dans le dossier chrome/ de son profil par défaut (L3-20).
+FEUILLES_FIREFOX = ("config/firefox/userChrome.css", "config/firefox/userContent.css")
 # Exécutable exigé hors APPLIS → paquet qui le fournit ; paquets.toml doit déclarer chacun de ces paquets.
 PAQUETS = {"greetd": "greetd", "tuigreet": "greetd-tuigreet", "hyprlock": "hyprlock", "hypridle": "hypridle",
            "checkupdates": "pacman-contrib", "paccache": "pacman-contrib", "pacdiff": "pacman-contrib",
@@ -254,6 +259,21 @@ def _links_to(link: Path, target: Path) -> bool:
     Erreurs : aucune pour un lien lisible. Dépendances : os.readlink.
     """
     return link.is_symlink() and Path(os.readlink(link)) == target
+
+
+def _plan_lien(src: Path, link: Path) -> tuple[list[tuple], list[str]]:
+    """Inspection d'un lien à poser vers un fichier du dépôt, sans aucune modification.
+
+    Entrées : src — fichier du dépôt ; link — chemin du lien.
+    Sortie : (création du dossier parent s'il manque, puis du lien ; rien si le lien est déjà le bon ; erreurs).
+    Erreurs : aucune exception ; parent qui n'est pas un dossier réel, fichier ou lien étranger à la place du lien
+              deviennent des messages. Dépendances : _links_to.
+    """
+    if link.parent.is_symlink() or (link.parent.exists() and not link.parent.is_dir()):
+        return [], [f"{link.parent} existe mais n'est pas un dossier réel"]
+    if link.is_symlink() or link.exists():
+        return [], [] if _links_to(link, src) else [f"{link} existe mais n'est pas un lien vers {src} : le déplacer, puis relancer"]
+    return ([] if link.parent.exists() else [("mkdir", link.parent)]) + [("link", src, link)], []
 
 
 def _ours(path: Path, mark: str = MARK) -> bool:
@@ -668,7 +688,7 @@ def plan_applis(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     Sortie : (création du dossier et du lien de chaque application de APPLIS qui en manque ; erreurs).
     Erreurs : aucune exception ; application introuvable (si un exécutable est exigé), source absente, dossier qui n'en est pas un,
               fichier ou lien étranger à la place du lien deviennent des messages.
-    Dépendances : shutil.which, _links_to, APPLIS.
+    Dépendances : shutil.which, _plan_lien, APPLIS.
     """
     actions, err = [], []
     for exe, paquet, source, cible in APPLIS:
@@ -677,13 +697,53 @@ def plan_applis(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
             err.append(f"{exe} introuvable : sudo pacman -S --needed {paquet}")
         if not src.exists():
             err.append(f"source manquante : {src}")
-        if link.parent.is_symlink() or (link.parent.exists() and not link.parent.is_dir()):
-            err.append(f"{link.parent} existe mais n'est pas un dossier réel")
-        elif link.is_symlink() or link.exists():
-            if not _links_to(link, src):
-                err.append(f"{link} existe mais n'est pas un lien vers {src} : le déplacer, puis relancer")
-        else:
-            actions += ([] if link.parent.exists() else [("mkdir", link.parent)]) + [("link", src, link)]
+        a, e = _plan_lien(src, link)
+        actions, err = actions + a, err + e
+    return actions, err
+
+
+def profil_firefox(home: Path) -> Path | None:
+    """Dossier du profil par défaut de Firefox, lu dans profiles.ini (L3-20).
+
+    Entrée : home — dossier de configuration racine ; l'ancien emplacement ~/.mozilla se lit dans $HOME et passe
+             devant, comme dans Firefox.
+    Sortie : dossier du profil de l'installation (section Install…), sinon du profil marqué Default=1 ;
+             None si profiles.ini manque, est illisible, ou ne nomme aucun dossier existant.
+    Erreurs : aucune. Dépendances : configparser, os.environ.
+    """
+    racines = (Path(os.environ.get("HOME") or os.path.expanduser("~")) / ".mozilla/firefox", home / "mozilla/firefox")
+    for racine in racines:
+        ini = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            ini.read(racine / "profiles.ini", encoding="utf-8")
+        except (OSError, UnicodeDecodeError, configparser.Error):
+            continue
+        sections = [ini[n] for n in ini.sections()]
+        chemins = [s.get("Default") for s in sections if s.name.startswith("Install")]
+        chemins += [s.get("Path") for s in sections if s.name.startswith("Profile") and s.get("Default") == "1"]
+        for chemin in filter(None, chemins):
+            if (racine / chemin).is_dir():   # Un chemin absolu (IsRelative=0) remplace la racine.
+                return racine / chemin
+    return None
+
+
+def plan_navigateur(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
+    """Inspection des feuilles de style de Firefox, sans aucune modification (L3-20).
+
+    Entrées : repo — racine du dépôt ; home — dossier de configuration racine.
+    Sortie : (création de chrome/ et lien de chaque feuille de FEUILLES_FIREFOX qui manque dans le profil par défaut,
+             ou le seul signalement ("navigateur-absent") sans profil, qui n'empêche rien ; erreurs).
+    Erreurs : aucune exception ; source absente, chrome/ qui n'est pas un dossier réel, fichier ou lien étranger à la
+              place d'une feuille deviennent des messages. Dépendances : profil_firefox, _plan_lien, FEUILLES_FIREFOX.
+    """
+    sources = [repo / f for f in FEUILLES_FIREFOX]
+    actions, err = [], [f"source manquante : {s}" for s in sources if not s.exists()]
+    profil = profil_firefox(home)
+    if profil is None:
+        return [("navigateur-absent",)], err
+    for src in sources:
+        a, e = _plan_lien(src, profil / "chrome" / src.name)
+        actions, err = actions + [x for x in a if x not in actions], err + [x for x in e if x not in err]
     return actions, err
 
 
@@ -1180,8 +1240,8 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     return actions, err
 
 
-NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
-DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "curseurs": plan_curseurs, "polices": plan_polices, "applis": plan_applis,
+NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible", "navigateur-absent")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
+DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "curseurs": plan_curseurs, "polices": plan_polices, "applis": plan_applis, "navigateur": plan_navigateur,
                 "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "theme": plan_theme, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
                 "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier). theme suit
 # services, qui a posé les liens de bin et installé l'unité du démon, et précède les fichiers système.
@@ -1259,6 +1319,7 @@ def describe(action: tuple) -> str:
         "atelier-repris-garde": "{0} avait une modification non validée dans le clone : conservée sous le nom {1} avant la reprise",
         "atelier-garde": "{0} existait déjà : conservé sous le nom {1}, remplacé par le lien de l'atelier",
         "pam-derive": "la pile auth de {0} ne concorde plus avec les règles PAM de DuneI (polkit-1, sudo, hyprlock) : les revoir (L2-24, L2-37)",
+        "navigateur-absent": "Firefox n'a pas encore de profil : l'ouvrir une fois, puis relancer make install pour poser ses feuilles de style (L3-20)",
         "hors-liste": "{0} est accroché à la session sans figurer dans session.toml ; laissé en place",
     }[kind].format(*args)
 

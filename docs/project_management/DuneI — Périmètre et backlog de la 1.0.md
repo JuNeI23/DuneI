@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.49. Historique en fin de document.
+Version 2.50. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **217 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -386,7 +386,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-17 | E | Configuré | Lecteur multimédia — neutre colorimétrique en plein écran |
 | L3-18 | E | Configuré | Calculatrice |
 | L3-19 | E | Configuré | Moniteur système |
-| L3-20 | E | Configuré | Navigateur — installation et configuration |
+| L3-20 | E | Configuré | Navigateur — installation et configuration — **fait (D426 à D428), recette validée à l'écran le 27 décembre 2026** : Firefox aux couleurs de DuneI, en direct, par le thème du système et deux feuilles de couleurs système ; réglages et quatre extensions posés par une politique |
 | L3-21 | E | Configuré | Client de visioconférence |
 | L3-22 | E | Configuré | Client de messagerie |
 | L3-23 | E | Configuré | Environnement de développement avec Code - OSS dans `extra` (D250). Installation et démarrage local vérifiés sur Caladan avec un projet Next.js. Navigation TypeScript à confirmer à l’écran. |
@@ -606,6 +606,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.47 | 2026-12-25 | Ajout de L2-106, verrou sourd après un passage en console, fait (D419) ; 217 éléments |
 | 2.48 | 2026-12-25 | Lot 2 clos (D420), étiquette `lot2` ; L2-106 validé ; 217 éléments |
 | 2.49 | 2026-12-27 | L3-01 à L3-04 faits (D421 à D425), recette du partage d'écran validée ; 217 éléments |
+| 2.50 | 2026-12-27 | L3-20 fait (D426 à D428) : Firefox aux couleurs de DuneI, recette validée |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

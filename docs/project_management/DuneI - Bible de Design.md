@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.86. Historique en fin de document.
+Document normatif. Version 0.87. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -747,6 +747,14 @@ C'est l'application la plus utilisée de la plupart des sessions, et elle dessin
 
 **C'est ici que l'effort fait main est le plus rentable de tout le projet.** Un navigateur dont le chrome accepte des couleurs personnalisées permet de générer un thème depuis `tokens.toml`, au même titre que les autres cibles. Une cible de plus dans le générateur, et le trou le plus visible se referme.
 
+**Le navigateur de DuneI est Firefox** (L3-20, D426). Le générateur n'a pas eu besoin d'une cible de plus : Firefox lit le thème GTK de DuneI, et deux feuilles de style ne font que répartir ces couleurs.
+
+- **Règles.** Aucune valeur de couleur n'y est écrite, seulement des noms de couleurs système ; un test le garantit. Le moment et la teinte suivent ainsi en direct.
+- **Cadre.** Le bandeau et la barre prennent la couleur d'en-tête du système ; l'onglet actif, le champ d'adresse et les menus prennent la surface relevée, celle des popovers.
+- **Pages internes.** Fond de fenêtre, encarts en creux, accent réservé aux contrôles et au focus. Les liens gardent la couleur du texte et leur soulignement : sur le fond de nuit, l'accent n'est pas assez lisible en petit corps.
+- **Fenêtre privée.** Elle suit le moment ; sa page d'accueil garde le violet de Firefox, qui la distingue (D428).
+- **Les sites ne sont jamais touchés** : le contenu est à eux.
+
 #### L'environnement de développement
 
 Souvent bâti sur des technologies web, avec son propre système de thèmes. Deux voies : générer un thème pour lui — même principe que le navigateur — ou préférer un éditeur de la famille dominante. **La coloration syntaxique, elle, est déjà thématisable** par la palette catégorielle : c'est acquis.
@@ -1055,6 +1063,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.84 | 2026-12-22 | Verrouillage : fond nu au démarrage, glyphe du doigt refusé à 56 px (L2-105, D410, D412) |
 | 0.85 | 2026-12-22 | Le prénom de JuneI est remplacé par « JuneI » dans tout le dépôt (D413) |
 | 0.86 | 2026-12-27 | Couche 3 : lignes « Choix de partage d'écran » et « Témoin de partage d'écran », exception du voile flouté (L3-02, D421 à D424) |
+| 0.87 | 2026-12-27 | Chapitre 12 : le navigateur est Firefox, aux couleurs système de DuneI (L3-20, D426 à D428) |
 | 0.82 | 2026-12-20 | Chapitre 9 : le curseur système, Bibata Modern au jour (Classic) et à la nuit (Ice), attente de macOS dans l'anneau de Bibata, taille 24, changement au passage de la vague (L2-43, D400, D401) |
 | 0.75 | 2026-12-14 | Localiser le pointeur (L2-36) : ligne « Halo du pointeur » de la couche 3, overlay contextuel au ressort `spectacle`, calque `dunei-pointeur`, ondes à l'accent sur liseré, anneau unique en mouvement réduit ; chapitre 6, le registre `spectacle` nomme les ondes du halo (D375) |
 | 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus, table des niveaux comprise ; chapitre 7, le modificateur `inactive` n'est plus le seul repère, l'ancienne phrase contraire retirée ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |
