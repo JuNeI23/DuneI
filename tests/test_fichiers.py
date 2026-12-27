@@ -44,6 +44,7 @@ class DefautsTest(unittest.TestCase):
         """PDF, vidéos, textes, images et bureautique sont tous demandés."""
         greffons = set(ini(XDG / "dolphinrc")["PreviewSettings"]["Plugins"].split(","))
         self.assertTrue({"gsthumbnail", "ffmpegthumbs", "textthumbnail", "imagethumbnail", "opendocumentthumbnail"} <= greffons)
+        self.assertNotIn("directorythumbnail", greffons)  # Il figerait la teinte des dossiers.
 
     @unittest.skipUnless(shutil.which("kbuildsycoca6"), "kservice requis")
     def test_menu(self):

@@ -30,6 +30,8 @@ COULEUR_REPLI = "#bebebe"
 LIEUX, LIEUX_MAX = "lieux", 47
 BREEZE = Path("/usr/share/icons/breeze-dark")
 BREEZE_TAILLES = {"places/48": 48, "places/64": 64, "places/96": 96, "devices/64": 64}
+# Breeze donne au Bureau une image multicolore : en grand, il reçoit son dossier, à la teinte de DuneI.
+GRANDS = {"user-desktop": "places/96/folder-desktop"}
 
 
 def index_kde(nom: str, herite: list[str]) -> str:
@@ -39,10 +41,10 @@ def index_kde(nom: str, herite: list[str]) -> str:
     Sortie : index_theme complété des lieux de DuneI en petit et de ceux de Breeze en grand. KDE prend un nom dans le
              premier thème qui le porte, à toute taille : sans les grands de Breeze ici, le dossier Documents deviendrait un
              pictogramme dans la vue.
-    Erreurs : aucune. Dépendances : index_theme, LIEUX, LIEUX_MAX, BREEZE_TAILLES.
+    Erreurs : aucune. Dépendances : index_theme, LIEUX, LIEUX_MAX, GRANDS, BREEZE_TAILLES.
     """
     tailles = {f"breeze/{d}": f"Size={t}\nMinSize={t}\nMaxSize={t if t != 96 else 256}\n" for d, t in BREEZE_TAILLES.items()}
-    dossiers = {LIEUX: f"Size=22\nMinSize=8\nMaxSize={LIEUX_MAX}\n"} | tailles
+    dossiers = {LIEUX: f"Size=22\nMinSize=8\nMaxSize={LIEUX_MAX}\n", "grands": f"Size=96\nMinSize={LIEUX_MAX + 1}\nMaxSize=256\n"} | tailles
     return (index_theme(nom, herite).replace("Directories=symbolic", "Directories=" + ",".join(["symbolic", *dossiers]))
             + "".join(f"\n[{d}]\n{corps}Type=Scalable\n" for d, corps in dossiers.items()))
 
@@ -206,6 +208,9 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     (kde / "symbolic").symlink_to(Path("..") / nom / "symbolic")
     (kde / "breeze").symlink_to(BREEZE)
     (kde / LIEUX).mkdir()
+    (kde / "grands").mkdir()
+    for lieu, dessin in GRANDS.items():
+        (kde / "grands" / f"{lieu}.svg").symlink_to(Path("..") / "breeze" / f"{dessin}.svg")
     for lieu in sorted(tomllib.loads((repo / TABLE).read_text(encoding="utf-8")).get(LIEUX, {})):
         ecrits.append(kde / LIEUX / f"{lieu}.svg")
         ecrits[-1].write_text(recolorable_kde(contenus[f"{lieu}-symbolic.svg"]), encoding="utf-8")
