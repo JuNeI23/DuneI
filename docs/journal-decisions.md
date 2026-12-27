@@ -8954,3 +8954,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   notifications. Si des messages venaient à être manqués, la question se rouvrirait.
 
 *Touché : carnet, backlog, notes de direction.*
+
+### D431 · Une PR sans code ne passe plus par la vérification GitHub
+
+27 décembre 2026 · demande de JuneI, amende D77.
+
+- **Décision.** Une PR qui ne touche que des fichiers `.md` ne lance plus `make check` sur GitHub. La tâche `controle` reste exigée
+  par la règle de `main` et passe au vert en moins d'une minute environ, le temps de préparer son conteneur.
+- **Raison.** « Ça n'a juste aucun sens » (JuneI) : la clôture de L3-22, quatre documents, a attendu plus de dix minutes des tests
+  qu'elle ne pouvait pas faire échouer. Aucun test ne lit les documents du dépôt.
+- **Garde-fou.** Un seul fichier d'une autre nature, une erreur de git ou un lancement à la main mènent au contrôle complet.
+  L'interdiction de `--admin` et de la fusion par `gh api` tient toujours (D77).
+- **Écartées.** `paths-ignore` : GitHub laisse alors le contrôle exigé en attente, et la PR reste bloquée. Le contournement
+  administrateur : il ôterait le verrou au lieu de l'adapter.
+
+*Touché : `.github/workflows/controle.yml`, `tests/test_controle.py`, `CLAUDE.md`, carnet.*

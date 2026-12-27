@@ -5,6 +5,8 @@
 # celui du poste : le .qsb versionné est jugé par l'empreinte de sa source et par sa réflexion, non par ses octets
 # (D85). make check tourne sous un compte ordinaire, parce que deploy.py refuse root et que ses tests le lancent ;
 # ce compte appartient à wheel, que deploy.py exige (polkit, L2-11).
+# Une PR qui ne touche que des fichiers .md passe au vert sans make check (D431). La tâche se termine elle-même, sans
+# paths-ignore : un workflow écarté laisserait le contrôle exigé en attente, et la PR bloquée.
 name: controle
 
 on:
@@ -21,8 +23,16 @@ jobs:
       - name: Paquets du contrôle
         run: pacman -Syu --noconfirm --needed git make python python-numpy python-pillow lua shellcheck jq qt6-shadertools
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 2  # le commit de fusion et ses parents : HEAD^1 est main
       - name: make check, hors root
         run: |
+          # Toute différence hors .md, comme toute erreur de git, mène au contrôle complet.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git -c safe.directory="$GITHUB_WORKSPACE" diff --quiet HEAD^1 HEAD -- . ':(exclude)*.md'; then
+            echo "Documents seuls : make check sauté (D431)."
+            exit 0
+          fi
           getent group wheel >/dev/null || groupadd wheel
           useradd -m -G wheel controle
           chown -R controle: "$GITHUB_WORKSPACE"
