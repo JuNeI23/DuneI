@@ -3603,7 +3603,8 @@ que la clé `policies`.
 2. Ouvrir Firefox une fois : il crée son profil et installe les quatre extensions depuis le catalogue de Mozilla.
 3. Relancer `make install`, puis Firefox : les feuilles de style sont prises en compte à son démarrage.
 
-Si un thème a été choisi dans Firefox, il passe devant : reprendre « Thème du système » dans `about:addons`. Pywalfox et
+Si un thème a été choisi dans Firefox, il passe devant, et `userChrome.css` s'efface : reprendre « Default » dans
+`about:addons`, rubrique des thèmes (son nom depuis la refonte de Firefox). Pywalfox et
 Firefox Color sont à retirer pour la même raison.
 
 ### Vérifications

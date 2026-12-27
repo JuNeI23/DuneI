@@ -1,7 +1,8 @@
 /* Cadre de Firefox aux couleurs de DuneI (L3-20) : onglets, barre, champ d'adresse et menus.
  * Lié dans chrome/ du profil par défaut par make install. Uniquement des couleurs système : Firefox les relit du thème
- * GTK de DuneI, donc le moment et la teinte suivent en direct. Sans cette feuille, le thème du système suffit. */
-:root {
+ * GTK de DuneI, donc le moment et la teinte suivent en direct. Sans cette feuille, le thème du système suffit.
+ * Elle ne vaut que sous le thème « Default » de Firefox : mêlée à un autre thème, elle rendrait la barre illisible. */
+:root:is(:not([theme-effective-id]), [theme-effective-id="default-theme@mozilla.org"]) {
   --toolbar-background-color: -moz-headerbar !important;
   --toolbar-bgcolor: -moz-headerbar !important;
   --toolbar-text-color: -moz-headerbartext !important;

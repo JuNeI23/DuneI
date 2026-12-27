@@ -52,6 +52,11 @@ class FeuillesTest(unittest.TestCase):
                 self.assertRegex(valeur, r"^(-moz-[a-z]+|Field|FieldText|Menu|MenuText|AccentColor|AccentColorText)$", feuille)
             self.assertNotRegex(self.lire(feuille), r"#[0-9a-fA-F]{3,8}\b|(rgb|hsl|oklch|light-dark|color-mix)a?\(")
 
+    def test_cadre_efface_devant_un_autre_theme(self):
+        """La feuille du cadre ne s'applique que sous le thème par défaut de Firefox."""
+        selecteurs = re.findall(r"^(\S.*) \{", self.lire("config/firefox/userChrome.css"), re.M)
+        self.assertEqual(selecteurs, [':root:is(:not([theme-effective-id]), [theme-effective-id="default-theme@mozilla.org"])'])
+
     def test_contenu_limite_aux_pages_internes(self):
         """Toute la feuille des contenus tient dans un seul bloc @-moz-document réservé à about:."""
         texte = self.lire("config/firefox/userContent.css").strip()
