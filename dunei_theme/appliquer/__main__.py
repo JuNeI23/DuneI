@@ -19,6 +19,7 @@ from typing import Mapping, Sequence
 from .. import hue, model
 from ..color import to_hex
 from ..teintes import recaler, valides
+from . import dolphin
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
 from .fond import Decision, decider
@@ -190,6 +191,8 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
         journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
     ecrire_atomique(ch.applique, _json({"empreinte": emp, "empreinte_theme": emp_theme, "fond": cle,
                                         "theme": theme, "emplacement_gtk3": emplacement}))
+    if "kde" in changees:  # après applique.json, que la coque attend : ce rafraîchissement dure une seconde
+        dolphin.rafraichir(journal.warning)
 
 
 def oublier_fond(ch: Chemins) -> bool:

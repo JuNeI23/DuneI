@@ -160,13 +160,15 @@ class IconesTest(unittest.TestCase):
             # Colonne de Dolphin : pictogrammes de DuneI, recolorables par KDE, en petit seulement.
             lieu = (Path(d) / "DuneI-KDE/lieux/folder-documents.svg").read_text(encoding="utf-8")
             self.assertIn('id="current-color-scheme"', lieu)
-            self.assertIn('</style><g fill="currentColor" class="ColorScheme-Text">', lieu)
+            self.assertIn('</style><g fill="currentColor" class="ColorScheme-Accent">', lieu)
             self.assertEqual(lieu.count("currentColor"), 1)
             index = configparser.ConfigParser()
             index.read(Path(d) / "DuneI-KDE/index.theme", encoding="utf-8")
             for dossier in index["Icon Theme"]["Directories"].split(","):
                 self.assertIn(dossier, index)
             self.assertLess(int(index["lieux"]["MaxSize"]), int(index["breeze/places/48"]["MinSize"]))
+            corbeille = (Path(d) / "DuneI-KDE/grands/user-trash.svg").read_text(encoding="utf-8")
+            self.assertIn('class="ColorScheme-Accent"', corbeille)  # À la teinte, comme les autres dossiers.
 
     def test_recolorable(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">'

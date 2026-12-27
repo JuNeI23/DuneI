@@ -32,6 +32,10 @@ BREEZE = Path("/usr/share/icons/breeze-dark")
 BREEZE_TAILLES = {"places/48": 48, "places/64": 64, "places/96": 96, "devices/64": 64}
 # Breeze donne au Bureau une image multicolore : en grand, il reçoit son dossier, à la teinte de DuneI.
 GRANDS = {"user-desktop": "places/96/folder-desktop"}
+# La corbeille de Breeze est un bac gris, hors teinte : en grand, elle reçoit un dossier marqué d'une corbeille, versionné ici.
+CORBEILLES, DOSSIER_CORBEILLE = ("user-trash", "user-trash-full"), Path("icones/breeze/dossier-corbeille.svg")
+# Cadre des pictogrammes de lieux : une marge autour du glyphe, pour qu'il ne pèse pas plus que son libellé.
+CADRE_LIEUX = "-20 -20 296 296"
 
 
 def index_kde(nom: str, herite: list[str]) -> str:
@@ -149,13 +153,14 @@ def recolorable_kde(svg: str) -> str:
     """Rend recolorable par KDE un SVG déjà passé par recolorable.
 
     Entrée : svg — sortie de recolorable. Sortie : le même dessin, dont la feuille de style porte l'identifiant que KDE
-             remplace, et dont les tracés sont dans un groupe à la classe ColorScheme-Text : Qt n'applique pas la classe
-             de la racine, et le dessin resterait noir.
-    Erreurs : aucune. Dépendances : recolorable.
+             remplace, et dont les tracés sont dans un groupe à la classe ColorScheme-Accent, donc à la teinte des dossiers :
+             Qt n'applique pas la classe de la racine, et le dessin resterait noir. Le cadre s'élargit à CADRE_LIEUX.
+    Erreurs : aucune. Dépendances : recolorable, CADRE_LIEUX.
     """
     entete, corps = svg.split("</style>", 1)
     entete = entete.replace("<style>", '<style type="text/css" id="current-color-scheme">').replace(' fill="currentColor" class="ColorScheme-Text"', "")
-    return f'{entete}</style><g fill="currentColor" class="ColorScheme-Text">{corps.rsplit("</svg>", 1)[0]}</g></svg>'
+    entete = entete.replace("ColorScheme-Text", "ColorScheme-Accent").replace('viewBox="0 0 256 256"', f'viewBox="{CADRE_LIEUX}"')
+    return f'{entete}</style><g fill="currentColor" class="ColorScheme-Accent">{corps.rsplit("</svg>", 1)[0]}</g></svg>'
 
 
 def generer(repo: Path, sortie: Path) -> list[Path]:
@@ -211,9 +216,12 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     (kde / "grands").mkdir()
     for lieu, dessin in GRANDS.items():
         (kde / "grands" / f"{lieu}.svg").symlink_to(Path("..") / "breeze" / f"{dessin}.svg")
+    for lieu in CORBEILLES:
+        ecrits.append(kde / "grands" / f"{lieu}.svg")
+        ecrits[-1].write_text((repo / DOSSIER_CORBEILLE).read_text(encoding="utf-8"), encoding="utf-8")
     for lieu in sorted(tomllib.loads((repo / TABLE).read_text(encoding="utf-8")).get(LIEUX, {})):
         ecrits.append(kde / LIEUX / f"{lieu}.svg")
-        ecrits[-1].write_text(recolorable_kde(contenus[f"{lieu}-symbolic.svg"]), encoding="utf-8")
+        ecrits[-1].write_text(recolorable_kde(contenus[f"{lieu}-fill-symbolic.svg"]), encoding="utf-8")
     (kde / "index.theme").write_text(index_kde(kde.name, icones["kde_inherits"]), encoding="utf-8")
     return [*ecrits, kde / "index.theme"]
 
