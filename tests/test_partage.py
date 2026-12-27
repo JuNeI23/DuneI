@@ -143,9 +143,9 @@ class ServeurEssai(EssaiCoque):
         return p
 
     def demander(self) -> subprocess.Popen:
-        """Lance une demande et attend que le choix s'ouvre. Sortie : le processus. Dépendances : script, etat."""
+        """Lance une demande et attend que le choix puisse être validé. Sortie : le processus. Dépendances : script, etat."""
         p = self.script()
-        self.jusqua(lambda: self.etat()["montre"], "choix montré")
+        self.jusqua(lambda: self.etat()["arme"], "choix armé")
         return p
 
     def rendu(self, p: subprocess.Popen, sortie: str, code: int = 0):
@@ -226,6 +226,25 @@ class PriseTest(ServeurEssai, unittest.TestCase):
         self.appel("essai", "injecter", json.dumps({"fenetres": []}))
         self.touches("entree")
         self.refuse(p)
+
+    def test_ecran_debranche_avant_l_envoi(self):
+        """Un écran parti refuse, qu'il soit choisi en entier ou qu'une zone y soit tracée."""
+        p = self.demander()
+        self.touches("onglet")
+        self.appel("essai", "debrancher", "false")
+        self.touches("entree")
+        self.refuse(p)
+        p = self.vers_la_zone()
+        self.tracer()
+        self.refuse(p)
+
+    def test_autorisation_en_cours(self):
+        """Une demande d'autorisation ouverte n'est pas annulée : c'est le partage qui est refusé."""
+        self.appel("essai", "couvrir", "eDP-1")
+        self.refuse(self.script())
+        self.assertFalse(self.etat()["ouvert"])
+        self.appel("essai", "couvrir", "")
+        self.demander()
 
     def test_coque_tuee_puis_relancee(self):
         """Une coque tuée pendant un choix vaut un refus ; la suivante rouvre la même prise."""
@@ -348,13 +367,38 @@ class SceneTest(ServeurEssai, unittest.TestCase):
         self.assertFalse(self.calque())
         self.assertEqual(self.etat()["dernier"], "DuneI — Firefox")
 
-    def test_aucune_touche_avant_l_affichage(self):
-        """Une frappe destinée à l'application, à l'instant où le choix s'ouvre, ne partage rien."""
+    def test_aucun_geste_hatif(self):
+        """Une frappe ou un clic destiné à l'application, quand le choix s'ouvre ou quand il paraît, ne partage rien."""
         self.appel("essai", "hatif")
         p = self.demander()
         self.assertIn("essai : frappe hâtive", self.journal())
+        self.assertIn("essai : geste hâtif", self.journal())
         self.assertTrue(self.etat()["ouvert"])
         self.assertIsNone(p.poll())
+
+    def test_demande_pendant_la_sortie(self):
+        """Une demande reçue pendant le fondu de sortie attend sa fin : délai d'affichage et garde s'y appliquent aussi."""
+        p = self.demander()
+        self.touches("echap")
+        self.refuse(p)
+        p, vus = self.script(), []
+        self.jusqua(lambda: vus.append(self.etat()) or vus[-1]["arme"], "choix armé")
+        self.assertTrue(any(e["ouvert"] and not e["montre"] for e in vus), "rouvert sans délai d'affichage")
+        self.touches("entree")
+        self.rendu(p, "[SELECTION]/window:8\n")
+
+    def test_calque_ferme_par_le_compositeur(self):
+        """L'écran du choix est débranché : la demande est refusée, et la suivante est servie."""
+        p = self.demander()
+        self.appel("essai", "fermer")
+        self.refuse(p)
+        self.demander()
+
+    def test_disparu_pendant_le_fondu(self):
+        """Une fenêtre fermée entre la validation et le retrait du calque n'est pas partagée."""
+        p = self.demander()
+        self.appel("essai", "debrancher", "true")
+        self.refuse(p)
 
     def test_clics(self):
         """Un clic sur un onglet le montre en fondu ; un clic sur une vignette la partage."""
@@ -491,6 +535,15 @@ class TemoinTest(EssaiCoque, unittest.TestCase):
         self.noeuds(41, 52)
         vus = self.jusqua(lambda e: len(e["lignes"]) == 2 and e["lignes"][1]["opacite"] == 1, "seconde ligne")
         self.assertTrue(any(len(v["lignes"]) == 2 and 0 < v["lignes"][1]["opacite"] < 1 for v in vus), "arrivée sans fondu")
+
+    def test_identifiant_repris_pendant_le_repli(self):
+        """Un nouveau partage qui reprend l'identifiant d'une ligne en train de se replier a sa propre ligne."""
+        self.ouvrir(41, 52)
+        self.jusqua(lambda e: all(l["opacite"] == 1 for l in e["lignes"]), "lignes posées")
+        self.appel("reprendre")
+        self.jusqua(lambda e: len(e["lignes"]) == 2 and all(l["opacite"] == 1 for l in e["lignes"]), "deux lignes posées")
+        self.appel("arreter", "1")
+        self.assertEqual(json.loads(self.appel("etat"))["lances"], [["pw-cli", "destroy", "41"]])
 
     def test_dernier_partage_ferme(self):
         """Le dernier partage terminé ferme le popover, sans vider son contenu pendant le fondu ; un nouveau repart à neuf."""

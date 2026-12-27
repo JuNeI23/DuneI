@@ -44,12 +44,14 @@ Item {
     // Noms donnés par EtatPartage.touche aux touches du choix.
     readonly property var touches: ({ [Qt.Key_Left]: "gauche", [Qt.Key_Right]: "droite", [Qt.Key_Tab]: "onglet",
         [Qt.Key_Backtab]: "ongletInverse", [Qt.Key_Return]: "entree", [Qt.Key_Enter]: "entree", [Qt.Key_Escape]: "echap" })
-    // Keys.onPressed — transmet la touche à EtatPartage ; une touche sans nom est ignorée, et une touche tenue ne
-    // valide pas : l'Entrée encore enfoncée dans l'application qui demande ne doit rien partager. Entrée : event. Sortie :
-    // event.accepted. Erreurs : aucune. Dépendances : touches, EtatPartage.touche.
+    // Keys.onPressed — transmet la touche à EtatPartage ; une touche sans nom, sans doute destinée à l'application, relance
+    // la garde de frappe, et une touche tenue ne valide pas : l'Entrée encore enfoncée dans l'application qui demande ne
+    // doit rien partager. Entrée : event. Sortie : event.accepted. Erreurs : aucune. Dépendances : touches, EtatPartage
+    // (touche, frappe).
     Keys.onPressed: event => {
         const nom = event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier) ? "ongletInverse" : cadre.touches[event.key]
-        if (nom && !(event.isAutoRepeat && nom === "entree")) EtatPartage.touche(nom)
+        if (!nom) EtatPartage.frappe()
+        else if (!(event.isAutoRepeat && nom === "entree")) EtatPartage.touche(nom)
         event.accepted = true
     }
 

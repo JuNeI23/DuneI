@@ -14,7 +14,7 @@ import "Capture"
 // fenêtre (masque d'entrée vide). tests/test_partage.py (PriseTest, SceneTest) la pilote, avec le vrai script.
 // Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; DUNEI_ESSAI_PRISE, le chemin de la prise ;
 // DUNEI_ESSAI_FENETRE, non vide pour construire la scène ; IPC « essai » : pret, injecter, verrouiller, recharger, cadre,
-// cliquer, inviter, voile, attention, hatif, appuyer, glisser, relacher. Les calques de la capture, pour la zone, ne sont
+// cliquer, inviter, voile, attention, fermer, couvrir, debrancher, hatif, appuyer, glisser, relacher. Les calques de la capture, pour la zone, ne sont
 // posés qu'avec la scène, sans clavier ni pointeur (EtatCapture.saisie) ; sans eux, un écran « eDP-1 » de 1536 × 960 à
 // l'échelle 1,25 est injecté. Sortie : « essai : prêt » au démarrage et à chaque rechargement. Erreurs : celles
 // d'EtatPartage, dans le journal. Dépendances : quickshell ≥ 0.3, Partage, Composants ; liens essai/fenetre/ vers les
@@ -22,7 +22,7 @@ import "Capture"
 ShellRoot {
     id: essai
 
-    // Presser Entrée à l'instant même où le choix s'ouvre (voir hatif).
+    // Presser Entrée à l'instant où le choix s'ouvre, puis à celui où il paraît (voir hatif).
     property bool frappeHative: false
 
     // Component.onCompleted — nourrit l'état de deux fausses fenêtres, ouvre la prise et signale que la coque est prête.
@@ -31,6 +31,7 @@ ShellRoot {
         EtatPartage.source = [
             { adresse: "b1", classe: "kitty", titre: "Terminal", bureau: "1", historique: 1 },
             { adresse: "b2", classe: "firefox", titre: "DuneI — Firefox", bureau: "2", historique: 0 }]
+        EtatPartage.sorties = [...EtatPartage.sorties, "eDP-1", "DP-1"]
         EtatPartage.clavierExclusif = false
         EtatPartage.fenetree = Boolean(Quickshell.env("DUNEI_ESSAI_FENETRE"))
         EtatCapture.saisie = false
@@ -55,6 +56,14 @@ ShellRoot {
             if (!EtatPartage.ouvert || !essai.frappeHative) return
             EtatPartage.touche("entree")
             console.log("essai : frappe hâtive")
+        }
+        // onMontreChanged — la seconde frappe et le second clic d'une application, à l'instant où le choix paraît. Entrées :
+        // aucune. Sortie : « essai : geste hâtif ». Erreurs : aucune. Dépendances : frappeHative, EtatPartage.
+        function onMontreChanged() {
+            if (!EtatPartage.montre || !essai.frappeHative) return
+            EtatPartage.touche("entree")
+            EtatPartage.valider()
+            console.log("essai : geste hâtif")
         }
     }
 
@@ -101,6 +110,22 @@ ShellRoot {
         function attention(valider: bool): void {
             if (valider) EtatPartage.valider()
             C.Overlays.ouvrir({ famille: "attention", ouvert: true })
+        }
+
+        // fermer — le compositeur ferme le calque de la scène, comme au débranchement de son écran. Entrées, sortie :
+        // aucune. Dépendances : EtatPartage.fenetre.
+        function fermer(): void { EtatPartage.fenetre.closed() }
+
+        // couvrir — simule une demande d'autorisation ouverte. Entrée : ecran, le sien, « » pour la retirer. Sortie :
+        // aucune. Dépendances : C.Overlays.ecranCouvert.
+        function couvrir(ecran: string): void { C.Overlays.ecranCouvert = ecran }
+
+        // debrancher — valide le choix si valider est vrai, puis fait disparaître fenêtres et écrans dans le même appel,
+        // avant le retrait du calque. Entrée : valider. Sortie : aucune. Dépendances : EtatPartage.
+        function debrancher(valider: bool): void {
+            if (valider) EtatPartage.valider()
+            EtatPartage.source = []
+            EtatPartage.sorties = []
         }
 
         // injecter — remplace les fenêtres vues par la coque. Entrée : json, objet {fenetres}, au format

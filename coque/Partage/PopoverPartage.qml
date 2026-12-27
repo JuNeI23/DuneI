@@ -118,7 +118,8 @@ Overlay {
         function reinitialiser(): void {}
 
         // synchroniser — accorde les lignes aux partages : sans partage, ferme le popover et garde les lignes pour son
-        // fondu ; fermé, les refait d'un coup ; ouvert, marque les parties et ajoute les nouvelles, animées.
+        // fondu ; fermé, les refait d'un coup ; ouvert, marque les parties et ajoute les nouvelles, animées. Une ligne qui
+        // se replie ne compte plus : un nouveau partage peut reprendre son identifiant.
         // Entrées, sortie : aucune. Erreurs : aucune. Dépendances : popover (etat, ouvert), modele.
         function synchroniser(): void {
             const partages = popover.etat.partages
@@ -127,8 +128,9 @@ Overlay {
             const vus = new Set()
             for (let i = 0; i < modele.count; i++) {
                 const l = modele.get(i)
+                if (l.partant) continue
                 if (partages.some(p => p.id === l.cle)) vus.add(l.cle)
-                else if (!l.partant) modele.setProperty(i, "partant", true)
+                else modele.setProperty(i, "partant", true)
             }
             for (const p of partages)
                 if (!vus.has(p.id)) modele.append({ cle: p.id, libelle: p.libelle, entre: popover.ouvert, partant: false })

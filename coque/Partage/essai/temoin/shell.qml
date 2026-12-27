@@ -43,6 +43,12 @@ ShellRoot {
                 function noeuds(json: string): void {
                     EtatPartage.noeuds = JSON.parse(json).n.map(([id, name, genre]) => ({ id, name, type: PwNodeType[genre] }))
                 }
+                // reprendre — le partage 41 se termine, puis un nouveau reprend aussitôt son identifiant. Entrées, sortie : aucune.
+                function reprendre(): void {
+                    const n = id => ({ id, name: "xdg-desktop-portal-hyprland", type: PwNodeType.VideoSource })
+                    EtatPartage.noeuds = [n(52)]
+                    EtatPartage.noeuds = [n(52), n(41)]
+                }
                 // accorder — comme un choix fait dans la coque. Entrée : libelle. Sortie : aucune.
                 function accorder(libelle: string): void { EtatPartage.annoncer(libelle) }
                 // cliquer — clic sur l'indicateur. Entrées, sortie : aucune.
