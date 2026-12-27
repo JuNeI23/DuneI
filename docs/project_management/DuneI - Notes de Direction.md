@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.47. Historique en fin de document.
+Version 2.48. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -910,6 +910,10 @@ JuneI l'a validé le 27 décembre 2026, et a formulé deux demandes : unifier le
 l'accent à la main quand celui du fond ne lui plaît pas (L4-11, prévu au lot 4). Prochaine étape : les fenêtres de fichiers GTK (L3-29),
 sauf si JuneI fait passer L4-11 devant.
 
+Les fenêtres de fichiers GTK ont le style de Dolphin (L3-29, D436) : même police, dossiers à la teinte du fond d'écran, lieux pleins à
+l'accent. Une fenêtre ouverte suit un changement de teinte. Ce style vaut pour toutes les applications GTK, et la police gagne aussi
+l'interface de Firefox. Prochaine étape : la recette de JuneI dans Firefox, puis l'éditeur de texte (L3-13).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -958,6 +962,7 @@ sauf si JuneI fait passer L4-11 devant.
 | 2.45 | 2026-12-27 | L3-23 fait (D250), navigation TypeScript confirmée à l'écran ; prochaine étape : le terminal (L3-11) |
 | 2.46 | 2026-12-27 | L3-11 fait (D432) : kitty retenu définitivement ; prochaine étape : le gestionnaire de fichiers (L3-12) |
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
+| 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

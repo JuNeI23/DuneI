@@ -139,10 +139,10 @@ graisse = "bold"
 "dunei-emojis-symboles" = "heart"
 "dunei-emojis-drapeaux" = "flag"
 
-# Lieux des seules applications GTK (L3-29). KDE prendrait ce pictogramme jusque dans la vue en grand de Dolphin, car Breeze n'a
-# pas de grand dossier à ce nom.
+# Lieu des seules applications GTK (L3-29) : la colonne montre ainsi le dossier des projets et tout dossier épinglé. Hors de [lieux],
+# car Dolphin garde les dossiers colorés de Breeze pour les dossiers ordinaires.
 [lieux_gtk]
-"folder-projects" = "folder"
+"folder" = "folder"
 
 # Glyphes hors Phosphor (recette 1 de L2-23) : nom freedesktop = SVG versionné sous icones/, à une seule forme, servi
 # pour la variante de la graisse comme pour la variante pleine, rendu monochrome et recolorable par la génération.

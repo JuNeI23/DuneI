@@ -40,7 +40,7 @@ ATTENDUS = (
        "dunei-emojis-nourriture", "dunei-emojis-voyages", "dunei-emojis-activites", "dunei-emojis-objets",
        "dunei-emojis-symboles", "dunei-emojis-drapeaux"]
     + ["user-home", "user-desktop", "user-trash-full", "folder-documents", "folder-download", "folder-downloads",
-       "folder-music", "folder-pictures", "folder-projects", "folder-videos", "folder-network", "folder-open-recent", "document-open-recent",
+       "folder-music", "folder-pictures", "folder", "folder-videos", "folder-network", "folder-open-recent", "document-open-recent",
        "go-jump-today", "view-calendar-day", "drive-harddisk", "drive-harddisk-root", "drive-removable-media",
        "drive-removable-media-usb"]
 )
@@ -181,8 +181,8 @@ class IconesTest(unittest.TestCase):
                 self.assertIn(dossier, index)
             self.assertEqual((gtk / "lieux/folder-music-symbolic.svg").read_bytes(),
                              (Path(d) / "DuneI/symbolic/folder-music-fill-symbolic.svg").read_bytes())
-            self.assertTrue((gtk / "lieux/folder-projects-symbolic.svg").is_file())
-            self.assertFalse((Path(d) / "DuneI-KDE/lieux/folder-projects.svg").exists())
+            self.assertTrue((gtk / "lieux/folder-symbolic.svg").is_file())
+            self.assertFalse((Path(d) / "DuneI-KDE/lieux/folder.svg").exists())
             self.assertEqual(str((gtk / "types").readlink()), "/usr/share/icons/breeze-dark/mimetypes/64")
 
     def test_recolorable(self):
