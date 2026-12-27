@@ -29,25 +29,25 @@ Fichiers : `systeme/etc/xdg/dolphinrc`, `systeme/etc/xdg/hyprland-mimeapps.list`
 `systeme/etc/xdg/menus/hyprland-applications.menu`, `systeme/usr/local/share/kxmlgui5/dolphin/dolphinui.rc`,
 `tests/test_fichiers.py`.
 
-- [ ] Tests : marque en deuxième ligne ; `inode/directory` donne `org.kde.dolphin.desktop` ; `kbuildsycoca6 --menutest` liste
+- [x] Tests : marque en deuxième ligne ; `inode/directory` donne `org.kde.dolphin.desktop` ; `kbuildsycoca6 --menutest` liste
       Dolphin sous un dossier jetable ; barre égale à `go_back, go_forward, url_navigators, toggle_search, hamburger_menu` ;
       raccourcis `F11; Space`, `Shift+F4; Ctrl+Alt+T` et vide pour `toggle_selection_mode` ; aucun raccourci en double.
-- [ ] Les voir échouer, écrire les fichiers, les voir passer, valider.
+- [x] Les voir échouer, écrire les fichiers, les voir passer, valider.
 
 ## Tâche 2 : terminal, paquets et icônes
 
 Fichiers : `dunei_theme/emitters/kde.py`, `tokens.toml`, `paquets.toml`, `tests/test_kde_emitter.py`, `tests/test_icones.py`,
 `tests/test_paquets.py`.
 
-- [ ] Tests : `kdeglobals` porte `TerminalApplication=kitty` et `TerminalService=kitty.desktop` ; l'héritage est
+- [x] Tests : `kdeglobals` porte `TerminalApplication=kitty` et `TerminalService=kitty.desktop` ; l'héritage est
       `breeze-dark,Adwaita,hicolor` ; `dolphin`, `kdegraphics-thumbnailers` et `ffmpegthumbs` sont définitifs.
-- [ ] Captures de la coque et d'une fenêtre GTK avant le changement d'icônes.
-- [ ] Réaliser, régénérer (`make tokens`, `make golden`), modules de test touchés, valider.
+- [x] Captures de la coque et d'une fenêtre GTK avant le changement d'icônes.
+- [x] Réaliser, régénérer (`make tokens`, `make golden`), modules de test touchés, valider.
 
 ## Tâche 3 : essai réel et recette
 
-- [ ] Paquets et `make install`, puis Dolphin relancé : barre, volet, `Espace`, terminal, « Ouvrir avec », aperçu de chaque
+- [x] Paquets et `make install`, puis Dolphin relancé : barre, volet, `Espace`, terminal, « Ouvrir avec », aperçu de chaque
       type (`.docx` et `.xlsx` compris), dossiers nets en jour, en nuit et après un changement de teinte.
-- [ ] Captures d'après, comparées à celles d'avant.
-- [ ] Recette par JuneI, puis journal (D433), bible, carnet, backlog (« Coup d'œil » compris), notes de direction ;
+- [x] Captures d'après, comparées à celles d'avant.
+- [x] Recette par JuneI, puis journal (D433), bible, carnet, backlog (« Coup d'œil » compris), notes de direction ;
       `make check`, PR et fusion.

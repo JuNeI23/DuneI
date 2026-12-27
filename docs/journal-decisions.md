@@ -8984,3 +8984,47 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** Les seize couleurs ANSI restent celles de kitty jusqu'au lot 4.
 
 *Touché : `config/kitty/kitty.conf` et `deploy.py` (commentaires seuls), bible, carnet, backlog, notes de direction.*
+
+### D433 · Dolphin est le gestionnaire de fichiers, réglé par des défauts de système
+
+27 décembre 2026 · L3-12, choix de JuneI.
+
+- **Décision.** Dolphin, provisoire jusqu'ici, est retenu. Sa barre se réduit à précédent, suivant, chemin, recherche et menu ;
+  `Espace` ouvre le volet d'aperçu, comme `F11`, et `Ctrl+Alt+T` ouvre kitty dans le dossier courant. Il ouvre les dossiers
+  de toutes les applications.
+- **Raison.** JuneI demandait des raccourcis, un thème cohérent, l'aperçu des documents et de la beauté. Dolphin est de la famille
+  coopérative (bible, chapitre 12) et suit déjà nos couleurs à chaud (L2-49).
+- **Forme.** Les réglages sont posés dans `/etc/xdg` et `/usr/local/share` : ceux que JuneI change dans Dolphin l'emportent toujours.
+- **Reportée.** Un « Coup d'œil » plein écran à la barre d'espace, à la manière de macOS, est inscrit au backlog (L3-28).
+- **Limite.** Les fichiers de Microsoft Office n'ont pas d'aperçu.
+
+*Touché : `systeme/`, `paquets.toml`, `dunei_theme/emitters/kde.py`, bible, carnet, backlog, notes de direction.*
+
+### D434 · Un thème d'icônes à part pour les applications KDE
+
+27 décembre 2026 · L3-12, à la demande de JuneI (dossiers pixelisés, puis colonne de gauche).
+
+- **Décision.** Les applications KDE lisent `DuneI-KDE` : les pictogrammes de DuneI par un lien, les dossiers de Breeze en grand, et
+  une colonne de lieux en Phosphor **plein, à l'accent**, avec une marge autour du glyphe. Le Bureau et la corbeille, que Breeze
+  dessine en couleurs fixes, reçoivent un dossier à la teinte.
+- **Raison.** Avec un seul thème, KDE prenait les petites images d'Adwaita et les agrandissait. Inverser l'héritage du thème commun
+  aurait changé 263 icônes des applications GTK.
+- **Écartées pour la colonne.** Le contour épais de la barre (D101), clair, jugé « pas joli » par JuneI ; le contour à l'accent, le
+  contour gris fin et les petits dossiers colorés, comparés dans de vrais Dolphin.
+- **Portée.** D101 tient pour la coque et les applications GTK : seule la colonne des lieux de KDE prend la variante pleine au repos.
+
+*Touché : `generate_icones.py`, `icones/correspondances.toml`, `icones/breeze/`, `tokens.toml`, `deploy.py`, bible, carnet.*
+
+### D435 · Les dossiers à miniatures suivent la teinte par un rechargement
+
+27 décembre 2026 · L3-12, défaut relevé par JuneI.
+
+- **Constat.** Dolphin fait dessiner un dossier et ses miniatures en une image par un processus de vignettes, qui garde la palette
+  de son démarrage. Après un changement de fond, ces dossiers gardaient l'ancienne teinte, même rechargés.
+- **Décision.** En fin de tour, si `kdeglobals` a changé et qu'un Dolphin est ouvert, le démon de thème arrête ces processus et
+  recharge chaque fenêtre deux fois. Un seul rechargement perdait souvent une miniature ; avec deux, huit essais sur huit sont justes.
+- **Place.** Après l'écriture d'`applique.json`, que la coque attend pour sa vague : le rafraîchissement dure une seconde.
+- **Écartée.** Retirer les miniatures des dossiers : essayé, refusé par JuneI.
+- **Limite.** Seul l'onglet visible de chaque fenêtre est rechargé ; `F5` rafraîchit les autres.
+
+*Touché : `dunei_theme/appliquer/dolphin.py`, `dunei_theme/appliquer/__main__.py`, carnet.*

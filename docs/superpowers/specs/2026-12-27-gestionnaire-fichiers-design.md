@@ -1,6 +1,6 @@
 # Gestionnaire de fichiers (L3-12) — fiche de conception
 
-Version 0.5 — 2026-12-27, validée par JuneI
+Version 0.6 — 2026-12-27, validée par JuneI
 
 ## Intention
 
@@ -72,6 +72,10 @@ Dolphin 26.12.0, `caladan`, 27 décembre 2026.
    colonne de gauche, dont JuneI n'aimait pas les icônes fines ; les grands dossiers restent ceux de Breeze.
 8. **Volet d'aperçu.** `/etc/xdg/baloofileinformationrc` masque les étiquettes, la note et le commentaire.
 
+**Après la recette.** La colonne de gauche passe en Phosphor plein, à l'accent, avec une marge (D434) ; le Bureau et la corbeille
+reçoivent un dossier à la teinte. Les dossiers à miniatures suivent la teinte parce que le démon de thème arrête les processus de vignettes
+et recharge Dolphin (D435).
+
 ## À éprouver pendant la réalisation
 
 - Dolphin accepte un `dolphinui.rc` posé par nous, et ce qu'il en fait lorsque JuneI modifie sa barre.
@@ -89,6 +93,7 @@ de nuit : allure, aperçu de chaque type, raccourcis, « Ouvrir avec », termina
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.6 | 2026-12-27 | Recette validée : colonne pleine à l'accent, corbeille assortie, miniatures de dossiers à la teinte (D434, D435) |
 | 0.5 | 2026-12-27 | Première recette : allure validée, pictogrammes de la coque dans la colonne |
 | 0.4 | 2026-12-27 | Après essai : thème DuneI-KDE, volet allégé, limite des fichiers de Microsoft Office |
 | 0.3 | 2026-12-27 | Fiche validée ; emplacements de système pour les trois fichiers ; les deux raccourcis ajoutés |

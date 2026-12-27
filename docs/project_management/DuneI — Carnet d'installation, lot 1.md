@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.20. Historique en fin de document.
+Version 2.21. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1490,7 +1490,7 @@ bureau spécial, `accueil`, qui s'affiche par-dessus le bureau courant.
 | `SUPER + 1…4` | Aller au bureau 1 à 4 |
 | `SUPER + Maj + 1…4` | Envoyer la fenêtre au bureau, sans la suivre |
 | `SUPER + S` / `SUPER + Maj + S` | Afficher ou masquer l'accueil / y ranger la fenêtre |
-| `SUPER + Q`, `E`, `F`, `R` | Terminal, fichiers, navigateur, lanceur (kitty, dolphin, firefox : provisoires ; le lanceur est celui de la coque, L2-16) |
+| `SUPER + Q`, `E`, `F`, `R` | Terminal, fichiers, navigateur, lanceur (kitty, Dolphin, Firefox ; le lanceur est celui de la coque, L2-16) |
 | `Print`, `SHIFT + Print`, `CTRL + Print` | Capturer une zone, une fenêtre choisie au clic, l'écran actif : rôle `capture`, tenu par `dunei-capture` et le calque de la coque (L2-30) ; image dans `~/Documents/Images/Captures` et dans le presse-papiers (D79, D300) |
 | `SUPER + W` | Ouvrir ou refermer la galerie de fonds d'écran dans la presqu'île de l'écran actif (L2-60) |
 | `SUPER + F12` ou `SUPER + XF86Favorites` | Ouvrir ou refermer le sélecteur d'émojis dans la presqu'île de l'écran actif (L2-72) |
@@ -3648,6 +3648,55 @@ navigateur (L3-20). L'usage quotidien de JuneI vaut recette.
 
 Un service web ne prévient d'un message que si Firefox tourne et que ce service a le droit d'envoyer des notifications.
 
+## Le gestionnaire de fichiers — L3-12
+
+Dolphin, épuré, aux couleurs et aux icônes de DuneI (D433 à D435).
+
+### Ce qui est posé
+
+| Fichier | Place | Rôle |
+| --- | --- | --- |
+| `systeme/etc/xdg/dolphinrc` | `/etc/xdg/` | menu masqué, aperçus activés, texte et dossiers compris |
+| `systeme/etc/xdg/baloofileinformationrc` | `/etc/xdg/` | volet d'aperçu sans note, étiquettes ni commentaire |
+| `systeme/etc/xdg/hyprland-mimeapps.list` | `/etc/xdg/` | les dossiers s'ouvrent dans Dolphin |
+| `systeme/etc/xdg/menus/hyprland-applications.menu` | `/etc/xdg/menus/` | sans lui, KDE ne voit aucune application et « Ouvrir avec » reste vide |
+| `systeme/usr/local/share/kxmlgui5/dolphin/dolphinui.rc` | `/usr/local/share/kxmlgui5/dolphin/` | barre et raccourcis |
+| `generated/icons/DuneI-KDE` | lié sous `~/.local/share/icons/` | icônes des applications KDE |
+
+Ce sont des défauts : un réglage changé dans Dolphin s'écrit dans `~/.config` et passe devant. Le fichier d'interface porte la version
+1000 pour l'emporter sur celui de Dolphin, KDE retenant la plus haute. Les aperçus viennent de `kdegraphics-thumbnailers` (PDF) et de
+`ffmpegthumbs` (vidéos).
+
+### Raccourcis
+
+| Touche | Effet |
+| --- | --- |
+| `Espace` ou `F11` | volet d'aperçu |
+| `Ctrl+Alt+T` ou `Maj+F4` | kitty dans le dossier courant |
+| `F5` | recharger, utile pour un onglet resté à l'ancienne teinte |
+
+### Icônes
+
+`make icones` écrit les deux thèmes. KDE arrondit l'échelle 1,25 à 2 : les 22 px de la colonne demandent une image de 44, d'où la limite de
+47 qui sépare les pictogrammes de lieux des grands dossiers. Après une régénération, relancer Dolphin.
+
+### Teinte des dossiers à miniatures
+
+Le démon de thème arrête les processus de vignettes de KDE et recharge Dolphin (`dunei_theme/appliquer/dolphin.py`). Un échec est noté au
+journal de `dunei-theme-appliquer`, sous « miniatures de Dolphin non rafraîchies ». Pour l'éprouver, la fenêtre doit être affichée, ou
+placée dans un Hyprland imbriqué : sur un bureau caché, elle ne se redessine pas et la capture trompe.
+
+### Recette
+
+Validée par JuneI sur `caladan` le 27 décembre 2026.
+
+- [x] Allure, barre, colonne de gauche et corbeille
+- [x] `Espace`, `F11` et `Ctrl+Alt+T`, éprouvés au banc imbriqué
+- [x] Miniatures sur les dossiers et changement de teinte, éprouvés au banc imbriqué ; à revoir sur `caladan` après `make install`
+
+Un `.docx` ou un `.xlsx` n'a pas d'aperçu : limite connue. L'aperçu d'un PDF et d'une vidéo, et le menu « Ouvrir avec », n'ont pas été relevés
+séparément.
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3836,6 +3885,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.18 | 2026-12-27 | Contrôle GitHub : une PR de documents seuls saute `make check` (D431) |
 | 2.19 | 2026-12-27 | Recette de l'éditeur de développement (L3-23) validée par JuneI |
 | 2.20 | 2026-12-27 | kitty, terminal définitif (L3-11, D432) |
+| 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
