@@ -1,6 +1,6 @@
 # Gestionnaire de fichiers (L3-12) — fiche de conception
 
-Version 0.1 — 2026-12-27, à valider par JuneI
+Version 0.2 — 2026-12-27, à valider par JuneI
 
 ## Intention
 
@@ -11,13 +11,16 @@ coloré cohérent, l'aperçu des documents, la légèreté et la beauté.
 
 - Une fenêtre épurée : une seule barre fine, les emplacements à gauche, l'aperçu à droite, affiché ou masqué au clavier.
 - L'aperçu des PDF, des images, des textes, des documents bureautiques et des vidéos.
+- Des icônes de dossiers nettes à toute taille, dans la teinte de DuneI.
 - Un jeu de raccourcis court, versionné dans le dépôt.
 - « Ouvrir avec » propose les applications installées, « Ouvrir un terminal » lance kitty, et un dossier s'ouvre dans Dolphin.
 - Une machine neuve retrouve le tout par `make paquets` et `make install`.
 
 ## Hors champ
 
-- Les volumes amovibles (L3-07, L3-08), les archives (L3-16) et les icônes de dossiers, celles de Breeze jusqu'à L4-12.
+- Les volumes amovibles (L3-07, L3-08), les archives (L3-16).
+- Un dessin de dossier propre à DuneI, qui reste à L4-12.
+- La légèreté : JuneI juge Dolphin déjà très léger, aucune mesure ni mise en veille n'est faite.
 - La fenêtre « Ouvrir un fichier » des applications, servie par le portail GTK (D425).
 - L'application par défaut des autres types de fichiers : chaque élément de L3-13 à L3-17 ajoutera la sienne.
 - Un « Coup d'œil » à la barre d'espace, où l'on feuillette le document : Dolphin n'en a pas. Il sera proposé au backlog.
@@ -45,6 +48,9 @@ Dolphin 26.12.0, `caladan`, 27 décembre 2026.
   apparaître. Le paquet `archlinux-xdg-menu` est donc inutile.
 - `inode/directory` revient à `kitty-open.desktop`.
 - Les modules d'aperçu des images, des textes et de la bureautique OpenDocument sont là ; ceux des PDF et des vidéos manquent.
+- Les dossiers sont pixelisés, dans la vue comme dans le volet des emplacements. Le thème DuneI hérite d'Adwaita avant
+  Breeze, et le dossier affiché a le dessin d'Adwaita, dont une variante est une image de 16 pixels : tout indique qu'elle
+  est agrandie. Les dossiers de Breeze sont vectoriels et leur couleur suit l'accent du système (`ColorScheme-Accent`).
 
 ## Conception
 
@@ -59,6 +65,9 @@ Dolphin 26.12.0, `caladan`, 27 décembre 2026.
 5. **Applications par défaut.** `~/.config/hyprland-mimeapps.list`, versionné, avec une première ligne : les dossiers à
    Dolphin. Le `mimeapps.list` de JuneI n'est pas touché et reste prioritaire là où la norme le prévoit.
 6. **Terminal.** `kdeglobals`, déjà généré, reçoit kitty comme terminal de KDE.
+7. **Icônes de dossiers.** Breeze passe avant Adwaita dans l'héritage du thème d'icônes (`xdg_inherits`, `tokens.toml`).
+   L'ordre vaut pour tout le système : la coque et les applications GTK sont capturées avant et après. Si une icône s'y
+   dégrade, seules les icônes de lieux de Breeze sont reprises dans le thème DuneI.
 
 ## À éprouver pendant la réalisation
 
@@ -66,8 +75,7 @@ Dolphin 26.12.0, `caladan`, 27 décembre 2026.
 - Le volet d'aperçu peut être ouvert par défaut : son état vit dans un fichier d'état binaire. Sinon, une touche l'ouvre une
   première fois et Dolphin s'en souvient.
 - L'aperçu des fichiers `.docx` et `.xlsx`, non vérifié à ce jour.
-- Le temps d'ouverture et la mémoire, avant et après. S'il est lent à s'ouvrir, le garder en veille sera soumis à JuneI,
-  avec son coût en mémoire.
+- Les dossiers de Breeze sont nets à l'échelle 1,25 et suivent un changement de teinte à chaud.
 
 ## Vérification
 
@@ -78,4 +86,5 @@ de nuit : allure, aperçu de chaque type, raccourcis, « Ouvrir avec », termina
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.2 | 2026-12-27 | Icônes de dossiers ajoutées, légèreté retirée, à la demande de JuneI |
 | 0.1 | 2026-12-27 | Première rédaction, voie A retenue par JuneI |
