@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.13. Historique en fin de document.
+Version 2.14. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3277,7 +3277,7 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | Barre, lanceur, notifications, verrouillage | Lot 2 |
 | Agent d'authentification et trousseau | Lot 2 — **rien ne s'installe depuis l'interface avant** |
 | Conception du chemin biométrique | Lot 5, chapitre des écrans système |
-| Configuration des portails et partage d'écran | Lot 3 |
+| Configuration des portails et partage d'écran | Lot 3 — **fait** (L3-01 à L3-04, D421 à D425) |
 | Suite applicative, navigateur, impression | Lot 3 |
 | Thématisation Qt et GTK | Lot 4 |
 | Écran de connexion thématisé, amorçage graphique | Lot 5 |
@@ -3525,6 +3525,59 @@ tête des récents, y compris après un redémarrage de la coque ; remplacer la 
 par les bureaux ; réduire les animations. Recette de JuneI en attente : la frappe réelle et la copie réelle n'ont pu être
 faites en session, la frappe étant couverte par de vraies touches dans l'essai.
 
+## Les portails et le partage d'écran — L3-01 à L3-04
+
+Une application qui veut partager l'écran le demande au portail ; JuneI choisit dans la coque, et la barre montre tout partage
+en cours (D421 à D425).
+
+### Qui sert quoi
+
+| Portail | Servi par | Réglage |
+| --- | --- | --- |
+| Partage d'écran, captures | `xdg-desktop-portal-hyprland` | `~/.config/hypr/xdph.conf` |
+| Choix de fichiers | `xdg-desktop-portal-gtk` | par défaut, après `hyprland` |
+| Apparence (clair ou sombre) | `xdg-desktop-portal-gtk` | `~/.config/xdg-desktop-portal/hyprland-portals.conf` (L2-26) |
+
+Aucun paquet nouveau : les deux portails et `pw-cli` (PipeWire) étaient déjà là.
+
+### Le chemin d'une demande
+
+1. Le portail lance `dunei-partage` (`custom_picker_binary`), avec la liste des fenêtres et des écrans. Le script est cherché
+   dans le `PATH` des services de la session, où figure `~/.local/bin`.
+2. Le script transmet la demande à la coque par `$XDG_RUNTIME_DIR/dunei-partage.sock`. Sans accusé en deux secondes, il
+   ouvre la fenêtre d'origine, `hyprland-share-picker`.
+3. La coque montre le choix, puis rend `window:`, `screen:`, `region:` ou un refus. La réponse part une fois le calque retiré.
+4. Le portail publie le partage dans PipeWire : la barre le voit là, et « Arrêter » supprime ce nœud.
+
+`cursor_mode = 2` montre le pointeur aux applications qui ne précisent rien, comme Firefox (D424).
+
+### Installation
+
+`make install` lie `~/.local/bin/dunei-partage`, copie `xdph.conf` et ne redémarre `xdg-desktop-portal-hyprland` que si ce
+fichier change, car le redémarrage coupe un partage en cours.
+
+### Vérifications
+
+- `coque/outils/partage-banc.sh` rejoue cinq cas (écran, fenêtre, zone, refus, coque absente) avec le vrai portail et le
+  vrai script, sur un bus D-Bus privé. À relancer à chaque nouvelle version du portail.
+- `qs -c dunei ipc call partage etat` donne l'état du choix ; `journalctl --user -u xdg-desktop-portal-hyprland` montre la
+  réponse reçue (« Selection output »), parfois en retard, car le portail écrit son journal par blocs.
+
+### Recette
+
+- [x] Depuis Firefox : partage d'une fenêtre, d'un écran et d'une zone (27 décembre 2026)
+- [x] Arrêt par la barre
+- [x] Pointeur visible dans l'image
+- [x] Écran débranché pendant le choix : demande refusée (Hyprland imbriqué)
+- [x] Repli sans coque : éprouvé par le banc, avec un faux sélecteur d'origine
+- [x] Choix de fichiers et apparence : les deux portails répondent
+
+### Limites
+
+- Un partage accordé continue quand la session se verrouille.
+- Pendant la seconde qui suit un rechargement de la coque, une demande ouvre la fenêtre d'origine.
+- Le portail ne dit pas quelle application demande, et ne sert pas l'accent (D265).
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3707,6 +3760,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.11 | 2026-12-24 | Recette de sortie du lot 2 en machine virtuelle : onze lignes sur treize ; phase 2 corrigée (D414), essais liés au matériel (D415), invite de la puce sous systemd 263 (D416) |
 | 2.12 | 2026-12-25 | Recette de sortie du lot 2 : seconde installation depuis zéro, les treize lignes en machine virtuelle passent ; lignes rouges de la puce TPM précisées ; aller-retour en console ajouté à la recette de `caladan` (D417 à D419) |
 | 2.13 | 2026-12-25 | Recette de sortie du lot 2 validée en entier par JuneI (D420) : lot 2 clos, étiquette `lot2` |
+| 2.14 | 2026-12-27 | Les portails et le partage d'écran (L3-01 à L3-04, D421 à D425) : section, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

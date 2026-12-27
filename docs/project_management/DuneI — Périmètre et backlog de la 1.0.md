@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.48. Historique en fin de document.
+Version 2.49. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **217 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -367,10 +367,10 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 
 | Réf | Ch. | Nature | Élément |
 | --- | --- | --- | --- |
-| L3-01 | A | Configuré | Portails de bureau — installation et configuration |
-| L3-02 | A | Configuré | Portail de partage d'écran — visioconférence |
-| L3-03 | A | Configuré | Portail de sélection de fichiers |
-| L3-04 | A | Configuré | Portail d'apparence — teinte aux applications en bac à sable |
+| L3-01 | A | Configuré | Portails de bureau — installation et configuration — **fait (D421, D425), le 27 décembre 2026** : `xdg-desktop-portal-hyprland` pour l'écran, `xdg-desktop-portal-gtk` pour les fichiers et l'apparence |
+| L3-02 | A | Configuré | Portail de partage d'écran — visioconférence — **fait (D421 à D424), recette validée à l'écran le 27 décembre 2026** : choix d'une fenêtre, d'un écran ou d'une zone dans la coque, sur des vignettes ; fenêtre d'origine en secours ; témoin dans la barre, avec « Arrêter » ; pointeur visible. Le client de visioconférence reste à L3-21 |
+| L3-03 | A | Configuré | Portail de sélection de fichiers — **fait (D425), le 27 décembre 2026** : servi par `xdg-desktop-portal-gtk`, ouverture et fermeture éprouvées |
+| L3-04 | A | Configuré | Portail d'apparence — teinte aux applications en bac à sable — **fait (L2-26, D425), le 27 décembre 2026** : le clair et le sombre sont servis ; l'accent ne l'est pas (D265) |
 | L3-05 | A | Offert | Service Bluetooth — vérification ; y éprouver le changement de sortie audio par un casque Bluetooth, réserve de la recette de sortie du lot 1 (D78) — le passage de la sortie audio au casque Bluetooth (Bose NC 700, appairé le 2026-11-02) est fait par WirePlumber sans réglage ; à confirmer à la recette de L2-14 |
 | L3-06 | A | Offert | Service d'impression — vérification |
 | L3-07 | A | Configuré | Service de montage des volumes amovibles |
@@ -605,6 +605,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.46 | 2026-12-22 | L2-105 : recette validée sur `caladan` |
 | 2.47 | 2026-12-25 | Ajout de L2-106, verrou sourd après un passage en console, fait (D419) ; 217 éléments |
 | 2.48 | 2026-12-25 | Lot 2 clos (D420), étiquette `lot2` ; L2-106 validé ; 217 éléments |
+| 2.49 | 2026-12-27 | L3-01 à L3-04 faits (D421 à D425), recette du partage d'écran validée ; 217 éléments |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

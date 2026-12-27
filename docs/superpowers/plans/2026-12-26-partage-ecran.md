@@ -148,9 +148,9 @@ de type `VideoSource` ; `EtatPartage.arreter(id)`, qui lance `pw-cli destroy <id
 
 ### Tâche 7 : recette et documents
 
-- [ ] `make check`, suite complète une fois, relecture finale de la branche.
-- [ ] `make install`, puis recette sur `caladan` avec JuneI, depuis Firefox : fenêtre, écran, zone, refus, arrêt par la
+- [x] `make check`, suite complète une fois, relecture finale de la branche.
+- [x] `make install`, puis recette sur `caladan` avec JuneI, depuis Firefox : fenêtre, écran, zone, refus, arrêt par la
   barre, arrêt par Firefox, repli coque arrêtée. Constater la réaction de Firefox à l'arrêt par la barre.
-- [ ] Documents : bible (scène, témoin), carnet, journal (à partir de D421, numéros relus sur `origin/main`), backlog
+- [x] Documents : bible (scène, témoin), carnet, journal (à partir de D421, numéros relus sur `origin/main`), backlog
   (L3-01 à L3-04), notes de direction, dont le dernier paragraphe nomme la prochaine étape.
-- [ ] PR, fusion après validation à l'écran, procédure après fusion du carnet.
+- [x] PR, fusion après validation à l'écran, procédure après fusion du carnet.

@@ -8815,3 +8815,75 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Pour les lots suivants.** La recette de sortie ne reprend que ce qui n'a pas été validé à sa livraison.
 
 *Touché : carnet, backlog, notes de direction.*
+
+### D421 · Le choix de partage d'écran s'écrit dans la coque
+
+26 décembre 2026 · L3-02, partage d'écran.
+
+- **Décision.** Le portail de Hyprland lance `dunei-partage` (`custom_picker_binary`), qui transmet la demande à la coque
+  par une prise Unix ; JuneI choisit une fenêtre, un écran ou une zone sur des vignettes posées sur le voile, comme
+  `SUPER + Tab`. Si la coque ne répond pas en deux secondes, la fenêtre d'origine du portail s'ouvre.
+- **Raison.** La fenêtre d'origine désigne les fenêtres par leur seul titre et n'a rien de la bible. JuneI a préféré cette
+  voie au simple réglage de cette fenêtre, et les vignettes sur le voile à une île, trop petite pour distinguer deux
+  terminaux.
+- **Un doute vaut un refus.** Coque qui tombe, écran débranché, fenêtre fermée, session verrouillée, demande
+  d'autorisation ouverte ou seconde demande : rien n'est partagé. Le portail attend sans délai de garde, donc une réponse
+  part toujours. Rien ne se valide avant 400 ms de silence depuis l'affichage (`delays.gardeFrappe`), pour qu'une frappe
+  destinée à l'application ne partage rien.
+- **Écarté.** « Se souvenir de ce choix », retiré par JuneI : une application reprendrait un partage sans redemander.
+- **Périmètre.** Un partage déjà accordé continue sous le verrou. Le partage d'un bureau entier n'est pas proposé.
+- **Coût.** Le format de réponse est à suivre au fil des versions du portail ; `coque/outils/partage-banc.sh` l'éprouve.
+
+*Touché : `config/bin/dunei-partage`, `config/hypr/xdph.conf`, `coque/Partage/`, `coque/Capture/`, `deploy.py`, bible, carnet.*
+
+### D422 · Le voile du choix de partage est flouté
+
+26 décembre 2026 · L3-02, validé à l'écran le 27 décembre 2026.
+
+- **Décision.** Pour le calque `dunei-attention-partage` seul, le compositeur floute aussi le fond sous le voile
+  (`glass.voile_flou` et `glass.ignore_alpha_voile`).
+- **Raison.** Le titre et les onglets y sont posés à nu ; sur un terminal, ils se confondaient avec son texte.
+- **Périmètre.** Exception à la règle du voile net (D192) : `SUPER + Tab` et les autres scènes ne changent pas.
+
+*Touché : `tokens.toml`, `dunei_theme/emitters/hyprland.py`, bible.*
+
+### D423 · Le témoin de partage lit PipeWire
+
+26 décembre 2026 · L3-02, témoin de la barre.
+
+- **Décision.** Une icône de la barre paraît pour chaque partage que le portail publie dans PipeWire ; son popover l'arrête
+  en supprimant ce nœud (`pw-cli destroy`).
+- **Raison.** Le nœud existe quel que soit le sélecteur qui a accordé le partage, repli compris. L'événement `screencast`
+  de Hyprland se déclenche aussi pour une simple capture : il allumerait le témoin à tort.
+- **Preuve.** JuneI a validé l'arrêt par la barre depuis Firefox le 27 décembre 2026.
+- **Limite.** Le portail ne dit pas quelle application partage ; un partage que la coque n'a pas choisi elle-même, ou que
+  l'application ouvre plus de cinq secondes après le choix, s'appelle « Écran partagé ».
+
+*Touché : `coque/Barre/`, `coque/Partage/`, bible, carnet.*
+
+### D424 · Une zone se trace dès le clic, et le pointeur se voit
+
+27 décembre 2026 · L3-02, retouches de la recette.
+
+- **Décision.** Un clic sur l'onglet « Zone » ouvre aussitôt le tracé ; au clavier, Tab montre l'onglet et Entrée trace. Le
+  pointeur est incrusté dans l'image partagée quand l'application ne précise rien (`cursor_mode = 2`).
+- **Raison.** L'onglet demandait un second clic sur une ligne de texte : JuneI traçait directement, ce qui tombait sur le
+  voile et refusait le partage sans rien dire. Quant au pointeur, Firefox n'indique aucun mode au portail, dont la valeur
+  par défaut le cache.
+- **Périmètre.** Une application qui demande un pointeur caché l'obtient toujours.
+
+*Touché : `coque/Partage/CadrePartage.qml`, `config/hypr/xdph.conf`, `tests/`, fiche, bible, carnet.*
+
+### D425 · Fichiers et apparence restent au portail GTK
+
+27 décembre 2026 · L3-01, L3-03 et L3-04.
+
+- **Décision.** `xdg-desktop-portal-gtk` garde le choix de fichiers et l'apparence ; aucun sélecteur de fichiers propre à
+  DuneI n'est écrit.
+- **Raison.** Le portail de KDE n'est pas prévu pour tourner hors de Plasma, et D379 l'écarte déjà. Le clair et le sombre
+  sont servis depuis L2-26.
+- **Preuve.** Le 27 décembre 2026, `OpenFile` ouvre la fenêtre du portail GTK et `Close` la referme ; `color-scheme` répond.
+- **Limite.** L'accent n'est toujours pas servi aux applications en bac à sable (« Requested setting not found »), limite
+  reconduite de D265.
+
+*Touché : carnet, backlog, notes de direction.*
