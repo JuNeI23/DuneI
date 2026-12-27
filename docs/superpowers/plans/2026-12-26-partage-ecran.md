@@ -129,11 +129,11 @@ l'effacement du calque, ou null si la sélection est abandonnée.
 **Produit :** `EtatPartage.partages`, liste de `{id, libelle}` tirée des `PwNode` nommés `xdg-desktop-portal-hyprland` et
 de type `VideoSource` ; `EtatPartage.arreter(id)`, qui lance `pw-cli destroy <id>`.
 
-- [ ] Écrire les tests, avec une source de nœuds factice : aucun nœud, indicateur absent ; un nœud, présent ; deux
+- [x] Écrire les tests, avec une source de nœuds factice : aucun nœud, indicateur absent ; un nœud, présent ; deux
   nœuds, deux lignes, et arrêter l'un garde l'autre ; le libellé d'un choix fait par la coque est repris, sinon « Écran
   partagé » ; le dernier partage terminé ferme le popover.
-- [ ] Les voir échouer, écrire (apparition et départ en fondu, au motif de `PopoverEnergie`), les voir passer.
-- [ ] `make phosphor`, puis `make generes`. Commit.
+- [x] Les voir échouer, écrire (apparition et départ en fondu, au motif de `PopoverEnergie`), les voir passer.
+- [x] `make phosphor`, puis `make generes`. Commit.
 
 ### Tâche 6 : le déploiement et le banc
 

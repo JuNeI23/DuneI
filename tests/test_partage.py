@@ -406,5 +406,105 @@ class SceneTest(ServeurEssai, unittest.TestCase):
                 self.refuse(p)
 
 
+@unittest.skipUnless(os.environ.get("WAYLAND_DISPLAY") and QS, "session Wayland et Quickshell requis")
+class TemoinTest(EssaiCoque, unittest.TestCase):
+    """L'indicateur de la barre et son popover, offscreen, sur de faux nœuds PipeWire."""
+
+    essai = ROOT / "coque" / "Partage" / "essai" / "temoin"
+    teintes = (55,)
+    environnement = {"QT_QPA_PLATFORM": "offscreen"}
+    PORTAIL = "xdg-desktop-portal-hyprland"
+
+    def setUp(self):
+        """Lance la coque d'essai. Entrées, sortie : aucune. Erreurs : échec au délai. Dépendances : EssaiCoque."""
+        super().setUp()
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : prêt")
+
+    def appel(self, fonction: str, *args: str) -> str:
+        """Appelle l'IPC de la coque d'essai. Entrées : fonction ; args. Sortie : texte. Erreurs : CalledProcessError."""
+        return subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", fonction, *args], check=True,
+                              capture_output=True, text=True, timeout=DELAI).stdout.strip()
+
+    def noeuds(self, *ids: int, autres: tuple = ()):
+        """Pose les nœuds. Entrées : ids, ceux du portail ; autres, des [id, nom, genre]. Sortie : aucune."""
+        self.appel("noeuds", json.dumps({"n": [[i, self.PORTAIL, "VideoSource"] for i in ids] + list(autres)}))
+
+    def jusqua(self, condition, message: str) -> list:
+        """Lit l'état jusqu'à ce que condition(état) soit vraie. Sortie : les états vus. Erreurs : échec au délai."""
+        vus, fin = [], time.monotonic() + DELAI
+        while True:
+            vus.append(json.loads(self.appel("etat")))
+            if condition(vus[-1]):
+                return vus
+            if time.monotonic() > fin:
+                self.fail(f"{message} attendu, vu {vus[-1]}\n{self.journal()}")
+
+    def ouvrir(self, *ids: int):
+        """Pose des partages et ouvre le popover. Entrée : ids. Sortie : aucune. Dépendances : noeuds, appel, jusqua."""
+        self.noeuds(*ids)
+        self.jusqua(lambda e: e["presence"] == 1, "témoin posé")
+        self.appel("cliquer")
+        self.jusqua(lambda e: e["popover"] and len(e["lignes"]) == len(ids), "popover ouvert")
+
+    def test_absent_sans_partage(self):
+        """Ni le son ni la caméra n'allument le témoin."""
+        self.noeuds(autres=([5, "alsa_output", "AudioSink"], [6, "v4l2_input", "VideoSource"], [7, self.PORTAIL, "AudioSink"]))
+        e = json.loads(self.appel("etat"))
+        self.assertEqual((e["partages"], e["visible"], e["presence"], e["icone"]), ([], False, 0, ""))
+
+    def test_parait_et_disparait_en_fondu(self):
+        self.noeuds(41)
+        vus = self.jusqua(lambda e: e["presence"] == 1, "témoin posé")
+        self.assertTrue(any(0 < e["presence"] < 1 for e in vus), "apparition sans fondu")
+        self.assertEqual((vus[-1]["icone"], vus[-1]["partages"]), ("screen-shared", [{"id": 41, "libelle": "Écran partagé"}]))
+        self.noeuds()
+        vus = self.jusqua(lambda e: not e["visible"], "témoin absent")
+        self.assertTrue(any(0 < e["presence"] < 1 for e in vus), "disparition sans fondu")
+
+    def test_libelle_du_choix(self):
+        """Le partage qui suit un choix en prend le libellé et le garde ; le suivant, sans choix, n'en hérite pas."""
+        self.appel("accorder", "journal — Code")
+        self.noeuds(41)
+        self.noeuds(41, 52, autres=([9, "x", "AudioSink"],))
+        self.assertEqual(json.loads(self.appel("etat"))["partages"],
+                         [{"id": 41, "libelle": "journal — Code"}, {"id": 52, "libelle": "Écran partagé"}])
+
+    def test_deux_partages(self):
+        """Deux lignes, dans l'ordre ; arrêter la première ne vise qu'elle, et sa ligne se replie sans saut."""
+        self.ouvrir(41, 52)
+        [*_, e] = self.jusqua(lambda e: all(l["opacite"] == 1 for l in e["lignes"]), "lignes posées")
+        a, b = e["lignes"]
+        self.assertEqual((a["titre"], a["libelle"], a["y"], b["y"]), ("Partage en cours", "Écran partagé", 0, a["hauteur"]))
+        self.assertGreater(a["hauteur"], 0)
+        self.appel("arreter", "0")
+        self.assertEqual(json.loads(self.appel("etat"))["lances"], [["pw-cli", "destroy", "41"]])
+        self.noeuds(52)
+        vus = self.jusqua(lambda v: len(v["lignes"]) == 1, "ligne repliée")
+        self.assertTrue(any(0 < v["lignes"][0]["hauteur"] < a["hauteur"] for v in vus), "ligne retirée d'un coup")
+        self.assertTrue(vus[-1]["popover"])
+        self.assertAlmostEqual(vus[-1]["hauteur"], e["hauteur"] - a["hauteur"], delta=0.5)
+
+    def test_partage_ajoute_popover_ouvert(self):
+        self.ouvrir(41)
+        self.noeuds(41, 52)
+        vus = self.jusqua(lambda e: len(e["lignes"]) == 2 and e["lignes"][1]["opacite"] == 1, "seconde ligne")
+        self.assertTrue(any(len(v["lignes"]) == 2 and 0 < v["lignes"][1]["opacite"] < 1 for v in vus), "arrivée sans fondu")
+
+    def test_dernier_partage_ferme(self):
+        """Le dernier partage terminé ferme le popover, sans vider son contenu pendant le fondu ; un nouveau repart à neuf."""
+        self.ouvrir(41)
+        self.noeuds()
+        [*_, e] = self.jusqua(lambda e: not e["popover"], "popover fermé")
+        self.assertEqual((e["temoin"], len(e["lignes"])), (False, 1))
+        self.appel("arreter", "0")
+        self.assertEqual(json.loads(self.appel("etat"))["lances"], [], "un partage terminé ne s'arrête plus")
+        self.ouvrir(60)
+        self.appel("arreter", "0")
+        self.assertEqual(json.loads(self.appel("etat"))["lances"], [["pw-cli", "destroy", "60"]])
+        self.assertNotRegex(self.journal(), r"TypeError|ReferenceError|Cannot read|Unable to assign|Binding loop")
+
+
 if __name__ == "__main__":
     unittest.main()

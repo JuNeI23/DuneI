@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
 import "../Applications"
 import "../Capture"
 import "../Theme"
@@ -23,21 +24,25 @@ import "partage.js" as Logique
 // n'agit, pour qu'une frappe destinée à l'application ne partage rien. L'onglet « Zone » passe la main, au retrait de la
 // scène, au calque de la capture (EtatCapture.demanderZone) : la demande reste ouverte pendant le tracé, sa zone est
 // rendue au script une fois ce calque effacé, un abandon la refuse, et un refus venu d'ailleurs referme le calque. Le clavier est traité ici, par touche(), qu'appellent la scène et l'IPC des essais.
+// Il tient aussi le témoin de la barre : chaque partage en cours est un nœud vidéo que le portail publie dans PipeWire,
+// quel que soit le sélecteur qui l'a accordé ; l'arrêter, c'est supprimer ce nœud.
 // Entrées : prise, le chemin de la prise, vide par défaut : seule la coque de session la pose (coque/shell.qml, sur
 //           priseSession), pour qu'une coque d'essai qui charge ce singleton ne prenne jamais les demandes du portail ;
 //           source, null par défaut : un tableau de fenêtres qui remplace Applications.toplevels() (coques d'essai).
 //           clavierExclusif et fenetree, vrais par défaut, transmis à la scène (coques d'essai) ; espace, le namespace du
-//           calque.
+//           calque ; noeuds, les PwNode de PipeWire par défaut, et lanceur, la fonction qui reçoit la commande d'arrêt,
+//           Quickshell.execDetached par défaut (coques d'essai).
 //           IPC « partage » : etat, refuser, touche.
 // Sorties : ouvert (alias de la scène ; le mettre à faux refuse) ; fenetre (la FenetreScene ouverte, ou null) ; demande ({fenetres, ecrans}, ou null) ; onglet (« fenetres », « ecran »
 //           ou « zone ») ; liste (les éléments de l'onglet, vide pour la zone) ; rangs (la sélection de chaque onglet) ; index (celle de
 //           l'onglet montré) ; choisi (l'élément
-//           sous la sélection, ou null) ; dernier (libellé du dernier choix accordé, « » sans aucun) ; priseSession.
+//           sous la sélection, ou null) ; dernier (libellé du dernier choix accordé, « » sans aucun) ; priseSession ;
+//           partages, les partages en cours, du plus ancien au plus récent ({id, libelle}) ; arreter(id).
 // Erreurs : une prise qui ne peut être ouverte est journalisée par Quickshell ; le script ouvre alors le sélecteur
 //           d'origine.
 // Dépendances : Quickshell (Singleton, env), Quickshell.Io (SocketServer, Socket, SplitParser, IpcHandler),
 //           Quickshell.Hyprland (refreshToplevels), Applications.toplevels, C.Scene, C.Overlays.verrou, CadrePartage,
-//           EtatCapture (demanderZone, annuler),
+//           EtatCapture (demanderZone, annuler), Quickshell.Services.Pipewire (nodes, PwNodeType), pw-cli (destroy),
 //           Theme.motion, ecrans.js (libelle), partage.js.
 Singleton {
     id: partage
@@ -62,6 +67,40 @@ Singleton {
     property bool trace: false
     readonly property var liste: !demande || onglet === "zone" ? [] : onglet === "ecran" ? demande.ecrans : demande.fenetres
     readonly property var choisi: liste[index] ?? null
+
+    property var noeuds: Pipewire.nodes.values
+    property var lanceur: commande => Quickshell.execDetached(commande)
+    property var partages: []
+    // Libellé du choix qui vient d'être accordé, tant que son nœud n'a pas paru.
+    property string attendu: ""
+    // Identifiants des nœuds du portail ; la caméra et le son, d'un autre nom ou d'un autre type, en sont exclus.
+    readonly property var flux: noeuds.filter(n => n?.name === "xdg-desktop-portal-hyprland" && n.type === PwNodeType.VideoSource)
+                                      .map(n => n.id)
+
+    // onFluxChanged — accorde partages aux nœuds, chacun gardant son libellé ; un nouveau prend celui du choix qui vient
+    // d'être accordé, « Écran partagé » sinon. Rien ne change quand un nœud étranger va ou vient. Entrées, sortie :
+    // aucune. Erreurs : aucune. Dépendances : flux, attendu, partages.
+    onFluxChanged: {
+        if (flux.join() === partages.map(p => p.id).join()) return
+        partages = flux.map(id => {
+            const connu = partages.find(p => p.id === id)
+            if (connu) return connu
+            const libelle = attendu || "Écran partagé"
+            attendu = ""
+            return { id, libelle }
+        })
+    }
+
+    // annoncer — retient le libellé du choix accordé pour le nœud à venir. Entrée : libelle. Sortie : attendu.
+    // Erreurs : aucune ; une application qui n'ouvre pas son partage en cinq secondes le fait oublier, pour qu'il ne passe
+    // pas à un autre. Dépendances : attendu, oubli.
+    function annoncer(libelle: string) { attendu = libelle; oubli.restart() }
+    Timer { id: oubli; interval: 5000; onTriggered: partage.attendu = "" }
+
+    // arreter — met fin à un partage en supprimant son nœud ; le portail et les autres partages demeurent. Entrée : id.
+    // Sortie : aucune. Erreurs : aucune ; un partage déjà terminé est ignoré, car PipeWire peut avoir donné son
+    // identifiant à un autre nœud. Dépendances : partages, lanceur, pw-cli.
+    function arreter(id: int) { if (partages.some(p => p.id === id)) lanceur(["pw-cli", "destroy", String(id)]) }
 
     C.Scene {
         id: scene
@@ -154,10 +193,11 @@ Singleton {
     }
 
     // accorder — rend un choix au script et retient son libellé. Entrées : ligne, de Logique.reponse ; libelle. Sortie :
-    // dernier. Erreurs : aucune ; sans demande, rien. Dépendances : client, dernier, repondre.
+    // dernier. Erreurs : aucune ; sans demande, rien. Dépendances : client, dernier, annoncer, repondre.
     function accorder(ligne: string, libelle: string) {
         if (!client) return
         dernier = libelle
+        annoncer(libelle)
         repondre(ligne)
     }
 

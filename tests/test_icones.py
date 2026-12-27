@@ -32,7 +32,7 @@ ATTENDUS = (
        "microphone-sensitivity-muted", "microphone-sensitivity-high", "audio-headset", "audio-input-microphone"]
     + ["battery-caution"]
     + ["system-lock-screen", "system-suspend", "system-reboot", "system-shutdown"]
-    + ["software-update-available"]
+    + ["screen-shared", "software-update-available"]
     + ["dunei-empreinte"]
     + ["media-record", "object-select", "window-close"]
     + ["dunei-emojis-recents", "dunei-emojis-visages", "dunei-emojis-personnes", "dunei-emojis-nature",
