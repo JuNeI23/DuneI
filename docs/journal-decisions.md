@@ -8887,3 +8887,41 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   reconduite de D265.
 
 *Touché : carnet, backlog, notes de direction.*
+
+### D426 · Firefox suit DuneI par le thème du système et deux feuilles de couleurs système
+
+27 décembre 2026 · L3-20, voie 1 choisie par JuneI.
+
+- **Décision.** Firefox reste le navigateur. Son cadre prend les couleurs du thème GTK de DuneI (`browser.theme.native-theme`), et
+  deux courtes feuilles de style règlent ce que ce thème laisse de côté. Elles n'emploient que des noms de couleurs système,
+  jamais une valeur : le moment et la teinte suivent donc en direct, sans relancer Firefox.
+- **Raison.** Rien ne reliait Firefox à DuneI : « c'est pas lié, c'est le problème principal » (JuneI).
+- **Écartées.** Une extension de thème, qui demande une signature par un compte Mozilla et un programme relais ; elle reste le
+  repli. Une feuille de style complète en valeurs générées, qui obligerait à relancer Firefox à chaque changement.
+- **Limite.** Une mise à jour de Firefox peut renommer une variable. Le cadre garderait alors les couleurs du thème GTK ; seules les
+  retouches seraient perdues.
+
+*Touché : `config/firefox/`, `deploy.py`, bible, carnet.*
+
+### D427 · Une politique de Firefox porte les réglages et les extensions
+
+27 décembre 2026 · L3-20.
+
+- **Décision.** `/etc/firefox/policies/policies.json`, posé par DuneI, active le thème du système et les feuilles de style. Il installe
+  uBlock Origin, BetterTTV, Return YouTube Dislike et Fonts Ninja, que JuneI peut désactiver (`normal_installed`).
+- **Raison.** « Toutes les extensions sont à installer » (JuneI) : une machine neuve les retrouve sans rien choisir. Une politique
+  ne touche pas au profil, qui contient des données privées.
+- **Écartées.** Pywalfox et Firefox Color : elles recolorent Firefox et passeraient devant DuneI.
+- **Conséquence.** Firefox affiche « Votre navigateur est géré par votre organisation » dans ses paramètres.
+
+*Touché : `systeme/etc/firefox/policies/policies.json`, carnet.*
+
+### D428 · La fenêtre privée suit le moment
+
+27 décembre 2026 · L3-20, constaté à l'essai.
+
+- **Décision.** `browser.theme.dark-private-windows` passe à faux. La page d'accueil privée garde son violet, qui la distingue.
+- **Raison.** Firefox force sinon le sombre dans ces fenêtres. Le jour, il n'a pas de thème DuneI sombre à lire et retombe sur le gris
+  d'adw-gtk3 (`#36363a`), étranger au système.
+
+*Touché : `systeme/etc/firefox/policies/policies.json`, `config/firefox/userContent.css`, carnet.*

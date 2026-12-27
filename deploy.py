@@ -45,6 +45,8 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
 - trousseau : credential.helper de git vaut libsecret si aucune aide n'est posée (une aide étrangère est
   gardée) ; une note signale l'absence du trousseau « login » ($XDG_DATA_HOME/keyrings/login.keyring), que
   pam_gnome_keyring crée au premier déverrouillage au mot de passe (L2-25).
+- navigateur : les deux feuilles de style de Firefox sont liées dans le dossier chrome/ de son profil par défaut, lu dans
+  profiles.ini. Sans profil, un signalement invite à ouvrir Firefox une fois ; un fichier étranger n'est jamais remplacé (L3-20).
 - bin : chaque fichier exécutable de config/bin/ est lié dans $XDG_BIN_HOME (~/.local/bin par défaut).
   Un fichier non exécutable, ou un fichier ou lien étranger à sa place, est refusé.
 - fonds : le dossier des fonds d'écran, nommé par tokens.toml ([bureau].dossier, relatif à $HOME), est créé

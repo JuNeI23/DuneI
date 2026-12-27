@@ -3,6 +3,7 @@
   "policies": {
     "Preferences": {
       "browser.theme.native-theme": { "Value": true, "Status": "default" },
+      "browser.theme.dark-private-windows": { "Value": false, "Status": "default" },
       "toolkit.legacyUserProfileCustomizations.stylesheets": { "Value": true, "Status": "default" }
     },
     "ExtensionSettings": {

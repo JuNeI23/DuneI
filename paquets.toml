@@ -68,6 +68,7 @@ session = [
     "wl-clipboard",                 # wl-copy et wl-paste, 2.3 au moins pour les copies sensibles (L2-31) ; copie de la capture (L2-30)
     "xdg-utils",                    # xdg-open, actions « Ouvrir » et « Dossier » de la notification de capture (L2-30)
     "kitty",                        # terminal (D52)
+    "firefox",                      # navigateur (L3-20, D426)
     "brightnessctl",                # raccourcis de luminosité
     "adobe-source-sans-fonts",      # police de l'interface (D22)
     "ttf-sourcecodepro-nerd",       # police de code (D23)
@@ -103,7 +104,6 @@ outils = [
 [provisoire]
 network-manager-applet = "recours nm-connection-editor"   # éditeur de connexions de secours ; son applet est retirée (L2-11)
 dolphin = "L3-12"                   # gestionnaire de fichiers
-firefox = "L3-20"                   # navigateur
 bluez = "L3-05"                     # Bluetooth
 bluez-utils = "L3-05"               # Bluetooth
 cups = "L3-06"                      # impression

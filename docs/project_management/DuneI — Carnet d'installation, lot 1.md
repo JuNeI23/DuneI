@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.14. Historique en fin de document.
+Version 2.15. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3278,7 +3278,8 @@ Une session qui marche au prix de trois commandes non écrites est un échec du 
 | Agent d'authentification et trousseau | Lot 2 — **rien ne s'installe depuis l'interface avant** |
 | Conception du chemin biométrique | Lot 5, chapitre des écrans système |
 | Configuration des portails et partage d'écran | Lot 3 — **fait** (L3-01 à L3-04, D421 à D425) |
-| Suite applicative, navigateur, impression | Lot 3 |
+| Navigateur | Lot 3 (L3-20, D426 à D428) |
+| Suite applicative, impression | Lot 3 |
 | Thématisation Qt et GTK | Lot 4 |
 | Écran de connexion thématisé, amorçage graphique | Lot 5 |
 | Sauvegarde et restauration | L5-22 |
@@ -3578,6 +3579,51 @@ fichier change, car le redémarrage coupe un partage en cours.
 - Pendant la seconde qui suit un rechargement de la coque, une demande ouvre la fenêtre d'origine.
 - Le portail ne dit pas quelle application demande, et ne sert pas l'accent (D265).
 
+## Le navigateur — L3-20
+
+Firefox prend les couleurs de DuneI et les suit en direct, au changement de moment comme de teinte (D426 à D428).
+
+### Ce qui est posé
+
+| Fichier | Place | Rôle |
+| --- | --- | --- |
+| `systeme/etc/firefox/policies/policies.json` | copié sous `/etc/firefox/policies/` | thème du système, feuilles de style, fenêtre privée, extensions |
+| `config/firefox/userChrome.css` | lié dans `chrome/` du profil | onglets, barre, champ d'adresse, menus |
+| `config/firefox/userContent.css` | lié dans `chrome/` du profil | pages internes `about:`, jamais les sites |
+
+La destination `navigateur` de `make install` trouve le profil par défaut dans `profiles.ini`, sous `~/.config/mozilla/firefox` ou
+l'ancien `~/.mozilla/firefox`. Un fichier déjà présent qui n'est pas à DuneI arrête la pose, sans être touché.
+
+La marque « Posé par DuneI » de la politique tient dans une clé `DuneI`, le JSON n'ayant pas de commentaires ; Firefox ne lit
+que la clé `policies`.
+
+### Sur une machine neuve
+
+1. `make install` pose la politique et signale que Firefox n'a pas encore de profil.
+2. Ouvrir Firefox une fois : il crée son profil et installe les quatre extensions depuis le catalogue de Mozilla.
+3. Relancer `make install`, puis Firefox : les feuilles de style sont prises en compte à son démarrage.
+
+Si un thème a été choisi dans Firefox, il passe devant : reprendre « Thème du système » dans `about:addons`. Pywalfox et
+Firefox Color sont à retirer pour la même raison.
+
+### Vérifications
+
+- `about:policies` montre les réglages et les quatre extensions, sans onglet « Erreurs ».
+- Dans une page interne, Firefox remplace `Canvas`, `Field` et `Menu` par ses propres gris : `userContent.css` n'emploie que des noms
+  en `-moz-` et l'accent. Le cadre, lui, reçoit bien toutes les couleurs système.
+- Mesure du 27 décembre 2026 : Firefox recalcule ses couleurs 0,45 à 0,54 s après `applique.json`. La marge de 1 100 ms de la vague
+  (L2-86) reste suffisante et n'a pas changé.
+- Pour essayer un thème sans toucher à la session : profil jetable, `GTK_THEME` et `XDG_DATA_HOME` vers un thème d'essai,
+  `ui.systemUsesDarkTheme` pour le moment.
+- Une fenêtre entièrement cachée ne se redessine pas : ses couleurs se mettent à jour quand elle reparaît.
+
+### Recette
+
+- [ ] Cadre, menus et pages internes, la nuit puis le jour, par la vague
+- [ ] Changement de teinte
+- [ ] Fenêtre privée au jour
+- [ ] Extensions présentes
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3761,6 +3807,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.12 | 2026-12-25 | Recette de sortie du lot 2 : seconde installation depuis zéro, les treize lignes en machine virtuelle passent ; lignes rouges de la puce TPM précisées ; aller-retour en console ajouté à la recette de `caladan` (D417 à D419) |
 | 2.13 | 2026-12-25 | Recette de sortie du lot 2 validée en entier par JuneI (D420) : lot 2 clos, étiquette `lot2` |
 | 2.14 | 2026-12-27 | Les portails et le partage d'écran (L3-01 à L3-04, D421 à D425) : section, vérifications et recette |
+| 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |
 | 1.92 | 2026-12-17 | Section des mises à jour : préchargement au réveil, base durable, avis de la barre et son fichier d'état (L2-38, D376, D377) |

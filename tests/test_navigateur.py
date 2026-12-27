@@ -25,8 +25,11 @@ class PolitiqueTest(unittest.TestCase):
         self.assertTrue(deploy._ours(POLITIQUE, deploy.SYSTEM_MARK))
 
     def test_reglages(self):
-        for nom in ("browser.theme.native-theme", "toolkit.legacyUserProfileCustomizations.stylesheets"):
-            self.assertEqual(self.politiques["Preferences"][nom], {"Value": True, "Status": "default"})
+        """Thème du système, feuilles de style, et fenêtre privée qui suit le moment au lieu de rester sombre."""
+        attendus = {"browser.theme.native-theme": True, "toolkit.legacyUserProfileCustomizations.stylesheets": True,
+                    "browser.theme.dark-private-windows": False}
+        self.assertEqual(self.politiques["Preferences"],
+                         {nom: {"Value": v, "Status": "default"} for nom, v in attendus.items()})
 
     def test_extensions(self):
         """Toutes les extensions s'installent seules et restent désactivables ; celles qui recolorent Firefox n'y sont pas."""
