@@ -216,8 +216,13 @@ Item {
                     readonly property bool actif: EtatPartage.onglet === modelData.nom
                     width: fort.implicitWidth
                     height: fort.implicitHeight
-                    // clic — montre l'onglet. Entrées, sortie : aucune. Erreurs : aucune. Dépendances : EtatPartage.
-                    function clic() { EtatPartage.montrerOnglet(modelData.nom) }
+                    // clic — montre l'onglet ; celui de la zone, qui n'a rien à choisir, commence aussitôt le tracé. Entrées,
+                    // sortie : aucune. Erreurs : aucune ; pendant la garde de frappe, l'onglet se montre seulement.
+                    // Dépendances : EtatPartage (montrerOnglet, valider).
+                    function clic() {
+                        EtatPartage.montrerOnglet(modelData.nom)
+                        if (modelData.nom === "zone") EtatPartage.valider()
+                    }
 
                     Ressort { id: eclat; transition: "state"; nature: "fondu"; cible: onglet.actif ? 1 : 0 }
                     C.Texte {
@@ -262,7 +267,7 @@ Item {
             elements: EtatPartage.demande?.ecrans ?? []
             tailles: elements.map(e => [e.largeur, e.hauteur])
         }
-        // Invite de la zone : un clic, comme Entrée, passe au tracé.
+        // Invite de la zone, pour qui arrive à l'onglet au clavier : Entrée, ou un clic, passe au tracé.
         C.Texte {
             id: zone
             readonly property bool montree: EtatPartage.onglet === "zone"

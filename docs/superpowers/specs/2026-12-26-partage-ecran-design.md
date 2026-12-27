@@ -71,8 +71,9 @@ la presqu'île, dont les vignettes seraient trop petites pour distinguer deux te
 - **Fenêtres** : les fenêtres reçues du portail, reliées aux `Toplevel` de la coque par leur adresse, dans l'ordre et
   l'aspect du sélecteur de fenêtres. La légende porte le médaillon, le titre et le bureau.
 - **Écran** : une vignette par écran, avec son nom.
-- **Zone** : la scène se retire, puis le calque de la capture (L2-30) s'ouvre en mode zone. Le relâchement partage la
-  zone ; Échap refuse. Aucune image n'est écrite.
+- **Zone** : un clic sur l'onglet, ou Entrée une fois l'onglet atteint par Tab, commence le tracé : la scène se
+  retire, puis le calque de la capture (L2-30) s'ouvre en mode zone. Le relâchement partage la zone ; Échap refuse. Aucune
+  image n'est écrite.
 - **Clavier** : flèches pour choisir, Tab et Maj + Tab pour changer d'onglet, Entrée pour partager, Échap pour refuser.
   Un clic sur une vignette partage ; un clic sur le voile refuse. La marque du curseur est celle du sélecteur de
   fenêtres : agrandissement et estompe, sans accent.

@@ -410,11 +410,11 @@ class SceneTest(ServeurEssai, unittest.TestCase):
         self.rendu(p, "[SELECTION]/screen:DP-1\n")
 
     def test_zone(self):
-        """Le vrai calque, sans clavier ni pointeur : ouvert au retrait de la scène, il rend la zone une fois effacé."""
+        """Le vrai calque, sans clavier ni pointeur : un clic sur l'onglet l'ouvre au retrait de la scène, et il rend la
+        zone une fois effacé."""
         nom = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=DELAI).stdout)[0]["name"]
         p = self.demander()
         self.appel("essai", "cliquer", "onglets", "2")
-        self.appel("essai", "inviter")
         self.jusqua(lambda: self.appel("capture", "etat") == "zone", "tracé ouvert")
         self.assertFalse(self.calque(), "calque ouvert sous la scène : l'image figée la montrerait")
         time.sleep(0.5)  # le temps que l'image figée arrive et que le voile paraisse

@@ -14,7 +14,7 @@ import "Capture"
 // fenêtre (masque d'entrée vide). tests/test_partage.py (PriseTest, SceneTest) la pilote, avec le vrai script.
 // Entrées : DUNEI_TOKENS_DIR et DUNEI_ETAT_DIR ; DUNEI_ESSAI_PRISE, le chemin de la prise ;
 // DUNEI_ESSAI_FENETRE, non vide pour construire la scène ; IPC « essai » : pret, injecter, verrouiller, recharger, cadre,
-// cliquer, inviter, voile, attention, fermer, couvrir, debrancher, hatif, appuyer, glisser, relacher. Les calques de la capture, pour la zone, ne sont
+// cliquer, voile, attention, fermer, couvrir, debrancher, hatif, appuyer, glisser, relacher. Les calques de la capture, pour la zone, ne sont
 // posés qu'avec la scène, sans clavier ni pointeur (EtatCapture.saisie) ; sans eux, un écran « eDP-1 » de 1536 × 960 à
 // l'échelle 1,25 est injecté. Sortie : « essai : prêt » au démarrage et à chaque rechargement. Erreurs : celles
 // d'EtatPartage, dans le journal. Dépendances : quickshell ≥ 0.3, Partage, Composants ; liens essai/fenetre/ vers les
@@ -89,9 +89,6 @@ ShellRoot {
             if (rangee === "onglets") c.onglets.itemAt(i).clic()
             else c[rangee].vignettes.itemAt(i).activee()
         }
-
-        // inviter — clique l'invite de la zone. Entrées, sortie : aucune. Dépendances : EtatPartage.valider.
-        function inviter(): void { EtatPartage.valider() }
 
         // appuyer, glisser, relacher — gestes du tracé de la zone. Entrées : ecran, son nom ; x, y, en points logiques.
         // Sortie : aucune. Erreurs : aucune. Dépendances : EtatCapture.
