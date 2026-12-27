@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.18. Historique en fin de document.
+Version 2.19. Historique en fin de document.
 
 Socle amorçable.
 
@@ -803,7 +803,8 @@ terminal du projet, `npm ci` installe les dépendances verrouillées et génère
 `npm run dev -- --hostname 127.0.0.1` démarre le serveur local. La recette sur Caladan a utilisé
 un runtime temporaire et a obtenu une réponse HTTP 307 sur la racine.
 
-Code - OSS dispose de la navigation TypeScript. Si nécessaire, utiliser **TypeScript: Select
+Code - OSS dispose de la navigation TypeScript, recette validée à l'écran par JuneI le 27 décembre 2026 : le survol
+d'un import affiche son type, `Ctrl + clic` ou `F12` ouvre sa définition. Si nécessaire, utiliser **TypeScript: Select
 TypeScript Version** pour sélectionner la version du projet. Les recommandations d’extensions
 et les réglages propres à chaque projet sont dans son dossier `.vscode`.
 
@@ -3832,6 +3833,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.16 | 2026-12-27 | La visioconférence (L3-21, D429) : Google Meet dans Firefox, rien à installer |
 | 2.17 | 2026-12-27 | La messagerie (L3-22, D430) : dans Firefox, rien à installer |
 | 2.18 | 2026-12-27 | Contrôle GitHub : une PR de documents seuls saute `make check` (D431) |
+| 2.19 | 2026-12-27 | Recette de l'éditeur de développement (L3-23) validée par JuneI |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |

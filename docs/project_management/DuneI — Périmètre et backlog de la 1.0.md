@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.52. Historique en fin de document.
+Version 2.53. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **217 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -389,7 +389,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-20 | E | Configuré | Navigateur — installation et configuration — **fait (D426 à D428), recette validée à l'écran le 27 décembre 2026** : Firefox aux couleurs de DuneI, en direct, par le thème du système et deux feuilles de couleurs système ; réglages et quatre extensions posés par une politique |
 | L3-21 | E | Configuré | Client de visioconférence — **fait (D429), le 27 décembre 2026** : Google Meet dans Firefox, sans application dédiée ; l'usage professionnel de JuneI vaut recette |
 | L3-22 | E | Configuré | Client de messagerie — **fait (D430), le 27 décembre 2026** : dans Firefox, sans application dédiée ; l'usage quotidien de JuneI vaut recette |
-| L3-23 | E | Configuré | Environnement de développement avec Code - OSS dans `extra` (D250). Installation et démarrage local vérifiés sur Caladan avec un projet Next.js. Navigation TypeScript à confirmer à l’écran. |
+| L3-23 | E | Configuré | Environnement de développement — **fait (D250), recette validée à l'écran le 27 décembre 2026** : Code - OSS, du dépôt `extra` ; installation, démarrage local et navigation TypeScript vérifiés sur Caladan avec un projet Next.js |
 | L3-24 | E | Configuré | Impression — outil tiers assumé visible |
 | L3-25 | E | Écrit | Recenser les applications de palier D et leur traitement |
 | L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) |
@@ -609,6 +609,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.50 | 2026-12-27 | L3-20 fait (D426 à D428) : Firefox aux couleurs de DuneI, recette validée |
 | 2.51 | 2026-12-27 | L3-21 fait (D429) : visioconférence dans Firefox, sans application dédiée |
 | 2.52 | 2026-12-27 | L3-22 fait (D430) : messagerie dans Firefox, sans application dédiée |
+| 2.53 | 2026-12-27 | L3-23 fait (D250) : navigation TypeScript de Code - OSS confirmée à l'écran |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

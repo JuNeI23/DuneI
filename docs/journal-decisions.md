@@ -5369,7 +5369,7 @@ fixe ses versions de runtime et ses réglages d’éditeur.
 Recette sur Caladan avec un projet Next.js : ouverture du projet dans Code - OSS, `npm ci` avec Node 22
 et npm 12.0.2, génération de Prisma et réponse HTTP 307 de Next.js sur la racine. Le service
 TypeScript du projet résout l’import de la page d’accueil vers `src/utils/routes.ts`.
-La navigation dans l’interface reste à confirmer.
+La navigation dans l’interface a été confirmée à l'écran par JuneI le 27 décembre 2026.
 
 *Touché : manifeste des paquets, backlog, notes de direction, carnet.*
 
