@@ -69,6 +69,9 @@ session = [
     "xdg-utils",                    # xdg-open, actions « Ouvrir » et « Dossier » de la notification de capture (L2-30)
     "kitty",                        # terminal (D52)
     "firefox",                      # navigateur (L3-20, D426)
+    "dolphin",                      # gestionnaire de fichiers (L3-12)
+    "kdegraphics-thumbnailers",     # aperçus des PDF dans Dolphin (L3-12)
+    "ffmpegthumbs",                 # aperçus des vidéos dans Dolphin (L3-12)
     "brightnessctl",                # raccourcis de luminosité
     "adobe-source-sans-fonts",      # police de l'interface (D22)
     "ttf-sourcecodepro-nerd",       # police de code (D23)
@@ -103,7 +106,6 @@ outils = [
 # Paquet = élément du backlog qui le remplacera.
 [provisoire]
 network-manager-applet = "recours nm-connection-editor"   # éditeur de connexions de secours ; son applet est retirée (L2-11)
-dolphin = "L3-12"                   # gestionnaire de fichiers
 bluez = "L3-05"                     # Bluetooth
 bluez-utils = "L3-05"               # Bluetooth
 cups = "L3-06"                      # impression

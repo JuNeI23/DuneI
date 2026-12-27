@@ -1,0 +1,12 @@
+# Réglages par défaut de Dolphin.
+# Posé par DuneI (make install) : ceux de JuneI, dans ~/.config/dolphinrc, gardent la priorité (L3-12).
+[General]
+ShowSelectionToggle=false
+
+[MainWindow]
+MenuBar=Disabled
+
+# Tous les aperçus, texte compris : KDE l'exclut par défaut. PDF par gsthumbnail, vidéos par ffmpegthumbs. Les miniatures sur les
+# dossiers (directorythumbnail) sont remises à la teinte du fond d'écran par le démon de thème (dunei_theme/appliquer/dolphin.py).
+[PreviewSettings]
+Plugins=appimagethumbnail,audiothumbnail,comicbookthumbnail,cursorthumbnail,directorythumbnail,djvuthumbnail,ebookthumbnail,exrthumbnail,ffmpegthumbs,gsthumbnail,imagethumbnail,jpegthumbnail,kraorathumbnail,opendocumentthumbnail,svgthumbnail,textthumbnail,windowsexethumbnail,windowsimagethumbnail

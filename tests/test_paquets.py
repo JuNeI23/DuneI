@@ -30,7 +30,8 @@ class LireTest(unittest.TestCase):
         self.assertEqual(err, [])
         self.assertEqual(modele["depots"], ["core", "extra"])
         self.assertIn("mesa", modele["groupes"]["session"])
-        self.assertEqual(modele["provisoire"]["dolphin"], "L3-12")
+        self.assertTrue({"dolphin", "kdegraphics-thumbnailers", "ffmpegthumbs"} <= set(modele["groupes"]["session"]))
+        self.assertNotIn("dolphin", modele["provisoire"])
         self.assertNotIn("hyprshot", modele["provisoire"])
         self.assertEqual(modele["materiel"]["graphique"]["amd"], ["vulkan-radeon"])
         self.assertEqual(modele["materiel"]["graphique"]["intel"], ["vulkan-intel", "intel-media-driver"])
@@ -491,7 +492,7 @@ class MainTest(unittest.TestCase):
         self.assertIn("sudo pacman -S --needed " + " ".join(sorted(self.veut - {LOCAL})), journal)
         self.assertNotIn("-Rns", journal)
         self.assertIn("paquets provisoires : ", out)
-        self.assertIn("dolphin → L3-12", out)
+        self.assertIn("cups → L3-06", out)
 
     def test_main_ordre(self):
         code, out, _, _, journal = self.lancer(FAKE_Q="")

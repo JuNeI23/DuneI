@@ -25,6 +25,34 @@ from phosphor import DEST, TABLE, charger, externes, glyphes, nom_fichier
 COULEUR_REPLI = "#bebebe"
 
 
+# Thème des applications KDE : dossier de nos pictogrammes de lieux, taille maximale où ils servent, puis dossiers colorés de
+# Breeze au-delà, lus sur place par un lien. KDE arrondit l'échelle 1,25 à 2 : les 22 px de la colonne en demandent 44 (L3-12).
+LIEUX, LIEUX_MAX = "lieux", 47
+BREEZE = Path("/usr/share/icons/breeze-dark")
+BREEZE_TAILLES = {"places/48": 48, "places/64": 64, "places/96": 96, "devices/64": 64}
+# Breeze donne au Bureau une image multicolore : en grand, il reçoit son dossier, à la teinte de DuneI.
+GRANDS = {"user-desktop": "places/96/folder-desktop"}
+# La corbeille de Breeze est un bac gris, hors teinte : en grand, elle reçoit un dossier marqué d'une corbeille, versionné ici.
+CORBEILLES, DOSSIER_CORBEILLE = ("user-trash", "user-trash-full"), Path("icones/breeze/dossier-corbeille.svg")
+# Cadre des pictogrammes de lieux : une marge autour du glyphe, pour qu'il ne pèse pas plus que son libellé.
+CADRE_LIEUX = "-20 -20 296 296"
+
+
+def index_kde(nom: str, herite: list[str]) -> str:
+    """Contenu du fichier index.theme des applications KDE.
+
+    Entrées : nom — nom du thème ; herite — thèmes parents, par ordre de priorité.
+    Sortie : index_theme complété des lieux de DuneI en petit et de ceux de Breeze en grand. KDE prend un nom dans le
+             premier thème qui le porte, à toute taille : sans les grands de Breeze ici, le dossier Documents deviendrait un
+             pictogramme dans la vue.
+    Erreurs : aucune. Dépendances : index_theme, LIEUX, LIEUX_MAX, GRANDS, BREEZE_TAILLES.
+    """
+    tailles = {f"breeze/{d}": f"Size={t}\nMinSize={t}\nMaxSize={t if t != 96 else 256}\n" for d, t in BREEZE_TAILLES.items()}
+    dossiers = {LIEUX: f"Size=22\nMinSize=8\nMaxSize={LIEUX_MAX}\n", "grands": f"Size=96\nMinSize={LIEUX_MAX + 1}\nMaxSize=256\n"} | tailles
+    return (index_theme(nom, herite).replace("Directories=symbolic", "Directories=" + ",".join(["symbolic", *dossiers]))
+            + "".join(f"\n[{d}]\n{corps}Type=Scalable\n" for d, corps in dossiers.items()))
+
+
 def index_theme(nom: str, herite: list[str]) -> str:
     """Contenu du fichier index.theme.
 
@@ -121,18 +149,32 @@ def composer(base: str, pastille: str) -> str:
     )
 
 
+def recolorable_kde(svg: str) -> str:
+    """Rend recolorable par KDE un SVG déjà passé par recolorable.
+
+    Entrée : svg — sortie de recolorable. Sortie : le même dessin, dont la feuille de style porte l'identifiant que KDE
+             remplace, et dont les tracés sont dans un groupe à la classe ColorScheme-Accent, donc à la teinte des dossiers :
+             Qt n'applique pas la classe de la racine, et le dessin resterait noir. Le cadre s'élargit à CADRE_LIEUX.
+    Erreurs : aucune. Dépendances : recolorable, CADRE_LIEUX.
+    """
+    entete, corps = svg.split("</style>", 1)
+    entete = entete.replace("<style>", '<style type="text/css" id="current-color-scheme">').replace(' fill="currentColor" class="ColorScheme-Text"', "")
+    entete = entete.replace("ColorScheme-Text", "ColorScheme-Accent").replace('viewBox="0 0 256 256"', f'viewBox="{CADRE_LIEUX}"')
+    return f'{entete}</style><g fill="currentColor" class="ColorScheme-Accent">{corps.rsplit("</svg>", 1)[0]}</g></svg>'
+
+
 def generer(repo: Path, sortie: Path) -> list[Path]:
-    """Écrit le thème d'icônes sous sortie/<nom du thème>.
+    """Écrit le thème d'icônes sous sortie/<nom du thème>, et celui des applications KDE à côté (L3-12).
 
     Entrées : repo — racine du dépôt (tokens.toml, table et SVG) ; sortie — dossier parent des thèmes.
-    Sortie : chemins des fichiers écrits, index.theme en tête puis les SVG dans l'ordre alphabétique des noms.
+    Sortie : chemins des fichiers écrits, index.theme en tête, les SVG dans l'ordre alphabétique des noms, puis l'index.theme du thème KDE.
     Les glyphes hors Phosphor (section [externes]) donnent la même image, monochrome, aux deux variantes.
     Erreurs : TypeError si une entrée compose plus de deux glyphes ; FileNotFoundError dont le message nomme le SVG source manquant ; OSError, ValueError (table,
               tokens.toml) en cas de lecture impossible. Dépendances : phosphor.charger, phosphor.externes,
               phosphor.nom_fichier, monochrome, recolorable, composer.
     """
     icones = tomllib.loads((repo / "tokens.toml").read_text(encoding="utf-8")).get("icons", {})
-    manquantes = [k for k in ("xdg_theme", "xdg_inherits") if k not in icones]
+    manquantes = [k for k in ("xdg_theme", "xdg_inherits", "kde_theme", "kde_inherits") if k not in icones]
     if manquantes:
         raise ValueError(f"tokens.toml : section [icons] absente ou incomplète, clé(s) manquante(s) : {', '.join(manquantes)}")
     nom = icones["xdg_theme"]
@@ -164,7 +206,24 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     for fichier, texte in contenus.items():
         ecrits.append(racine / "symbolic" / fichier)
         ecrits[-1].write_text(texte, encoding="utf-8")
-    return ecrits
+    # Thème des applications KDE : son propre héritage, et les pictogrammes du premier par un lien relatif.
+    kde = sortie / icones["kde_theme"]
+    shutil.rmtree(kde, ignore_errors=True)
+    kde.mkdir()
+    (kde / "symbolic").symlink_to(Path("..") / nom / "symbolic")
+    (kde / "breeze").symlink_to(BREEZE)
+    (kde / LIEUX).mkdir()
+    (kde / "grands").mkdir()
+    for lieu, dessin in GRANDS.items():
+        (kde / "grands" / f"{lieu}.svg").symlink_to(Path("..") / "breeze" / f"{dessin}.svg")
+    for lieu in CORBEILLES:
+        ecrits.append(kde / "grands" / f"{lieu}.svg")
+        ecrits[-1].write_text((repo / DOSSIER_CORBEILLE).read_text(encoding="utf-8"), encoding="utf-8")
+    for lieu in sorted(tomllib.loads((repo / TABLE).read_text(encoding="utf-8")).get(LIEUX, {})):
+        ecrits.append(kde / LIEUX / f"{lieu}.svg")
+        ecrits[-1].write_text(recolorable_kde(contenus[f"{lieu}-fill-symbolic.svg"]), encoding="utf-8")
+    (kde / "index.theme").write_text(index_kde(kde.name, icones["kde_inherits"]), encoding="utf-8")
+    return [*ecrits, kde / "index.theme"]
 
 
 def main() -> int:

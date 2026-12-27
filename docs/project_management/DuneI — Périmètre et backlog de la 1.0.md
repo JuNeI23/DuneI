@@ -2,9 +2,9 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.54. Historique en fin de document.
+Version 2.55. Historique en fin de document.
 
-La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **217 éléments** répartis en **cinq lots**, sur six chantiers.
+La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
 Ce document dit ce qui est attendu, dans quel ordre, et à quelle condition c'est terminé. Il ne dit pas à quoi ça ressemble — c'est le rôle de la bible de design. En cas de contradiction : la bible l'emporte sur l'apparence, ce document l'emporte sur le périmètre.
 
@@ -378,7 +378,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-09 | B | Écrit | Interface d'appairage Bluetooth — l'appairage sans code (casques, enceintes, souris) est fait dans le popover (L2-14, D107) ; reste l'agent d'appairage BlueZ pour les appareils à code (clavier, téléphone), que Quickshell ne fournit pas |
 | L3-10 | B | Retiré | Interface d'agencement multi-écran — **avancée au lot 2 (L2-102, D389)** |
 | L3-11 | E | Configuré | Terminal — **fait (D432), le 27 décembre 2026** : kitty, provisoire depuis L1-18, est retenu définitivement face à Konsole, seul candidat de la famille coopérative ; la grille du chapitre 12 sert aussi aux applications suivantes |
-| L3-12 | E | Configuré | Gestionnaire de fichiers |
+| L3-12 | E | Configuré | Gestionnaire de fichiers — **fait (D433 à D435), recette validée à l'écran le 27 décembre 2026** : Dolphin épuré, raccourcis, aperçu des documents, icônes nettes à la teinte, miniatures de dossiers comprises |
 | L3-13 | E | Configuré | Éditeur de texte |
 | L3-14 | E | Configuré | Visionneuse d'images |
 | L3-15 | E | Configuré | Lecteur de documents |
@@ -394,6 +394,8 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-25 | E | Écrit | Recenser les applications de palier D et leur traitement |
 | L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) |
 | L3-27 | B | Écrit | Écouteurs LE Audio seuls, à éprouver avec un appareil (suite de L2-57, D343) — l'exécutable d'appairage force le transport `bredr` pour tout appareil audio (D107), si bien que des écouteurs qui ne parlent que LE Audio restent introuvables ; choisir le transport exige de lire les services annoncés par l'appareil, sans jamais appairer en LE un appareil double comme le Bose NC 700 ; JuneI n'en a pas et n'en prévoit pas : la ligne attend un appareil pour l'épreuve |
+| L3-28 | B | Écrit | « Coup d'œil » — aperçu en grand du fichier sélectionné à la barre d'espace, à la manière de macOS (D433) ; `Espace` ouvre aujourd'hui le volet d'aperçu de Dolphin |
+| L3-29 | B | Configuré | Fenêtres de fichiers GTK (« Enregistrer sous », « Sélectionner un fichier ») — garder la petite fenêtre flottante du portail GTK (D425) et unifier son style avec Dolphin, à la demande de JuneI : police Source Sans 3 au lieu d'Adwaita Sans, dossiers à la teinte au lieu du bleu d'Adwaita, liste sans mélange de dossiers colorés et de pictogrammes |
 
 ## Backlog — lots 4 et 5
 
@@ -411,7 +413,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-08 | C | Écrit | Mécanisme de surcharge — teinte et chroma hors de la source |
 | L4-09 | C | Écrit | Rechargement à chaud vérifié sur session vivante |
 | L4-10 | C | Écrit | Palette catégorielle — génération et écart angulaire vérifié |
-| L4-11 | B | Écrit | Panneau de thème — aperçu à chaud, écrit dans la surcharge |
+| L4-11 | B | Écrit | Panneau de thème — aperçu à chaud, écrit dans la surcharge ; demandé par JuneI le 27 décembre 2026 : certains accents extraits du fond ne lui plaisent pas. Le démon sait déjà le faire (`dunei-theme teinte <degrés>`, retenue par fond) ; il manque le réglage visuel, dans la page « Apparence » (L2-52) |
 | L4-12 | D | Écrit | Thème d'icônes et chaîne d'héritage, noms freedesktop — **en cours (D101)** : première tranche faite, avancée avant L2-11 pour que le popover réseau soit dessiné avec ses vraies icônes ; thème XDG « DuneI » (`generated/icons/DuneI`, héritage lu dans `tokens.toml`), 50 noms freedesktop en `-symbolic` et `-fill-symbolic`, table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), SVG Phosphor 2.1.1 (MIT) en bold et fill versionnés sous `icones/phosphor/`, `make phosphor` (rafraîchissement manuel) et `make icones`, destination `icones` de `deploy.py` (lien, `settings.ini` GTK 3 et 4, `gsettings`), `//@ pragma IconTheme DuneI` dans les cinq coques ; graisse bold retenue à l'écran ; reste : icônes-objet bicolores, premier lot par fréquence d'apparition, Qt (L2-49) |
 | L4-13 | D | Écrit | Icônes-objet — dossiers et variantes |
 | L4-14 | D | Écrit | Icônes-objet — types de fichiers génériques |
@@ -611,6 +613,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.52 | 2026-12-27 | L3-22 fait (D430) : messagerie dans Firefox, sans application dédiée |
 | 2.53 | 2026-12-27 | L3-23 fait (D250) : navigation TypeScript de Code - OSS confirmée à l'écran |
 | 2.54 | 2026-12-27 | L3-11 fait (D432) : kitty, terminal définitif |
+| 2.55 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; ajout de L3-28, « Coup d'œil », et de L3-29, fenêtres de fichiers GTK ; L4-11 précisé ; 219 éléments |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |
