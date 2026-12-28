@@ -3768,7 +3768,7 @@ pourquoi le démon n'a rien à écrire. Un changement de `tokens.toml` demande `
 
 - [x] KWrite 26.12 lancé depuis les paquets extraits, configuration jetable : bascule d'une fenêtre ouverte entre les trois thèmes et quatre teintes, couleurs comparées au pixel
 - [x] Menu toujours masqué après fermeture
-- [ ] Par JuneI, installé : double-clic sur un fichier texte dans Dolphin, aspect, changement de fond d'écran
+- [x] Installé, validé à l'écran par JuneI le 28 décembre 2026
 
 ## Recette de sortie du lot 2
 
