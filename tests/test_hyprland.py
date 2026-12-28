@@ -184,6 +184,8 @@ class RulesTest(unittest.TestCase):
         """Le terminal des mises à jour (L2-38) prend la taille du jeton maj.terminal, avant la règle du plein écran."""
         lua = self.rules()
         self.assertIn('{ name = "fenetre-maj-taille", match = { class = "^dunei-maj$" }, size = { 860, 540 } },', lua)
+        self.assertIn('{ name = "fenetre-fichiers-taille", match = { class = "^xdg-desktop-portal-gtk$" }, '
+                      'max_size = { "monitor_w*0.6", "monitor_h*0.6" } },', lua)
         self.assertLess(lua.index("fenetre-maj-taille"), lua.index("plein-ecran-nu"))
 
     def test_rules_follow_fullscreen_radius(self):
@@ -205,7 +207,7 @@ class RulesTest(unittest.TestCase):
             fh.flush()
             probe = f't = dofile("{fh.name}"); for _, r in ipairs(t) do print(r.name) end'
             out = subprocess.run([LUA, "-e", probe], capture_output=True, text=True, check=True).stdout.split()
-        self.assertEqual(out, ["couche-1-sans-ombre", "fenetre-maj-taille", "plein-ecran-nu"])
+        self.assertEqual(out, ["couche-1-sans-ombre", "fenetre-maj-taille", "fenetre-fichiers-taille", "plein-ecran-nu"])
 
 
 class LayerRulesTest(unittest.TestCase):

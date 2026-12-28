@@ -9039,6 +9039,8 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Raison.** GTK ne recolore que les pictogrammes symboliques, alors que KDE recolore aussi les dossiers. L'alternance est nécessaire : une
   fenêtre ouverte ignore des images réécrites, mais suit un changement de nom de thème.
 - **Écartée.** Les pictogrammes de DuneI partout : plus simples, mais les dossiers auraient eu la couleur du texte, à la différence de Dolphin.
+- **Taille.** À la demande de JuneI, le 28 décembre 2026, ces fenêtres, trop hautes, flottent au centre et sont plafonnées à 60 % de l'écran.
+  Un plafond plutôt qu'une taille fixe : les petites fenêtres du portail, comme le choix d'une application, gardent la leur.
 - **Portée.** Seconde exception à D101 après D434, pour les lieux des applications GTK. La coque garde le contour. La police gagne aussi
   l'interface de Firefox.
 - **Défaut corrigé au passage.** Un essai du démon, du 30 novembre 2026, écrivait dans les vrais réglages de la session à chaque suite complète.

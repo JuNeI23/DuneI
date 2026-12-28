@@ -20,6 +20,9 @@ M.behaviour = {
     -- Le terminal des mises à jour (L2-38), ouvert par l'avis de la barre, flotte au centre et entre par le bas, comme
     -- Paramètres ; sa taille vient du jeton maj.terminal (règle générée fenetre-maj-taille).
     { name = "fenetre-maj", match = { class = "^dunei-maj$" }, float = true, center = true, animation = "slide bottom" },
+    -- Les fenêtres du portail GTK (ouvrir, enregistrer sous) flottent au centre ; en mosaïque, GTK mémoriserait une hauteur
+    -- démesurée (L3-29). Leur taille maximale vient du jeton fichiers.part_max (règle générée fenetre-fichiers-taille).
+    { name = "fenetre-fichiers", match = { class = "^xdg-desktop-portal-gtk$" }, float = true, center = true },
 }
 
 -- Règle de calque du verrouillage (L2-22), de comportement et non d'apparence : le bloc passe devant tout (ordre le

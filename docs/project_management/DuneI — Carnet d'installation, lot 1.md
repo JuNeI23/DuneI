@@ -3709,12 +3709,16 @@ séparément.
 | `~/.local/share/icons/DuneI-GTK-A` et `-B` | démon de thème | dossiers de Breeze à la teinte |
 | `icon-theme` (GSettings) | démon de thème | désigne `-A` ou `-B`, en même temps que `gtk-theme` |
 | `font-name` (GSettings) | `make install` | Source Sans 3, 9,75 points, comme les applications KDE |
+| règles `fenetre-fichiers` et `fenetre-fichiers-taille` de Hyprland | `make install` | fenêtre flottante, centrée, plafonnée à 60 % de l'écran (jeton `fichiers.part_max`) |
 | règle `filechooser placessidebar` des thèmes `DuneI-A` et `-B` | démon de thème | colonne des lieux à l'accent |
 
 Les deux emplacements alternent parce qu'une fenêtre ouverte ne relit ses icônes que si le nom du thème change. `make install` garde un
 `icon-theme` posé par le démon. Sans Breeze, le démon le note au journal et ne touche pas aux icônes.
 
 ### Dépannage
+
+GTK rouvre ces fenêtres à leur dernière taille (`gsettings get org.gtk.Settings.FileChooser window-size`). Une hauteur de 869 px y était restée,
+d'où le plafond : la fenêtre s'ouvre à 760 × 576 sur `caladan`, et GTK mémorise alors la taille plafonnée.
 
 Si les dossiers redeviennent bleus, comparer `gsettings get org.gnome.desktop.interface icon-theme` à `emplacement_gtk3` dans
 `~/.local/state/dunei/applique.json`. Un écart s'est produit une fois : un essai du démon écrivait dans les vrais réglages. Il est corrigé.
@@ -3723,7 +3727,8 @@ Si les dossiers redeviennent bleus, comparer `gsettings get org.gnome.desktop.in
 
 - [x] De nuit avec les réglages réels, de jour avec un thème rendu à part, sur une fenêtre de fichiers GTK 3
 - [x] Bascule d'une fenêtre ouverte d'un thème d'icônes à l'autre
-- [ ] Dans Firefox, par JuneI : ouvrir et enregistrer un fichier, police des onglets et des menus
+- [x] Dans Firefox, par JuneI, le 28 décembre 2026 : style des fenêtres et police
+- [ ] Hauteur réduite, à confirmer par JuneI
 
 ## Recette de sortie du lot 2
 

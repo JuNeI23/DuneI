@@ -74,7 +74,7 @@ class ModulesTest(unittest.TestCase):
                                                     "gestures\tfalse"])
 
     def test_regles_generated_layers_then_behaviour(self):
-        self.assertEqual(self.run_module("regles"), ["rule\tfenetre-maj-taille", "rule\tplein-ecran-nu",
+        self.assertEqual(self.run_module("regles"), ["rule\tfenetre-maj-taille", "rule\tfenetre-fichiers-taille", "rule\tplein-ecran-nu",
                                                      "layer\tdunei-verre-dunei-barre\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-attention\tnil\tnil\tnil",
                                                      "layer\tdunei-verre-dunei-presquile\tnil\tnil\tnil",
@@ -94,7 +94,7 @@ class ModulesTest(unittest.TestCase):
                                                      "layer\tdunei-verrou\t-100\tnil\ttrue",
                                                      "layer\tdunei-vague\tnil\tnil\ttrue",
                                                      "rule\tsans-agrandissement", "rule\tglisser-xwayland",
-                                                     "rule\tfenetre-parametres", "rule\tfenetre-maj",
+                                                     "rule\tfenetre-parametres", "rule\tfenetre-maj", "rule\tfenetre-fichiers",
                                                      # Paramètres et le terminal des mises à jour, eux seuls, reprennent
                                                      # la sortie commune.
                                                      "on\twindow.open", "dispatch\tanimation=popin 90% Paramètres",
