@@ -73,6 +73,8 @@ session = [
     "kdegraphics-thumbnailers",     # aperçus des PDF dans Dolphin (L3-12)
     "ffmpegthumbs",                 # aperçus des vidéos dans Dolphin (L3-12)
     "kate",                         # éditeur de texte KWrite, livré dans le paquet de Kate (L3-13)
+    "gwenview",                     # visionneuse d'images (L3-14)
+    "kimageformats",                # HEIC, JPEG XL, RAW et PSD dans Gwenview et Dolphin (L3-14)
     "brightnessctl",                # raccourcis de luminosité
     "adobe-source-sans-fonts",      # police de l'interface (D22)
     "ttf-sourcecodepro-nerd",       # police de code (D23)

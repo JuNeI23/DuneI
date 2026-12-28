@@ -9061,3 +9061,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** Ces 150 thèmes apparaissent dans le menu des thèmes de KWrite, où il n'y a rien à choisir : la sélection est automatique.
 
 *Touché : `dunei_theme/emitters/syntaxe.py`, `deploy.py`, `systeme/`, `paquets.toml`, bible, carnet, backlog, notes de direction.*
+
+### D438 · Gwenview est la visionneuse d'images, sur le fond du thème
+
+28 décembre 2026 · L3-14, choix de JuneI.
+
+- **Décision.** Gwenview ouvre les images à la place de Firefox, et aussi HEIC, TIFF, JPEG XL et RAW, que rien n'ouvrait. La molette zoome,
+  les flèches passent à l'image voisine, `I` ouvre les métadonnées. La barre se réduit à précédente, suivante, informations, outils, plein écran et menu.
+- **Fond.** Celui du thème actif, noir en plein écran. JuneI refuse le pourtour gris neutre que la bible imposait à la visionneuse. La règle
+  reste pour les canevas et l'aperçu vidéo ; ce dernier se tranchera à L3-17.
+- **Raison.** Gwenview est de la famille coopérative (bible, chapitre 12) et couvre les trois usages de JuneI par ses propres réglages.
+- **Écartées.** Loupe, à la géométrie figée ; swayimg et imv, sans panneau ni boutons ; Koko, une photothèque.
+- **Limites.** Gwenview entraîne `qt6-webengine` (284 Mio), dont il ne se sert que pour partager. Sa version 26.12 intervertit les deux fonds
+  du plein écran : le réglage posé dit donc l'inverse de ce qu'il fait.
+
+*Touché : `systeme/`, `paquets.toml`, bible, carnet, backlog, notes de direction.*

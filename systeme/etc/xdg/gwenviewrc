@@ -1,0 +1,22 @@
+# Réglages par défaut de Gwenview.
+# Posé par DuneI (make install) : ceux de JuneI, dans ~/.config/gwenviewrc, gardent la priorité (L3-14).
+[MainWindow]
+MenuBar=Disabled
+
+# Fond du thème actif autour de l'image (choix de JuneI, D438) ; noir en plein écran.
+[General]
+BackgroundColorMode=DocumentView::Auto
+# Gwenview 26.12 intervertit les deux valeurs de ce réglage : « Image » donne le fond noir, « Black » la texture grise.
+FullScreenBackground=FullScreenBackground::Image
+# Page verrouillée : à chaque lancement, le panneau s'ouvre sur les métadonnées.
+SideBarPage[$i]=information
+
+[ImageView]
+MouseWheelBehavior=MouseWheelBehavior::Zoom
+
+# Métadonnées montrées d'emblée ; « Show more details » donne les autres. Une photo sans l'une d'elles n'affiche pas sa ligne.
+# Tailles en pixels : le panneau et l'image, puis les métadonnées et la note.
+[SideBar]
+PreferredMetaInfoKeyList=General.Name,General.ImageSize,General.Size,General.Modified,Exif.Photo.DateTimeOriginal,Exif.Image.Make,Exif.Image.Model,Exif.Photo.LensModel,Exif.Photo.FocalLength,Exif.Photo.FNumber,Exif.Photo.ExposureTime,Exif.Photo.ISOSpeedRatings
+SideBarSplitterSizes=280,1200
+InformationSplitterSizes=600,160
