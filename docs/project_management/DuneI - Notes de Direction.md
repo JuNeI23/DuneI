@@ -920,8 +920,8 @@ coloration syntaxique à la teinte du fond d'écran, qu'une fenêtre ouverte sui
 Prochaine étape : la visionneuse d'images (L3-14), par la même grille.
 
 La visionneuse d'images est Gwenview (L3-14, D438). La molette zoome, les flèches passent à l'image voisine et `I` ouvre les métadonnées. Le
-fond est celui du thème actif, à la demande de JuneI, qui écarte le pourtour gris neutre de la bible. Prochaine étape : la recette à l'écran
-de L3-14, puis le lecteur de documents (L3-15), par la même grille.
+fond est celui du thème actif, à la demande de JuneI, qui écarte le pourtour gris neutre de la bible. JuneI l'a validée à l'écran
+le 28 décembre 2026. Prochaine étape : le lecteur de documents (L3-15), par la même grille.
 
 ## Historique des versions
 
@@ -973,7 +973,7 @@ de L3-14, puis le lecteur de documents (L3-15), par la même grille.
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
-| 2.51 | 2026-12-28 | L3-14 codé (D438) ; prochaine étape : sa recette, puis le lecteur de documents (L3-15) |
+| 2.51 | 2026-12-28 | L3-14 fait (D438), recette validée à l'écran ; prochaine étape : le lecteur de documents (L3-15) |
 | 2.50 | 2026-12-28 | L3-13 fait (D437), recette validée à l'écran ; prochaine étape : la visionneuse d'images (L3-14) |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |

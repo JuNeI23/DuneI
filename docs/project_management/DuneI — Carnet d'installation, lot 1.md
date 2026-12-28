@@ -3806,7 +3806,7 @@ Gwenview ouvre les images à la place de Firefox (D438).
 - [x] Gwenview 26.12 lancé depuis les paquets extraits, dans un compositeur imbriqué, configuration jetable : molette, flèches, pages, `I`,
   `F4`, plein écran noir, métadonnées d'une photo, JPEG, AVIF, HEIC, JPEG XL et TIFF
 - [ ] RAW, faute de fichier d'essai
-- [ ] Installé, validé à l'écran par JuneI
+- [x] Installé, validé à l'écran par JuneI le 28 décembre 2026
 
 ## Recette de sortie du lot 2
 
