@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.56. Historique en fin de document.
+Version 2.57. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -395,7 +395,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) |
 | L3-27 | B | Écrit | Écouteurs LE Audio seuls, à éprouver avec un appareil (suite de L2-57, D343) — l'exécutable d'appairage force le transport `bredr` pour tout appareil audio (D107), si bien que des écouteurs qui ne parlent que LE Audio restent introuvables ; choisir le transport exige de lire les services annoncés par l'appareil, sans jamais appairer en LE un appareil double comme le Bose NC 700 ; JuneI n'en a pas et n'en prévoit pas : la ligne attend un appareil pour l'épreuve |
 | L3-28 | B | Écrit | « Coup d'œil » — aperçu en grand du fichier sélectionné à la barre d'espace, à la manière de macOS (D433) ; `Espace` ouvre aujourd'hui le volet d'aperçu de Dolphin |
-| L3-29 | B | Configuré | Fenêtres de fichiers GTK (« Enregistrer sous », « Sélectionner un fichier ») — **fait (D436), le 27 décembre 2026, recette à l'écran en attente** : police de l'interface, dossiers à la teinte, lieux pleins à l'accent, types de fichiers de Breeze ; une fenêtre ouverte suit la teinte |
+| L3-29 | B | Configuré | Fenêtres de fichiers GTK (« Enregistrer sous », « Sélectionner un fichier ») — **fait (D436), recette validée à l'écran le 28 décembre 2026** : police de l'interface, dossiers à la teinte, lieux pleins à l'accent, types de fichiers de Breeze ; une fenêtre ouverte suit la teinte |
 
 ## Backlog — lots 4 et 5
 
@@ -615,6 +615,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.54 | 2026-12-27 | L3-11 fait (D432) : kitty, terminal définitif |
 | 2.55 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; ajout de L3-28, « Coup d'œil », et de L3-29, fenêtres de fichiers GTK ; L4-11 précisé ; 219 éléments |
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
+| 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
 | 2.21 | 2026-12-14 | Statuts périmés corrigés : recette du mode réduit notée pour L2-06, L2-07 et L2-47 (4 novembre 2026, D115), fusion de L2-11 (PR #42), recette de L2-53 et L2-57 (6 décembre 2026, PR #97) |

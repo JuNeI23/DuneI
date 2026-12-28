@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.22. Historique en fin de document.
+Version 2.23. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3728,7 +3728,7 @@ Si les dossiers redeviennent bleus, comparer `gsettings get org.gnome.desktop.in
 - [x] De nuit avec les réglages réels, de jour avec un thème rendu à part, sur une fenêtre de fichiers GTK 3
 - [x] Bascule d'une fenêtre ouverte d'un thème d'icônes à l'autre
 - [x] Dans Firefox, par JuneI, le 28 décembre 2026 : style des fenêtres et police
-- [ ] Hauteur réduite, à confirmer par JuneI
+- [x] Hauteur réduite, validée par JuneI le 28 décembre 2026
 
 ## Recette de sortie du lot 2
 
@@ -3920,6 +3920,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.20 | 2026-12-27 | kitty, terminal définitif (L3-11, D432) |
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
+| 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |

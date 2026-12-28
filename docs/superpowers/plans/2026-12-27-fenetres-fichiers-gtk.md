@@ -26,5 +26,5 @@
   et textes, vide sans Breeze ; `sorties.calculer` en fait des sorties de cible `icones` ; `recharger` reçoit
   `theme_icones` et règle `icon-theme` ; `gtk.emit_gtk3_theme` colore la colonne.
 - [x] **3. Pose.** `deploy.plan_icones` lie `DuneI-GTK`, règle `font-name` et respecte le thème du démon.
-- [ ] **4. Vérification.** Essais ciblés, `make install`, capture du vrai portail de jour et de nuit, suite complète une
+- [x] **4. Vérification.** Essais ciblés, `make install`, capture du vrai portail de jour et de nuit, suite complète une
   fois, documentation, recette de JuneI, PR.
