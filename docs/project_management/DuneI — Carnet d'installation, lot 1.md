@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.23. Historique en fin de document.
+Version 2.24. Historique en fin de document.
 
 Socle amorçable.
 
@@ -874,6 +874,12 @@ paquets en attente et la date de la dernière mise à jour complète réussie. L
 paquet à pastille avant la cloche dès qu'un paquet sensible attend, ou après quatre jours sans mise à jour
 complète ; un clic ouvre `dunei-maj --attendre` dans un terminal flottant centré, qui attend Entrée à la fin.
 Le délai, les motifs sensibles et la taille du terminal sont dans la section `[maj]` de `tokens.toml`.
+
+**Bloquer un paquet cassé.** Le 26 décembre 2026, `linux-firmware-atheros` 20261224-1 a coupé la carte Wi-Fi de `caladan` (Qualcomm
+QCNFA765, pilote `ath11k_pci`). JuneI est revenu à la 20261124-1 par `sudo pacman -U` sur le fichier du cache. Pour qu'aucune mise à jour ne le
+repose, le nom du paquet s'inscrit à la main dans `/etc/pacman.conf`, propre à la machine : `IgnorePkg = linux-firmware-atheros`. `pacman`
+bloque un nom et non une version : à la parution d'une version suivante, retirer la ligne, puis mettre à jour en gardant l'ancien fichier sous la
+main. `pacman -Qu` montre le paquet avec la mention `[ignored]`.
 
 **Les miroirs (L2-39, D378).** `reflector.timer`, activé par `make install`, réécrit chaque semaine
 `/etc/pacman.d/mirrorlist` d'après l'état des miroirs publié par archlinux.org (environ 0,5 Mo, sans mesure de
@@ -3730,6 +3736,40 @@ Si les dossiers redeviennent bleus, comparer `gsettings get org.gnome.desktop.in
 - [x] Dans Firefox, par JuneI, le 28 décembre 2026 : style des fenêtres et police
 - [x] Hauteur réduite, validée par JuneI le 28 décembre 2026
 
+## L'éditeur de texte — L3-13
+
+KWrite ouvre les fichiers texte à la place de LibreOffice Writer (D437). Il vient avec le paquet `kate`.
+
+### Ce qui est posé
+
+| Élément | Écrit par | Rôle |
+| --- | --- | --- |
+| paquet `kate` | `make paquets` | KWrite, et Kate, masquée du lanceur |
+| `/etc/xdg/kwriterc` | `make install` | chemin du fichier affiché, ni miniature du texte ni barre de défilement inutile |
+| `/etc/xdg/hyprland-mimeapps.list` | `make install` | texte, Markdown, journaux, JSON, TOML et YAML ouverts par KWrite |
+| `/usr/local/share/kxmlgui5/kwrite/kateui.rc` | `make install` | une seule barre, en icônes, menu compris |
+| `/usr/local/share/applications/org.kde.kate.desktop` | `make install` | masque Kate |
+| `~/.local/share/org.kde.syntax-highlighting/themes/dunei-*.theme` | `make install` | un thème de coloration par thème et par teinte permise, 150 en tout |
+| `~/.local/share/kwrite/anonymous.katesession` | `make install`, s'il manque | menu masqué au premier lancement ; KWrite le tient ensuite à jour |
+
+### Le suivi des couleurs
+
+Une fenêtre ouverte relit la palette au signal du démon de thème, mais jamais les fichiers de thème. Elle choisit, parmi les thèmes chargés à son
+démarrage, celui dont le fond et la sélection valent exactement ceux de `kdeglobals`. C'est pourquoi toutes les teintes sont posées d'avance, et
+pourquoi le démon n'a rien à écrire. Un changement de `tokens.toml` demande `make install`, puis de rouvrir KWrite.
+
+### Dépannage
+
+- **Fond gris `#232629`** : aucun thème ne correspond à la palette. Relancer `make install`, et vérifier que « Sélection automatique du thème »
+  est active dans les réglages de KWrite.
+- **Barre de menu revenue** : `Ctrl+M` la masque, et KWrite s'en souvient.
+
+### Recette
+
+- [x] KWrite 26.12 lancé depuis les paquets extraits, configuration jetable : bascule d'une fenêtre ouverte entre les trois thèmes et quatre teintes, couleurs comparées au pixel
+- [x] Menu toujours masqué après fermeture
+- [x] Installé, validé à l'écran par JuneI le 28 décembre 2026
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3921,6 +3961,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
+| 2.24 | 2026-12-28 | Éditeur de texte : KWrite (L3-13, D437) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |

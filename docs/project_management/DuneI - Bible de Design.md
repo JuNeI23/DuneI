@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.90. Historique en fin de document.
+Document normatif. Version 0.91. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -750,6 +750,10 @@ configuration tient dans un fichier texte versionné : la famille dominante n'ap
 **Le gestionnaire de fichiers est Dolphin** (L3-12, D433), de la famille dominante. Barre réduite à précédent, suivant, chemin, recherche
 et menu ; volet d'aperçu à la barre d'espace.
 
+**L'éditeur de texte est KWrite** (L3-13, D437), de la famille dominante. Une seule barre, en icônes, menu compris ; le chemin du fichier
+dessous, puisque les fenêtres n'ont pas de titre. La coloration syntaxique prend les cinq premières couleurs de la palette catégorielle,
+et l'accent n'y sert qu'à la sélection. Le code reste l'affaire de Code - OSS.
+
 ### Les trous inévitables
 
 Trois catégories majeures n'appartiennent à aucune famille, et aucune thématisation ne les rattrapera complètement.
@@ -1080,6 +1084,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.88 | 2026-12-27 | Chapitre 12 : kitty, exception écrite à la famille dominante pour le terminal (L3-11, D432) |
 | 0.89 | 2026-12-27 | Chapitre 12 : Dolphin ; icônes des applications KDE, colonne pleine à l'accent (L3-12, D433, D434) |
 | 0.90 | 2026-12-27 | Icônes et police des applications GTK, accordées à Dolphin (L3-29, D436) |
+| 0.91 | 2026-12-28 | Chapitre 12 : KWrite est l'éditeur de texte, coloration syntaxique tirée de la palette catégorielle (L3-13, D437) |
 | 0.82 | 2026-12-20 | Chapitre 9 : le curseur système, Bibata Modern au jour (Classic) et à la nuit (Ice), attente de macOS dans l'anneau de Bibata, taille 24, changement au passage de la vague (L2-43, D400, D401) |
 | 0.75 | 2026-12-14 | Localiser le pointeur (L2-36) : ligne « Halo du pointeur » de la couche 3, overlay contextuel au ressort `spectacle`, calque `dunei-pointeur`, ondes à l'accent sur liseré, anneau unique en mouvement réduit ; chapitre 6, le registre `spectacle` nomme les ondes du halo (D375) |
 | 0.74 | 2026-12-13 | Ombre de la fenêtre active (L2-35) : chapitre 5, une ombre en couche 1 ne dit que le focus, table des niveaux comprise ; chapitre 7, le modificateur `inactive` n'est plus le seul repère, l'ancienne phrase contraire retirée ; chapitre 8, couches 1 et 2, ombre marquée de la fenêtre active et légère des autres ; annexe A, l'interdit de l'ombre en couche 1 réécrit ; annexe C, ombre de la gouttière et flou de la couche 1 fermés ; annexe E, lignes « Fenêtre tuilée » et « Fenêtre flottante », jetons `window.shadow` (D374) |

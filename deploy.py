@@ -37,6 +37,9 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   Firefox et les applications GTK sous portail) sont réglés par gsettings s'ils diffèrent. Sans gsettings,
   une note le signale (L4-12). Un icon-theme déjà posé par le démon de thème (<gtk_theme>-A ou -B) est gardé, et
   font-name reçoit la police de l'interface, à la taille de kdeglobals (L3-29).
+- syntaxe : les thèmes de coloration de KWrite, un par thème et par teinte permise, sont écrits sous
+  $XDG_DATA_HOME/org.kde.syntax-highlighting/themes/ ; ceux que DuneI ne produit plus sont retirés, les autres fichiers
+  du dossier restent. kwrite/anonymous.katesession, où KWrite garde l'état de ses barres, est créé menu masqué s'il manque (L3-13).
 - polices : chaque police de polices/ (Fraunces, variable, livrée avec sa licence OFL : D239) est copiée vers
   $XDG_DATA_HOME/fonts/dunei/ (~/.local/share/fonts/dunei par défaut), dossier propre à DuneI, puis le cache
   fontconfig de ce dossier est rafraîchi par fc-cache s'il existe et si une copie a eu lieu.
@@ -107,6 +110,8 @@ from pathlib import Path
 import atelier
 import generate_curseurs
 from atelier import bin_home
+from dunei_theme.emitters import syntaxe
+from dunei_theme.model import load
 
 REPO = Path(__file__).resolve().parent
 ENTRY = "config/hypr/hyprland.lua"            # Point d'entrée, lié sous hypr/hyprland.lua.
@@ -138,6 +143,9 @@ COQUE = (("motion.json", "GÉNÉRÉ depuis motion.toml", "motion"),
          ("vague.frag.qsb", None, "shaders"))
 BUREAU = "bureau.json"                                       # État du fond du bureau lu par la coque, sous dunei/ (L2-08).
 BUREAU_ORIGINES = ("theme", "fond")                          # Origines reconnues : suit le thème, ou fond choisi (préservé).
+SYNTAXE = ("org.kde.syntax-highlighting", "themes")          # Thèmes de coloration, sous $XDG_DATA_HOME (L3-13).
+# État des barres de KWrite, sous $XDG_DATA_HOME : absent, KWrite montre son menu quel que soit kwriterc (L3-13).
+SESSION_KWRITE = (("kwrite", "anonymous.katesession"), "[MainWindow0 Settings]\nMenuBar=Disabled\n")
 SYSTEME = "systeme"                                          # Arborescence copiée sous la racine du système.
 SYSTEM_MARK = "Posé par DuneI"                               # Marque de deuxième ligne d'un fichier système.
 SERVICE = "hypridle.service"                                 # Service de l'échelle d'inactivité, redémarré si hypridle.conf change.
@@ -682,6 +690,28 @@ def plan_polices(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     if copies and shutil.which("fc-cache"):
         actions.append(("fc-cache", dossier))
     return actions, err
+
+
+def plan_syntaxe(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
+    """Inspection des thèmes de coloration et de l'état initial de KWrite, sans aucune modification (L3-13).
+
+    Entrées : repo — racine du dépôt ; home — dossier de configuration racine, inutilisé.
+    Sortie : (("syntaxe", dossier, {nom : texte à écrire}, [fichiers périmés]) si le jeu posé diffère, puis création de
+             anonymous.katesession s'il manque ; erreurs).
+    Erreurs : aucune exception ; tokens.toml absent, invalide ou incomplet, dossier ou fichier illisible deviennent des messages.
+    Dépendances : syntaxe.jeu, model.load, data_home, _plan_texte, SYNTAXE, SESSION_KWRITE.
+    """
+    dossier = data_home(os.environ).joinpath(*SYNTAXE)
+    try:
+        voulu = syntaxe.jeu(load(repo / "tokens.toml"))
+        pose = {f.name: f.read_text(encoding="utf-8") for f in dossier.glob(f"{syntaxe.PREFIXE}*.theme")}
+    except (OSError, ValueError, KeyError, IndexError) as e:
+        return [], [f"thèmes de coloration de KWrite : {e!r}"]
+    ecrits = {n: t for n, t in voulu.items() if pose.get(n) != t}
+    perimes = [dossier / n for n in sorted(pose.keys() - voulu.keys())]
+    chemin, texte = SESSION_KWRITE
+    a, err = _plan_texte(data_home(os.environ).joinpath(*chemin), lambda t: texte if t is None else None)
+    return ([("syntaxe", dossier, ecrits, perimes)] if ecrits or perimes else []) + a, err
 
 
 def plan_applis(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -1244,7 +1274,7 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
 
 
 NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible", "navigateur-absent")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
-DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "curseurs": plan_curseurs, "polices": plan_polices, "applis": plan_applis, "navigateur": plan_navigateur,
+DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "curseurs": plan_curseurs, "syntaxe": plan_syntaxe, "polices": plan_polices, "applis": plan_applis, "navigateur": plan_navigateur,
                 "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "theme": plan_theme, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
                 "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier). theme suit
 # services, qui a posé les liens de bin et installé l'unité du démon, et précède les fichiers système.
@@ -1288,6 +1318,7 @@ def describe(action: tuple) -> str:
         "theme": "appliquer le thème ({0})",
         "theme-echec": "{0} a échoué : le thème n'est pas appliqué ; voir journalctl --user -u {0}, puis relancer make install",
         "ecrire": "écrire {0}",
+        "syntaxe": "mettre à jour les thèmes de coloration de KWrite dans {0}",
         "gsettings": "régler {0} {1} à {2}",
         "gsettings-absent": "gsettings introuvable ou muet : le thème d'icônes {0} et les barres sans boutons ne sont pas déclarés à GSettings (les settings.ini GTK les déclarent déjà)",
         "switch": "conserver {1} sous le nom {2}, puis lier {1} à {0}",
@@ -1384,6 +1415,12 @@ def apply(actions: list[tuple]) -> None:
                 atelier.NOTES_APPLIQUEES.append(("theme-echec", args[0]))
         elif kind == "gsettings":
             subprocess.run(["gsettings", "set", *args], check=True)
+        elif kind == "syntaxe":
+            args[0].mkdir(parents=True, exist_ok=True)
+            for nom, texte in args[1].items():
+                (args[0] / nom).write_text(texte, encoding="utf-8")
+            for perime in args[2]:
+                perime.unlink(missing_ok=True)
         elif kind == "fc-cache":
             subprocess.run(["fc-cache", str(args[0])], check=True)
         elif kind == "link":

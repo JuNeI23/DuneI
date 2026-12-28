@@ -9047,3 +9047,17 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 
 *Touché : `dunei_theme/emitters/icones_gtk.py`, `dunei_theme/emitters/gtk.py`, `dunei_theme/appliquer/`, `generate_icones.py`,
 `icones/correspondances.toml`, `tokens.toml`, `deploy.py`, bible, carnet, backlog, notes de direction.*
+
+### D437 · KWrite est l'éditeur de texte, avec un thème de coloration par teinte
+
+28 décembre 2026 · L3-13, choix de JuneI.
+
+- **Décision.** KWrite ouvre les fichiers texte, Markdown, JSON, TOML et YAML, que LibreOffice Writer ou Firefox prenaient ou que rien n'ouvrait.
+  Une seule barre, en icônes ; le chemin du fichier dessous. Kate, livrée dans le même paquet, est masquée du lanceur.
+- **Raison.** KWrite est de la famille coopérative (bible, chapitre 12) : il prend nos couleurs, nos polices et nos icônes comme Dolphin.
+- **Écartées.** Kate, qui double Code - OSS ; GNOME Text Editor, plus léger, mais à la géométrie figée.
+- **Coloration.** `make install` pose 150 thèmes, un par thème et par teinte permise. KWrite ne relit jamais un fichier de thème dans une fenêtre
+  ouverte : un thème unique réécrit par le démon l'aurait fait retomber sur le gris de Breeze à chaque changement de fond.
+- **Limite.** Ces 150 thèmes apparaissent dans le menu des thèmes de KWrite, où il n'y a rien à choisir : la sélection est automatique.
+
+*Touché : `dunei_theme/emitters/syntaxe.py`, `deploy.py`, `systeme/`, `paquets.toml`, bible, carnet, backlog, notes de direction.*
