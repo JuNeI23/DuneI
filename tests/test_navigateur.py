@@ -1,4 +1,4 @@
-"""Navigateur (L3-20) — politique de Firefox, feuilles de style et pose dans le profil par défaut."""
+"""Navigateur (L3-20) — politique de Firefox, feuilles de style, pose dans le profil par défaut et association des PDF."""
 
 import json
 import os
@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import deploy
+from tests.test_fichiers import XDG, ini
 
 ROOT = Path(__file__).resolve().parent.parent
 POLITIQUE = ROOT / "systeme/etc/firefox/policies/policies.json"
@@ -126,6 +127,14 @@ class PoseTest(unittest.TestCase):
         err = deploy.plan_navigateur(ROOT, self.cfg)[1]
         self.assertEqual(len(err), 1)
         self.assertIn(str(etranger), err[0])
+
+
+class AssociationTest(unittest.TestCase):
+    """Documents confiés au navigateur."""
+
+    def test_pdf(self):
+        """Les PDF vont à Firefox (L3-15), jamais à LibreOffice Draw, qui les revendique aussi."""
+        self.assertEqual(ini(XDG / "hyprland-mimeapps.list")["Default Applications"]["application/pdf"], "firefox.desktop")
 
 
 if __name__ == "__main__":

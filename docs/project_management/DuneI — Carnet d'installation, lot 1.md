@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.25. Historique en fin de document.
+Version 2.26. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3808,6 +3808,15 @@ Gwenview ouvre les images à la place de Firefox (D438).
 - [ ] RAW, faute de fichier d'essai
 - [x] Installé, validé à l'écran par JuneI le 28 décembre 2026
 
+## Le lecteur de documents — L3-15
+
+Les PDF s'ouvrent dans Firefox (D439), sans paquet de plus. L'association est posée par `make install` dans
+`/etc/xdg/hyprland-mimeapps.list` ; sans elle, LibreOffice Draw pourrait les prendre. Pour la vérifier :
+
+    xdg-mime query default application/pdf    # firefox.desktop
+
+EPUB, DjVu et PostScript n'ont pas d'application par défaut.
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3999,6 +4008,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
+| 2.26 | 2026-12-28 | Lecteur de documents : Firefox, association des PDF (L3-15, D439) |
 | 2.25 | 2026-12-28 | Visionneuse d'images : Gwenview (L3-14, D438) |
 | 2.24 | 2026-12-28 | Éditeur de texte : KWrite (L3-13, D437) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
