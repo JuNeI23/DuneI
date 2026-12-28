@@ -9089,3 +9089,17 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** EPUB, DjVu et PostScript n'ont pas d'application par défaut.
 
 *Touché : `systeme/etc/xdg/hyprland-mimeapps.list`, `tests/test_navigateur.py`, bible, carnet, backlog, notes de direction.*
+
+### D440 · Ark est le gestionnaire d'archives
+
+28 décembre 2026 · L3-16, choix de JuneI.
+
+- **Décision.** Ark ouvre les archives, que rien n'ouvrait. Un double-clic montre leur contenu, un second l'aperçu d'un fichier, sans rien
+  extraire. Dolphin gagne « Extract » et « Compress » au clic droit. La barre se réduit à extraire, aperçu, rechercher, informations et menu.
+- **Raison.** JuneI veut voir le contenu et extraire facilement. Ark est de la famille coopérative (bible, chapitre 12) et s'intègre à Dolphin.
+- **Écartées.** File Roller, à la géométrie figée et dont l'extension vise Nautilus ; LXQt Archiver, Xarchiver et Engrampa, hors de la
+  famille dominante, sans gain.
+- **Formats.** `7zip` et `unrar` s'ajoutent pour les 7z et les RAR. `unrar` n'est pas libre, mais il est l'outil de l'éditeur du format.
+- **Limites.** Ark ne crée pas de RAR. La fenêtre d'aperçu garde son menu, et un PDF s'y ouvre dans Firefox, faute de lecteur intégré.
+
+*Touché : `systeme/`, `paquets.toml`, `tests/test_archives.py`, bible, carnet, backlog, notes de direction.*

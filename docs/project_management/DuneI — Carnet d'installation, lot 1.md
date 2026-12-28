@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.26. Historique en fin de document.
+Version 2.27. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3817,6 +3817,41 @@ Les PDF s'ouvrent dans Firefox (D439), sans paquet de plus. L'association est po
 
 EPUB, DjVu et PostScript n'ont pas d'application par défaut.
 
+## Le gestionnaire d'archives — L3-16
+
+Ark montre et extrait les archives (D440).
+
+### Ce qui est posé
+
+| Élément | Écrit par | Rôle |
+| --- | --- | --- |
+| paquet `ark` | `make paquets` | le gestionnaire, et les menus « Extract » et « Compress » de Dolphin |
+| paquets `7zip` et `unrar` | `make paquets` | les formats 7z et RAR ; `unrar` est gratuit mais non libre, et ne fait que lire |
+| `/etc/xdg/arkrc` | `make install` | panneau d'informations fermé, aperçu au double-clic, extraction dans un dossier propre à l'archive |
+| `/etc/xdg/hyprland-mimeapps.list` | `make install` | ZIP, 7z, RAR, tar et leurs compressions ouverts par Ark |
+| `/usr/local/share/kxmlgui5/ark/ark_part.rc` | `make install` | barre réduite |
+
+### Les gestes
+
+| Geste | Effet |
+| --- | --- |
+| double-clic sur l'archive, dans Dolphin | son contenu |
+| double-clic sur un fichier de la liste, ou `Ctrl+P` | son aperçu ; un PDF s'ouvre dans Firefox |
+| clic droit dans Dolphin, « Extract », « Extract here » | extraction à côté de l'archive |
+| `Ctrl+E`, ou premier bouton de la barre | extraction de la sélection, ou de tout, vers un dossier choisi |
+
+### Dépannage
+
+- **Le panneau d'informations revient** : Ark retient son dernier état dans `~/.config/arkrc`. La clé `showInfoPanel` de sa documentation
+  est sans effet en 26.12 ; seule `ShowSidebar`, dans `[General]`, compte.
+
+### Recette
+
+- [x] Ark 26.12 lancé depuis les paquets extraits, dans un compositeur imbriqué, configuration jetable : contenu d'un ZIP, d'un 7z, d'un
+  tar.xz et d'un RAR, aperçu d'un texte et d'une image, fenêtre d'extraction, extraction d'un 7z et d'un RAR en ligne de commande, menu
+  « Extract » présent dans Dolphin
+- [ ] Installé, validé à l'écran par JuneI : « Extract here » au clic droit
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -4008,6 +4043,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
+| 2.27 | 2026-12-28 | Gestionnaire d'archives : Ark (L3-16, D440) |
 | 2.26 | 2026-12-28 | Lecteur de documents : Firefox, association des PDF (L3-15, D439) |
 | 2.25 | 2026-12-28 | Visionneuse d'images : Gwenview (L3-14, D438) |
 | 2.24 | 2026-12-28 | Éditeur de texte : KWrite (L3-13, D437) |

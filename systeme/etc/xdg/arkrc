@@ -1,0 +1,15 @@
+# Réglages par défaut d'Ark.
+# Posé par DuneI (make install) : ceux de JuneI, dans ~/.config/arkrc, gardent la priorité (L3-16).
+[MainWindow]
+MenuBar=Disabled
+
+# Le panneau d'informations est fermé : la liste occupe toute la largeur. La clé showInfoPanel, que montre ark.kcfg, est sans
+# effet dans Ark 26.12, dont la fenêtre ne lit que ShowSidebar.
+[General]
+ShowSidebar=false
+# Double-clic sur un fichier de l'archive : son aperçu, sans extraction.
+defaultOpenAction=Preview
+
+# Une archive à plusieurs éléments est extraite dans son propre dossier.
+[Extraction]
+extractToSubfolder=true
