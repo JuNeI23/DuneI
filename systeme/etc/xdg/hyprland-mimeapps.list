@@ -1,4 +1,10 @@
 # Applications par défaut de DuneI, session Hyprland.
-# Posé par DuneI (make install) : un choix fait dans « Ouvrir avec » s'écrit dans ~/.config/mimeapps.list et l'emporte (L3-12).
+# Posé par DuneI (make install) : un choix fait dans « Ouvrir avec » s'écrit dans ~/.config/mimeapps.list et l'emporte (L3-12, L3-13).
 [Default Applications]
 inode/directory=org.kde.dolphin.desktop
+text/plain=org.kde.kwrite.desktop
+text/markdown=org.kde.kwrite.desktop
+text/x-log=org.kde.kwrite.desktop
+application/json=org.kde.kwrite.desktop
+application/toml=org.kde.kwrite.desktop
+application/yaml=org.kde.kwrite.desktop

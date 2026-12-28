@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.49. Historique en fin de document.
+Version 2.50. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -915,6 +915,10 @@ l'accent. Une fenêtre ouverte suit un changement de teinte. Ce style vaut pour 
 l'interface de Firefox. À la demande de JuneI, ces fenêtres flottent au centre et n'occupent plus que 60 % de l'écran au maximum. JuneI a
 validé l'ensemble à l'écran le 28 décembre 2026. Prochaine étape : l'éditeur de texte (L3-13), par la grille du chapitre 12.
 
+L'éditeur de texte est KWrite (L3-13, D437). Il remplace LibreOffice Writer à l'ouverture d'un fichier texte, avec une barre réduite et une
+coloration syntaxique à la teinte du fond d'écran, qu'une fenêtre ouverte suit à chaud. Prochaine étape : la recette à l'écran par JuneI, puis
+la visionneuse d'images (L3-14), par la même grille.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -965,6 +969,7 @@ validé l'ensemble à l'écran le 28 décembre 2026. Prochaine étape : l'édite
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
+| 2.50 | 2026-12-28 | L3-13 fait (D437), recette à l'écran en attente ; prochaine étape : cette recette, puis la visionneuse d'images (L3-14) |
 | 2.13 | 2026-12-14 | Six statuts périmés du backlog corrigés (L2-06, L2-07, L2-47, L2-11, L2-53, L2-57) ; prochaine étape : L2-36, choisi par JuneI |
 | 2.12 | 2026-12-13 | L2-35 fait (D374) : ombre marquée de la fenêtre active, légère des autres ; flou des tuiles translucides clos sans code ; recette validée à l'écran ; prochaine étape : l'élément suivant du lot 2, à choisir par JuneI |
 | 2.11 | 2026-12-13 | Reliquat de L2-33 (D373) : recette validée à l'écran, PR #104 fusionnée ; prochaine étape : L2-35 |

@@ -1,0 +1,7 @@
+# Entrée de bureau de Kate, masquée.
+# Posé par DuneI (make install) : livrée dans le même paquet que KWrite, elle n'apparaît pas dans le lanceur (L3-13).
+[Desktop Entry]
+Type=Application
+Name=Kate
+Exec=kate %U
+NoDisplay=true

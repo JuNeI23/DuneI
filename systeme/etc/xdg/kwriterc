@@ -1,0 +1,10 @@
+# Réglages par défaut de KWrite.
+# Posé par DuneI (make install) : ceux de JuneI, dans ~/.config/kwriterc, gardent la priorité (L3-13).
+# Le chemin du fichier s'affiche sous la barre : aucune fenêtre n'a de barre de titre.
+[General]
+Show Url Nav Bar=true
+
+# Ni aperçu miniature du texte, ni barre de défilement quand tout tient dans la fenêtre.
+[KTextEditor View]
+Scroll Bar MiniMap=false
+Show Scrollbars=1
