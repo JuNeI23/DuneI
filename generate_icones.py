@@ -28,6 +28,7 @@ COULEUR_REPLI = "#bebebe"
 # Thème des applications KDE : dossier de nos pictogrammes de lieux, taille maximale où ils servent, puis dossiers colorés de
 # Breeze au-delà, lus sur place par un lien. KDE arrondit l'échelle 1,25 à 2 : les 22 px de la colonne en demandent 44 (L3-12).
 LIEUX, LIEUX_MAX = "lieux", 47
+LIEUX_GTK = "lieux_gtk"  # Groupe de la table réservé aux applications GTK (L3-29).
 BREEZE = Path("/usr/share/icons/breeze-dark")
 BREEZE_TAILLES = {"places/48": 48, "places/64": 64, "places/96": 96, "devices/64": 64}
 # Breeze donne au Bureau une image multicolore : en grand, il reçoit son dossier, à la teinte de DuneI.
@@ -36,6 +37,8 @@ GRANDS = {"user-desktop": "places/96/folder-desktop"}
 CORBEILLES, DOSSIER_CORBEILLE = ("user-trash", "user-trash-full"), Path("icones/breeze/dossier-corbeille.svg")
 # Cadre des pictogrammes de lieux : une marge autour du glyphe, pour qu'il ne pèse pas plus que son libellé.
 CADRE_LIEUX = "-20 -20 296 296"
+# Types de fichiers de Breeze, repris par le thème des applications GTK (L3-29).
+TYPES = BREEZE / "mimetypes/64"
 
 
 def index_kde(nom: str, herite: list[str]) -> str:
@@ -51,6 +54,19 @@ def index_kde(nom: str, herite: list[str]) -> str:
     dossiers = {LIEUX: f"Size=22\nMinSize=8\nMaxSize={LIEUX_MAX}\n", "grands": f"Size=96\nMinSize={LIEUX_MAX + 1}\nMaxSize=256\n"} | tailles
     return (index_theme(nom, herite).replace("Directories=symbolic", "Directories=" + ",".join(["symbolic", *dossiers]))
             + "".join(f"\n[{d}]\n{corps}Type=Scalable\n" for d, corps in dossiers.items()))
+
+
+def index_gtk(nom: str, herite: list[str]) -> str:
+    """Contenu du fichier index.theme des applications GTK.
+
+    Entrées : nom — nom du thème ; herite — thèmes parents, par ordre de priorité.
+    Sortie : texte du fichier, avec les lieux pleins (dossier LIEUX) et les types de fichiers de Breeze (« types »).
+    Erreurs : aucune. Dépendances : LIEUX.
+    """
+    return (f"[Icon Theme]\nName={nom}\nComment=Lieux pleins de DuneI et types de fichiers de Breeze\n"
+            f"Inherits={','.join(herite)}\nDirectories={LIEUX},types\n"
+            f"\n[{LIEUX}]\nSize=16\nMinSize=8\nMaxSize=512\nType=Scalable\n"
+            "\n[types]\nSize=64\nMinSize=8\nMaxSize=512\nType=Scalable\n")
 
 
 def index_theme(nom: str, herite: list[str]) -> str:
@@ -164,17 +180,17 @@ def recolorable_kde(svg: str) -> str:
 
 
 def generer(repo: Path, sortie: Path) -> list[Path]:
-    """Écrit le thème d'icônes sous sortie/<nom du thème>, et celui des applications KDE à côté (L3-12).
+    """Écrit le thème d'icônes sous sortie/<nom du thème>, et ceux des applications KDE (L3-12) et GTK (L3-29) à côté.
 
     Entrées : repo — racine du dépôt (tokens.toml, table et SVG) ; sortie — dossier parent des thèmes.
-    Sortie : chemins des fichiers écrits, index.theme en tête, les SVG dans l'ordre alphabétique des noms, puis l'index.theme du thème KDE.
+    Sortie : chemins des fichiers écrits, index.theme en tête, les SVG dans l'ordre alphabétique des noms, puis les fichiers du thème GTK et l'index.theme du thème KDE.
     Les glyphes hors Phosphor (section [externes]) donnent la même image, monochrome, aux deux variantes.
     Erreurs : TypeError si une entrée compose plus de deux glyphes ; FileNotFoundError dont le message nomme le SVG source manquant ; OSError, ValueError (table,
               tokens.toml) en cas de lecture impossible. Dépendances : phosphor.charger, phosphor.externes,
               phosphor.nom_fichier, monochrome, recolorable, composer.
     """
     icones = tomllib.loads((repo / "tokens.toml").read_text(encoding="utf-8")).get("icons", {})
-    manquantes = [k for k in ("xdg_theme", "xdg_inherits", "kde_theme", "kde_inherits") if k not in icones]
+    manquantes = [k for k in ("xdg_theme", "xdg_inherits", "kde_theme", "kde_inherits", "gtk_theme") if k not in icones]
     if manquantes:
         raise ValueError(f"tokens.toml : section [icons] absente ou incomplète, clé(s) manquante(s) : {', '.join(manquantes)}")
     nom = icones["xdg_theme"]
@@ -219,7 +235,17 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     for lieu in CORBEILLES:
         ecrits.append(kde / "grands" / f"{lieu}.svg")
         ecrits[-1].write_text((repo / DOSSIER_CORBEILLE).read_text(encoding="utf-8"), encoding="utf-8")
-    for lieu in sorted(tomllib.loads((repo / TABLE).read_text(encoding="utf-8")).get(LIEUX, {})):
+    gtk = sortie / icones["gtk_theme"]
+    shutil.rmtree(gtk, ignore_errors=True)
+    (gtk / LIEUX).mkdir(parents=True)
+    (gtk / "types").symlink_to(TYPES)
+    ecrits.append(gtk / "index.theme")
+    ecrits[-1].write_text(index_gtk(gtk.name, [nom, *icones["xdg_inherits"]]), encoding="utf-8")
+    table = tomllib.loads((repo / TABLE).read_text(encoding="utf-8"))
+    for lieu in sorted({**table.get(LIEUX, {}), **table.get(LIEUX_GTK, {})}):
+        ecrits.append(gtk / LIEUX / f"{lieu}-symbolic.svg")
+        ecrits[-1].write_text(contenus[f"{lieu}-fill-symbolic.svg"], encoding="utf-8")
+    for lieu in sorted(table.get(LIEUX, {})):
         ecrits.append(kde / LIEUX / f"{lieu}.svg")
         ecrits[-1].write_text(recolorable_kde(contenus[f"{lieu}-fill-symbolic.svg"]), encoding="utf-8")
     (kde / "index.theme").write_text(index_kde(kde.name, icones["kde_inherits"]), encoding="utf-8")

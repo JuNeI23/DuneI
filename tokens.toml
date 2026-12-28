@@ -662,6 +662,9 @@ sensibles = ["linux", "linux-lts", "linux-zen", "linux-hardened", "linux-firmwar
              "glibc", "systemd"]  # motifs (glob) des paquets qui montrent l'avis aussitôt, sans attendre le délai
 terminal = [860, 540]         # largeur et hauteur du terminal flottant de dunei-maj, en px logiques
 
+[fichiers]                    # fenêtres du portail GTK : ouvrir, enregistrer sous (L3-29)
+part_max = [0.6, 0.6]         # largeur et hauteur maximales, en part de l'écran ; GTK mémorise la dernière taille, même démesurée
+
 [encart]                      # encart des pastilles de fenêtre, révélé par la gouttière (L2-42) ; lus sous Theme.encart.*
 bande = 8                     # épaisseur d'une zone de révélation, en px logiques : la gouttière extérieure (gaps_out)
 haut = 96                     # longueur de la bande haute, comptée depuis le coin haut gauche de la fenêtre
@@ -800,6 +803,9 @@ xdg_inherits = ["Adwaita", "breeze-dark", "hicolor"]
 # et suivent l'accent, alors que KDE agrandit les images de 16 px d'Adwaita (L3-12).
 kde_theme = "DuneI-KDE"
 kde_inherits = ["breeze-dark", "Adwaita", "hicolor"]
+# Applications GTK : lieux pleins et types de fichiers de Breeze, par-dessus DuneI. Le démon de thème en dérive deux thèmes
+# alternés, suffixés -A et -B, qui portent les dossiers à la teinte (L3-29).
+gtk_theme = "DuneI-GTK"
 
 # ---------------------------------------------------------------------------
 # Icônes-OBJET — dossiers, disques, paquets, types de fichiers génériques.

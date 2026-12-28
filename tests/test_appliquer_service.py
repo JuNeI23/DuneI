@@ -16,6 +16,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "config" / "bin" / "dunei-theme-appliquer"
@@ -229,11 +230,16 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual((apres["teinte"], apres["empreinte"]), (avant["teinte"], cle))
 
     def test_main_sans_argument_ne_sort_pas_en_2(self):
-        """main(env), sans args, ne confond pas le défaut () avec un argument inconnu."""
+        """main(env), sans args, ne confond pas le défaut () avec un argument inconnu.
+
+        L'appel a lieu dans ce processus : son PATH est remplacé par les faux outils, sans quoi le vrai gsettings recevrait
+        les thèmes de l'essai (constaté à L3-29).
+        """
         sys.path.insert(0, str(ROOT))
         from dunei_theme.appliquer.__main__ import main
-        env = {**self.env, "PATH": os.environ["PATH"]}
-        self.assertNotEqual(main(env), 2)
+        with mock.patch.dict(os.environ, {"PATH": self.env["PATH"], "FAKE_LOG": self.env["FAKE_LOG"]}):
+            self.assertNotEqual(main(self.env), 2)
+        self.assertTrue(any(a.startswith("gsettings set") for a in self.appels()))
 
     def test_argument_inconnu_sort_en_2(self):
         code, err = self.servir("--zut")

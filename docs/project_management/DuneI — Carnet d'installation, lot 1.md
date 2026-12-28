@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.21. Historique en fin de document.
+Version 2.22. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3697,6 +3697,39 @@ Validée par JuneI sur `caladan` le 27 décembre 2026.
 Un `.docx` ou un `.xlsx` n'a pas d'aperçu : limite connue. L'aperçu d'un PDF et d'une vidéo, et le menu « Ouvrir avec », n'ont pas été relevés
 séparément.
 
+## Les fenêtres de fichiers GTK — L3-29
+
+« Enregistrer sous » et « Sélectionner un fichier », servies par le portail GTK (D425), au style de Dolphin (D436).
+
+### Ce qui est posé
+
+| Élément | Écrit par | Rôle |
+| --- | --- | --- |
+| `generated/icons/DuneI-GTK`, lié sous `~/.local/share/icons/` | `make icones`, `make install` | lieux pleins et types de fichiers de Breeze |
+| `~/.local/share/icons/DuneI-GTK-A` et `-B` | démon de thème | dossiers de Breeze à la teinte |
+| `icon-theme` (GSettings) | démon de thème | désigne `-A` ou `-B`, en même temps que `gtk-theme` |
+| `font-name` (GSettings) | `make install` | Source Sans 3, 9,75 points, comme les applications KDE |
+| règles `fenetre-fichiers` et `fenetre-fichiers-taille` de Hyprland | `make install` | fenêtre flottante, centrée, plafonnée à 60 % de l'écran (jeton `fichiers.part_max`) |
+| règle `filechooser placessidebar` des thèmes `DuneI-A` et `-B` | démon de thème | colonne des lieux à l'accent |
+
+Les deux emplacements alternent parce qu'une fenêtre ouverte ne relit ses icônes que si le nom du thème change. `make install` garde un
+`icon-theme` posé par le démon. Sans Breeze, le démon le note au journal et ne touche pas aux icônes.
+
+### Dépannage
+
+GTK rouvre ces fenêtres à leur dernière taille (`gsettings get org.gtk.Settings.FileChooser window-size`). Une hauteur de 869 px y était restée,
+d'où le plafond : la fenêtre s'ouvre à 760 × 576 sur `caladan`, et GTK mémorise alors la taille plafonnée.
+
+Si les dossiers redeviennent bleus, comparer `gsettings get org.gnome.desktop.interface icon-theme` à `emplacement_gtk3` dans
+`~/.local/state/dunei/applique.json`. Un écart s'est produit une fois : un essai du démon écrivait dans les vrais réglages. Il est corrigé.
+
+### Recette
+
+- [x] De nuit avec les réglages réels, de jour avec un thème rendu à part, sur une fenêtre de fichiers GTK 3
+- [x] Bascule d'une fenêtre ouverte d'un thème d'icônes à l'autre
+- [x] Dans Firefox, par JuneI, le 28 décembre 2026 : style des fenêtres et police
+- [ ] Hauteur réduite, à confirmer par JuneI
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3886,6 +3919,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.19 | 2026-12-27 | Recette de l'éditeur de développement (L3-23) validée par JuneI |
 | 2.20 | 2026-12-27 | kitty, terminal définitif (L3-11, D432) |
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
+| 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |
 | 1.93 | 2026-12-17 | Section des mises à jour : tri hebdomadaire des miroirs par `reflector`, premier tri par `make install`, `mirrorlist.pacnew` supprimé (L2-39, D378) ; la note sur le miroir retiré d'`archinstall` renvoie au tri |

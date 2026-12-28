@@ -9028,3 +9028,22 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** Seul l'onglet visible de chaque fenêtre est rechargé ; `F5` rafraîchit les autres.
 
 *Touché : `dunei_theme/appliquer/dolphin.py`, `dunei_theme/appliquer/__main__.py`, carnet.*
+
+### D436 · Les applications GTK reçoivent des dossiers à la teinte, par deux thèmes d'icônes alternés
+
+27 décembre 2026 · L3-29, à la demande de JuneI (fenêtres de fichiers de Firefox).
+
+- **Décision.** Le démon de thème écrit les dossiers de Breeze à l'accent dans `DuneI-GTK-A` ou `-B`, et y pointe `icon-theme` en même
+  temps que `gtk-theme`. Ces thèmes héritent de `DuneI-GTK`, fixe, qui porte les lieux pleins et les types de fichiers de Breeze.
+  `make install` règle la police GTK sur celle de l'interface.
+- **Raison.** GTK ne recolore que les pictogrammes symboliques, alors que KDE recolore aussi les dossiers. L'alternance est nécessaire : une
+  fenêtre ouverte ignore des images réécrites, mais suit un changement de nom de thème.
+- **Écartée.** Les pictogrammes de DuneI partout : plus simples, mais les dossiers auraient eu la couleur du texte, à la différence de Dolphin.
+- **Taille.** À la demande de JuneI, le 28 décembre 2026, ces fenêtres, trop hautes, flottent au centre et sont plafonnées à 60 % de l'écran.
+  Un plafond plutôt qu'une taille fixe : les petites fenêtres du portail, comme le choix d'une application, gardent la leur.
+- **Portée.** Seconde exception à D101 après D434, pour les lieux des applications GTK. La coque garde le contour. La police gagne aussi
+  l'interface de Firefox.
+- **Défaut corrigé au passage.** Un essai du démon, du 30 novembre 2026, écrivait dans les vrais réglages de la session à chaque suite complète.
+
+*Touché : `dunei_theme/emitters/icones_gtk.py`, `dunei_theme/emitters/gtk.py`, `dunei_theme/appliquer/`, `generate_icones.py`,
+`icones/correspondances.toml`, `tokens.toml`, `deploy.py`, bible, carnet, backlog, notes de direction.*

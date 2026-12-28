@@ -40,7 +40,7 @@ ATTENDUS = (
        "dunei-emojis-nourriture", "dunei-emojis-voyages", "dunei-emojis-activites", "dunei-emojis-objets",
        "dunei-emojis-symboles", "dunei-emojis-drapeaux"]
     + ["user-home", "user-desktop", "user-trash-full", "folder-documents", "folder-download", "folder-downloads",
-       "folder-music", "folder-pictures", "folder-videos", "folder-network", "folder-open-recent", "document-open-recent",
+       "folder-music", "folder-pictures", "folder", "folder-videos", "folder-network", "folder-open-recent", "document-open-recent",
        "go-jump-today", "view-calendar-day", "drive-harddisk", "drive-harddisk-root", "drive-removable-media",
        "drive-removable-media-usb"]
 )
@@ -169,6 +169,21 @@ class IconesTest(unittest.TestCase):
             self.assertLess(int(index["lieux"]["MaxSize"]), int(index["breeze/places/48"]["MinSize"]))
             corbeille = (Path(d) / "DuneI-KDE/grands/user-trash.svg").read_text(encoding="utf-8")
             self.assertIn('class="ColorScheme-Accent"', corbeille)  # À la teinte, comme les autres dossiers.
+
+    def test_theme_gtk(self):
+        """Le thème GTK a les lieux pleins sous leur nom symbolique et les types de fichiers de Breeze, puis DuneI (L3-29)."""
+        with tempfile.TemporaryDirectory() as d:
+            generer(ROOT, Path(d))
+            gtk, index = Path(d) / "DuneI-GTK", configparser.ConfigParser()
+            index.read(gtk / "index.theme", encoding="utf-8")
+            self.assertEqual(index["Icon Theme"]["Inherits"], "DuneI,Adwaita,breeze-dark,hicolor")
+            for dossier in index["Icon Theme"]["Directories"].split(","):
+                self.assertIn(dossier, index)
+            self.assertEqual((gtk / "lieux/folder-music-symbolic.svg").read_bytes(),
+                             (Path(d) / "DuneI/symbolic/folder-music-fill-symbolic.svg").read_bytes())
+            self.assertTrue((gtk / "lieux/folder-symbolic.svg").is_file())
+            self.assertFalse((Path(d) / "DuneI-KDE/lieux/folder.svg").exists())
+            self.assertEqual(str((gtk / "types").readlink()), "/usr/share/icons/breeze-dark/mimetypes/64")
 
     def test_recolorable(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">'

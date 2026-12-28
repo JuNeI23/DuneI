@@ -156,7 +156,8 @@ def emit_rules(model: dict) -> str:
              dernier, pour qu'une règle de plein écran l'emporte sur toute règle plus générale qui
              poserait une valeur contraire. Avec les jetons du dépôt, E1 a une ombre (D374) : le
              plein écran est la seule règle émise. Le terminal des mises à jour (classe dunei-maj, L2-38) prend
-             la taille du jeton maj.terminal ; son comportement (flottant, centré, entrée) vit dans modules/regles.lua.
+             la taille du jeton maj.terminal ; son comportement (flottant, centré, entrée) vit dans modules/regles.lua. De même, les fenêtres du portail
+             GTK sont plafonnées à fichiers.part_max de l'écran (L3-29).
     Erreurs : KeyError si le TOML brut manque ; ValueError transmise par _validate.
     Dépendances : _validate.
     """
@@ -166,6 +167,9 @@ def emit_rules(model: dict) -> str:
         '    { name = "couche-1-sans-ombre", match = { float = false }, no_shadow = true },']
     largeur, hauteur = raw["maj"]["terminal"]
     rules.append(f'    {{ name = "fenetre-maj-taille", match = {{ class = "^dunei-maj$" }}, size = {{ {largeur}, {hauteur} }} }},')
+    l_max, h_max = raw["fichiers"]["part_max"]
+    rules.append('    { name = "fenetre-fichiers-taille", match = { class = "^xdg-desktop-portal-gtk$" }, '
+                 f'max_size = {{ "monitor_w*{l_max:g}", "monitor_h*{h_max:g}" }} }},')
     rules.append('    { name = "plein-ecran-nu", match = { fullscreen_state_internal = 2 }, no_shadow = true, '
                  f'rounding = {raw["radii"]["fullscreen"]} }},')
     return "\n".join([

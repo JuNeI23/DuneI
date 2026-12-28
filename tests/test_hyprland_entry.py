@@ -75,9 +75,9 @@ class EntryTest(unittest.TestCase):
             return subprocess.run([LUA, "-e", script], capture_output=True, text=True, check=True).stdout.split()
 
     MODULES = ("env:QT_WAYLAND_DISABLE_WINDOWDECORATION,env:QT_QPA_PLATFORMTHEME,config:dunei,"
-               "rule:fenetre-maj-taille,rule:plein-ecran-nu,layer:dunei-verre-dunei-barre,layer:dunei-verre-dunei-attention,layer:dunei-verre-dunei-presquile,layer:dunei-verre-dunei-popovers,layer:dunei-verre-dunei-notifications,layer:dunei-verre-dunei-panneau,"
+               "rule:fenetre-maj-taille,rule:fenetre-fichiers-taille,rule:plein-ecran-nu,layer:dunei-verre-dunei-barre,layer:dunei-verre-dunei-attention,layer:dunei-verre-dunei-presquile,layer:dunei-verre-dunei-popovers,layer:dunei-verre-dunei-notifications,layer:dunei-verre-dunei-panneau,"
                "layer:dunei-verre-dunei-attention-selecteur,layer:dunei-verre-dunei-attention-deconnexion,layer:dunei-verre-dunei-attention-lanceur,layer:dunei-verre-dunei-attention-autorisation,layer:dunei-verre-dunei-verrou,layer:dunei-verre-dunei-raccourcis,layer:dunei-verre-dunei-presse-papiers,layer:dunei-verre-dunei-encart,layer:dunei-verre-dunei-attention-partage,layer:dunei-fond,layer:dunei-verrou,layer:dunei-vague,rule:sans-agrandissement,rule:glisser-xwayland,"
-               "rule:fenetre-parametres,rule:fenetre-maj,on:window.open")
+               "rule:fenetre-parametres,rule:fenetre-maj,rule:fenetre-fichiers,on:window.open")
 
     DEMARRAGE = "config:dunei,submap,bind,on:hyprland.start"
     COUVERCLE = "bind,on:monitor.added,on:monitor.removed"
