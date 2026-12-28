@@ -9076,3 +9076,16 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   du plein écran : le réglage posé dit donc l'inverse de ce qu'il fait.
 
 *Touché : `systeme/`, `paquets.toml`, bible, carnet, backlog, notes de direction.*
+
+### D439 · Firefox est le lecteur de documents
+
+28 décembre 2026 · L3-15, choix de JuneI.
+
+- **Décision.** Les PDF restent dans Firefox, sans application dédiée. `make install` fixe désormais cette association.
+- **Raison.** JuneI ne demande qu'à les lire, et Firefox y suffit ; son cadre porte déjà les couleurs de DuneI (L3-20).
+- **Association.** Firefox n'ouvrait les PDF que par repli, sans réglage. LibreOffice Draw les revendique aussi : le choix ne tenait à rien.
+- **Écartées.** Okular, de la famille coopérative, à reprendre si le besoin dépasse la lecture ; Papers, à la géométrie figée ;
+  zathura, presque sans interface.
+- **Limite.** EPUB, DjVu et PostScript n'ont pas d'application par défaut.
+
+*Touché : `systeme/etc/xdg/hyprland-mimeapps.list`, `tests/test_navigateur.py`, bible, carnet, backlog, notes de direction.*
