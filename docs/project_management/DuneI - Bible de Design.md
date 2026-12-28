@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.91. Historique en fin de document.
+Document normatif. Version 0.92. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -160,7 +160,7 @@ Usages autorisés : bureaux virtuels, étiquettes, coloration syntaxique, série
 
 - Couleurs sémantiques : erreur, avertissement, succès. Leur luminosité dépend du moment (plus basse au jour, fixée par les planchers), jamais de la famille ni de la teinte. **Elles ne servent jamais de fond à du texte** — texte, bordure, icône seulement : aucun texte n'atteint le plancher sur `warning`, `success` ou `info` (Lc 59 au mieux). Une action destructrice s'écrit en texte et bordure `error` sur une surface neutre. **Hors plafond de chroma** : leur valeur est écrite telle quelle, et seulement rabattue dans le gamut à la conversion, à teinte préservée.
 - Bleu d'information — teinte bloquée, et distinction renforcée par la forme, à cause de la collision avec un thème bleu.
-- Zones de jugement colorimétrique : pourtour de canevas, visionneuse, aperçu vidéo. **Neutre pur obligatoire** — un gris teinté fausse la perception des couleurs de l'utilisateur.
+- Zones de jugement colorimétrique : pourtour de canevas, aperçu vidéo. **Neutre pur obligatoire** — un gris teinté fausse la perception des couleurs de l'utilisateur. Exception voulue par JuneI (D438) : la visionneuse d'images garde le fond du thème actif, et passe au noir en plein écran.
 - Indicateurs critiques : batterie faible, enregistrement, chiffrement, connexion non sécurisée.
 - Icônes d'applications et marques tierces.
 
@@ -754,6 +754,9 @@ et menu ; volet d'aperçu à la barre d'espace.
 dessous, puisque les fenêtres n'ont pas de titre. La coloration syntaxique prend les cinq premières couleurs de la palette catégorielle,
 et l'accent n'y sert qu'à la sélection. Le code reste l'affaire de Code - OSS.
 
+**La visionneuse d'images est Gwenview** (L3-14, D438), de la famille dominante. Une barre en icônes : précédente, suivante, informations,
+outils, plein écran, menu. La molette zoome, et les métadonnées s'ouvrent d'une touche. Le fond est celui du thème actif.
+
 ### Les trous inévitables
 
 Trois catégories majeures n'appartiennent à aucune famille, et aucune thématisation ne les rattrapera complètement.
@@ -1084,6 +1087,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.88 | 2026-12-27 | Chapitre 12 : kitty, exception écrite à la famille dominante pour le terminal (L3-11, D432) |
 | 0.89 | 2026-12-27 | Chapitre 12 : Dolphin ; icônes des applications KDE, colonne pleine à l'accent (L3-12, D433, D434) |
 | 0.90 | 2026-12-27 | Icônes et police des applications GTK, accordées à Dolphin (L3-29, D436) |
+| 0.92 | 2026-12-28 | Chapitre 12 : Gwenview est la visionneuse d'images ; chapitre 2, la visionneuse sort de la règle du neutre pur (L3-14, D438) |
 | 0.91 | 2026-12-28 | Chapitre 12 : KWrite est l'éditeur de texte, coloration syntaxique tirée de la palette catégorielle (L3-13, D437) |
 | 0.82 | 2026-12-20 | Chapitre 9 : le curseur système, Bibata Modern au jour (Classic) et à la nuit (Ice), attente de macOS dans l'anneau de Bibata, taille 24, changement au passage de la vague (L2-43, D400, D401) |
 | 0.75 | 2026-12-14 | Localiser le pointeur (L2-36) : ligne « Halo du pointeur » de la couche 3, overlay contextuel au ressort `spectacle`, calque `dunei-pointeur`, ondes à l'accent sur liseré, anneau unique en mouvement réduit ; chapitre 6, le registre `spectacle` nomme les ondes du halo (D375) |

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.24. Historique en fin de document.
+Version 2.25. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3770,6 +3770,44 @@ pourquoi le démon n'a rien à écrire. Un changement de `tokens.toml` demande `
 - [x] Menu toujours masqué après fermeture
 - [x] Installé, validé à l'écran par JuneI le 28 décembre 2026
 
+## La visionneuse d'images — L3-14
+
+Gwenview ouvre les images à la place de Firefox (D438).
+
+### Ce qui est posé
+
+| Élément | Écrit par | Rôle |
+| --- | --- | --- |
+| paquet `gwenview` | `make paquets` | la visionneuse ; elle entraîne `qt6-webengine` (284 Mio) par ses fonctions de partage, dépendance obligatoire dans Arch |
+| paquet `kimageformats` | `make paquets` | HEIC, JPEG XL, RAW et PSD, aussi pour les autres applications Qt |
+| `/etc/xdg/gwenviewrc` | `make install` | zoom à la molette, fond du thème, plein écran noir, métadonnées montrées, panneau fermé au départ |
+| `/etc/xdg/hyprland-mimeapps.list` | `make install` | formats d'images courants, HEIC, TIFF, JPEG XL, PSD, XCF et RAW ouverts par Gwenview |
+| `/usr/local/share/kxmlgui5/gwenview/gwenviewui.rc` | `make install` | barre réduite et raccourcis ajoutés |
+
+### Les gestes
+
+| Geste | Effet |
+| --- | --- |
+| molette | zoom sous le pointeur |
+| flèches | image voisine ; déplacement dans l'image une fois zoomé |
+| `Page préc.`, `Page suiv.` | image voisine, même zoomé |
+| `I` ou `F4` | panneau d'informations |
+| `Ctrl+Maj+F` | plein écran |
+
+### Dépannage
+
+- **Plein écran à la texture grise** : Gwenview 26.12 intervertit les deux valeurs de `FullScreenBackground`, et le réglage posé est donc
+  l'inverse de son nom. Si une mise à jour de Gwenview corrige ce défaut, écrire `FullScreenBackground::Black`.
+- **`I` ouvre une autre page que les métadonnées** : le panneau garde sa dernière page tant que la fenêtre vit. Il revient aux métadonnées
+  au lancement suivant.
+
+### Recette
+
+- [x] Gwenview 26.12 lancé depuis les paquets extraits, dans un compositeur imbriqué, configuration jetable : molette, flèches, pages, `I`,
+  `F4`, plein écran noir, métadonnées d'une photo, JPEG, AVIF, HEIC, JPEG XL et TIFF
+- [ ] RAW, faute de fichier d'essai
+- [x] Installé, validé à l'écran par JuneI le 28 décembre 2026
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -3961,6 +3999,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
+| 2.25 | 2026-12-28 | Visionneuse d'images : Gwenview (L3-14, D438) |
 | 2.24 | 2026-12-28 | Éditeur de texte : KWrite (L3-13, D437) |
 | 2.15 | 2026-12-27 | Le navigateur (L3-20, D426 à D428) : section, pose, vérifications et recette |
 | 1.94 | 2026-12-18 | Section du thème de plateforme Qt : `plasma-integration`, `breeze` et le paquet local `dunei-sans-portail-kde`, variable de session, coque à l'écart, recette (L2-49, D379) |

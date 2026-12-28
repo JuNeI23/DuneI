@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.58. Historique en fin de document.
+Version 2.59. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -380,7 +380,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-11 | E | Configuré | Terminal — **fait (D432), le 27 décembre 2026** : kitty, provisoire depuis L1-18, est retenu définitivement face à Konsole, seul candidat de la famille coopérative ; la grille du chapitre 12 sert aussi aux applications suivantes |
 | L3-12 | E | Configuré | Gestionnaire de fichiers — **fait (D433 à D435), recette validée à l'écran le 27 décembre 2026** : Dolphin épuré, raccourcis, aperçu des documents, icônes nettes à la teinte, miniatures de dossiers comprises |
 | L3-13 | E | Configuré | Éditeur de texte — **fait (D437), recette validée à l'écran le 28 décembre 2026** : KWrite à barre réduite, coloration syntaxique à la teinte, suivie à chaud ; ouvre les fichiers texte à la place de LibreOffice Writer |
-| L3-14 | E | Configuré | Visionneuse d'images |
+| L3-14 | E | Configuré | Visionneuse d'images — **fait (D438), recette validée à l'écran le 28 décembre 2026** : Gwenview à barre réduite, zoom à la molette, métadonnées par `I`, fond du thème actif ; ouvre les images à la place de Firefox, et HEIC, TIFF, JPEG XL et RAW |
 | L3-15 | E | Configuré | Lecteur de documents |
 | L3-16 | E | Configuré | Gestionnaire d'archives |
 | L3-17 | E | Configuré | Lecteur multimédia — neutre colorimétrique en plein écran |
@@ -616,6 +616,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.55 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; ajout de L3-28, « Coup d'œil », et de L3-29, fenêtres de fichiers GTK ; L4-11 précisé ; 219 éléments |
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
+| 2.59 | 2026-12-28 | L3-14 fait (D438), recette validée à l'écran |
 | 2.58 | 2026-12-28 | L3-13 fait (D437), recette validée à l'écran |
 | 2.25 | 2026-12-17 | L2-49 cadré : même langue sous Breeze ; ajout de L4-28, revue complète de Dolphin avec Darkly et sa disposition |
 | 2.22 | 2026-12-14 | L2-36 fait (D375) : localiser le pointeur, Ctrl gauche tenu 0,5 s, ondes à l'accent ; recette validée à l'écran |
