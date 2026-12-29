@@ -27,10 +27,12 @@ ShellRoot {
     // Largeurs prises par le cadre depuis le dernier appel à marquer.
     property var largeurs: []
 
-    // Component.onCompleted — retire le clavier, détourne l'exécution et signale que la coque est prête.
+    // Component.onCompleted — retire le clavier, détourne l'exécution, remplace le parcours des
+    // vrais fichiers par une liste vide et signale que la coque est prête.
     // Entrées : aucune. Sortie : la ligne « essai : prêt ». Erreurs : aucune. Dépendances : Lanceur, console.
     Component.onCompleted: {
         Lanceur.clavierExclusif = false
+        Lanceur.sources.commandeFichiers = ["true"]
         Lanceur.executeur = a => console.log("essai : exécuté " + a.genre + " " + a.cible)
         console.log("essai : prêt")
     }

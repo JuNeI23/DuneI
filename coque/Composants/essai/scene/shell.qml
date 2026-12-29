@@ -52,6 +52,7 @@ ShellRoot {
     // Entrées : aucune. Sortie : la ligne « essai : prêt ». Erreurs : aucune. Dépendances : Lanceur, console.
     Component.onCompleted: {
         Lanceur.clavierExclusif = false
+        Lanceur.sources.commandeFichiers = ["true"]   // jamais les vrais fichiers de la session
         Lanceur.executeur = a => console.log("essai : exécuté lanceur " + a.genre)
         console.log("essai : prêt")
     }
