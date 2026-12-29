@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.31. Historique en fin de document.
+Version 2.32. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3612,6 +3612,11 @@ l'ancien `~/.mozilla/firefox`. Un fichier déjà présent qui n'est pas à DuneI
 La marque « Posé par DuneI » de la politique tient dans une clé `DuneI`, le JSON n'ayant pas de commentaires ; Firefox ne lit
 que la clé `policies`.
 
+### La taille du texte
+
+Le cadre (onglets, adresse, menus) est à 15 px, par la dernière règle de `userChrome.css` (D453) ; elle se relit au démarrage de Firefox. Les
+sites gardent la leur : `Ctrl` et `+`, ou le zoom par défaut de `about:preferences`.
+
 ### Sur une machine neuve
 
 1. `make install` pose la politique et signale que Firefox n'a pas encore de profil.
@@ -4127,6 +4132,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
 | 2.29 | 2026-12-29 | Lanceur : recherche de fichiers, `dunei-fichiers` (L2-71, D448) |
+| 2.32 | 2026-12-29 | Texte du cadre de Firefox à 15 px (L3-20, D453) |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

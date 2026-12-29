@@ -9259,3 +9259,13 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** Après trois refus, la coque ne dit rien : le casque garde un son, en qualité d'appel.
 
 *Touché : `coque/Bluetooth/`, `coque/shell.qml`, `config/bin/`, carnet, backlog, notes de direction.*
+
+### D453 · Le texte du cadre de Firefox passe à 15 px
+
+29 décembre 2026 · L3-20, choix de JuneI.
+
+- **Décision.** Onglets, champ d'adresse et menus de Firefox sont à 15 px, l'échelon qui suit la taille de base de 13 px.
+- **Raison.** Firefox suivait déjà la taille de base, par la police du système ; JuneI la juge trop petite dans ce cadre.
+- **Écartés.** Agrandir la police du système, qui changerait toutes les applications GTK ; le zoom des sites, qui n'était pas en cause.
+
+*Touché : `config/firefox/userChrome.css`, bible, carnet, backlog.*

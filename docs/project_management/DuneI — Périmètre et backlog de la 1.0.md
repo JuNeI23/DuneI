@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.71. Historique en fin de document.
+Version 2.72. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -386,7 +386,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-17 | E | Retiré | Lecteur multimédia — **retiré (D441)** : JuneI n'a aucun fichier vidéo ou audio à ouvrir ; ce qu'il regarde ou écoute passe par Firefox |
 | L3-18 | E | Configuré | Calculatrice — **fait (D442), le 29 décembre 2026** : le lanceur (L2-16) calcule et convertit, sans application dédiée |
 | L3-19 | E | Configuré | Moniteur système — **fait (D443), le 29 décembre 2026** : `htop` dans kitty, déjà installé, sans application graphique |
-| L3-20 | E | Configuré | Navigateur — installation et configuration — **fait (D426 à D428), recette validée à l'écran le 27 décembre 2026** : Firefox aux couleurs de DuneI, en direct, par le thème du système et deux feuilles de couleurs système ; réglages et quatre extensions posés par une politique |
+| L3-20 | E | Configuré | Navigateur — installation et configuration — **fait (D426 à D428), recette validée à l'écran le 27 décembre 2026** : Firefox aux couleurs de DuneI, en direct, par le thème du système et deux feuilles de couleurs système ; réglages et quatre extensions posés par une politique ; texte du cadre à 15 px (D453) |
 | L3-21 | E | Configuré | Client de visioconférence — **fait (D429), le 27 décembre 2026** : Google Meet dans Firefox, sans application dédiée ; l'usage professionnel de JuneI vaut recette |
 | L3-22 | E | Configuré | Client de messagerie — **fait (D430), le 27 décembre 2026** : dans Firefox, sans application dédiée ; l'usage quotidien de JuneI vaut recette |
 | L3-23 | E | Configuré | Environnement de développement — **fait (D250), recette validée à l'écran le 27 décembre 2026** : Code - OSS, du dépôt `extra` ; installation, démarrage local et navigation TypeScript vérifiés sur Caladan avec un projet Next.js |
@@ -617,6 +617,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
 | 2.69 | 2026-12-29 | L3-09 et L3-27 reportés (D449), faute d'appareil |
+| 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |
 | 2.68 | 2026-12-29 | L2-71 fait (D448) : recherche de fichiers dans le lanceur |

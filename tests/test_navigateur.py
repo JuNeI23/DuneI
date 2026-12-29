@@ -4,6 +4,7 @@ import json
 import os
 import re
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -54,9 +55,16 @@ class FeuillesTest(unittest.TestCase):
             self.assertNotRegex(self.lire(feuille), r"#[0-9a-fA-F]{3,8}\b|(rgb|hsl|oklch|light-dark|color-mix)a?\(")
 
     def test_cadre_efface_devant_un_autre_theme(self):
-        """La feuille du cadre ne s'applique que sous le thème par défaut de Firefox."""
+        """Les couleurs du cadre ne s'appliquent que sous le thème par défaut de Firefox ; la taille du texte, toujours."""
         selecteurs = re.findall(r"^(\S.*) \{", self.lire("config/firefox/userChrome.css"), re.M)
-        self.assertEqual(selecteurs, [':root:is(:not([theme-effective-id]), [theme-effective-id="default-theme@mozilla.org"])'])
+        self.assertEqual(selecteurs, [':root:is(:not([theme-effective-id]), [theme-effective-id="default-theme@mozilla.org"])',
+                                       ":root, menupopup, panel, tooltip"])
+
+    def test_taille_du_cadre_sur_l_echelle(self):
+        """Le texte du cadre tient l'échelon qui suit la taille de base de tokens.toml (D453)."""
+        type_ = tomllib.loads((ROOT / "tokens.toml").read_text(encoding="utf-8"))["type"]
+        echelon = type_["scale"][type_["scale"].index(type_["base_size"]) + 1]
+        self.assertEqual(re.findall(r"font-size: (\S+)", self.lire("config/firefox/userChrome.css")), [f"{echelon}px"])
 
     def test_contenu_limite_aux_pages_internes(self):
         """Toute la feuille des contenus tient dans un seul bloc @-moz-document réservé à about:."""

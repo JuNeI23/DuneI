@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.100. Historique en fin de document.
+Document normatif. Version 0.101. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -784,6 +784,7 @@ C'est l'application la plus utilisée de la plupart des sessions, et elle dessin
 - **Règles.** Aucune valeur de couleur n'y est écrite, seulement des noms de couleurs système ; un test le garantit. Le moment et la teinte suivent ainsi en direct.
 - **Cadre.** Le bandeau et la barre prennent la couleur d'en-tête du système ; l'onglet actif, le champ d'adresse et les menus prennent la surface relevée, celle des popovers.
 - **Pages internes.** Fond de fenêtre, encarts en creux, accent réservé aux contrôles et au focus. Les liens gardent la couleur du texte et leur soulignement : sur le fond de nuit, l'accent n'est pas assez lisible en petit corps.
+- **Taille du texte.** Le cadre est à 15 px, un échelon au-dessus de la taille de base : à 13 px, JuneI le juge trop petit (D453).
 - **Fenêtre privée.** Elle suit le moment ; sa page d'accueil garde le violet de Firefox, qui la distingue (D428).
 - **Les sites ne sont jamais touchés** : le contenu est à eux.
 
@@ -1108,6 +1109,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.90 | 2026-12-27 | Icônes et police des applications GTK, accordées à Dolphin (L3-29, D436) |
 | 0.92 | 2026-12-28 | Chapitre 12 : Gwenview est la visionneuse d'images ; chapitre 2, la visionneuse sort de la règle du neutre pur (L3-14, D438) |
 | 0.99 | 2026-12-29 | Annexe E, lanceur : les fichiers (L2-71, D448) |
+| 0.101 | 2026-12-29 | Chapitre 12 : texte du cadre de Firefox à 15 px (D453) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |
