@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.60. Historique en fin de document.
+Version 2.61. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -953,6 +953,9 @@ Le lanceur trouve les fichiers et les dossiers personnels par un bout de leur no
 29 décembre 2026 et pense s'en servir plus que de Dolphin. Prochaine étape : le recensement des applications que DuneI ne peut pas
 thématiser (L3-25), dernier préalable à la recette de sortie du lot 3 qui ne demande aucun appareil.
 
+Steam, Bitwarden et ColbertI gardent leurs couleurs ; Code - OSS prend celles de DuneI, à chaud (L3-25, D450, D451), recette à l'écran en
+attente. Prochaine étape : vérifier le Bluetooth avec le casque Bose NC 700 (L3-05), puis la recette de sortie du lot 3.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -1004,6 +1007,7 @@ thématiser (L3-25), dernier préalable à la recette de sortie du lot 3 qui ne 
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
 | 2.60 | 2026-12-29 | L2-71 fait (D448) ; prochaine étape : le recensement du palier D (L3-25) |
+| 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette en attente ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |
 | 2.58 | 2026-12-29 | L3-07 et L3-08 faits (D445, D446) ; prochaine étape : le « Coup d'œil » (L3-28) |
 | 2.57 | 2026-12-29 | L3-06 et L3-24 reportés (D444) ; prochaine étape : les volumes amovibles (L3-07, L3-08) |

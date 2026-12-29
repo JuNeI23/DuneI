@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.29. Historique en fin de document.
+Version 2.30. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3774,6 +3774,34 @@ pourquoi le démon n'a rien à écrire. Un changement de `tokens.toml` demande `
 - [x] Menu toujours masqué après fermeture
 - [x] Installé, validé à l'écran par JuneI le 28 décembre 2026
 
+## Le thème de Code - OSS — L3-25
+
+Code - OSS prend les couleurs de DuneI, de jour comme de nuit, et les suit à chaud (D451).
+
+### Ce qui est posé
+
+| Élément | Écrit par | Rôle |
+| --- | --- | --- |
+| `~/.vscode-oss/extensions/dunei.dunei-theme-1.0.0/` | `make install`, par `code --install-extension` | extension locale, avec les thèmes « DuneI jour » et « DuneI nuit » |
+| `themes/jour.json` et `themes/nuit.json` de l'extension | démon de thème | les couleurs, à la teinte courante |
+| `~/.config/Code - OSS/User/settings.json` | `make install`, clés manquantes seulement | suivi du jour et de la nuit, thème préféré de chaque moment |
+
+### Le suivi des couleurs
+
+Code relit le fichier du thème affiché dès qu'il change : l'extension le déclare avec `_watch`, clé interne et non documentée de VS Code. Il ne
+relit pas l'autre thème s'il l'a déjà chargé ; après chaque passage du jour à la nuit, ou l'inverse, le démon redate donc les deux fichiers.
+
+### Dépannage
+
+- **Code garde ses couleurs d'origine** : relancer `make install`, puis choisir « DuneI jour » et « DuneI nuit » par « Preferences: Color Theme ».
+- **La teinte ne suit plus qu'au redémarrage** : une mise à jour de Code a sans doute retiré `_watch`.
+- **Une clé de `emitters/code.py` changée** : `make install` suffit ; un changement du manifeste demande d'augmenter `VERSION`.
+
+### Recette
+
+- [x] Code 1.138 sur un profil jetable : teinte changée à chaud, bascule dans les deux sens, thème inactif réécrit puis relu, second démarrage
+- [ ] Installé, validé à l'écran par JuneI
+
 ## La visionneuse d'images — L3-14
 
 Gwenview ouvre les images à la place de Firefox (D438).
@@ -4084,6 +4112,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
 | 2.29 | 2026-12-29 | Lanceur : recherche de fichiers, `dunei-fichiers` (L2-71, D448) |
+| 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |
 | 2.27 | 2026-12-28 | Gestionnaire d'archives : Ark (L3-16, D440) |
 | 2.26 | 2026-12-28 | Lecteur de documents : Firefox, association des PDF (L3-15, D439) |

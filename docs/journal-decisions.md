@@ -9217,3 +9217,28 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Conséquence.** L'appairage sans code (casques, enceintes, souris) reste celui du popover (D107).
 
 *Touché : backlog.*
+
+### D450 · Steam, Bitwarden et ColbertI gardent leurs couleurs
+
+29 décembre 2026 · L3-25, choix de JuneI.
+
+- **Décision.** Ces trois applications forment le palier D : la gouttière les encadre, et DuneI ne tente rien d'autre.
+- **Raison.** Steam dessine sa propre interface, Bitwarden n'offre que ses thèmes intégrés, et ColbertI, application de JuneI, a son identité.
+- **Hors palier D.** LibreOffice prend nos couleurs, à sa réouverture seulement : limite acceptée.
+
+*Touché : bible, backlog.*
+
+### D451 · Code - OSS reçoit un thème généré, réécrit à chaud par le démon
+
+29 décembre 2026 · L3-25, choix de JuneI.
+
+- **Décision.** Une extension locale porte deux thèmes, jour et nuit. `make install` la pose ; le démon de thème réécrit leurs couleurs.
+- **Raison.** Code est l'application non thématisée que JuneI regarde le plus longtemps. Elle relit à chaud un thème déclaré avec `_watch`.
+- **Écartés.** Un thème unique pour les deux moments, qui garderait des couleurs sombres le jour ; `workbench.colorCustomizations`, qui ferait
+  réécrire les réglages de JuneI à chaque teinte ; un dossier d'extension déposé à la main, que Code ignore dès qu'il en connaît une autre.
+- **Bascule.** Code ne relit pas un thème inactif déjà chargé : le démon redate les fichiers après le passage du jour à la nuit. Il attend la fin de
+  ce travail avant de s'arrêter, sans quoi un second changement, fait dans la seconde, serait perdu.
+- **Limites.** `_watch` n'est pas documenté : s'il disparaît, la teinte ne suivra qu'au redémarrage de Code. Les couleurs ANSI du terminal
+  intégré restent celles de Code.
+
+*Touché : `dunei_theme/`, `deploy.py`, bible, carnet, backlog, notes de direction.*
