@@ -52,6 +52,10 @@ Item {
         const liste = notification ? EtatNotifications.actions(notification) : []
         return liste.filter(a => a.identifier === "default").concat(liste.filter(a => a.identifier !== "default"))
     }
+    // Actions que dessine la rangée : les dernières non vides, pour qu'elle se replie avec ses boutons quand une étape
+    // n'en propose plus, au lieu de se vider d'un coup.
+    property var dessinees: []
+    property bool pret: false
     readonly property string sourceIcone: photo.status === Image.Ready ? "image"
                                         : appli.status === Image.Ready ? "application" : "generique"
     readonly property bool actionsVisibles: depli.value > 0
@@ -68,6 +72,12 @@ Item {
 
     Ressort { id: depli; transition: "reveal"; cible: carte.survolee && carte.actions.length > 0 ? 1 : 0 }
     Ressort { id: fondu; transition: "reveal"; nature: "fondu"; cible: depli.cible }
+
+    // renouveau — fondu d'entrée d'un texte remplacé sur place. Entrées, sortie, erreurs : aucune.
+    Ressort { id: renouveau; transition: "state"; nature: "fondu"; cible: 1 }
+    function renouveler() { if (pret) renouveau.reprendre(0, 0) }
+    onActionsChanged: if (actions.length > 0) dessinees = actions
+    Component.onCompleted: { if (actions.length > 0) dessinees = actions; pret = true }
 
     // Encre — couleur d'un texte du contenu, en fondu quand le jeton change (urgence critique, thème).
     // Entrée : base, la couleur du jeton. Sortie : value, la couleur affichée. Erreurs : aucune ; sans jetons,
@@ -177,6 +187,8 @@ Item {
             maximumLineCount: 1
             color: encreTitre.value
             text: carte.notification?.summary ?? ""
+            opacity: renouveau.value
+            onTextChanged: carte.renouveler()
 
             // Sans ligne d'en-tête (entrée du panneau), l'heure se pose à droite du titre, sur sa ligne de base.
             Texte {
@@ -196,6 +208,8 @@ Item {
             id: corps
             width: parent.width
             visible: text !== ""
+            opacity: renouveau.value
+            onTextChanged: carte.renouveler()
             // Wrap coupe aux mots, et n'importe où quand un mot dépasse la ligne.
             wrapMode: Text.Wrap
             textFormat: Text.StyledText
@@ -216,7 +230,8 @@ Item {
             width: parent.width
             height: Math.max(0, depli.value) * (rangee.implicitHeight + (Theme.space?.scale[0] ?? 0))
             clip: true
-            visible: carte.actions.length > 0 && height > 0
+            visible: carte.dessinees.length > 0 && height > 0
+            enabled: carte.actions.length > 0
 
             Row {
                 id: rangee
@@ -227,7 +242,7 @@ Item {
 
                 Repeater {
                     id: rendues
-                    model: carte.actions
+                    model: carte.dessinees
 
                     Bouton {
                         // var et non QtObject : l’« Ouvrir » propre à DuneI est un objet JavaScript, que QtObject

@@ -29,6 +29,14 @@ function gardee(n, retirees) {
     return !ephemere(n) && n.urgency !== 0 && !retirees.includes(identifiant(n))
 }
 
+// surPlace — vrai si la notification mène un parcours qui change sur place (clés USB, L3-08) : ses actions ne l'écartent
+// pas, son application la remplace elle-même par l'étape suivante.
+// Entrée : n, notification (resident, hints). Sortie : vrai si elle est résidente et porte l'indice
+// « x-dunei-sur-place ». Erreurs : aucune. Dépendances : aucune.
+function surPlace(n) {
+    return !!(n.resident && n.hints?.["x-dunei-sur-place"])
+}
+
 // affichable — vrai si la notification peut s'afficher en carte.
 // Entrées : n, notification (urgency) ; nePasDeranger, état « ne pas déranger ». Sortie : vrai hors « ne pas
 // déranger », et sous lui pour les seules critiques. Erreurs : aucune. Dépendances : aucune.

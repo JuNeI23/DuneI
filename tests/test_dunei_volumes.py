@@ -154,7 +154,7 @@ class DecisionsTest(unittest.TestCase):
         s = self.seul(cle())
         attendus = {
             "ecriture": ("SANDISK", "Écriture en cours, ne la débranche pas"),
-            "prete": ("Tu peux retirer SANDISK", ""),
+            "prete": ("Tu peux retirer SANDISK", "Tout est écrit"),
             "occupee": ("SANDISK est encore utilisée", "Ferme les fichiers ouverts, puis réessaie"),
             "confirmer": ("Tout effacer sur SANDISK ?", "14,9 Go, sans retour possible"),
             "formatage": ("SANDISK", "Formatage en cours, ne la débranche pas"),
@@ -438,7 +438,8 @@ class ServiceTest(unittest.TestCase):
         self.prete(montages=("/run/media/junei/SANDISK",), label="Photos de vacances")
         self.choisir("formater")
         demande = self.note("Tout effacer sur Photos de vacances ?")
-        self.assertEqual(demande["libelles"], ["Annuler", "Tout effacer"])
+        self.assertEqual(demande["libelles"], ["Tout effacer", "Annuler"])
+        self.assertTrue(demande["indices"]["resident"] and demande["indices"]["x-dunei-sur-place"])
         self.assertNotIn("default", demande["actions"])
         self.assertEqual(self.appels, [])
         self.choisir("effacer")

@@ -123,15 +123,19 @@ Scope {
     }
 
     // reprendre — mise à jour sur place de la notification d'une entrée de l'attente (remplacement par replaces_id) :
-    // affichable, elle quitte l'attente et repasse en carte ; sinon elle y reste, à l'heure présente. Une mise à jour
+    // affichable, elle quitte l'attente et repasse en carte ; sinon elle y reste, à l'heure présente. Une notification
+    // qui change sur place (Garde.surPlace) y reste aussi tant que le panneau est ouvert, où l'on vient de cliquer, ou
+    // si l'étape est muette (suppress-sound) : seule une étape sonore, panneau fermé, ressort en carte. Une mise à jour
     // émet un signal par propriété changée : les suivants trouvent l'entrée déjà reprise et sont ignorés.
     // Entrées : a, l'Attendue ; precedente, {age, urgence} de la version remplacée, pour juger sa voix.
-    // Sortie : aucune. Erreurs : aucune. Dépendances : Garde.affichable, Attente.oublier, presenter, entendre.
+    // Sortie : aucune. Erreurs : aucune.
+    // Dépendances : Garde.affichable, Garde.surPlace, Attente (montree, oublier), presenter, entendre.
     function reprendre(a, precedente) {
         if (!attente.entrees.includes(a) || a.sortante) return
         entendre(a.notification, precedente)
-        if (!Garde.affichable(a.notification, nePasDeranger)) return void (a.arrivee = new Date())
         const n = a.notification, cle = a.cle
+        const reste = Garde.surPlace(n) && (attente.montree || n.hints["suppress-sound"])
+        if (reste || !Garde.affichable(n, nePasDeranger)) return void (a.arrivee = new Date())
         attente.oublier(a)
         presenter(n, cle)
     }
@@ -191,13 +195,13 @@ Scope {
     function ecarter(e) { if (!e.sortante) e.notification.dismiss() }
 
     // agir — déclenche une action de la notification, puis l'écarte si elle est encore suivie (notification résidente,
-    // que l'action ne ferme pas) ; une entrée déjà sortante est ignorée. Entrées : e ; action, objet à l'interface de NotificationAction. Sortie : aucune.
+    // que l'action ne ferme pas), sauf si elle change sur place (Garde.surPlace) ; une entrée déjà sortante est ignorée. Entrées : e ; action, objet à l'interface de NotificationAction. Sortie : aucune.
     // Erreurs : aucune. Dépendances : NotificationAction.invoke, Notification.dismiss.
     function agir(e, action) {
         if (e.sortante) return
         const n = e.notification
         action.invoke()
-        if (n.resident && n.tracked) n.dismiss()
+        if (n.resident && n.tracked && !Garde.surPlace(n)) n.dismiss()
     }
 
     // oublier — retire une entrée sortante des affichées, à la fin de son animation de sortie, et la détruit.

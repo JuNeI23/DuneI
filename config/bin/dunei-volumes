@@ -151,7 +151,7 @@ def texte(etape: str, s: Support, cause: str = "") -> tuple[str, str]:
     return {
         "presente": (s.nom, f"{taille}, {s.format}"),
         "ecriture": (s.nom, "Écriture en cours, ne la débranche pas"),
-        "prete": (f"Tu peux retirer {s.nom}", ""),
+        "prete": (f"Tu peux retirer {s.nom}", "Tout est écrit"),
         "occupee": (f"{s.nom} est encore utilisée", "Ferme les fichiers ouverts, puis réessaie"),
         "confirmer": (f"Tout effacer sur {s.nom} ?", f"{taille}, sans retour possible"),
         "formatage": (s.nom, "Formatage en cours, ne la débranche pas"),
@@ -280,7 +280,8 @@ class Volumes:
     def contenu(self, carte: Carte) -> tuple:
         """Contenu de la notification d'une carte. Entrée : carte. Sortie : (titre, corps, actions). Erreurs : aucune.
         Dépendances : texte, actions."""
-        proposees = {"confirmer": [("annuler", "Annuler"), ("effacer", "Tout effacer")]}.get(
+        # « Annuler » prend la place de « Formater », sous le pointeur : un double clic annule au lieu d'effacer.
+        proposees = {"confirmer": [("effacer", "Tout effacer"), ("annuler", "Annuler")]}.get(
             carte.etape, [] if carte.etape in ("ecriture", "prete", "formatage", "arrachee") else actions(carte.support))
         return (*texte(carte.etape, carte.support, carte.cause), proposees)
 
@@ -299,7 +300,10 @@ class Volumes:
             return
         carte.envoi, envoyee = True, carte.voulue
         titre, corps, proposees, silence = envoyee
-        indices = {"urgency": GLib.Variant("y", 1),
+        # Résidente et « sur place » : la coque garde la notification après un clic, et l'étape suivante la remplace là où
+        # elle se trouve, carte ou panneau (coque/Notifications/garde.js, surPlace).
+        indices = {"urgency": GLib.Variant("y", 1), "resident": GLib.Variant("b", True),
+                   "x-dunei-sur-place": GLib.Variant("b", True),
                    "x-canonical-private-synchronous": GLib.Variant("s", "dunei-volumes:" + carte.support.disque)}
         if silence:
             indices["suppress-sound"] = GLib.Variant("b", True)

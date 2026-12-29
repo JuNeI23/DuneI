@@ -1,6 +1,6 @@
 # Volumes amovibles : retirer sans risque et formater (L3-07, L3-08)
 
-29 décembre 2026. Version 0.1, à valider par JuneI.
+29 décembre 2026. Version 0.2, validée par JuneI, retouchée après la première recette.
 
 ## Intention
 
@@ -21,14 +21,16 @@ Aujourd'hui, rien ne réagit au branchement, et la machine n'a pas les outils qu
 | Branchement | « SANDISK » · « 14,9 Go, exFAT » | Ouvrir, Retirer, Formater |
 | Après « Ouvrir » | Dolphin s'ouvre sur la clé ; la notification revient, sans son | Ouvrir, Retirer, Formater |
 | Après « Retirer » | « Écriture en cours, ne la débranche pas » | aucune |
-| Retrait prêt | « Tu peux retirer SANDISK » | aucune |
+| Retrait prêt | « Tu peux retirer SANDISK » · « Tout est écrit » | aucune |
 | Clé occupée | « SANDISK est encore utilisée » · « Ferme les fichiers ouverts, puis réessaie » | Ouvrir, Retirer, Formater |
-| Après « Formater » | « Tout effacer sur SANDISK ? » · « 14,9 Go, sans retour possible » | Annuler, Tout effacer |
+| Après « Formater » | « Tout effacer sur SANDISK ? » · « 14,9 Go, sans retour possible » | Tout effacer, Annuler |
 | Formatage | « Formatage en cours, ne la débranche pas » | aucune |
 | Formatage fini | « SANDISK est prête » · « Vide, en exFAT » | Ouvrir, Retirer, Formater |
 | Débranchée alors qu'elle était montée | « SANDISK a été débranchée trop tôt » · « Des fichiers ont pu être perdus » | aucune |
 
-Une clé n'a jamais qu'une notification : chaque étape remplace la précédente. La carte effacée attend dans le panneau de la cloche, actions
+Une clé n'a jamais qu'une notification, qui **change sur place** : dans le panneau si l'on a cliqué dans le panneau, dans la carte si l'on a
+cliqué sur la carte. Panneau fermé, seul un résultat (retrait prêt, clé prête, échec) ressort en carte. « Annuler » prend la place de
+« Formater », sous le pointeur : un double clic annule. La carte effacée attend dans le panneau de la cloche, actions
 comprises, et elle disparaît quand la clé est débranchée. Écartée à la main, elle ne revient qu'au prochain branchement ; Dolphin reste le recours.
 
 ## Règles
@@ -51,6 +53,8 @@ comprises, et elle disparaît quand la clé est débranchée. Écartée à la ma
 
 - **`config/bin/dunei-volumes`**, en Python, lancé avec la session par `dunei-volumes.service` (`session.toml`), sur le modèle de
   `dunei-presse-papiers`. Il parle par D-Bus à `udisks2` et au serveur de notifications ; la coque n'a rien à apprendre des clés.
+- **La coque** apprend une seule règle, `surPlace` (`garde.js`) : une notification résidente qui porte l'indice `x-dunei-sur-place` n'est pas
+  écartée par ses actions, et son application la remplace là où elle se trouve. Toute autre application garde son comportement.
 - **Décisions séparées des appels** : support admissible, actions proposées, nom retenu et textes sont des fonctions pures, testées sans matériel.
 - **`paquets.toml`** déclare `udisks2`, `python-gobject` et `exfatprogs`, s'ils n'y sont pas. FAT32 n'étant pas proposé, `dosfstools` n'est pas ajouté.
 - **Aucun mot de passe** : polkit autorise ces gestes à la session active pour un support non système (vérifié sur la machine).
@@ -69,4 +73,5 @@ comprises, et elle disparaît quand la clé est débranchée. Écartée à la ma
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.2 | 2026-12-29 | Notification qui change sur place, après la recette de JuneI : la confirmation sortait en carte sous le panneau |
 | 0.1 | 2026-12-29 | Première rédaction |
