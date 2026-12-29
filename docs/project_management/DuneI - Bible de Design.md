@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.94. Historique en fin de document.
+Document normatif. Version 0.95. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -740,7 +740,7 @@ En tuilage, le titre d'une fenêtre est largement redondant : la disposition ind
 
 ### Les catégories à pourvoir
 
-Gestionnaire de fichiers · terminal · éditeur de texte · visionneuse d'images · lecteur de documents · gestionnaire d'archives · capture d'écran · lecteur multimédia · réglages système · calculatrice · moniteur système.
+Gestionnaire de fichiers · terminal · éditeur de texte · visionneuse d'images · lecteur de documents · gestionnaire d'archives · capture d'écran · réglages système · calculatrice · moniteur système.
 
 **Toutes doivent venir de la famille dominante.** C'est l'ensemble que l'utilisateur ouvre vingt fois par jour ; c'est là que l'homogénéité se gagne ou se perd.
 
@@ -1094,6 +1094,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.89 | 2026-12-27 | Chapitre 12 : Dolphin ; icônes des applications KDE, colonne pleine à l'accent (L3-12, D433, D434) |
 | 0.90 | 2026-12-27 | Icônes et police des applications GTK, accordées à Dolphin (L3-29, D436) |
 | 0.92 | 2026-12-28 | Chapitre 12 : Gwenview est la visionneuse d'images ; chapitre 2, la visionneuse sort de la règle du neutre pur (L3-14, D438) |
+| 0.95 | 2026-12-29 | Chapitre 12 : le lecteur multimédia quitte les catégories à pourvoir (L3-17, D441) |
 | 0.94 | 2026-12-28 | Chapitre 12 : Ark est le gestionnaire d'archives (L3-16, D440) |
 | 0.93 | 2026-12-28 | Chapitre 12 : Firefox est le lecteur de documents, par exception (L3-15, D439) |
 | 0.91 | 2026-12-28 | Chapitre 12 : KWrite est l'éditeur de texte, coloration syntaxique tirée de la palette catégorielle (L3-13, D437) |

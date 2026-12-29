@@ -9103,3 +9103,15 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limites.** Ark ne crée pas de RAR. La fenêtre d'aperçu garde son menu, et un PDF s'y ouvre dans Firefox, faute de lecteur intégré.
 
 *Touché : `systeme/`, `paquets.toml`, `tests/test_archives.py`, bible, carnet, backlog, notes de direction.*
+
+### D441 · Pas de lecteur multimédia dans la 1.0
+
+29 décembre 2026 · L3-17, choix de JuneI.
+
+- **Décision.** L3-17 est retiré du backlog. DuneI n'installe aucun lecteur de vidéo ni de musique.
+- **Raison.** JuneI n'a pas de fichiers de ce genre et n'y voit aucun intérêt. Un relevé de ses dossiers courants n'en a trouvé aucun.
+- **Conséquence.** MP4, MKV et MP3 restent sans application par défaut ; WebM et FLAC s'ouvrent dans Firefox, par repli.
+- **Neutre pur.** La question laissée ouverte par D438 pour l'aperçu vidéo tombe avec le lecteur. La règle de la bible reste écrite, pour les
+  canevas et pour toute vidéo que la coque montrerait un jour.
+
+*Touché : bible, backlog, notes de direction.*
