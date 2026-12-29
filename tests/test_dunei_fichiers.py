@@ -55,7 +55,7 @@ class DuneiFichiersTest(unittest.TestCase):
     def test_lien_non_suivi(self):
         self.poser("vrai/x.txt")
         (self.racine / "lien").symlink_to(self.racine / "vrai")
-        self.assertEqual(sorted(self.lister()), ["d/vrai", "f/vrai/x.txt", "l/lien"])
+        self.assertEqual(sorted(self.lister()), ["d/lien", "d/vrai", "f/vrai/x.txt"])
 
     def test_dossiers_vides_ou_absents(self):
         self.assertEqual(subprocess.run([SCRIPT, self.racine], capture_output=True, text=True).stdout.strip(), "")

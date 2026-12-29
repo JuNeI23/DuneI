@@ -298,6 +298,13 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.fichiers(chemins, "dunei"), ["5 DuneI", "5 a/b/DuneI", "4 z/dunei-0", "4 z/dunei-1",
                                                            "4 z/dunei-2"])
 
+    def test_fichiers_liste_tronquee(self):
+        """Un parcours interrompu laisse des noms sans chemin : ils sont ignorés, sans erreur."""
+        sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "chercherFichiers",
+                                 "note.txt/0\nnote/1\nnote b/2\n\nf/a/note.txt\n", "note"],
+                                check=True, capture_output=True, text=True, timeout=DELAI).stdout
+        self.assertEqual([r["chemin"] for r in json.loads(sortie)], ["a/note.txt"])
+
     def test_fichiers_saisie(self):
         """Accents et casse ignorés, mots dans n'importe quel ordre, trois lettres au moins, jamais le dossier ni le rang."""
         chemins = ["f/Été/Photo de l'été.jpg", "f/x/<b>note.txt"] + [f"f/y/z{i}" for i in range(130)]
@@ -731,6 +738,12 @@ class SourcesTest(EssaiCoque, unittest.TestCase):
         self.lister_fichiers("f/12*7 brouillon.txt", "f/facture 120.txt")
         self.assertEqual([r for r in self.chercher("12*7") if r["genre"] == "fichier"], [])
         self.assertEqual(len([r for r in self.chercher("facture 120") if r["genre"] == "fichier"]), 1)
+
+    def test_fichiers_nommes_par_une_date(self):
+        """Un nombre ou une date seuls cherchent aussi des fichiers, calcul ou non."""
+        self.lister_fichiers("f/IMG_20241012.jpg", "f/releve 2024-05.pdf")
+        for saisie, titre in (("20241012", "IMG_20241012.jpg"), ("2024-05", "releve 2024-05.pdf")):
+            self.assertEqual([r["titre"] for r in self.chercher(saisie) if r["genre"] == "fichier"], [titre])
 
     def test_fichiers_commande_absente(self):
         """Sans dunei-fichiers, le reste du lanceur marche ; lanceur fermé, la liste est rendue."""

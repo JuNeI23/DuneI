@@ -116,8 +116,8 @@ Scope {
     // Entrée : saisie. Sortie : tableau de résultats : le calcul si celui publié répond à cette saisie ; chaque
     // application qui correspond, suivie de ses fenêtres en retrait (une fenêtre déjà rangée sous une autre
     // application ne se répète pas) ; les actions de bureau visées ; les fenêtres
-    // dont seul le titre correspond ; les commandes ; cinq fichiers au plus, sauf si la saisie est un calcul. Une saisie
-    // vide ne donne rien. Erreurs : aucune.
+    // dont seul le titre correspond ; les commandes ; cinq fichiers au plus, sauf si la saisie est un calcul
+    // (un nombre ou une date seuls n'en sont pas un : bien des fichiers en portent). Une saisie vide ne donne rien. Erreurs : aucune.
     // Dépendances : Logique (pertinence, score, actionVisee), CalculLogique (aEnvoyer, traduire), Apps.fenetres,
     // application, fenetre, commandeResultat, fichier, Fichiers.chercher.
     function chercher(saisie) {
@@ -152,7 +152,7 @@ Scope {
             const p = Logique.pertinence([k.libelle].concat(k.motsCles), saisie)
             if (p > 0) r.push(commandeResultat(k, p))
         }
-        if (CalculLogique.aEnvoyer(saisie) && CalculLogique.traduire(saisie)) return r
+        if (/[^\d\s.,-]/.test(saisie) && CalculLogique.aEnvoyer(saisie) && CalculLogique.traduire(saisie)) return r
         return r.concat(Fichiers.chercher(fichiers, saisie, 5).map(fichier))
     }
 

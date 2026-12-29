@@ -30,7 +30,7 @@ environ 9 000 éléments en 0,3 s, en arrière-plan, une fois les dossiers de fa
 - **Ordre** : nom exact, le moins profond d'abord ; puis nom qui commence par la saisie, puis mot qui commence par elle, puis le reste ; à égalité, le plus récemment modifié.
 - **Dossier personnel seulement**, sans suivre les liens ni sortir du disque. Sont écartés : tout ce qui est caché, `node_modules`,
   `__pycache__`, `venv`, et tout dossier qui contient un `PKGBUILD`, donc `azahar`, dossier de fabrication d'un paquet et non de documents.
-- **Une saisie comprise comme un calcul** ne cherche pas de fichier.
+- **Une saisie comprise comme un calcul** ne cherche pas de fichier, sauf un nombre ou une date seuls.
 - **Rien n'est retenu** : ni liste écrite sur le disque, ni nom de fichier ouvert dans le relevé d'usage.
 - **Fluidité** : la frappe ne doit pas ralentir. Le parcours se fait hors de la coque ; la recherche tient en moins de 8 ms par frappe, mesurée.
 - Un fichier disparu entre-temps, ou un parcours en échec : aucun résultat, jamais d'erreur à l'écran.

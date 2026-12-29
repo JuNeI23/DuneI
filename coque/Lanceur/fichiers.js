@@ -50,7 +50,7 @@ function chercher(liste, saisie, n) {
     const mots = Usage.normaliser(saisie).split(/\s+/).filter(m => m)
     if (mots.join("").length < MINIMUM || saisie.includes("/")) return []
     const noms = liste.noms, premier = mots[0], paliers = { 4: [], 3: [], 2: [] }
-    const exacts = [], profondeur = rang => liste.lignes[Number(rang)].split("/").length
+    const exacts = [], profondeur = rang => (liste.lignes[Number(rang)] || "").split("/").length
     parcourir(noms, ["\n" + mots.join(" ") + "/"], (d, barre, fin) => { exacts.push(noms.slice(barre + 1, fin)) })
     paliers[5] = exacts.sort((a, b) => profondeur(a) - profondeur(b)).slice(0, n)
     parcourir(noms, ["\n" + premier].concat(mots.slice(1)), (d, barre, fin) => {
@@ -65,7 +65,8 @@ function chercher(liste, saisie, n) {
         if (paliers[p].length < n) paliers[p].push(noms.slice(barre + 1, fin))
         return paliers[4].length + paliers[3].length >= n
     })
-    const resultats = p => paliers[p].map(rang => {
+    // Un parcours interrompu peut laisser des noms sans leur chemin : ils sont ignorés.
+    const resultats = p => paliers[p].filter(rang => liste.lignes[Number(rang)]).map(rang => {
         const ligne = liste.lignes[Number(rang)]
         return { chemin: ligne.slice(2), type: ligne[0], pertinence: p }
     })

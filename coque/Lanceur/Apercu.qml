@@ -85,6 +85,7 @@ Item {
                 width: parent.width
                 elide: Text.ElideRight
                 text: apercu.resultat?.titre ?? ""
+                textFormat: Text.PlainText
                 echelon: 5
                 moyen: true
             }
@@ -92,6 +93,7 @@ Item {
                 width: parent.width
                 elide: Text.ElideRight
                 text: apercu.sousTitre()
+                textFormat: Text.PlainText
                 color: Theme.color?.textSecondary ?? "transparent"
             }
         }

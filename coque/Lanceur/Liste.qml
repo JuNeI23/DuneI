@@ -181,6 +181,7 @@ ListView {
             anchors.rightMargin: Theme.space?.scale[2] ?? 0
             anchors.verticalCenter: parent.verticalCenter
             text: l.modelData.type
+            textFormat: Text.PlainText
             // Un nom de dossier peut être long : il cède la place au nom du fichier.
             width: Math.min(implicitWidth, l.width * 0.35)
             elide: Text.ElideRight

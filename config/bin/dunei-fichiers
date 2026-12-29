@@ -6,7 +6,7 @@
 #   contiennent un PKGBUILD) et les noms qui portent un saut de ligne. Rien n'est écrit sur le disque.
 # Entrée : $1, le dossier à parcourir (défaut $HOME).
 # Sortie : une ligne « nom/rang » par élément, une ligne vide, puis une ligne « type/chemin relatif » par élément, dans le
-#   même ordre ; type est celui de find (d, f, l…). Le « / », interdit dans un nom, sépare sans ambiguïté.
+#   même ordre ; type est celui de find (d, f…), la cible pour un lien. Le « / », interdit dans un nom, sépare sans ambiguïté.
 # Erreurs : un dossier illisible est sauté sans message ; code 1 si $1 n'est pas un dossier.
 # Dépendances : find (findutils), sort (coreutils), awk.
 racine=${1:-$HOME}
@@ -23,7 +23,7 @@ for p in "$racine"/*/PKGBUILD "$racine"/*/*/PKGBUILD "$racine"/*/*/*/PKGBUILD; d
 done
 find "$racine/" -xdev -mindepth 1 \
 	\( -name '.*' -o -name node_modules -o -name __pycache__ -o -name venv -o -name "$saut" "$@" \) -prune \
-	-o -printf '%Ts/%f/%y/%P\n' 2>/dev/null | sort -t/ -k1,1nr | awk -F/ '
+	-o -printf '%Ts/%f/%Y/%P\n' 2>/dev/null | sort -t/ -k1,1nr | awk -F/ '
 	# Champs : date, nom, type, puis le chemin, un champ par dossier.
 	{
 		nom[NR] = $2; ligne[NR] = substr($0, length($1) + length($2) + 3)
