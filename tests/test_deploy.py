@@ -34,6 +34,13 @@ FAKES = {
     "gh": "#!/bin/sh\nexit 1\n",  # Non connecté : la destination atelier se contente de sa note.
     # gsettings : get répond toujours 'Adwaita' ; set est consigné dans $FAKE_LOG.gsettings, jamais exécuté pour de bon.
     "gsettings": '#!/bin/sh\n[ "$1" = get ] && echo "\'Adwaita\'" || echo "gsettings $*" >> "$FAKE_LOG.gsettings"\n',
+    # code : imite la pose d'une extension, archive dépliée et registre tenu, sous le $HOME de l'essai.
+    "code": ("#!/usr/bin/env python3\nimport json, os, sys, zipfile\nfrom pathlib import Path\n"
+             "ext = Path(os.environ['HOME']) / '.vscode-oss/extensions'\nz = zipfile.ZipFile(sys.argv[2])\n"
+             "m = json.loads(z.read('extension/package.json'))\nnom = f\"{m['publisher']}.{m['name']}-{m['version']}\"\n"
+             "for f in z.namelist():\n    if f.startswith('extension/'):\n        p = ext / nom / f.removeprefix('extension/')\n"
+             "        p.parent.mkdir(parents=True, exist_ok=True)\n        p.write_bytes(z.read(f))\n"
+             "(ext / 'extensions.json').write_text(json.dumps([{'relativeLocation': nom}]))\n"),
     "hyprlock": "#!/bin/sh\n",
     "greetd": "#!/bin/sh\n",
     "tuigreet": "#!/bin/sh\n",
@@ -46,6 +53,8 @@ FAKES = {
     "informant": "#!/bin/sh\n",
     "reflector": "#!/bin/sh\n",
 }
+CLES_CODE = ('  "window.autoDetectColorScheme": true,\n  "workbench.preferredLightColorTheme": "DuneI jour",\n'
+             '  "workbench.preferredDarkColorTheme": "DuneI nuit",\n  "window.controlsStyle": "hidden"')  # clés posées dans les réglages de Code - OSS
 MASQUE = Path("systemd/user/wayland-session-xdg-autostart@.target")
 LOGIND = Path("etc/systemd/logind.conf.d/10-dunei.conf")
 GREETD = Path("etc/greetd/dunei.toml")
@@ -1428,7 +1437,7 @@ class ThemeTest(unittest.TestCase):
         """Sans settings.json, le fichier est créé avec la seule clé, dossiers compris."""
         actions = self.plan()[0]
         self.assertIn(("mkdir", self.code.parent), actions)
-        self.assertEqual(self.ecrit(self.code), '{"window.autoDetectColorScheme": true}\n')
+        self.assertEqual(self.ecrit(self.code), '{\n' + CLES_CODE + '\n}\n')
 
     def test_code_settings_cle_inseree_commentaires_gardes(self):
         """La clé est insérée après la première accolade ; commentaires et virgules finales restent en place."""
@@ -1436,13 +1445,13 @@ class ThemeTest(unittest.TestCase):
         texte = '// réglages\n{\n  // police\n  "editor.fontSize": 14,\n}\n'
         self.code.write_text(texte, encoding="utf-8")
         self.assertEqual(self.ecrit(self.code),
-                         '// réglages\n{\n  "window.autoDetectColorScheme": true,\n  // police\n  "editor.fontSize": 14,\n}\n')
+                         '// réglages\n{\n' + CLES_CODE + ',\n  // police\n  "editor.fontSize": 14,\n}\n')
 
     def test_code_settings_objet_vide(self):
         """Dans un objet vide, la clé est insérée sans virgule."""
         self.code.parent.mkdir(parents=True)
         self.code.write_text("{}", encoding="utf-8")
-        self.assertEqual(self.ecrit(self.code), '{\n  "window.autoDetectColorScheme": true\n}')
+        self.assertEqual(self.ecrit(self.code), '{\n' + CLES_CODE + '\n}')
 
     def test_code_settings_vide_comme_absent(self):
         """Un settings.json vide ou fait de blancs reçoit l'objet d'une seule clé."""
@@ -1450,7 +1459,7 @@ class ThemeTest(unittest.TestCase):
         for texte in ("", "  \n"):
             with self.subTest(texte=texte):
                 self.code.write_text(texte, encoding="utf-8")
-                self.assertEqual(self.ecrit(self.code), '{"window.autoDetectColorScheme": true}\n')
+                self.assertEqual(self.ecrit(self.code), '{\n' + CLES_CODE + '\n}\n')
 
     def test_code_settings_accolade_en_commentaire(self):
         """Une accolade dans un commentaire de tête est sautée : la clé va dans l'objet, le commentaire reste intact."""
@@ -1458,13 +1467,13 @@ class ThemeTest(unittest.TestCase):
         texte = '// {réglages}\n/* { bloc } */\n{\n  "a": "http://x"\n}\n'
         self.code.write_text(texte, encoding="utf-8")
         self.assertEqual(self.ecrit(self.code),
-                         '// {réglages}\n/* { bloc } */\n{\n  "window.autoDetectColorScheme": true,\n  "a": "http://x"\n}\n')
+                         '// {réglages}\n/* { bloc } */\n{\n' + CLES_CODE + ',\n  "a": "http://x"\n}\n')
 
     def test_code_settings_cle_en_commentaire(self):
         """Une mention de la clé en commentaire ne vaut pas présence : la clé est insérée."""
         self.code.parent.mkdir(parents=True)
         self.code.write_text('{\n  // "window.autoDetectColorScheme": false\n}\n', encoding="utf-8")
-        self.assertTrue(self.ecrit(self.code).startswith('{\n  "window.autoDetectColorScheme": true,\n  // '))
+        self.assertTrue(self.ecrit(self.code).startswith('{\n' + CLES_CODE + ',\n  // '))
 
     def test_demon_en_echec_non_bloquant(self):
         """Un démon en échec ne lève pas : une note dit que le thème n'est pas appliqué et où lire le journal."""
@@ -1489,9 +1498,13 @@ class ThemeTest(unittest.TestCase):
         self.assertNotIn(semis, deploy.plan_hypr(ROOT, self.cfg)[0])
 
     def test_code_settings_cle_presente(self):
-        """Une clé déjà présente, quelle que soit sa valeur, n'est jamais réécrite."""
+        """Une clé déjà présente, quelle que soit sa valeur, n'est jamais réécrite ; seules les manquantes s'ajoutent."""
         self.code.parent.mkdir(parents=True)
-        self.code.write_text('{"window.autoDetectColorScheme": false}', encoding="utf-8")
+        choix = '{"window.autoDetectColorScheme": false, "workbench.preferredDarkColorTheme": "Monokai", "window.controlsStyle": "native"}'
+        self.code.write_text(choix, encoding="utf-8")
+        texte = self.ecrit(self.code)
+        self.assertEqual(texte, '{\n  "workbench.preferredLightColorTheme": "DuneI jour",' + choix[1:])
+        self.code.write_text(texte, encoding="utf-8")
         self.assertIsNone(self.ecrit(self.code))
 
     def test_code_settings_sans_accolade(self):
@@ -1591,7 +1604,7 @@ class ThemeTest(unittest.TestCase):
         """Le démon se lance après les liens de bin et l'installation de son unité, avant les fichiers système."""
         noms = list(deploy.DESTINATIONS)
         self.assertLess(noms.index("bin"), noms.index("theme"))
-        self.assertEqual(noms.index("theme"), noms.index("services") + 1)
+        self.assertEqual(noms[noms.index("services"):][:3], ["services", "code", "theme"])  # le démon écrit dans l'extension
 
 
 class CurseursTest(unittest.TestCase):

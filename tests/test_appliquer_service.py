@@ -18,6 +18,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from dunei_theme.emitters.code import DOSSIER
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "config" / "bin" / "dunei-theme-appliquer"
 # hyprctl attend $FAKE_HYPR_SLEEP secondes après avoir consigné son appel ; gsettings répond $FAKE_GET à « get ».
@@ -153,6 +155,40 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(schemas[-1], "gsettings set org.gnome.desktop.interface color-scheme prefer-light")
         self.assertEqual(self.appels().count("hyprctl reload config-only"), 2)
         self.assertEqual(self.applique()["theme"]["moment"], "jour")
+
+    def extension_code(self) -> Path:
+        """Pose un faux dossier de thèmes de Code - OSS. Entrée : aucune. Sortie : ce dossier. Dépendances : DOSSIER."""
+        themes = self.home / ".vscode-oss/extensions" / DOSSIER / "themes"
+        themes.mkdir(parents=True)
+        return themes
+
+    def test_code_redate_apres_bascule(self):
+        """Après une bascule, les thèmes de Code sont redatés plus tard qu'applique.json ; sans bascule, jamais."""
+        themes = self.extension_code()
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
+        self.assertEqual(self.servir()[0], 0)
+        dates = [f.stat().st_mtime for f in themes.iterdir()]
+        self.assertEqual(len(dates), 2)
+        self.assertGreater(min(dates), (self.etat / "applique.json").stat().st_mtime + 0.5)
+        self.env["FAKE_GET"] = "prefer-dark"
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 60})
+        self.assertEqual(self.servir()[0], 0)
+        self.assertLess(max(f.stat().st_mtime for f in themes.iterdir()), (self.etat / "applique.json").stat().st_mtime)
+
+    def test_code_changement_pendant_redatation_repris(self):
+        """Une bascule faite pendant l'attente de Code est appliquée par le même service : l'unité .path ne la verrait pas."""
+        self.extension_code()
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "jour"})
+        p = self.lancer()
+        fin = time.monotonic() + 30
+        while not (self.etat / "applique.json").exists() and time.monotonic() < fin:
+            time.sleep(0.01)
+        time.sleep(0.15)
+        self.assertIsNone(p.poll())
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
+        code, err = self.finir(p)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.applique()["theme"]["moment"], "nuit")
 
     def test_fond_inconnu_ecrit_proposition(self):
         from PIL import Image

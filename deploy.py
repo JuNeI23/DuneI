@@ -21,8 +21,8 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   coque/ du dépôt : la coque de session se lance par qs -c dunei (L2-08).
 - theme : le paquet dunei_theme et tokens.toml sont copiés sous $XDG_DATA_HOME/dunei/theme/ (dossier remplacé d'un
   bloc s'il diffère), où le démon de thème les lit ; gtk-4.0/gtk.css reçoit en tête la ligne qui importe dunei.css ;
-  « Code - OSS »/User/settings.json reçoit la clé window.autoDetectColorScheme si elle manque (jamais réécrit
-  autrement) ; xdg-desktop-portal/hyprland-portals.conf et hypr/xdph.conf, qui désigne le sélecteur de partage d'écran
+  « Code - OSS »/User/settings.json reçoit, si elles manquent, la clé window.autoDetectColorScheme, les deux thèmes
+  préférés de DuneI et les boutons de fenêtre masqués (jamais réécrit autrement) ; xdg-desktop-portal/hyprland-portals.conf et hypr/xdph.conf, qui désigne le sélecteur de partage d'écran
   (L3-02), sont copiés et, si l'un change, le portail qui le lit est redémarré, ce qui coupe un partage en cours ;
   enfin dunei-theme-appliquer.service est lancé, qui écrit coque-tokens.json, hyprland-tokens.lua et les autres
   cibles à la teinte choisie ; son échec devient une note et n'arrête pas l'installation. theme.json n'est jamais
@@ -56,6 +56,8 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   Un fichier non exécutable, ou un fichier ou lien étranger à sa place, est refusé.
 - fonds : le dossier des fonds d'écran, nommé par tokens.toml ([bureau].dossier, relatif à $HOME), est créé
   avec ses parents s'il manque ; DuneI n'y copie jamais d'image (L2-27).
+- code : l'extension qui porte les deux thèmes DuneI est posée par « code --install-extension » si elle manque au registre de
+  Code - OSS ou a changé ; un refus de Code est signalé sans rien bloquer, et rien n'est fait sans Code (L3-25).
 - crochets : core.hooksPath du dépôt vaut .githooks, pour que le crochet pre-commit refuse un generated/
   retouché (L1-21). Absent, il est posé ; une autre valeur est refusée.
 - maj : checkupdates, paccache, pacdiff, informant, fakeroot et reflector doivent être installés ; les minuteurs
@@ -110,8 +112,8 @@ from pathlib import Path
 import atelier
 import generate_curseurs
 from atelier import bin_home
-from dunei_theme.emitters import syntaxe
-from dunei_theme.model import load
+from dunei_theme.emitters import code, syntaxe
+from dunei_theme.model import defaut, load
 
 REPO = Path(__file__).resolve().parent
 ENTRY = "config/hypr/hyprland.lua"            # Point d'entrée, lié sous hypr/hyprland.lua.
@@ -204,7 +206,11 @@ DEMON = "dunei-theme-appliquer.service"                      # Service du démon
 # sans quoi le démon écraserait un fichier étranger. hyprland-tokens.lua vit sous hypr/generated/, à DuneI, comme COPIES.
 SORTIES_DEMON = ("dunei/coque-tokens.json",)
 GTK4_CSS = ("gtk-4.0/gtk.css", '@import url("dunei.css");')  # Feuille GTK4 de l'utilisateur et l'import ajouté en tête.
-CODE = ("Code - OSS/User/settings.json", '"window.autoDetectColorScheme"')  # Réglages de Code et la clé qui suit le portail.
+# Réglages de Code : la clé qui suit le portail, le thème préféré de chaque moment, et les boutons de fenêtre masqués, que
+# les pastilles de la coque remplacent (L3-25, L2-42).
+CODE = ("Code - OSS/User/settings.json", (("window.autoDetectColorScheme", True), ("workbench.preferredLightColorTheme", code.NOMS["jour"]),
+                                          ("workbench.preferredDarkColorTheme", code.NOMS["nuit"]), ("window.controlsStyle", "hidden")))
+EXTENSIONS_CODE = ".vscode-oss/extensions"                   # Extensions de Code - OSS, sous $HOME.
 # Réglages des portails : source, cible, et service redémarré quand le fichier change.
 PORTAILS = (("config/xdg-desktop-portal/hyprland-portals.conf", "xdg-desktop-portal/hyprland-portals.conf", "xdg-desktop-portal.service"),
             ("config/hypr/xdph.conf", "hypr/xdph.conf", "xdg-desktop-portal-hyprland.service"))
@@ -509,27 +515,57 @@ def _import_gtk4(texte: str | None) -> str | None:
 
 
 def _cle_code(texte: str | None) -> str | None:
-    """Clé window.autoDetectColorScheme ajoutée aux réglages de Code - OSS, sans réécrire le reste (JSONC).
+    """Clés de CODE ajoutées aux réglages de Code - OSS, sans réécrire le reste (JSONC).
 
     Entrée : texte — contenu actuel de settings.json, None s'il est absent.
-    Sortie : objet d'une seule clé si le fichier manque ou n'est que blancs ; None si la clé y figure déjà comme chaîne
-             (une mention en commentaire ne compte pas) ; sinon le texte avec la clé insérée juste après l'accolade
-             ouvrante, trouvée après les blancs et commentaires de tête, suivie d'une virgule si l'objet n'est pas
-             vide. Le reste, commentaires et fins de ligne compris, reste au caractère près.
+    Sortie : objet de ces seules clés si le fichier manque ou n'est que blancs ; None si toutes y figurent déjà comme
+             chaînes (une mention en commentaire ne compte pas) ; sinon le texte avec les clés manquantes insérées juste
+             après l'accolade ouvrante, trouvée après les blancs et commentaires de tête, suivies d'une virgule si l'objet
+             n'est pas vide. Le reste, commentaires et fins de ligne compris, reste au caractère près : une clé présente
+             garde sa valeur, choix de JuneI.
     Erreurs : ValueError si le premier élément hors blancs et commentaires n'est pas une accolade ouvrante (fichier
-              corrompu ou commentaire non fermé). Dépendances : re, CODE.
+              corrompu ou commentaire non fermé). Dépendances : re, json, CODE.
     """
+    paires = [(json.dumps(cle), json.dumps(valeur)) for cle, valeur in CODE[1]]
     if texte is None or not texte.strip():
-        return f"{{{CODE[1]}: true}}\n"
+        return "{\n" + ",\n".join(f"  {c}: {v}" for c, v in paires) + "\n}\n"
     # Chaînes et commentaires dans l'ordre du texte : une chaîne n'est jamais lue comme commentaire, ni l'inverse.
-    if CODE[1] in (m.group() for m in re.finditer(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', texte, re.S)):
+    lues = {m.group() for m in re.finditer(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', texte, re.S)}
+    manquantes = [f"  {c}: {v}" for c, v in paires if c not in lues]
+    if not manquantes:
         return None
     i = re.match(r"\ufeff?(?:\s+|//[^\n]*|/\*.*?\*/)*", texte, re.S).end()
     if texte[i:i + 1] != "{":
         raise ValueError("pas d'accolade ouvrante après les commentaires de tête : fichier corrompu, à corriger à la main")
     fin = "\r\n" if "\r\n" in texte else "\n"
     vide = texte[i + 1:].lstrip().startswith("}")
-    return f"{texte[:i + 1]}{fin}  {CODE[1]}: true{'' if vide else ','}{fin if vide else ''}{texte[i + 1:]}"
+    return f"{texte[:i + 1]}{fin}{f',{fin}'.join(manquantes)}{'' if vide else ','}{fin if vide else ''}{texte[i + 1:]}"
+
+
+def plan_code(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
+    """Inspection de l'extension de Code - OSS qui porte les thèmes DuneI, sans aucune modification (L3-25).
+
+    Entrées : repo — racine du dépôt ; home — dossier de configuration racine, inutilisé : Code range ses extensions sous $HOME.
+    Sortie : (("extension-code", octets de l'archive) si l'extension manque au registre de Code ou si son manifeste a changé,
+             rien si elle est à jour ou si Code est absent ; erreurs). Les couleurs, elles, sont l'affaire du démon de thème.
+    Erreurs : aucune exception ; registre ou manifeste illisible vaut une extension à poser ; tokens.toml absent ou
+              incomplet devient un message. Dépendances : shutil.which, emitters.code, model.load, model.defaut.
+    """
+    if not shutil.which("code"):
+        return [], []
+    dossier = Path(os.environ.get("HOME") or os.path.expanduser("~")) / EXTENSIONS_CODE
+    try:
+        registre = json.loads((dossier / "extensions.json").read_text(encoding="utf-8"))
+        pose = json.loads((dossier / code.DOSSIER / "package.json").read_text(encoding="utf-8"))
+        if any(e.get("relativeLocation") == code.DOSSIER for e in registre) and pose.get("contributes") == code.MANIFESTE["contributes"]:
+            return [], []
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    try:
+        data = load(repo / "tokens.toml")
+        return [("extension-code", code.paquet(code.jeu(data, defaut(data)[0], data["theme"]["hue"])))], []
+    except (OSError, ValueError, KeyError, IndexError, StopIteration) as e:
+        return [], [f"thème de Code - OSS : {e!r}"]
 
 
 def plan_theme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -538,7 +574,7 @@ def plan_theme(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     Entrées : repo — racine du dépôt ; home — dossier de configuration racine.
     Sortie : (actions, erreurs). Dans l'ordre : création de $XDG_DATA_HOME/dunei/ s'il manque et remplacement du
              dossier theme/ (dunei_theme et tokens.toml) s'il diffère du dépôt ; import de dunei.css en tête de
-             gtk-4.0/gtk.css ; clé window.autoDetectColorScheme dans les réglages de Code - OSS ; copie de
+             gtk-4.0/gtk.css ; clés de CODE dans les réglages de Code - OSS ; copie de
              chaque réglage de PORTAILS suivie du redémarrage de son service s'il change ; enfin ("theme", DEMON),
              lancement non bloquant du démon, qui écrit coque-tokens.json et hyprland-tokens.lua. theme.json n'est jamais visé (D83).
     Erreurs : aucune exception ; source absente, dossier qui n'en est pas un, sortie du démon ou portail sans la
@@ -1273,9 +1309,9 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     return actions, err
 
 
-NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible", "navigateur-absent")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
+NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible", "navigateur-absent", "code-echec")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
 DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "curseurs": plan_curseurs, "syntaxe": plan_syntaxe, "polices": plan_polices, "applis": plan_applis, "navigateur": plan_navigateur,
-                "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "theme": plan_theme, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
+                "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "code": plan_code, "theme": plan_theme, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
                 "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier). theme suit
 # services, qui a posé les liens de bin et installé l'unité du démon, et précède les fichiers système.
 
@@ -1319,6 +1355,8 @@ def describe(action: tuple) -> str:
         "theme-echec": "{0} a échoué : le thème n'est pas appliqué ; voir journalctl --user -u {0}, puis relancer make install",
         "ecrire": "écrire {0}",
         "syntaxe": "mettre à jour les thèmes de coloration de KWrite dans {0}",
+        "extension-code": "poser le thème DuneI dans Code - OSS",
+        "code-echec": "Code - OSS a refusé le thème DuneI : il garde ses couleurs ; relancer make install (L3-25)",
         "gsettings": "régler {0} {1} à {2}",
         "gsettings-absent": "gsettings introuvable ou muet : le thème d'icônes {0} et les barres sans boutons ne sont pas déclarés à GSettings (les settings.ini GTK les déclarent déjà)",
         "switch": "conserver {1} sous le nom {2}, puis lier {1} à {0}",
@@ -1413,6 +1451,17 @@ def apply(actions: list[tuple]) -> None:
                 echec = True
             if echec:
                 atelier.NOTES_APPLIQUEES.append(("theme-echec", args[0]))
+        elif kind == "extension-code":
+            # Non bloquant, comme le démon de thème : Code garde ses couleurs, et l'installation va au bout.
+            with tempfile.NamedTemporaryFile(prefix="dunei-", suffix=".vsix") as tmp:
+                tmp.write(args[0])
+                tmp.flush()
+                try:
+                    echec = subprocess.run(["code", "--install-extension", tmp.name, "--force"], timeout=60, capture_output=True).returncode
+                except (OSError, subprocess.TimeoutExpired):
+                    echec = True
+            if echec:
+                atelier.NOTES_APPLIQUEES.append(("code-echec",))
         elif kind == "gsettings":
             subprocess.run(["gsettings", "set", *args], check=True)
         elif kind == "syntaxe":

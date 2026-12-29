@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import sys
+import threading
 import time
 import tomllib
 from pathlib import Path
@@ -19,7 +20,7 @@ from typing import Mapping, Sequence
 from .. import hue, model
 from ..color import to_hex
 from ..teintes import recaler, valides
-from . import dolphin
+from . import code, dolphin
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
 from .fond import Decision, decider
@@ -107,6 +108,20 @@ def regrouper(ch: Chemins, calme: float = 0.1, plafond: float = 0.5, pas: float 
     return emp
 
 
+def _patienter(ch: Chemins, emp: str, duree: float, pas: float = 0.05) -> bool:
+    """Attend une durée, ou moins si les entrées changent : un nouveau thème n'attend pas la fin du précédent.
+
+    Entrées : ch — chemins ; emp — empreinte des entrées du tour ; duree, pas — secondes.
+    Sortie : vrai si les entrées ont changé. Erreurs : aucune. Dépendances : empreinte_entrees, time.
+    """
+    fin = time.monotonic() + duree
+    while empreinte_entrees(ch) == emp:
+        if time.monotonic() >= fin:
+            return False
+        time.sleep(pas)
+    return True
+
+
 def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     """Un tour d'application : lecture, décision du fond, sorties, rechargements, mémoire de l'état appliqué.
 
@@ -118,7 +133,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
     Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
     (teinte interdite : rien n'est écrit). Le lien du thème de curseurs suit le moment (aligner_curseur).
-    Dépendances : decider, calculer, recharger, aligner_curseur, hue, teintes, model, color.to_hex.
+    Dépendances : decider, calculer, recharger, aligner_curseur, code.redater, dolphin.rafraichir, hue, teintes, model, color.to_hex.
     """
     applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
     theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
@@ -194,8 +209,13 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
         journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
     ecrire_atomique(ch.applique, _json({"empreinte": emp, "empreinte_theme": emp_theme, "fond": cle,
                                         "theme": theme, "emplacement_gtk3": emplacement}))
+    fil = threading.Thread(target=code.redater, args=(ch.code, lambda duree: _patienter(ch, emp, duree)))
+    if "color-scheme" in actives:  # en même temps que Dolphin : Code relit le thème de l'autre moment (L3-25)
+        fil.start()
     if "kde" in changees:  # après applique.json, que la coque attend : ce rafraîchissement dure une seconde
         dolphin.rafraichir(journal.warning)
+    if fil.ident:  # attendu : une entrée changée d'ici là est reprise par main, l'unité .path ne la verrait pas
+        fil.join()
 
 
 def oublier_fond(ch: Chemins) -> bool:

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.99. Historique en fin de document.
+Document normatif. Version 0.100. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -789,11 +789,18 @@ C'est l'application la plus utilisée de la plupart des sessions, et elle dessin
 
 #### L'environnement de développement
 
-Souvent bâti sur des technologies web, avec son propre système de thèmes. Deux voies : générer un thème pour lui — même principe que le navigateur — ou préférer un éditeur de la famille dominante. **La coloration syntaxique, elle, est déjà thématisable** par la palette catégorielle : c'est acquis.
+Souvent bâti sur des technologies web, avec son propre système de thèmes. Deux voies : générer un thème pour lui — même principe que le navigateur — ou préférer un éditeur de la famille dominante.
+
+**DuneI génère le thème de Code - OSS** (L3-25, D451) : un thème de jour, un thème de nuit, à la teinte courante et suivis à chaud.
+
+- **Fonds.** Éditeur, panneau et terminal en E0 ; barres, onglets et volets en E1 ; menus, suggestions et notifications en E3.
+- **Accent.** Ligne active des listes, curseur, focus, bouton principal, et sélection de texte en voile. La barre d'état reste neutre.
+- **Coloration syntaxique.** Celle de KWrite : mêmes couleurs catégorielles, même répartition ; opérateurs et parenthèses au texte secondaire.
 
 #### Les jeux et les applications à identité verrouillée
 
-**Palier D. On ne se bat pas.** La gouttière les encadre, et c'est tout.
+**Palier D. On ne se bat pas.** La gouttière les encadre, et c'est tout. Y sont rangés (L3-25, D450) : Steam et ses jeux, Bitwarden, et
+ColbertI, application de JuneI à l'identité propre. LibreOffice n'en est pas : il prend nos couleurs, à sa réouverture seulement.
 
 ### Points ouverts
 
@@ -1101,6 +1108,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.90 | 2026-12-27 | Icônes et police des applications GTK, accordées à Dolphin (L3-29, D436) |
 | 0.92 | 2026-12-28 | Chapitre 12 : Gwenview est la visionneuse d'images ; chapitre 2, la visionneuse sort de la règle du neutre pur (L3-14, D438) |
 | 0.99 | 2026-12-29 | Annexe E, lanceur : les fichiers (L2-71, D448) |
+| 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |
 | 0.96 | 2026-12-29 | Chapitre 12 : le lanceur est la calculatrice, par exception (L3-18, D442) |
