@@ -1,0 +1,16 @@
+# Clés USB et cartes SD : annonce, ouverture, retrait sans risque et formatage (L3-07, L3-08).
+# Posé par DuneI depuis config/ — NE PAS MODIFIER À LA MAIN : make install le remplace.
+# dunei-volumes écoute udisks2 et tient une notification par support ; il ne monte rien de lui-même.
+[Unit]
+Description=Volumes amovibles (clés USB et cartes SD)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/dunei-volumes
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

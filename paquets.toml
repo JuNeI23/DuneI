@@ -78,6 +78,8 @@ session = [
     "ark",                          # gestionnaire d'archives, et son menu dans Dolphin (L3-16)
     "7zip",                         # archives 7z dans Ark (L3-16)
     "unrar",                        # archives RAR dans Ark, en lecture (L3-16)
+    "udisks2",                      # clés USB et cartes SD : montage, retrait, formatage (L3-07)
+    "exfatprogs",                   # mkfs.exfat, formatage des clés (L3-07)
     "brightnessctl",                # raccourcis de luminosité
     "adobe-source-sans-fonts",      # police de l'interface (D22)
     "ttf-sourcecodepro-nerd",       # police de code (D23)
