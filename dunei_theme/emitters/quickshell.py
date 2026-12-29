@@ -312,6 +312,7 @@ def emit(model: dict) -> str:
         "_schema": 1,
         "hue": hue,
         "teintes": toutes(raw),
+        "intensites": list(raw["intensites"]),
         "space": _camel_keys(raw["spacing"]),
         "density": _camel_keys(raw["density"]),
         "radius": _camel_keys(raw["radii"]),

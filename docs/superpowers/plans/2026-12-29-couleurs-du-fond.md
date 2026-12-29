@@ -48,8 +48,8 @@ le nuancier que la coque affiche ; la coque ne calcule aucune couleur.
 
 **Produces:** `dunei-theme intensite <nom>`, `gris <degrés|accent>`, `configuration <teinte> <intensité> <gris|accent>` ; `coque-tokens.json` porte `intensites`, la liste des noms.
 
-- [ ] Essais vus en échec : chaque forme écrit sa clé et garde les autres ; `gris accent` et `intensite vive` retirent la clé ; `configuration` n'écrit qu'une fois ; nom ou degré invalide : code 2, fichier inchangé ; `jour` garde les trois réglages.
-- [ ] Implémentation, en-tête et usage à jour ; essais au vert ; commit.
+- [x] Essais vus en échec : chaque forme écrit sa clé et garde les autres ; `gris accent` et `intensite vive` retirent la clé ; `configuration` n'écrit qu'une fois ; nom ou degré invalide : code 2, fichier inchangé ; `jour` garde les trois réglages.
+- [x] Implémentation, en-tête et usage à jour ; essais au vert ; commit.
 
 ### Task 3: service et mémoire par fond
 

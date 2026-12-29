@@ -187,6 +187,79 @@ class DuneiThemeTest(unittest.TestCase):
         self.assertEqual(self.choix.read_text(), contenu)
         self.assertNotEqual(self.choix.stat().st_ino, inode)
 
+    def reglage(self) -> dict:
+        """Réglages de couleur présents dans theme.json, sans la famille ni le moment."""
+        return {k: v for k, v in json.loads(self.choix.read_text()).items() if k not in ("famille", "moment")}
+
+    def test_intensite_et_gris(self):
+        """Chaque forme écrit sa clé et garde les autres ; la valeur par défaut retire la clé."""
+        for args, attendu in ((("teinte", "250"), {"teinte": 250}),
+                              (("intensite", "douce"), {"teinte": 250, "intensite": "douce"}),
+                              (("gris", "57.6"), {"teinte": 250, "intensite": "douce", "gris": 60}),
+                              (("gris", "0"), {"teinte": 250, "intensite": "douce", "gris": 0}),
+                              (("teinte", "20"), {"teinte": 20, "intensite": "douce", "gris": 0}),
+                              (("intensite", "vive"), {"teinte": 20, "gris": 0}),
+                              (("gris", "accent"), {"teinte": 20})):
+            with self.subTest(args=args):
+                res = self.lance(*args)
+                self.assertEqual(res.returncode, 0, res.stderr)
+                self.assertEqual(self.reglage(), attendu)
+
+    def test_configuration(self):
+        """Les trois réglages d'un coup, les valeurs par défaut étant omises."""
+        self.assertEqual(self.lance("configuration", "57", "sourde", "250").returncode, 0)
+        self.assertEqual(self.reglage(), {"teinte": 55, "intensite": "sourde", "gris": 250})
+        self.assertEqual(self.lance("configuration", "20", "vive", "accent").returncode, 0)
+        self.assertEqual(self.reglage(), {"teinte": 20})
+
+    def test_configuration_une_ecriture(self):
+        """La forme configuration ne remplace theme.json qu'une fois."""
+        faux = self.dir / "faux"
+        faux.mkdir()
+        (faux / "mv").write_text(f'#!/bin/sh\necho x >> "{self.dir}/appels"\nexec {shutil.which("mv")} "$@"\n')
+        (faux / "mv").chmod(0o755)
+        env = {**os.environ, "PATH": f"{faux}:{os.environ['PATH']}", "DUNEI_TOKENS_DIR": str(self.dir)}
+        subprocess.run([str(SCRIPT), "configuration", "55", "douce", "20"], check=True, capture_output=True, env=env)
+        self.assertEqual((self.dir / "appels").read_text(), "x\n")
+
+    def test_reglages_invalides_refuses(self):
+        """Nom, degré ou nombre d'arguments invalide : code 2, usage et theme.json inchangé."""
+        self.lance("configuration", "55", "douce", "250")
+        avant = self.choix.read_text()
+        for args in (("intensite",), ("intensite", "forte"), ("intensite", ""), ("gris",), ("gris", "bleu"), ("gris", "1e2"),
+                     ("configuration", "55"), ("configuration", "accent", "douce", "20"),
+                     ("configuration", "55", "forte", "20"), ("configuration", "55", "douce", "bleu"),
+                     ("configuration", "55", "douce", "20", "x")):
+            with self.subTest(args=args):
+                res = self.lance(*args)
+                self.assertEqual(res.returncode, 2)
+                self.assertIn("Usage", res.stderr)
+                self.assertEqual(self.choix.read_text(), avant)
+
+    def test_moment_garde_les_trois_reglages(self):
+        """Changer de moment ou de famille recopie accent, intensité et gris."""
+        self.lance("configuration", "55", "douce", "250")
+        for args in (("jour",), ("bascule",), ("famille", "dominante"), ("thematisee", "nuit")):
+            self.lance(*args)
+            self.assertEqual(self.reglage(), {"teinte": 55, "intensite": "douce", "gris": 250}, args)
+
+    def test_intensite_inconnue_dans_le_fichier(self):
+        """Une intensité que les tokens ne connaissent pas disparaît à l'écriture suivante."""
+        self.choix.write_text('{"famille": "dominante", "moment": "nuit", "teinte": 55, "intensite": "forte"}')
+        self.lance("jour")
+        self.assertEqual(self.reglage(), {"teinte": 55})
+
+    def test_tokens_sans_intensites(self):
+        """Avec des tokens antérieurs à L4-11, les anciennes formes marchent et intensite est refusée proprement."""
+        tokens = self.dir / "coque-tokens.json"
+        d = json.loads(tokens.read_text())
+        del d["intensites"]
+        tokens.write_text(json.dumps(d))
+        self.assertEqual(self.lance("teinte", "55").returncode, 0)
+        res = self.lance("jour")
+        self.assertEqual((res.returncode, res.stderr), (0, ""))
+        self.assertEqual(self.lance("intensite", "douce").returncode, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

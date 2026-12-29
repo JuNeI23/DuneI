@@ -76,6 +76,11 @@
     350,
     355
   ],
+  "intensites": [
+    "sourde",
+    "douce",
+    "vive"
+  ],
   "space": {
     "scale": [
       4,
