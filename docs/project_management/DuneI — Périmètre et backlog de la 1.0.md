@@ -431,7 +431,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-26 | E | Écrit | Thème de l'environnement de développement |
 | L4-27 | C | Écrit | Arbitrer le traitement des dossiers étiquetés |
 | L4-28 | B | Écrit | Revue complète de Dolphin et des applications Qt, suite de L2-49 — style Darkly, par exception AUR compilée avec `makepkg` (D56), réglé par un `darklyrc` généré depuis les jetons (rayons, transparence, contraste), avec version et sha256 épinglées, crochet pacman qui recompile après une montée de Qt, `kdecoration` ou `libplasma`, et test du chargement du style ; refonte de la disposition de Dolphin sur le modèle de Paramètres (barre d'outils réduite par `dolphinui.rc`, colonne d'emplacements, menu hamburger) ; L2-49 se limite à une même langue sous Breeze, choix de JuneI du 17 décembre 2026 |
-| L4-29 | B | Fait | Texte de la barre, blanc ou noir, par fond d'écran — **fait (D459), recette à l'écran en attente** : l'automatique prend le plus lisible des deux (le seuil était trop bas) ; la rangée « Texte de la barre » de la page « Apparence » permet de trancher, et chaque fond retient ce choix ; demandé par JuneI à la recette de L4-11 |
+| L4-29 | B | Fait | Texte de la barre, blanc ou noir, par fond d'écran — **fait (D459), recette validée le 29 décembre 2026** : l'automatique prend le plus lisible des deux (le seuil était trop bas) ; la rangée « Texte de la barre » de la page « Apparence » permet de trancher, et chaque fond retient ce choix ; demandé par JuneI à la recette de L4-11 |
 
 ### Lot 5 — écrans système et voix
 

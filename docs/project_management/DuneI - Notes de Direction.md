@@ -972,7 +972,7 @@ Les 22 teintes interdites jusque-là sont permises. JuneI a validé la recette l
 (D458).
 
 Le texte de la barre se choisit aussi pour chaque fond d'écran, blanc ou noir (L4-29, D459) ; l'automatique, dont le seuil était trop bas,
-prend désormais le plus lisible des deux. La recette à l'écran reste à passer. Prochaine étape : la revue des lignes du lot 4 que le démon de thème couvre déjà (L4-01 à L4-07, L4-09 et L4-10), pour ne garder que ce qui manque vraiment.
+prend désormais le plus lisible des deux. JuneI l'a validé le même jour. Prochaine étape : la revue des lignes du lot 4 que le démon de thème couvre déjà (L4-01 à L4-07, L4-09 et L4-10), pour ne garder que ce qui manque vraiment.
 
 ## Historique des versions
 
