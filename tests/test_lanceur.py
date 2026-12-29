@@ -1541,8 +1541,31 @@ class ClavierTest(FenetreTest):
         r = self.jusqua(reperes, "liste affichée")
         self.assertFalse(r["pleine"], r)
         self.assertTrue(r["neutre"], r)
+        self.assertEqual(r["marquees"], [r["rang"]], r)
         self.assertTrue(r["texteNeutre"], r)
         self.assertTrue(r["toucheAccent"], r)
+
+    def test_survol_retient_la_ligne(self):
+        """Vérifie que seul un mouvement réel du pointeur retient la ligne survolée (D461) : le premier événement ne fait
+        que situer le pointeur, un événement sans déplacement ne reprend pas la sélection au clavier, et la ligne
+        survolée est la seule marquée.
+
+        Entrées : aucune. Sortie : aucune. Erreurs : échec d'assertion. Dépendances : lanceur, taper, touche, etat,
+        essai_ipc, jusqua.
+        """
+        self.lanceur("ouvrir")
+        self.jusqua(lambda: self.etat()["ouvert"], "lanceur ouvert")
+        self.taper("e")
+        self.jusqua(lambda: json.loads(self.essai_ipc("reperes") or "null"), "liste affichée")
+        rang = lambda: self.etat()["sel"]["rang"]
+        self.essai_ipc("pointer", "2", "10")
+        self.assertEqual(rang(), 0)
+        self.essai_ipc("pointer", "2", "14")
+        self.assertEqual(rang(), 2)
+        self.assertEqual(json.loads(self.essai_ipc("reperes"))["marquees"], [2])
+        self.touche("down")
+        self.essai_ipc("pointer", "2", "14")
+        self.assertEqual(rang(), 3)
 
     def temoin(self) -> dict | None:
         """État du témoin de défilement de la liste des résultats (voir l'IPC essai.temoin).

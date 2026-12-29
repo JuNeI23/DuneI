@@ -397,55 +397,52 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.ipc("parametres", "fermer")
         self.assertEqual((self.etat()["ouverte"], self.etat()["fenetre"]), (False, False))
 
-    def test_plaque_suit_la_page(self):
+    def test_marque_suit_la_page(self):
         e = self.ouvrir("wifi")
         ys = e["ys"]
         # Les entrées du groupe « Réseau » sont aux rangs 4, 5 et 6, sous le groupe « Système » (D328, L2-66, L2-52).
         self.assertEqual([ys[5] - ys[4], ys[6] - ys[5]], [self.entree, self.entree])
-        # Sous charge, la plaque peut ne pas être encore posée au premier relevé : on attend sa première pose.
-        e = self.jusqua(lambda e: e["plaque"]["hauteur"] == self.entree, "plaque posée")
-        self.assertEqual((e["plaque"]["y"], e["plaque"]["hauteur"], e["gras"]), (ys[4], self.entree, "Wi-Fi"))
+        self.assertEqual((e["curseur"]["pages"]["marquees"], e["gras"]), ([4], "Wi-Fi"))
+        # La marque passe aussitôt à la nouvelle entrée, sur place.
         self.ipc("parametres", "ouvrir", "vpn")
-        # La plaque vise aussitôt la nouvelle entrée, puis la rejoint par son ressort.
         e = self.etat()
-        self.assertEqual((e["plaque"]["cible"], e["gras"]), (ys[6], "VPN"))
-        self.jusqua(lambda e: e["plaque"]["y"] == ys[6], "plaque arrivée")
+        self.assertEqual((e["curseur"]["pages"]["marquees"], e["gras"]), ([6], "VPN"))
         # Les flèches du clavier changent de page, comme une barre latérale de macOS.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "filaire", "page suivie au clavier")
-        self.assertEqual(e["plaque"]["cible"], ys[5])
+        self.assertEqual(e["curseur"]["pages"]["marquees"], [5])
 
     def test_page_courante_sans_ombre(self):
-        # La page courante est marquée par la seule plaque de la liste, au fond neutre, sans ombre (D195).
+        # La page courante est marquée par le seul fond neutre de son entrée, sans ombre (D195).
         e = self.ouvrir("filaire")
         c = e["curseur"]
         self.assertEqual(c["ombres"], 0)
         self.assertEqual((c["pages"]["courant"], c["pages"]["dedans"], c["pages"]["teinte"]), (5, False, c["neutre"]))
 
     def test_barre_laterale_un_curseur(self):
-        # Le survol d'une autre entrée y porte la plaque d'accent, sans ouvrir sa page.
+        # Le survol d'une autre entrée la marque sur place, sans ouvrir sa page ; la page courante garde sa marque (D461).
         self.ouvrir("filaire")
         self.ipc("essai", "survoler", "3")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "plaque sur l'entrée survolée")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 3, "entrée survolée marquée")
         p = e["curseur"]["pages"]
-        self.assertEqual((p["dedans"], e["page"]), (True, "filaire"))
+        self.assertEqual((p["dedans"], e["page"], p["marquees"]), (True, "filaire", [3, 5]))
         self.assertNotEqual(p["teinte"], e["curseur"]["neutre"])
-        # Le pointeur sorti de la liste, la plaque revient, neutre, à la page courante, et non à la dernière survolée.
+        # Le pointeur sorti de la liste, seule la page courante reste marquée, au fond neutre.
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 5, "plaque rendue à la page courante")
-        self.assertEqual((e["curseur"]["pages"]["dedans"], e["curseur"]["pages"]["teinte"]),
-                         (False, e["curseur"]["neutre"]))
-        # Au clavier, la flèche ouvre la page voisine, qui porte la plaque d'accent.
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 5, "marque rendue à la page courante")
+        self.assertEqual((e["curseur"]["pages"]["dedans"], e["curseur"]["pages"]["teinte"],
+                          e["curseur"]["pages"]["marquees"]), (False, e["curseur"]["neutre"], [5]))
+        # Au clavier, la flèche ouvre la page voisine, qui porte le curseur.
         self.ipc("essai", "touche", "haut")
         e = self.jusqua(lambda e: e["page"] == "wifi", "page suivie au clavier")
         self.assertEqual((e["curseur"]["pages"]["courant"], e["curseur"]["pages"]["dedans"]), (4, True))
         # Après le clavier, le survol déplace encore le curseur seul : il n'ouvre aucune page.
         self.ipc("essai", "survoler", "0")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 0, "plaque sur l'entrée survolée")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 0, "entrée survolée marquée")
         time.sleep(0.2)
         self.assertEqual(self.etat()["page"], "wifi")
         self.ipc("essai", "survoler", "-1")
-        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 4, "plaque rendue à la page courante")
+        e = self.jusqua(lambda e: e["curseur"]["pages"]["courant"] == 4, "marque rendue à la page courante")
         self.assertEqual((e["page"], e["curseur"]["pages"]["dedans"]), ("wifi", False))
 
     def test_resultat_retenu_porte_le_curseur(self):

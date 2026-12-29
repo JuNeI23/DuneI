@@ -30,9 +30,11 @@ import "verrou.js" as Logique
 // script dunei-verrou, dans son unité dunei-verrou.scope ou hors d'elle) mène le verrou : ses relances de hyprlock
 // laissent la session un temps « rendue », et le bloc doit alors rester. Dans le doute, le bloc reste : seule l'absence
 // certaine d'un lanceur compte. demarrer(), appelé par la coque de session, pose le bloc sans chute si la session est
-// déjà tenue, puis prend le verrou derrière lui.
+// déjà tenue, puis prend le verrou derrière lui. Le doigt est alors écouté d'avance (avance), pendant que la coque
+// finit de se construire : reconnu avant que le verrou soit tenu, il est retenu (reconnuTot) et le verrou se rend dès
+// qu'il est acquis, sans que le contenu se montre (D460).
 // Entrées : IPC « verrou » : tomber, poserSec, remonter (chacun à ordre, entier), abreger (sans ordre : il ne fait
-//           qu'abréger ce qui est en cours) et etat ; demarrer() ; dessine(nom), appelé par le bloc d'un écran à chaque
+//           qu'abréger ce qui est en cours), reveil (la machine sort de veille) et etat ; demarrer() ; dessine(nom), appelé par le bloc d'un écran à chaque
 //           image posée ; fenetree, vrai par défaut (faux : aucun calque et aucun verrou de session, pour les essais) ;
 //           clavierExclusif, vrai par défaut ; attendreImages (vrai par défaut avec les fenêtres) et refuserEssai (faux
 //           par défaut ; sans fenêtre, il fait passer le verrou pour refusé), modes d'essai ; lecture, commande qui écrit
@@ -47,7 +49,8 @@ import "verrou.js" as Logique
 //           abrégé) ; position (1 posé, 0 caché ; fixe à 1 en mouvement réduit) ; opacite ; matiere (1 image, 0 verre) ;
 //           actif (vaut Overlays.verrou) ; montre (calque du bloc mappé : vrai dès actif, faux un tour de boucle après
 //           la fin d'actif, s'il ne l'est pas redevenu) ; vu ; prendClavier ; saisie (Saisie, prête quand tient) ; media
-//           (Media) ; empreinte (Empreinte, active verrou tenu et contenu montré) ; signal tombe().
+//           (Media) ; empreinte (Empreinte, active verrou tenu et contenu montré, ou d'avance au
+//           démarrage) ; avance, reconnuTot ; signal tombe().
 // Erreurs : ordre périmé : ignoré ; lecture illisible ou commande absente : la lecture ne compte pas comme rendue ;
 //           recherche d'un lanceur indécidable (délai dépassé, erreur de pgrep, commande absente) : le « rendu » ne
 //           compte pas et la série n'avance pas ; le bloc reste ; écran qui ne dessine pas : le verrou est demandé au
@@ -113,8 +116,12 @@ Singleton {
 
     readonly property Saisie saisie: Saisie { pret: verrou.tient }
     // Empreinte : elle tourne verrou tenu et contenu montré ; vu tombe au premier instant du déverrouillage (liberer,
-    // relever, couvrir), ce qui l'abandonne avant que le verrou soit rendu, et ne revient qu'avec un verrou tenu.
-    readonly property Empreinte empreinte: Empreinte { actif: verrou.tient && verrou.vu }
+    // relever, couvrir), ce qui l'abandonne avant que le verrou soit rendu, et ne revient qu'avec un verrou tenu. Au
+    // démarrage de la coque, elle tourne d'avance, le temps de savoir la session tenue puis de prendre le verrou.
+    readonly property Empreinte empreinte: Empreinte { actif: verrou.avance || verrou.tient && verrou.vu }
+    property bool avance: false
+    // Doigt reconnu pendant l'écoute d'avance : le verrou se rendra dès qu'il sera tenu.
+    property bool reconnuTot: false
     readonly property Media media: Media {}
 
     signal tombe()
@@ -159,9 +166,17 @@ Singleton {
     }
 
     // onTientChanged — le verrou acquis, le bloc rend le clavier (la surface du verrou le reçoit) et le contenu se
-    // montre dans la surface. Entrées : aucune. Sortie : clavier, vu. Erreurs : aucune ; verrou perdu, rien (le lanceur
-    // le constate). Dépendances : tient.
-    onTientChanged: if (tient) { clavier = false; vu = true }
+    // montre dans la surface ; un doigt déjà reconnu d'avance rend aussitôt le verrou, sans montrer le contenu. L'écoute
+    // d'avance s'efface après vu, pour que l'empreinte reste active sans interruption. Entrées : aucune.
+    // Sortie : clavier, vu, avance, reconnuTot. Erreurs : aucune ; verrou perdu, rien (le lanceur le constate).
+    // Dépendances : tient, liberation.
+    onTientChanged: {
+        if (!tient) return
+        clavier = false
+        if (reconnuTot) { reconnuTot = false; liberation.restart(); return }
+        vu = true
+        avance = false
+    }
 
     // onVouluChanged — note l'heure de la demande du verrou, gardée tant qu'elle tient, remise à 0 à son retrait.
     // Entrées : aucune. Sortie : depuis. Erreurs : aucune. Dépendances : voulu.
@@ -257,6 +272,8 @@ Singleton {
     // annulées : rien ne passe au verrou suivant. Dépendances : retrait, liberation, saisie, finirRetrait.
     function relever() {
         clavier = false
+        avance = false
+        reconnuTot = false
         liberation.stop()
         if (!recouvert()) return
         remonte = true
@@ -270,9 +287,10 @@ Singleton {
     function finirRetrait() { couvre = false }
 
     // demarrer — lit l'état du compositeur au démarrage de la coque de session ; tenu, le bloc se pose sans chute et le
-    // verrou est pris derrière lui. Entrées : aucune. Sortie : aucune (voir lire). Erreurs : voir lire.
-    // Dépendances : lire.
-    function demarrer() { lire("demarrage") }
+    // verrou est pris derrière lui. Le doigt est écouté sans attendre la réponse : PAM vit dans son propre processus, et
+    // la construction de la coque occupe encore son fil plus d'une seconde. Entrées : aucune. Sortie : avance (voir
+    // lire). Erreurs : voir lire. Dépendances : lire.
+    function demarrer() { avance = true; lire("demarrage") }
 
     // lire — lance une lecture de l'état du compositeur, sauf si une autre court. Entrée : mode, « suivi » ou
     // « demarrage ». Sortie : aucune ; le résultat arrive à conclure. Erreurs : aucune. Dépendances : lecteur.
@@ -283,12 +301,16 @@ Singleton {
     }
 
     // conclure — tire la conséquence d'une lecture. Entrée : texte, la sortie de la commande. Sortie : bloc posé au
-    // démarrage si la session est tenue ; au suivi, un « rendu » lance la recherche d'un lanceur (compter).
+    // démarrage si la session est tenue, écoute d'avance abandonnée sinon ; au suivi, un « rendu » lance la recherche d'un lanceur (compter).
     // Erreurs : texte illisible : ni tenu ni rendu, la série repart de zéro. Dépendances : poserSec, chercheur.
     function conclure(texte) {
         let locked = null
         try { locked = JSON.parse(texte).locked } catch (e) { locked = null }
-        if (pour === "demarrage") { if (locked === true && !couvre) poserSec(ordre); return }
+        if (pour === "demarrage") {
+            if (locked !== true) { avance = false; reconnuTot = false }
+            else if (!couvre) poserSec(ordre)
+            return
+        }
         if (!pose || locked !== false) { rendus = 0; return }
         if (!chercheur.running) chercheur.running = true
     }
@@ -360,11 +382,13 @@ Singleton {
     Connections {
         target: verrou.empreinte
         // onReconnu — le doigt a été reconnu : une vérification du mot de passe en vol est abandonnée, sans échec
-        // inscrit, puis le verrou se libère comme pour le mot de passe. Entrées, sortie : aucune. Erreurs : aucune ;
+        // inscrit, puis le verrou se libère comme pour le mot de passe ; reconnu d'avance, il est retenu jusqu'à la
+        // prise du verrou. Entrées : aucune. Sortie : avance, reconnuTot. Erreurs : aucune ;
         // hors de l'empreinte active (verrou non tenu, déverrouillage commencé), rien. Dépendances : empreinte,
         // saisie, liberer.
         function onReconnu() {
             if (!verrou.empreinte.actif) return
+            if (!verrou.tient) { verrou.reconnuTot = true; verrou.avance = false; return }
             verrou.saisie.abandonner()
             verrou.liberer()
         }
@@ -387,6 +411,10 @@ Singleton {
         function poserSec(ordre: int): void { verrou.poserSec(ordre) }
         function remonter(ordre: int): void { verrou.remonter(ordre) }
         function abreger(): void { verrou.abreger() }
+
+        // reveil — la machine sort de veille, fprintd est arrêté : la lecture du doigt repart neuve, aussitôt.
+        // Entrées, sortie : aucune. Erreurs : aucune ; empreinte inactive, rien. Dépendances : Empreinte.renouveler.
+        function reveil(): void { verrou.empreinte.renouveler() }
 
         // etat — état rendu au lanceur, en JSON : {pose, ordre, tient, depuis, couvre, remonte}. Entrées : aucune.
         // Sortie : texte. Erreurs : aucune.

@@ -9,9 +9,9 @@ import "zone.js" as Zone
 // Rôle : contenu du PopoverZone, hébergé par CadrePopovers. En tête, l'icône de l'application (icons.sizes.default,
 // 20 px, intacte, avec l'ombre légère de la barre, par ImageTierce) et son nom (Zone.nom) en graisse moyenne ; au
 // niveau 2 et au-delà, l'en-tête devient le chevron de retour suivi du libellé parent, et un clic sur lui remonte.
-// Les lignes sont une Liste de Rangee, au curseur de la plaque de la Liste (variante C1, neutre depuis la marque P2
-// de L2-32) : séparateur (filet Separateur), ligne simple, case (Case) ou bouton radio (Radio) en fin de ligne,
-// chevron d'une ligne à enfants, icône fournie par l'application en tête (Image, intacte).
+// Les lignes sont une Liste de Rangee, marquées comme celles des autres popovers : la plaque neutre de la marque P2,
+// en fondu sur place (D461) : séparateur (filet Separateur), ligne simple, case (Case) ou bouton radio (Radio) en fin
+// de ligne, chevron d'une ligne à enfants, icône fournie par l'application en tête (Image, intacte).
 // Une ligne désactivée est grisée et ne prend pas le curseur ; les séparateurs en tête, en fin ou doublés sont omis.
 // Clic ou Entrée : une ligne simple émet triggered() puis demande la fermeture (fermer) ; une case ou un radio émet
 // triggered() puis relit l'entrée (updateLayout, bogue n° 1438 de Quickshell : une mise à jour partielle remet

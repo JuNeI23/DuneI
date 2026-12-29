@@ -424,6 +424,18 @@ class DuneiVerrouTest(unittest.TestCase):
         self.assertIn("fade_on_empty = true", texte)
         self.assertIn("color = rgb(0f0703)", texte)
 
+    def test_session_rendue_sous_hyprlock(self):
+        # Doigt reconnu dès l'ouverture : la coque prend et rend le verrou entre deux sondes, hyprlock vit encore. La
+        # session franchement rendue suffit : hyprlock reçoit TERM et le lanceur finit, sans attendre sa sortie.
+        debut = time.monotonic()
+        res = self.run_script("--sec", FAKE_COQUE="amorce", FAKE_TARD="600", FAKE_PRISE="0", FAKE_TENUE="1",
+                              FAKE_HYPRLOCK_TENUE="8000")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertLess(time.monotonic() - debut, 5)
+        self.assertEqual(len(self.lancements()), 1)
+        self.assertSousSuite(["hyprlock", "kill -TERM", "remonter"], self.etapes())
+        self.assertNotIn("USR1", " ".join(self.calls()))
+
     def test_coque_posee_d_elle_meme(self):
         # --sec : la coque, démarrée seule sur une session tenue, a posé son bloc sous son propre ordre (0) avant de
         # répondre. Elle reçoit poserSec sous l'ordre du lanceur, puis tient sous lui, et hyprlock reçoit TERM.

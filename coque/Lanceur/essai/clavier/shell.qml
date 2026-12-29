@@ -75,6 +75,11 @@ ShellRoot {
             return JSON.stringify(r ? Object.assign({ largeur: c.width }, r) : null)
         }
 
+        // pointer — événement de survol sur une ligne de la liste, à une abscisse donnée : deux appels de même abscisse sur
+        // la même ligne figurent un pointeur immobile. Entrées : rang de la ligne ; x. Sortie : aucune. Erreurs : lanceur
+        // fermé, TypeError au journal. Dépendances : charge (CadreLanceur.liste, Liste.pointeur).
+        function pointer(rang: int, x: int): void { charge.item.liste.pointeur(Qt.point(x, 44 * rang), rang) }
+
         // temoin — état du témoin de défilement de la liste des résultats (L2-33). Entrées : aucune.
         // Sortie : objet JSON {saisie, souris (zone du pointeur active), utile, active, hauteur (de la vue), pouceBas
         // (bord bas de la pilule dans le repère de la vue), origine (originY de la vue), retrait

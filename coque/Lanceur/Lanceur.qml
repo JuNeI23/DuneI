@@ -208,6 +208,15 @@ Singleton {
         entree()
     }
 
+    // viser — retient une ligne de la liste sans l'exécuter (mouvement réel du pointeur, D461) : le dernier geste, souris
+    // ou clavier, l'emporte. Entrée : index, rang de la ligne. Sortie : aucune. Erreurs : aucune ; ligne déjà retenue,
+    // rien. Dépendances : bouger.
+    function viser(index) {
+        if (sel.zone === "liste" && sel.rang === index) return
+        sel = { zone: "liste", rang: index, index }
+        bouger()
+    }
+
     // executer — soumet la clé au relevé d'usage, ferme le lanceur et fait exécuter l'action : aussitôt pour une copie
     // (sous Wayland, le presse-papiers n'est écrit que depuis une fenêtre qui a le focus) ; sinon par la scène
     // (Scene.executer), qui la fait partir une fois le fondu de sortie fini et le calque du lanceur retiré par le
