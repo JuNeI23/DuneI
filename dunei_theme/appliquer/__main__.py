@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import sys
+import threading
 import time
 import tomllib
 from pathlib import Path
@@ -19,7 +20,7 @@ from typing import Mapping, Sequence
 from .. import hue, model
 from ..color import to_hex
 from ..teintes import recaler, valides
-from . import dolphin
+from . import code, dolphin
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
 from .fond import Decision, decider
@@ -118,7 +119,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
     Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
     (teinte interdite : rien n'est écrit). Le lien du thème de curseurs suit le moment (aligner_curseur).
-    Dépendances : decider, calculer, recharger, aligner_curseur, hue, teintes, model, color.to_hex.
+    Dépendances : decider, calculer, recharger, aligner_curseur, code.redater, dolphin.rafraichir, hue, teintes, model, color.to_hex.
     """
     applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
     theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
@@ -194,6 +195,8 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
         journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
     ecrire_atomique(ch.applique, _json({"empreinte": emp, "empreinte_theme": emp_theme, "fond": cle,
                                         "theme": theme, "emplacement_gtk3": emplacement}))
+    if "color-scheme" in actives:  # à part : Code relit le thème de l'autre moment sans retarder la suite (L3-25)
+        threading.Thread(target=code.redater, args=(ch.code,)).start()
     if "kde" in changees:  # après applique.json, que la coque attend : ce rafraîchissement dure une seconde
         dolphin.rafraichir(journal.warning)
 

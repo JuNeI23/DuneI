@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
+from ..emitters.code import DOSSIER
+
 journal = logging.getLogger("dunei-theme")
 
 
@@ -21,7 +23,8 @@ class Chemins:
     Champs : theme, bureau, coque_dir (réglages, sous XDG_CONFIG_HOME/dunei) ; teintes, proposition, applique,
              verrou (état, sous XDG_STATE_HOME/dunei ; le verrou est theme.verrou, car dunei/verrou/ est
              le dossier d'état de l'écran de verrouillage) ; data_dir (XDG_DATA_HOME, thèmes GTK3 dessous) ;
-             permises (état : teintes-permises.json, mémoire des teintes permises, voir teintes.valides).
+             permises (état : teintes-permises.json, mémoire des teintes permises, voir teintes.valides) ;
+             code (thèmes de l'extension de Code - OSS, que Code range sous $HOME ; absent si elle n'est pas posée).
     """
 
     theme: Path
@@ -33,6 +36,7 @@ class Chemins:
     verrou: Path
     data_dir: Path
     permises: Path
+    code: Path
 
     @classmethod
     def depuis_env(cls, env: Mapping[str, str]) -> "Chemins":
@@ -41,13 +45,14 @@ class Chemins:
         Entrée : env — variables ; HOME requis, XDG_CONFIG_HOME, XDG_STATE_HOME et XDG_DATA_HOME facultatives
         (absentes ou vides : ~/.local/share etc.).
         Sortie : Chemins. Erreurs : KeyError si HOME manque et qu'une variable XDG manque aussi.
-        Dépendances : aucune.
+        Dépendances : emitters.code.DOSSIER.
         """
         conf = Path(env.get("XDG_CONFIG_HOME") or f"{env['HOME']}/.config") / "dunei"
         etat = Path(env.get("XDG_STATE_HOME") or f"{env['HOME']}/.local/state") / "dunei"
         return cls(conf / "theme.json", conf / "bureau.json", conf, etat / "teintes.json",
                    etat / "proposition.json", etat / "applique.json", etat / "theme.verrou",
-                   Path(env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"), etat / "teintes-permises.json")
+                   Path(env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"), etat / "teintes-permises.json",
+                   Path(env.get("HOME") or os.path.expanduser("~")) / ".vscode-oss/extensions" / DOSSIER / "themes")
 
 
 def empreinte_fichier(p: Path) -> str:

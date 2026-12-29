@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import model as modele
-from ..emitters import gtk, hyprland, icones_gtk, kde, kitty, quickshell
+from ..emitters import code, gtk, hyprland, icones_gtk, kde, kitty, quickshell
 from ..teintes import valides
 from .etat import Chemins
 
@@ -120,7 +120,7 @@ def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, e
     Entrées : data — TOML brut ; famille, moment — thème actif ; teinte — teinte voulue ; xdg — chemins (le dossier
               de configuration est le parent de coque_dir ; les thèmes GTK3 sont sous data_dir/themes) ; emplacement_gtk3 — « A » ou « B ».
     Sortie : six sorties (cibles coque, hyprland, kitty, gtk3, gtk4, kde), plus index.theme du thème GTK3
-             tant qu'il manque, et les fichiers du thème d'icônes GTK du même emplacement (cible icones, aucune sans
+             tant qu'il manque, les thèmes de Code - OSS (cible code, aucun sans son extension), et les fichiers du thème d'icônes GTK du même emplacement (cible icones, aucune sans
              Breeze). La coque est résolue au thème par défaut ; le reste, au thème actif.
     Erreurs : ValueError si la teinte n'est pas permise (rien n'est rendu) ; KeyError si le TOML est incomplet.
     Dépendances : teintes.valides, model, emitters, fusionner_ini, theme_icones.
@@ -139,6 +139,8 @@ def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, e
         Sortie("gtk4", conf / "gtk-4.0/dunei.css", gtk.emit_gtk4(actif)),
         Sortie("kde", conf / "kdeglobals", fusionner_ini(_lire(conf / "kdeglobals"), kde.emit(actif))),
     ]
+    if xdg.code.is_dir():
+        sorties += [Sortie("code", xdg.code / f"{m}.json", t) for m, t in code.jeu(data, famille, teinte).items()]
     if not (gtk3 / "index.theme").exists():
         nom = f"DuneI-{emplacement_gtk3}"
         sorties.append(Sortie("gtk3", gtk3 / "index.theme", "[Desktop Entry]\nType=X-GNOME-Metatheme\n"
