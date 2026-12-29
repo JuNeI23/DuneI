@@ -226,7 +226,7 @@ Singleton {
     // realiser — exécute une action. « nouvelle » lance toujours une nouvelle instance de l'entrée, sans amener.
     // Entrée : action (voir executer). Sortie : aucune. Erreurs : aucune ; une commande inconnue ne lance rien.
     // Dépendances : executeur, Hyprland.dispatch, Apps.commandeFocus, Applications (amenerOuLancer, lancerAction),
-    // Apps.commandeLancement, sources (entrees, ligne), Quickshell (execDetached, clipboardText).
+    // Apps.commandeLancement, Apps.commandeOuverture, sources (entrees, ligne), Quickshell (execDetached, clipboardText).
     function realiser(action) {
         if (executeur) executeur(action)
         else if (action.genre === "amener") Hyprland.dispatch(Apps.commandeFocus(action.cible))
@@ -235,6 +235,7 @@ Singleton {
         else if (action.genre === "nouvelle") Quickshell.execDetached(Apps.commandeLancement({ id: action.cible }))
         else if (action.genre === "action") Applications.lancerAction(action.cible)
         else if (action.genre === "copier") Quickshell.clipboardText = action.cible
+        else if (action.genre === "ouvrir") Quickshell.execDetached(Apps.commandeOuverture(action.cible))
         else if (action.genre === "commande") {
             const l = sources.ligne(action.cible)
             if (l) Quickshell.execDetached(l)

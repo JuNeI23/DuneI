@@ -4,6 +4,7 @@ import Quickshell.Io
 import "Lanceur"
 import "Lanceur/lanceur.js" as Logique
 import "Lanceur/calcul.js" as Calcul
+import "Lanceur/fichiers.js" as Fichiers
 
 // Coque d'essai de la logique du lanceur, sans aucune fenêtre.
 // Rôle : expose par IPC (cible « essai ») les fonctions pures de lanceur.js, pour que tests/test_lanceur.py
@@ -36,6 +37,35 @@ ShellRoot {
             } catch (e) {
                 return "erreur : " + e.message
             }
+        }
+
+        // chercherFichiers — recherche de fichiers dans une liste. Entrées : texte, réponse de dunei-fichiers ; saisie.
+        // Sortie : les résultats en JSON. Erreurs : aucune. Dépendances : Fichiers.
+        function chercherFichiers(texte: string, saisie: string): string {
+            return JSON.stringify(Fichiers.chercher(Fichiers.lire(texte), saisie, 5))
+        }
+
+        // iconeFichier — nom d'icône d'un élément. Entrées : chemin, type. Sortie : texte. Dépendances : Fichiers.
+        function iconeFichier(chemin: string, type: string): string { return Fichiers.icone(chemin, type) }
+
+        // mesurerFichiers — temps de lecture puis de recherche sur n noms factices. Entrées : n ; saisies, séparées par des
+        // virgules. Sortie : JSON {lecture, saisie: ms, …}. Erreurs : aucune. Dépendances : Fichiers.
+        function mesurerFichiers(n: int, saisies: string): string {
+            const noms = [], lignes = []
+            for (let i = 0; i < n; i++) {
+                const nom = ["Facture", "photo de vacances", "compte-rendu", "image"][i % 4] + " " + i + [".pdf", ".png", ".txt"][i % 3]
+                noms.push(nom + "/" + i)
+                lignes.push("f/Documents/dossier " + i % 200 + "/" + nom)
+            }
+            const texte = noms.join("\n") + "\n\n" + lignes.join("\n")
+            let t = Date.now()
+            const liste = Fichiers.lire(texte), r = { lecture: Date.now() - t }
+            for (const s of saisies.split(",")) {
+                t = Date.now()
+                for (let k = 0; k < 10; k++) Fichiers.chercher(liste, s, 5)
+                r[s] = (Date.now() - t) / 10
+            }
+            return JSON.stringify(r)
         }
 
         // noter — note un lancement dans le relevé d'usage de l'essai.

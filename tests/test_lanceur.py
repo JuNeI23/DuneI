@@ -239,6 +239,16 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         faibles = [res("app:a", "application", 1), res("app:b", "application", 2)]
         self.assertEqual([x["cle"] for x in self.appeler("filtrer", faibles)], ["app:a", "app:b"])
 
+    def test_fichiers_sans_effet_sur_les_autres(self):
+        """Un fichier franc n'écarte pas une application trouvée par lettres, passe en dernier et ne se note pas."""
+        app = {"cle": "app:a", "genre": "application", "titre": "A", "pertinence": 1}
+        recents = [{"cle": "fic:" + t, "genre": "fichier", "titre": t, "pertinence": 4} for t in ("z", "a")]
+        self.assertEqual(self.appeler("classer", recents, {}), recents)
+        fichier = {"cle": "fic:/a", "genre": "fichier", "titre": "a", "pertinence": 4}
+        self.assertEqual(self.appeler("filtrer", [fichier, app]), [fichier, app])
+        self.assertEqual([r["cle"] for r in self.appeler("classer", [fichier, app], {})], ["app:a", "fic:/a"])
+        self.assertIs(self.appeler("duree", "fic:/a"), False)
+
     def test_surligner(self):
         """Vérifie le découpage des lettres trouvées : sous-chaîne d'abord, accents ignorés, puis lettres dans l'ordre.
 
@@ -264,6 +274,55 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
                          [("bouton", "Amener"), ("bouton", "Privée"), ("vignette", "Amener"), ("vignette", "Amener")])
         self.assertEqual(e[3]["action"]["cible"], "0x2")
         self.assertEqual(self.appeler("elementsApercu", None), [])
+
+    def fichiers(self, chemins: list[str], saisie: str) -> list[str]:
+        """Cherche une saisie parmi des chemins, du plus récent au plus ancien.
+
+        Entrées : chemins, « type/chemin » ; saisie. Sortie : « pertinence chemin » par résultat. Erreurs : celles d'ipc.
+        """
+        texte = "\n".join(f"{c.rsplit('/', 1)[1]}/{i}" for i, c in enumerate(chemins)) + "\n\n" + "\n".join(chemins)
+        sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "chercherFichiers", texte, saisie],
+                                check=True, capture_output=True, text=True, timeout=DELAI).stdout
+        return [f"{r['pertinence']} {r['chemin']}" for r in json.loads(sortie)]
+
+    def test_fichiers_ordre(self):
+        """Début du nom, puis début de mot, puis milieu ; le plus récent d'abord ; cinq au plus."""
+        chemins = ["f/a/manufacture.txt", "f/a/ma facture.pdf", "f/b/facture-2.pdf", "f/c/Facture-1.pdf", "d/Factures"]
+        self.assertEqual(self.fichiers(chemins, "fact"), ["4 b/facture-2.pdf", "4 c/Facture-1.pdf", "4 Factures",
+                                                          "3 a/ma facture.pdf", "2 a/manufacture.txt"])
+        self.assertEqual(len(self.fichiers([f"f/x{i}.txt" for i in range(9)] + ["f/note.txt"], "txt")), 5)
+
+    def test_fichiers_nom_exact(self):
+        """Un nom exact passe en tête, le moins profond d'abord, sans se répéter."""
+        chemins = [f"f/z/dunei-{i}" for i in range(6)] + ["d/a/b/DuneI", "d/DuneI"]
+        self.assertEqual(self.fichiers(chemins, "dunei"), ["5 DuneI", "5 a/b/DuneI", "4 z/dunei-0", "4 z/dunei-1",
+                                                           "4 z/dunei-2"])
+
+    def test_fichiers_liste_tronquee(self):
+        """Un parcours interrompu laisse des noms sans chemin : ils sont ignorés, sans erreur."""
+        sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "chercherFichiers",
+                                 "note.txt/0\nnote/1\nnote b/2\n\nf/a/note.txt\n", "note"],
+                                check=True, capture_output=True, text=True, timeout=DELAI).stdout
+        self.assertEqual([r["chemin"] for r in json.loads(sortie)], ["a/note.txt"])
+
+    def test_fichiers_saisie(self):
+        """Accents et casse ignorés, mots dans n'importe quel ordre, trois lettres au moins, jamais le dossier ni le rang."""
+        chemins = ["f/Été/Photo de l'été.jpg", "f/x/<b>note.txt"] + [f"f/y/z{i}" for i in range(130)]
+        self.assertEqual(self.fichiers(chemins, "ete"), ["3 Été/Photo de l'été.jpg"])
+        self.assertEqual(self.fichiers(chemins, "ÉTÉ pho"), ["3 Été/Photo de l'été.jpg"])
+        self.assertEqual(self.fichiers(chemins, "ete chat"), [])
+        self.assertEqual(self.fichiers(chemins, "<b>"), ["4 x/<b>note.txt"])
+        for rien in ("ph", "p h", "   ", "/12", "zzz"):
+            self.assertEqual(self.fichiers(chemins, rien), [], rien)
+        self.assertEqual(self.fichiers(["f/abc", "f/note"] * 60, "105"), [])
+        self.assertEqual(self.fichiers([], "note"), [])
+
+    def test_fichiers_icone(self):
+        """Dossier, extension connue sans égard à la casse, défaut."""
+        for chemin, type_, icone in (("a.pdf", "d", "folder"), ("a.PDF", "f", "application-pdf"), ("a", "f", "text-x-generic")):
+            sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "iconeFichier", chemin, type_],
+                                    check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+            self.assertEqual(sortie, icone)
 
     def test_aenvoyer(self):
         """Vérifie qu'une saisie n'est envoyée à qalc que si elle contient un chiffre.
@@ -641,6 +700,61 @@ class SourcesTest(EssaiCoque, unittest.TestCase):
         Entrée : saisie. Sortie : liste de résultats. Erreurs : celles d'ipc. Dépendances : ipc.
         """
         return self.ipc("classes", saisie)
+
+    def lister_fichiers(self, *chemins: str) -> None:
+        """Pose un faux dunei-fichiers et fait relire la liste.
+
+        Entrées : chemins, « type/chemin », du plus récent au plus ancien. Sortie : aucune. Erreurs : échec si la liste
+        n'arrive pas. Dépendances : ipc.
+        """
+        texte = "".join(f"{c.rsplit('/', 1)[1]}/{i}\n" for i, c in enumerate(chemins)) + "\n" + "\n".join(chemins) + "\n"
+        (self.dir / "liste").write_text(texte)
+        self.ipc("injecter", json.dumps({"commandeFichiers": ["cat", str(self.dir / "liste")], "maison": "/maison"}))
+        self.ipc("rafraichir")
+        fin = time.monotonic() + DELAI
+        while not self.ipc("nombreFichiers"):
+            self.assertLess(time.monotonic(), fin, "liste des fichiers jamais lue")
+            time.sleep(0.02)
+
+    def test_fichiers_apres_le_reste(self):
+        """Les fichiers viennent en dernier, avec leurs deux actions, et ne changent rien aux autres résultats."""
+        avant = self.chercher("fire")
+        self.lister_fichiers("f/Documents/Notes/firefox astuces.txt", "d/Fire")
+        apres = self.chercher("fire")
+        self.assertEqual(apres[:len(avant)], avant)
+        fichier, dossier = sorted(apres[len(avant):], key=lambda r: r["cle"])
+        self.assertEqual([r["genre"] for r in (fichier, dossier)], ["fichier"] * 2)
+        self.assertEqual((fichier["titre"], fichier["sousTitre"], fichier["type"], fichier["icone"]),
+                         ("firefox astuces.txt", "Fichier · Documents/Notes", "Notes", "text-x-generic"))
+        self.assertEqual(fichier["principale"], {"libelle": "Ouvrir", "genre": "ouvrir",
+                                                 "cible": "/maison/Documents/Notes/firefox astuces.txt"})
+        self.assertEqual(fichier["secondaires"], [{"libelle": "Ouvrir le dossier", "genre": "ouvrir",
+                                                   "cible": "/maison/Documents/Notes"}])
+        self.assertEqual((dossier["type"], dossier["sousTitre"], dossier["icone"], dossier["secondaires"][0]["cible"]),
+                         ("~", "Dossier · Dossier personnel", "folder", "/maison"))
+
+    def test_fichiers_sans_calcul(self):
+        """Une saisie comprise comme un calcul ne cherche pas de fichier."""
+        self.lister_fichiers("f/12*7 brouillon.txt", "f/facture 120.txt")
+        self.assertEqual([r for r in self.chercher("12*7") if r["genre"] == "fichier"], [])
+        self.assertEqual(len([r for r in self.chercher("facture 120") if r["genre"] == "fichier"]), 1)
+
+    def test_fichiers_nommes_par_une_date(self):
+        """Un nombre ou une date seuls cherchent aussi des fichiers, calcul ou non."""
+        self.lister_fichiers("f/IMG_20241012.jpg", "f/releve 2024-05.pdf")
+        for saisie, titre in (("20241012", "IMG_20241012.jpg"), ("2024-05", "releve 2024-05.pdf")):
+            self.assertEqual([r["titre"] for r in self.chercher(saisie) if r["genre"] == "fichier"], [titre])
+
+    def test_fichiers_commande_absente(self):
+        """Sans dunei-fichiers, le reste du lanceur marche ; lanceur fermé, la liste est rendue."""
+        self.lister_fichiers("f/firefox.txt")
+        self.ipc("injecter", json.dumps({"actif": False}))
+        self.assertEqual(self.ipc("nombreFichiers"), 0)
+        self.ipc("injecter", json.dumps({"actif": True, "commandeFichiers": ["/absent/dunei-fichiers"]}))
+        self.ipc("rafraichir")
+        time.sleep(0.3)
+        self.assertEqual([r["genre"] for r in self.chercher("fire") if r["genre"] == "fichier"], [])
+        self.assertTrue(self.chercher("fire"))
 
     def test_fire_donne_firefox_puis_ses_fenetres(self):
         """Vérifie que « fire » donne Firefox ouverte (« 3 fenêtres », amenée sur la plus récente) puis ses trois

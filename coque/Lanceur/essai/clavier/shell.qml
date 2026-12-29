@@ -24,10 +24,12 @@ ShellRoot {
     // Vrai après l'IPC tenir : le cadre reste posé lanceur fermé.
     property bool tenu: false
 
-    // Component.onCompleted — retire la fenêtre de calque, détourne l'exécution et signale que la coque est prête.
+    // Component.onCompleted — retire la fenêtre de calque, détourne l'exécution, remplace le parcours des
+    // vrais fichiers par une liste vide et signale que la coque est prête.
     // Entrées : aucune. Sortie : la ligne « essai : prêt ». Erreurs : aucune. Dépendances : Lanceur, console.
     Component.onCompleted: {
         Lanceur.fenetree = false
+        Lanceur.sources.commandeFichiers = ["true"]
         Lanceur.executeur = a => console.log("essai : exécuté " + a.genre + " " + a.cible)
         console.log("essai : prêt")
     }

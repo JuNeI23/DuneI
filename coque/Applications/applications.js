@@ -80,6 +80,15 @@ function commandeLancement(entree) {
     return ["uwsm", "app", "--", entree.id + ".desktop"]
 }
 
+// commandeOuverture — commande qui ouvre un fichier ou un dossier dans son application habituelle, hors de la coque, par
+// uwsm. La coque lance en service : sans KillMode=process, une application que xdg-open aurait détachée mourrait avec lui.
+// systemd remplace les ${VARIABLES} d'une ligne de commande : chaque « $ » du chemin est doublé.
+// Entrée : chemin, absolu. Sortie : tableau d'arguments pour Quickshell.execDetached. Erreurs : aucune.
+// Dépendances : aucune (uwsm et xdg-open à l'exécution).
+function commandeOuverture(chemin) {
+    return ["uwsm", "app", "-t", "service", "-p", "KillMode=process", "--", "xdg-open", chemin.replace(/\$/g, "$$$$")]
+}
+
 // commandeAction — commande qui lance une action de bureau (Desktop Action) dans sa propre unité systemd, par uwsm,
 // dont la syntaxe est « <id>.desktop:<id de l'action> » (uwsm(1), sous-commande app).
 // Entrée : cible, « <id de l'entrée>:<id de l'action> », coupée au dernier deux-points. Sortie : tableau d'arguments

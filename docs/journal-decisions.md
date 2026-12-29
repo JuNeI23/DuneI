@@ -9180,3 +9180,40 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Portée.** L'indice est propre à DuneI : les autres applications gardent leur comportement.
 
 *Touché : bible, carnet, fiche de L3-08.*
+
+### D447 · Pas de « Coup d'œil » dans Dolphin
+
+29 décembre 2026 · L3-28, choix de JuneI.
+
+- **Décision.** L3-28 est retiré du backlog. `Espace` garde son rôle : montrer ou masquer le volet d'aperçu de Dolphin (D433).
+- **Raison.** JuneI n'y voit pas d'intérêt.
+- **Écartées.** Les greffons repérés et non essayés (dolphin-quicklook, Maki, Dzurkel), et un aperçu écrit dans la coque.
+
+*Touché : backlog, notes de direction.*
+
+### D448 · Le lanceur trouve les fichiers
+
+29 décembre 2026 · L2-71, choix de JuneI.
+
+- **Décision.** Dès trois lettres, le lanceur propose cinq fichiers ou dossiers personnels au plus, toujours après ses autres résultats. Entrée
+  ouvre ; un second bouton ouvre le dossier.
+- **Raison.** L'arborescence de Dolphin suppose de savoir où un fichier est rangé. JuneI a préféré cette voie à un mode à part derrière un
+  préfixe.
+- **Sans index.** Le dossier personnel est parcouru à chaque ouverture, en 0,3 s et hors de la coque. `plocate` et Baloo demanderaient un
+  service et une base à tenir, et montreraient un état ancien.
+- **Correspondance.** La saisie doit se trouver telle quelle dans le nom ; la recherche floue des applications remonterait n'importe quoi parmi
+  des milliers de noms. Un nom exact passe en tête, puis le plus récent d'abord.
+- **Écartés.** Les dossiers de fabrication de paquets, reconnus à leur `PKGBUILD` : `azahar` tenait à lui seul 26 000 noms.
+- **Limites.** Ni le contenu des fichiers, ni les clés USB. Une application trouvée par lettres éparses reste devant un fichier au nom exact.
+
+*Touché : bible, carnet, backlog, notes de direction.*
+
+### D449 · Bluetooth par code et LE Audio attendent un appareil
+
+29 décembre 2026 · L3-09 et L3-27, choix de JuneI.
+
+- **Décision.** L'appairage des appareils à code (clavier, téléphone) et les écouteurs qui ne parlent que LE Audio sont reportés, sans lot fixé.
+- **Raison.** JuneI n'en connecte pas : rien ne pourrait être éprouvé, et rien ne lui manque.
+- **Conséquence.** L'appairage sans code (casques, enceintes, souris) reste celui du popover (D107).
+
+*Touché : backlog.*
