@@ -9345,3 +9345,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Écarté après mesure.** Des pastilles recréées à chaque relecture des jetons, ou une page figée pendant le changement de thème (22 ms au pire).
 
 *Touché : `coque/Apparence/`, `coque/Presquile/`, `dunei_theme/appliquer/__main__.py`, bible annexe E.*
+
+### D459 · Le texte de la barre est le plus lisible des deux, ou celui que JuneI choisit pour ce fond
+
+29 décembre 2026 · L4-29, demandé par JuneI à la recette de L4-11. Précise D122.
+
+- **Constat.** Sur un fond gris-vert (`#677a73`), la barre était noire et illisible : Lc 31, contre 71 en blanc. Le seuil de luminance, 0,18, est
+  le point d'équilibre de WCAG 2, que la bible écarte ; en APCA, noir et blanc s'égalent vers 0,34. Quatre fonds de JuneI sur quinze étaient mal servis.
+- **Décision.** Le seuil passe à 0,34 : l'automatique prend le plus lisible des deux. Une rangée « Texte de la barre » (Auto, Blanc, Noir) permet
+  de trancher, et chaque fond retient ce choix, sous l'empreinte de son contenu.
+- **Où.** `dunei-fond` écrit le choix avec l'image, dans `bureau.json`, et non le démon de thème : la barre change ainsi à l'arrivée de l'image,
+  et un fond nouveau n'hérite pas du choix de l'ancien.
+- **Écartée.** Une teinte libre, vite illisible sur une image.
+- **Limite.** Une image très contrastée sous la barre n'a pas de couleur parfaite partout. L'écran de verrouillage suit le même choix.
+
+*Touché : `tokens.toml`, `config/bin/dunei-fond`, `coque/Theme/`, `coque/Fond/`, `coque/Apparence/`, bible chapitre 2, carnet, backlog, notes.*

@@ -13,10 +13,10 @@ import Quickshell.Io
 // Aucune valeur de design n'est écrite ici.
 // Le texte posé directement sur le bureau (la barre) se règle d'après bureau.json, que deploy.py écrit et que
 // dunei-fond réécrit (L2-27) : texteBureau est le texte clair ou foncé des jetons du bureau, selon la
-// luminance relative du fond effectif comparée au seuil des jetons.
+// luminance relative du fond effectif comparée au seuil des jetons, ou selon le choix fait à la main (texte, D459).
 // Entrées : DUNEI_TOKENS_DIR (dossier redirigé, pour la planche et les essais), sinon
 //           $XDG_CONFIG_HOME/dunei, sinon $HOME/.config/dunei ; dans ce dossier, theme.json
-//           {famille, moment}, facultatif, bureau.json {origine, fond, image}, facultatif, et mouvement.json
+//           {famille, moment}, facultatif, bureau.json {origine, fond, image, texte}, facultatif, et mouvement.json
 //           {reduit}, facultatif, écrit par dunei-mouvement. applique.json, facultatif, écrit par le service de thème dans
 //           DUNEI_ETAT_DIR, sinon $XDG_STATE_HOME/dunei, sinon $HOME/.local/state/dunei.
 // Sorties : dir, dirEtat, reglage, nuancier et teinteExtraite (couleurs du fond d'écran), ready, famille, moment,
@@ -148,6 +148,8 @@ Singleton {
     // Fond du bureau lu dans bureau.json, ou null (absent, illisible ou invalide) : le fond effectif vaut alors
     // celui des jetons.
     property var fondFichier: null
+    // Texte de la barre choisi à la main pour ce fond (« blanc » ou « noir »), lu dans bureau.json ; "" : automatique (D459).
+    property string texteFichier: ""
     // Image du bureau lue dans bureau.json (chemin absolu), ou "" si la clé manque ou n'est pas une chaîne.
     property string imageBureau: ""
     // Taille de cette image en pixels, redressée, ou 0 × 0 si bureau.json ne la dit pas (écrit avant L2-52).
@@ -158,8 +160,12 @@ Singleton {
     // Fond effectif que le calque du fond d'écran publie (#rrggbb, moyenne de l'image affichée), ou null tant
     // qu'aucun calque ne publie : le fond du fichier puis celui des jetons s'appliquent alors.
     property var fondPublie: null
+    // Choix du texte que le calque publie avec ce fond, pour que la barre ne change qu'à l'arrivée de l'image.
+    property string textePublie: ""
+    readonly property string texteImpose: fondPublie !== null ? textePublie : texteFichier
     readonly property color fondBureau: fondPublie ?? fondFichier ?? bureau?.fond ?? "transparent"
-    readonly property bool bureauClair: luminance(fondBureau) >= (bureau?.seuil ?? 0)
+    // Vrai quand le texte posé sur le bureau est le foncé : choisi à la main, sinon parce que le fond est clair.
+    readonly property bool bureauClair: texteImpose ? texteImpose === "noir" : luminance(fondBureau) >= (bureau?.seuil ?? 0)
     // Texte posé sur le bureau, au repos et au survol : clair sur un fond sombre, foncé sur un fond clair.
     readonly property color texteBureau: (bureauClair ? bureau?.texteFonce : bureau?.texteClair) ?? "transparent"
     // Texte opposé à texteBureau, pour des chiffres posés sur un aplat de la couleur du texte (pastille de la cloche).
@@ -391,12 +397,14 @@ Singleton {
             const valide = typeof data.fond === "string" && /^#[0-9a-fA-F]{6}$/.test(data.fond)
             if (!valide) console.warn("Theme : bureau.json ignoré, fond invalide ; fond des jetons du bureau appliqué")
             root.fondFichier = valide ? data.fond : null
+            root.texteFichier = ["blanc", "noir"].includes(data.texte) ? data.texte : ""
             root.imageBureau = typeof data.image === "string" ? data.image : ""
             root.tailleBureau = Qt.size(Number(data.taille?.[0]) || 0, Number(data.taille?.[1]) || 0)
             root.bureauLu = true
         }
         onRejected: {
             root.fondFichier = null
+            root.texteFichier = ""
             root.imageBureau = ""
             root.tailleBureau = Qt.size(0, 0)
             root.bureauLu = true

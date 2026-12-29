@@ -388,7 +388,8 @@ texte_clair = { l = 0.97, c = 0.0, h = 0 }          # texte au repos sur un fond
 texte_clair_survol = { l = 0.80, c = 0.0, h = 0 }   # texte survolé sur un fond sombre (plus sombre)
 texte_fonce = { l = 0.20, c = 0.0, h = 0 }          # texte au repos sur un fond clair
 texte_fonce_survol = { l = 0.40, c = 0.0, h = 0 }   # texte survolé sur un fond clair (plus clair)
-seuil = 0.18                 # luminance relative (WCAG) sous laquelle le fond est jugé sombre
+seuil = 0.34                 # luminance relative du fond où texte clair et texte foncé ont le même contraste APCA (Lc 50,
+                             # D459) : au-dessous, le clair se lit mieux
 logo = "/usr/share/pixmaps/archlinux-logo.svg"   # logo de la distribution, affiché à gauche de la barre
 dossier = "Documents/Images/Wallpapers"   # dossier des fonds d'écran, relatif à $HOME
 namespace = "dunei-fond"     # calque du fond d'écran : sans flou ni animation d'apparition, hors de glass.namespaces

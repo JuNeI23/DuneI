@@ -198,7 +198,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((page["groupe"], page["libelle"], page["glyphe"], page["teinte"]),
                          ("Système", "Apparence", "preferences-desktop-theme", 6))
         self.assertTrue(page["composant"].endswith("/Apparence/PageApparence.qml"), page["composant"])
-        self.assertEqual([e["chemin"][1] for e in page["index"]], ["theme", "nuit", "fond", "accent", "intensite", "gris", "mouvement"])
+        self.assertEqual([e["chemin"][1] for e in page["index"]], ["theme", "nuit", "fond", "accent", "intensite", "gris", "barre", "mouvement"])
         self.assertTrue(all(e["page"] == "apparence" and e["libelle"] and e["motsCles"] for e in page["index"]))
 
     def test_recherche_mixeur(self):
@@ -660,7 +660,7 @@ class PageApparenceTest(EssaiCoque, unittest.TestCase):
     def setUp(self):
         super().setUp()
         self.installer(55)
-        for nom in ("dunei-theme", "dunei-mouvement", "qs"):
+        for nom in ("dunei-theme", "dunei-fond", "dunei-mouvement", "qs"):
             suite = f'exec "{ROOT / "config" / "bin" / nom}" "$@"' if nom != "qs" else ""
             (self.dir / nom).write_text(f"""#!/bin/sh
 echo "{nom} $*" >> "{self.dir}/appels"
@@ -819,6 +819,19 @@ echo "{nom} $*" >> "{self.dir}/appels"
         entendus, clics = self.ipc("essai", "balayageRangee").strip().split("/")
         self.assertGreater(int(clics), 500)
         self.assertEqual(entendus, clics)
+
+    def test_texte_de_la_barre(self):
+        # Le choix passe par dunei-fond, s'écrit dans bureau.json et suit un changement fait ailleurs ; auto le retire.
+        self.assertEqual(self.couleurs()["barre"], 0)
+        for rang, texte in ((1, "blanc"), (2, "noir"), (0, None)):
+            self.ipc("essai", "segmentBarre", str(rang))
+            fin = time.monotonic() + DELAI
+            while time.monotonic() < fin and json.loads((self.dir / "bureau.json").read_text() if (self.dir / "bureau.json").exists() else "{}").get("texte", "") != (texte or ""):
+                time.sleep(0.05)
+            self.assertEqual(json.loads((self.dir / "bureau.json").read_text()).get("texte"), texte)
+            self.attente_couleurs(lambda c: c["barre"] == rang, "segment coché")
+        (self.dir / "bureau.json").write_text('{"origine": "theme", "fond": "#000000", "texte": "noir"}', encoding="utf-8")
+        self.attente_couleurs(lambda c: c["barre"] == 2, "fichier suivi")
 
     def test_clics_rapides(self):
         # Le dernier clic l'emporte et la pastille ne revient jamais sur un choix précédent.

@@ -2345,7 +2345,7 @@
     "texteClairSurvol": "#bebebe",
     "texteFonce": "#161616",
     "texteFonceSurvol": "#484848",
-    "seuil": 0.18,
+    "seuil": 0.34,
     "logo": "/usr/share/pixmaps/archlinux-logo.svg",
     "dossier": "Documents/Images/Wallpapers"
   },

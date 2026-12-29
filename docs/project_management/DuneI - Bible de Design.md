@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.103. Historique en fin de document.
+Document normatif. Version 0.104. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -108,7 +108,7 @@ Confondre les deux est l'erreur la plus fréquente.
 
 **Le fond d'écran est une entrée qui influe dynamiquement sur la coloration.** N'importe quelle image est acceptée : le moteur en extrait une teinte et régénère tout le reste.
 
-**État actuel :** l'image s'affiche dans un calque de la coque, choisi par `dunei-fond` (D121), et passe à travers le verre. Elle ne fixe encore que le texte de la barre, d'après la couleur moyenne de la bande qu'elle recouvre (D122). Depuis L2-26, le démon de thème applique l'extraction décrite ici : un fond inconnu fait **proposer** sa teinte (D262), et les trois réglages retenus, accent, intensité et gris, restent liés à ce fond (D455), qu'une image renommée ou déplacée garde puisque la clé est l'empreinte de son contenu.
+**État actuel :** l'image s'affiche dans un calque de la coque, choisi par `dunei-fond` (D121), et passe à travers le verre. Elle fixe le texte de la barre, blanc ou noir : celui des deux qui a le meilleur contraste APCA sur la couleur moyenne de la bande qu'elle recouvre (D122, D459), sauf choix contraire de JuneI pour ce fond. Depuis L2-26, le démon de thème applique l'extraction décrite ici : un fond inconnu fait **proposer** sa teinte (D262), et les trois réglages retenus, accent, intensité et gris, restent liés à ce fond (D455), qu'une image renommée ou déplacée garde puisque la clé est l'empreinte de son contenu.
 
 Cinq règles rendent cette extraction robuste, quelle que soit l'image fournie :
 
@@ -143,6 +143,7 @@ Le panneau est la carte « Fond d'écran » de la page « Apparence » (L4-11, D
 | Accent | La pastille de l'image rend la teinte extraite ; dix teintes toujours visibles, et la grille des 72, par pas de 5°, sous le chevron. |
 | Intensité | Sourde (chroma × 0,45), Douce (× 0,72) ou Vive (× 1). N'agit que sur l'accent. |
 | Gris de la nuit | « = » : ils suivent l'accent ; sinon, leur propre teinte. Repliés quand la nuit n'est pas thématisée. |
+| Texte de la barre | Auto, Blanc ou Noir. Hors du contrat de thème : ce choix dépend de l'image seule (D459). |
 
 **La valeur choisie est écrite dans la surcharge, jamais dans la source.** `tokens.toml` reste le fichier des invariants ; la surcharge (`theme.json`, et `teintes.json` pour la mémoire de chaque fond) ne contient que ces trois réglages. C'est ce qui permet de mettre à jour le système sans perdre son thème.
 
@@ -1113,6 +1114,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.101 | 2026-12-29 | Chapitre 12 : texte du cadre de Firefox à 15 px (D453) |
 | 0.102 | 2026-12-29 | Chapitre 12 : les deux points ouverts sont tranchés (D454) |
 | 0.103 | 2026-12-29 | Chapitre 2 : contrat à trois variables, planchers tenus à toutes les teintes, panneau de thème réalisé (L4-11, D455 à D458) ; annexe E : Nuancier |
+| 0.104 | 2026-12-29 | Chapitre 2 : texte de la barre au meilleur contraste APCA, ou choisi pour chaque fond (L4-29, D459) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |

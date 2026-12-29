@@ -13,7 +13,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "config" / "bin" / "dunei-fond"
-SEUIL = 0.18  # luminance relative sous laquelle un fond est sombre (tokens.bureau.seuil)
+SEUIL = 0.34  # luminance relative sous laquelle un fond est sombre (tokens.bureau.seuil)
 
 
 def luminance(hexa: str) -> float:
@@ -62,7 +62,8 @@ class DuneiFondTest(unittest.TestCase):
 
     def lance(self, *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
         """Lance dunei-fond avec le dossier d'essai ; HOME reste dans le dossier temporaire."""
-        env = {**os.environ, "DUNEI_TOKENS_DIR": str(self.dir), "HOME": str(self.home), "PATH": str(self.bin)}
+        env = {**os.environ, "DUNEI_TOKENS_DIR": str(self.dir), "HOME": str(self.home), "PATH": str(self.bin),
+               "DUNEI_ETAT_DIR": str(self.home / "etat")}
         env.pop("XDG_CONFIG_HOME", None)
         return subprocess.run([str(SCRIPT), *args], capture_output=True, text=True, env=env, cwd=cwd)
 
@@ -174,6 +175,52 @@ class DuneiFondTest(unittest.TestCase):
         res = self.lance("--aucun")
         self.assertEqual(res.returncode, 0)
         self.assertEqual(self.sortie_json(), {"origine": "theme", "fond": self.fond})
+
+    def test_texte_retenu_par_fond(self):
+        """Le texte choisi s'ajoute au fond actuel, revient avec lui, même renommé, et ne suit pas les autres fonds."""
+        a, b = self.image("a.png", (100, 100), 50, "white", "black"), self.image("b.png", (100, 100), 50, "black", "white")
+        self.lance(str(a))
+        avant = self.sortie_json()
+        res = self.lance("texte", "noir")
+        self.assertEqual((res.returncode, res.stdout), (0, "noir\n"))
+        self.assertEqual(self.sortie_json(), {**avant, "texte": "noir"})
+        self.lance(str(b))
+        self.assertNotIn("texte", self.sortie_json())
+        self.lance("--aucun")
+        self.assertNotIn("texte", self.sortie_json())
+        self.lance(str(a.rename(a.with_name("c.png"))))
+        self.assertEqual(self.sortie_json()["texte"], "noir")
+        self.lance("texte", "auto")
+        self.lance(str(b))
+        self.lance(str(a.with_name("c.png")))
+        self.assertNotIn("texte", self.sortie_json())
+
+    def test_texte_du_fond_du_theme(self):
+        """Sans image, ou sans bureau.json, le choix vaut pour le fond du thème."""
+        self.assertEqual(self.lance("texte", "blanc").returncode, 0)
+        self.assertEqual(self.sortie_json(), {"origine": "theme", "fond": self.fond, "texte": "blanc"})
+        self.lance("--aucun")
+        self.assertEqual(self.sortie_json()["texte"], "blanc")
+
+    def test_texte_refuse(self):
+        """Texte inconnu ou absent : code 2 ; image du fond disparue : code 1 ; bureau.json inchangé."""
+        img = self.image("a.png", (100, 100), 50, "white", "black")
+        self.lance(str(img))
+        avant = self.sortie.read_text()
+        for args in (("texte", "rose"), ("texte", ""), ("texte", "blanc", "x")):
+            self.assertEqual(self.lance(*args).returncode, 2, args)
+        img.unlink()
+        self.assertEqual(self.lance("texte", "blanc").returncode, 1)
+        self.assertEqual(self.sortie.read_text(), avant)
+
+    def test_memoire_abimee(self):
+        """Une mémoire illisible ou d'une valeur inconnue n'empêche pas d'appliquer un fond."""
+        img = self.image("a.png", (100, 100), 50, "white", "black")
+        (self.home / "etat").mkdir()
+        for contenu in ("{pas du json", "[1]"):
+            (self.home / "etat/textes.json").write_text(contenu)
+            self.assertEqual(self.lance(str(img)).returncode, 0)
+            self.assertNotIn("texte", self.sortie_json())
 
     def test_etat(self):
         res = self.lance()

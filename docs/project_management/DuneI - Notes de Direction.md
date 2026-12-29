@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.65. Historique en fin de document.
+Version 2.66. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -969,8 +969,10 @@ l'accent à la main dans la page « Apparence » (L4-11), demandé par JuneI le 
 Le lot 4 est ouvert le 29 décembre 2026 par ce choix (L4-11, D455 à D458). La carte « Fond d'écran » de la page « Apparence » règle l'accent,
 parmi les 72 teintes, son intensité et la teinte des gris de la nuit thématisée ; chaque fond d'écran retient les trois et les rend à son retour.
 Les 22 teintes interdites jusque-là sont permises. JuneI a validé la recette le même jour, après un élargissement des zones de clic
-(D458). Prochaine étape : la couleur du texte de la barre, que JuneI veut pouvoir choisir pour chaque fond d'écran, car le noir choisi
-d'office est illisible sur certaines images ; puis la revue des lignes du lot 4 que le démon de thème couvre déjà (L4-01 à L4-07, L4-09 et L4-10), pour ne garder que ce qui manque vraiment.
+(D458).
+
+Le texte de la barre se choisit aussi pour chaque fond d'écran, blanc ou noir (L4-29, D459) ; l'automatique, dont le seuil était trop bas,
+prend désormais le plus lisible des deux. JuneI l'a validé le même jour. Prochaine étape : la revue des lignes du lot 4 que le démon de thème couvre déjà (L4-01 à L4-07, L4-09 et L4-10), pour ne garder que ce qui manque vraiment.
 
 ## Historique des versions
 
@@ -1026,6 +1028,7 @@ d'office est illisible sur certaines images ; puis la revue des lignes du lot 4 
 | 2.63 | 2026-12-29 | L3-05 (D452) et texte de Firefox (D453) validés ; prochaine étape : la recette de sortie du lot 3 |
 | 2.64 | 2026-12-29 | Lot 3 clos sans recette de sortie (D454), étiquette `lot3` ; prochaine étape : le lot 4, par le choix de l'accent (L4-11) |
 | 2.65 | 2026-12-29 | Lot 4 ouvert : couleurs du fond d'écran (L4-11, D455 à D458) ; parti pris n° 2 à trois variables ; prochaine étape : la couleur du texte de la barre |
+| 2.66 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29, D459) ; prochaine étape : la revue des lignes déjà couvertes du lot 4 |
 | 2.62 | 2026-12-29 | L3-05 : canal musique du casque redemandé par la coque (D452) ; prochaine étape : sa recette |
 | 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette validée ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |

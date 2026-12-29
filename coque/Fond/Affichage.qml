@@ -18,11 +18,11 @@ import "../Theme/fichiers.js" as Fichiers
 // n'est pas connue, rien n'est décodé, puis l'image se pose d'un coup dans `base` (`_phase` « pose »). Une demande
 // reçue pendant cette pose la remplace, d'un coup elle aussi.
 // Entrées : echelle, rapport pixels physiques / logiques, pour décoder l'image à la taille de l'écran ; Theme.bureauLu,
-//           Theme.imageBureau, Theme.fondFichier, Theme.bureau, Theme.mouvementReduit.
+//           Theme.imageBureau, Theme.fondFichier, Theme.texteFichier, Theme.bureau, Theme.mouvementReduit.
 // Sorties : etat ; imageAffichee, chemin de l'image en place, "" sans image, qui change à chaque atterrissage ;
 //           enAttente, chemin de la demande qui décode ou attend une couche libre, "" sans demande ; coucheHaute, la
 //           couche occupée la plus haute (une couche libre au repos), et coucheBasse, `base`, pour les essais ;
-//           Theme.fondPublie, écrit à l'atterrissage et à la pose, par chaque écran, avec la même valeur.
+//           Theme.fondPublie et Theme.textePublie, écrits à l'atterrissage et à la pose, par chaque écran, avec la même valeur.
 // Erreurs : image absente ou illisible → console.warn « Fond : image illisible, <chemin> ; <suite> ». Au démarrage,
 //           l'aplat du bureau s'applique ; à un changement, l'image en place reste, et un vol en cours continue. Si le
 //           fichier disparaît pendant le vol, `base` ne peut plus le lire : la couche garde l'image, et la prochaine
@@ -46,7 +46,7 @@ Item {
     readonly property var _couches: [c1, c2, c3]
     // Demande sans couche libre, qui décodera dès qu'une couche se vide ; null sinon.
     property var _demande: null
-    // Demande de la pose du démarrage ou du retrait : {image, fond}.
+    // Demande de la pose du démarrage ou du retrait : {image, fond, texte}.
     property var _cours: null
     // Couche atterrie qui attend que `base` porte son image, ou null.
     property Image _pose: null
@@ -54,6 +54,8 @@ Item {
     property string _imageBase: ""
     // Fond de l'image en place ; null sans image ou sans fond valide : le jeton du bureau s'applique, et le suit.
     property var _fondAffiche: null
+    // Texte de la barre choisi pour l'image en place, "" s'il est automatique.
+    property string _texteAffiche: ""
     // Attente de `base` : « pose » au démarrage, « echange » après un atterrissage, "" sinon.
     property string _phase: ""
     property int _z: 0
@@ -74,15 +76,27 @@ Item {
     }
 
     // demandeCourante — la demande que porte Theme à cet instant.
-    // Entrées : aucune. Sortie : {image, fond}. Erreurs : aucune. Dépendances : Theme.
+    // Entrées : aucune. Sortie : {image, fond, texte}. Erreurs : aucune. Dépendances : Theme.
     function demandeCourante() {
-        return { image: Theme.imageBureau, fond: Theme.fondFichier }
+        return { image: Theme.imageBureau, fond: Theme.fondFichier, texte: Theme.texteFichier }
     }
 
-    // publier — publie le fond réellement affiché dans Theme.
+    // retexter — applique un texte choisi pour l'image déjà en place, ou pour celle qui arrive, sans rien décoder.
+    // Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : _couches, _cours, _demande, publier, Theme.
+    function retexter() {
+        if (!_demarre) return
+        for (const d of [_demande, _cours, ..._couches.map(c => c.demande)])
+            if (d?.image === Theme.imageBureau) d.texte = Theme.texteFichier
+        if (Theme.imageBureau !== imageAffichee) return
+        _texteAffiche = Theme.texteFichier
+        publier()
+    }
+
+    // publier — publie le fond réellement affiché, et le texte choisi pour lui, dans Theme.
     // Entrées : aucune. Sortie : aucune. Erreurs : aucune ; null tant que les tokens ne sont pas lus, et
-    // onBureauChanged republie à leur arrivée. Dépendances : _fondAffiche, Theme.
+    // onBureauChanged republie à leur arrivée. Dépendances : _fondAffiche, _texteAffiche, Theme.
     function publier() {
+        Theme.textePublie = _texteAffiche
         Theme.fondPublie = _fondAffiche ?? Theme.bureau?.fond ?? null
     }
 
@@ -193,6 +207,7 @@ Item {
         const image = c.demande.image
         imageAffichee = image
         _fondAffiche = c.demande.fond
+        _texteAffiche = c.demande.texte ?? ""
         publier()
         c.role = "pose"
         _pose = c
@@ -250,6 +265,7 @@ Item {
     function finirPose(lisible) {
         imageAffichee = lisible ? _cours.image : ""
         _fondAffiche = lisible ? _cours.fond : null
+        _texteAffiche = lisible || !_cours?.image ? _cours?.texte ?? "" : ""
         publier()
     }
 
@@ -285,6 +301,8 @@ Item {
     Connections {
         target: Theme
         function onImageBureauChanged() { affichage.recevoir() }
+        // Différé : l'image, lue dans le même fichier, arrive juste après le texte.
+        function onTexteFichierChanged() { Qt.callLater(affichage.retexter) }
         // Sans image, le fond publié suit le jeton, y compris à sa première arrivée, après celle de bureau.json.
         function onBureauChanged() { if (affichage._demarre && affichage._phase !== "pose") affichage.publier() }
     }

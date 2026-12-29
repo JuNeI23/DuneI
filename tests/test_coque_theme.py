@@ -890,6 +890,16 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.ecrire_bureau(json.dumps({"origine": "fond", "fond": "#f0f0f0"}))
         self.attendre(f"essai : texte bureau {b['texteFonce']} survol {b['texteFonceSurvol']}")
 
+    def test_texte_bureau_impose(self):
+        """Le texte choisi à la main l'emporte sur la luminance ; une valeur inconnue vaut l'automatique."""
+        b = self.jetons_bureau()
+        self.installer(55)
+        self.ecrire_bureau(json.dumps({"origine": "fond", "fond": "#f0f0f0", "texte": "blanc"}))
+        self.lancer(self.dir)
+        self.attendre(f"essai : texte bureau {b['texteClair']} survol {b['texteClairSurvol']}")
+        self.ecrire_bureau(json.dumps({"origine": "fond", "fond": "#f0f0f0", "texte": "rose"}))
+        self.attendre(f"essai : texte bureau {b['texteFonce']} survol {b['texteFonceSurvol']}")
+
     def test_image_lue(self):
         self.installer(55)
         self.ecrire_bureau(json.dumps({"origine": "fond", "fond": "#101010", "image": "/tmp/x.jpg"}))
