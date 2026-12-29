@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.58. Historique en fin de document.
+Version 2.59. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -946,6 +946,9 @@ Les clés USB s'annoncent par une notification (L3-07 et L3-08, D445, D446) : el
 exFAT après confirmation. Elle change sur place, dans le panneau comme en carte. JuneI l'a validée à l'écran le 29 décembre 2026. Prochaine
 étape : le « Coup d'œil », aperçu d'un fichier à la barre d'espace (L3-28).
 
+Le « Coup d'œil » est retiré (L3-28, D447) : JuneI n'y voit pas d'intérêt. Prochaine étape : la recherche de fichiers dans le lanceur
+(L2-71).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -996,6 +999,7 @@ exFAT après confirmation. Elle change sur place, dans le panneau comme en carte
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
+| 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |
 | 2.58 | 2026-12-29 | L3-07 et L3-08 faits (D445, D446) ; prochaine étape : le « Coup d'œil » (L3-28) |
 | 2.57 | 2026-12-29 | L3-06 et L3-24 reportés (D444) ; prochaine étape : les volumes amovibles (L3-07, L3-08) |
 | 2.56 | 2026-12-29 | L3-19 fait (D443) ; prochaine étape : l'impression (L3-06, L3-24) |

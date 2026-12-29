@@ -9180,3 +9180,13 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Portée.** L'indice est propre à DuneI : les autres applications gardent leur comportement.
 
 *Touché : bible, carnet, fiche de L3-08.*
+
+### D447 · Pas de « Coup d'œil » dans Dolphin
+
+29 décembre 2026 · L3-28, choix de JuneI.
+
+- **Décision.** L3-28 est retiré du backlog. `Espace` garde son rôle : montrer ou masquer le volet d'aperçu de Dolphin (D433).
+- **Raison.** JuneI n'y voit pas d'intérêt.
+- **Écartées.** Les greffons repérés et non essayés (dolphin-quicklook, Maki, Dzurkel), et un aperçu écrit dans la coque.
+
+*Touché : backlog, notes de direction.*
