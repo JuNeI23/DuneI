@@ -82,6 +82,6 @@ le nuancier que la coque affiche ; la coque ne calcule aucune couleur.
 
 ### Task 6: preuve, documents et fusion
 
-- [ ] Session réelle : accent, intensité et gris changés, passage à un autre fond et retour, KWrite ouvert, délai mesuré.
-- [ ] Notes de direction (parti pris n° 2), bible (chapitre 2, panneau de thème), journal (D263 et D269 révisées), backlog (L4-08, L4-11), carnet.
-- [ ] `make check` ; relecture finale de la branche ; recette de JuneI ; PR, fusion, procédure après fusion.
+- [x] Session réelle : accent, intensité et gris changés, passage à un autre fond et retour, KWrite ouvert, délai mesuré.
+- [x] Notes de direction (parti pris n° 2), bible (chapitre 2, panneau de thème), journal (D263 et D269 révisées), backlog (L4-08, L4-11), carnet.
+- [x] `make check` ; relecture finale de la branche ; recette de JuneI ; PR, fusion, procédure après fusion.
