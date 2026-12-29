@@ -108,6 +108,20 @@ def regrouper(ch: Chemins, calme: float = 0.1, plafond: float = 0.5, pas: float 
     return emp
 
 
+def _patienter(ch: Chemins, emp: str, duree: float, pas: float = 0.05) -> bool:
+    """Attend une durée, ou moins si les entrées changent : un nouveau thème n'attend pas la fin du précédent.
+
+    Entrées : ch — chemins ; emp — empreinte des entrées du tour ; duree, pas — secondes.
+    Sortie : vrai si les entrées ont changé. Erreurs : aucune. Dépendances : empreinte_entrees, time.
+    """
+    fin = time.monotonic() + duree
+    while empreinte_entrees(ch) == emp:
+        if time.monotonic() >= fin:
+            return False
+        time.sleep(pas)
+    return True
+
+
 def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     """Un tour d'application : lecture, décision du fond, sorties, rechargements, mémoire de l'état appliqué.
 
@@ -195,10 +209,13 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
         journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
     ecrire_atomique(ch.applique, _json({"empreinte": emp, "empreinte_theme": emp_theme, "fond": cle,
                                         "theme": theme, "emplacement_gtk3": emplacement}))
-    if "color-scheme" in actives:  # à part : Code relit le thème de l'autre moment sans retarder la suite (L3-25)
-        threading.Thread(target=code.redater, args=(ch.code,)).start()
+    fil = threading.Thread(target=code.redater, args=(ch.code, lambda duree: _patienter(ch, emp, duree)))
+    if "color-scheme" in actives:  # en même temps que Dolphin : Code relit le thème de l'autre moment (L3-25)
+        fil.start()
     if "kde" in changees:  # après applique.json, que la coque attend : ce rafraîchissement dure une seconde
         dolphin.rafraichir(journal.warning)
+    if fil.ident:  # attendu : une entrée changée d'ici là est reprise par main, l'unité .path ne la verrait pas
+        fil.join()
 
 
 def oublier_fond(ch: Chemins) -> bool:

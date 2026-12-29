@@ -20,6 +20,7 @@ from dunei_theme.teintes import valides
 from tests.test_fichiers import ROOT
 
 DATA = load(ROOT / "tokens.toml")
+CODE_JS = Path("/usr/lib/code/out/vs/workbench/workbench.desktop.main.js")  # interface de Code - OSS, sur Arch
 
 
 class ThemeTest(unittest.TestCase):
@@ -69,6 +70,13 @@ class ThemeTest(unittest.TestCase):
                     self.assertGreaterEqual(abs(apca_lc(c, voile)), 45, (f, m, teinte))
                 self.assertGreaterEqual(abs(apca_lc(x["roles"]["text-secondary"], x["elevation"]["e1"])), 50, (f, m, teinte))
 
+    @unittest.skipUnless(CODE_JS.is_file(), "Code - OSS n'est pas installé")
+    def test_cles_connues(self):
+        """Chaque clé de couleur existe dans Code installé ; celles de Git viennent de son extension intégrée."""
+        connues = CODE_JS.read_text(encoding="utf-8", errors="ignore") + (CODE_JS.parents[3] / "extensions/git/package.json").read_text()
+        cles = json.loads(code.jeu(DATA, "dominante", valides(DATA)[0])["nuit"])["colors"]
+        self.assertEqual([c for c in cles if f'"{c}"' not in connues], [])
+
     def test_paquet(self):
         """L'archive contient les deux thèmes, et le manifeste les déclare surveillés."""
         with zipfile.ZipFile(io.BytesIO(code.paquet({"jour": "{}", "nuit": "{}"}))) as z:
@@ -105,10 +113,12 @@ class PoseTest(unittest.TestCase):
         return deploy.plan_code(ROOT, self.home)
 
     def test_absent(self):
+        """Sans Code, rien n'est prévu et rien n'échoue."""
         self.present = False
         self.assertEqual(self.plan(), ([], []))
 
     def test_a_poser_puis_rien(self):
+        """L'extension manquante est posée ; une fois à jour, plus aucune action."""
         actions, err = self.plan()
         self.assertEqual(([a[0] for a in actions], err), (["extension-code"], []))
         self.poser()
@@ -134,6 +144,7 @@ class PoseTest(unittest.TestCase):
         self.assertEqual(deploy.atelier.NOTES_APPLIQUEES, [])
 
     def test_echec_non_bloquant(self):
+        """Un refus, une absence ou un blocage de Code deviennent une note, jamais une exception."""
         for effet in ({"return_value": mock.Mock(returncode=1)}, {"side_effect": OSError}, {"side_effect": deploy.subprocess.TimeoutExpired("code", 1)}):
             with self.subTest(effet=effet), mock.patch("deploy.subprocess.run", **effet):
                 deploy.atelier.NOTES_APPLIQUEES.clear()
@@ -156,6 +167,7 @@ class DemonTest(unittest.TestCase):
         return [s for s in calculer(DATA, "dominante", "nuit", valides(DATA)[0], self.ch, "A") if s.cible == "code"]
 
     def test_sans_extension(self):
+        """Sans extension posée, le démon n'écrit rien pour Code."""
         self.assertEqual(self.sorties(), [])
 
     def test_deux_themes(self):

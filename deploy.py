@@ -21,8 +21,8 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   coque/ du dépôt : la coque de session se lance par qs -c dunei (L2-08).
 - theme : le paquet dunei_theme et tokens.toml sont copiés sous $XDG_DATA_HOME/dunei/theme/ (dossier remplacé d'un
   bloc s'il diffère), où le démon de thème les lit ; gtk-4.0/gtk.css reçoit en tête la ligne qui importe dunei.css ;
-  « Code - OSS »/User/settings.json reçoit la clé window.autoDetectColorScheme si elle manque (jamais réécrit
-  autrement) ; xdg-desktop-portal/hyprland-portals.conf et hypr/xdph.conf, qui désigne le sélecteur de partage d'écran
+  « Code - OSS »/User/settings.json reçoit, si elles manquent, la clé window.autoDetectColorScheme et les deux thèmes
+  préférés de DuneI (jamais réécrit autrement) ; xdg-desktop-portal/hyprland-portals.conf et hypr/xdph.conf, qui désigne le sélecteur de partage d'écran
   (L3-02), sont copiés et, si l'un change, le portail qui le lit est redémarré, ce qui coupe un partage en cours ;
   enfin dunei-theme-appliquer.service est lancé, qui écrit coque-tokens.json, hyprland-tokens.lua et les autres
   cibles à la teinte choisie ; son échec devient une note et n'arrête pas l'installation. theme.json n'est jamais
@@ -563,7 +563,7 @@ def plan_code(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     try:
         data = load(repo / "tokens.toml")
         return [("extension-code", code.paquet(code.jeu(data, defaut(data)[0], data["theme"]["hue"])))], []
-    except (OSError, ValueError, KeyError, IndexError) as e:
+    except (OSError, ValueError, KeyError, IndexError, StopIteration) as e:
         return [], [f"thème de Code - OSS : {e!r}"]
 
 

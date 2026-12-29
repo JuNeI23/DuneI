@@ -46,7 +46,7 @@ qui peut l'être, et que JuneI regarde longtemps : Code - OSS. Elle suit déjà 
 
 - La relecture à chaud tient à la clé interne `_watch`, non documentée. Sans elle, le thème ne changerait de teinte qu'au redémarrage de Code.
 - Après une bascule, l'ancienne teinte peut se voir jusqu'à la relecture.
-- Code absent : rien n'est posé, rien n'échoue.
+- Code absent : l'extension n'est pas posée et rien n'échoue ; ses réglages sont préparés, comme depuis L2-26.
 
 ## Essais
 

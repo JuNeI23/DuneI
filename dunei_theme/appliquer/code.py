@@ -16,12 +16,14 @@ PAUSES = (0.3, 0.7)  # secondes avant chaque passage : le premier suit la bascul
 def redater(themes: Path, dormir=time.sleep) -> None:
     """Redate les thèmes de l'extension, une fois par pause, sans en changer le contenu.
 
-    Entrées : themes — dossier des thèmes de l'extension ; dormir — pause. Sortie : aucune, et aucune attente sans thème.
+    Entrées : themes — dossier des thèmes de l'extension ; dormir — pause, qui rend vrai pour abandonner la suite.
+    Sortie : aucune, et aucune attente sans thème.
     Erreurs : aucune (fichier disparu ou refusé ignoré). Dépendances : os.utime, PAUSES.
     """
     fichiers = list(themes.glob("*.json"))
     for pause in PAUSES if fichiers else ():
-        dormir(pause)
+        if dormir(pause):
+            return
         for f in fichiers:
             try:
                 os.utime(f)
