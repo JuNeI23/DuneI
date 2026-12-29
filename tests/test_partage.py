@@ -265,7 +265,8 @@ class PriseTest(ServeurEssai, unittest.TestCase):
             self.appel("essai", "recharger")
             self.refuse(p)
             self.jusqua(lambda: self.journal().count("essai : prêt") > avant, "coque rechargée")
-            time.sleep(1.5)  # la prise n'est rouverte qu'une seconde après, une fois l'ancienne instance détruite
+            # La prise est rouverte une seconde après, et l'IPC répond « Not ready » jusqu'à environ 1,6 s.
+            self.jusqua(lambda: self.appel("partage", "etat").startswith("{"), "IPC de nouveau prête")
             self.assertTrue(self.ecoute(), self.journal())
         p = self.demander()
         self.touches("entree")
