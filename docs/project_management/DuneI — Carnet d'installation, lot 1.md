@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.32. Historique en fin de document.
+Version 2.33. Historique en fin de document.
 
 Socle amorçable.
 
@@ -4085,6 +4085,16 @@ Elles sont reconduites, sauf l'ouverture d'une application au clic sur une notif
 
 Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, comme au lot 1.
 
+## Sortie du lot 3
+
+Le lot 3 est clos le 29 décembre 2026 sans recette de sortie (D454) : chaque fonction visible a été validée à l'écran à sa
+livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves :
+
+- l'installation depuis zéro n'a pas été rejouée en machine virtuelle avec les ajouts du lot 3 (paquets, politique de Firefox,
+  associations de fichiers, `dunei-volumes`, thème de Code - OSS) ; elle le sera à la sortie du lot 4 ;
+- l'impression attend une imprimante (L3-06, L3-24, D444) ;
+- l'appairage Bluetooth par code et les écouteurs LE Audio attendent un appareil (L3-09, L3-27, D449).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -4133,6 +4143,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
 | 2.29 | 2026-12-29 | Lanceur : recherche de fichiers, `dunei-fichiers` (L2-71, D448) |
 | 2.32 | 2026-12-29 | Texte du cadre de Firefox à 15 px (L3-20, D453) |
+| 2.33 | 2026-12-29 | Lot 3 clos sans recette de sortie, réserves listées (D454) |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

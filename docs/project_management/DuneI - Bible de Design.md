@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.101. Historique en fin de document.
+Document normatif. Version 0.102. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -805,8 +805,7 @@ ColbertI, application de JuneI à l'identité propre. LibreOffice n'en est pas :
 
 ### Points ouverts
 
-- Le choix nominatif des applications, une fois les critères appliqués.
-- Le sort des applications distribuées en bac à sable, qui ne lisent pas nos fichiers de configuration et dépendent du portail d'apparence — donc d'une teinte approchée.
+Aucun. Les applications sont choisies au lot 3 ; une application en bac à sable reçoit le clair et le sombre par le portail, sans l'accent (D265, D454).
 
 ## 13. Identité
 
@@ -1110,6 +1109,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.92 | 2026-12-28 | Chapitre 12 : Gwenview est la visionneuse d'images ; chapitre 2, la visionneuse sort de la règle du neutre pur (L3-14, D438) |
 | 0.99 | 2026-12-29 | Annexe E, lanceur : les fichiers (L2-71, D448) |
 | 0.101 | 2026-12-29 | Chapitre 12 : texte du cadre de Firefox à 15 px (D453) |
+| 0.102 | 2026-12-29 | Chapitre 12 : les deux points ouverts sont tranchés (D454) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |
