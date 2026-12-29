@@ -9115,3 +9115,14 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   canevas et pour toute vidéo que la coque montrerait un jour.
 
 *Touché : bible, backlog, notes de direction.*
+
+### D442 · Le lanceur est la calculatrice
+
+29 décembre 2026 · L3-18, choix de JuneI.
+
+- **Décision.** Aucune application de calcul n'est installée. Le lanceur, ouvert par `SUPER + R`, calcule et convertit par `qalc` (L2-16).
+- **Raison.** JuneI juge que le lanceur suffit à ses calculs.
+- **Écartée.** KCalc, de la famille coopérative, à reprendre si le besoin d'un historique ou d'une fenêtre permanente se présente.
+- **Limite.** Le lanceur ne donne qu'une réponse à la fois.
+
+*Touché : bible, backlog, notes de direction.*
