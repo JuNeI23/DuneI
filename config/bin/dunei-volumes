@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# dunei-volumes — annonce les clés USB, les retire sans risque et les formate (L3-07, L3-08).
+# Rôle : lire dans udisks2 les supports amovibles (clé USB, carte SD, disque USB) et décider, pour chacun, des actions
+#   que propose sa notification. Le disque interne, un support que udisks2 classe comme système et un support qui porte
+#   un dossier du système ne sont jamais retenus. Rien n'est monté au branchement.
+# Entrées, sorties, erreurs : voir chaque fonction. Dépendances : Python 3.
+import re
+from dataclasses import dataclass
+
+UD = "org.freedesktop.UDisks2."
+# Dossiers du système : un support qui en porte un n'est jamais annoncé, même si udisks2 ne le classe pas comme système.
+SYSTEME = {"/", "/boot", "/efi", "/boot/efi", "/home", "/usr", "/var", "/nix"}
+FORMATS = {"exfat": "exFAT", "vfat": "FAT32", "ntfs": "NTFS", "iso9660": "image disque"}
+
+
+@dataclass(frozen=True)
+class Support:
+    """Un support amovible, tel que le service en a besoin.
+
+    disque : chemin udisks2 du lecteur ; bloc : chemin du bloc entier ; identite : (Id, Serial, taille, DeviceNumber),
+    comparée juste avant d'effacer ; nom et format : affichés ; volumes : blocs à système de fichiers ; verrous : blocs
+    chiffrés actuellement ouverts ; montages : points de montage ; chiffre : porte un volume chiffré ; formatable :
+    « Formater » permis ; extinction : l'alimentation peut être coupée sans gêner un autre lecteur.
+    """
+
+    disque: str
+    bloc: str
+    identite: tuple
+    nom: str
+    taille: int
+    format: str
+    volumes: tuple[str, ...]
+    verrous: tuple[str, ...]
+    montages: tuple[str, ...]
+    chiffre: bool
+    formatable: bool
+    extinction: bool
+
+
+def lire_supports(objets: dict) -> dict[str, Support]:
+    """Relève les supports amovibles à annoncer.
+
+    Entrée : objets, réponse dépaquetée de GetManagedObjects, {chemin: {interface: {propriété: valeur}}}.
+    Sortie : {chemin du lecteur: Support}. Erreurs : aucune ; un lecteur dont les blocs ne sont pas encore publiés est
+    omis. Dépendances : lire_support.
+    """
+    lecteurs = {c: i[UD + "Drive"] for c, i in objets.items() if UD + "Drive" in i}
+    freres = [d.get("SiblingId") for d in lecteurs.values()]
+    lus = {c: lire_support(c, d, objets, freres.count(d.get("SiblingId")) > 1 and bool(d.get("SiblingId")))
+           for c, d in lecteurs.items()}
+    return {c: s for c, s in lus.items() if s}
+
+
+def lire_support(chemin: str, lecteur: dict, objets: dict, partage: bool) -> Support | None:
+    """Décrit un lecteur, s'il est à annoncer.
+
+    Entrées : chemin et propriétés du lecteur ; objets, comme lire_supports ; partage, vrai si l'appareil porte d'autres
+    lecteurs. Sortie : le Support, ou None pour un lecteur interne, optique, vide ou du système.
+    Erreurs : aucune. Dépendances : SYSTEME, FORMATS.
+    """
+    if (lecteur["ConnectionBus"] not in ("usb", "sdio") or lecteur["Optical"] or not lecteur["MediaAvailable"]
+            or not lecteur["Size"]):
+        return None
+    blocs = {c: i for c, i in objets.items() if i.get(UD + "Block", {}).get("Drive") == chemin}
+    entier = next((c for c, i in blocs.items() if UD + "Partition" not in i), None)
+    if entier is None:
+        return None
+    # Volumes ouverts des partitions chiffrées : udisks2 les publie sans lecteur, rattachés à leur bloc d'origine.
+    clairs = {c: i for c, i in objets.items() if i.get(UD + "Block", {}).get("CryptoBackingDevice") in blocs}
+    tous = {**blocs, **clairs}
+    fichiers = {c: i for c, i in tous.items() if UD + "Filesystem" in i}
+    montages = tuple(bytes(m).rstrip(b"\0").decode(errors="surrogateescape")
+                     for i in fichiers.values() for m in i[UD + "Filesystem"]["MountPoints"])
+    proprietes = [i[UD + "Block"] for i in blocs.values()]
+    if any(p["HintSystem"] or p["HintIgnore"] for p in proprietes) or SYSTEME & set(montages):
+        return None
+    chiffre = any(UD + "Encrypted" in i for i in blocs.values())
+    premier = next(iter(fichiers.values()))[UD + "Block"] if fichiers else {}
+    nom = premier.get("IdLabel") or f"{lecteur['Vendor']} {lecteur['Model']}".strip() or "Clé USB"
+    type_ = premier.get("IdType", "")
+    carte = any(m.startswith("flash_sd") for m in lecteur["MediaCompatibility"])
+    flash = any(m.startswith("flash") for m in lecteur["MediaCompatibility"])
+    return Support(
+        disque=chemin, bloc=entier,
+        identite=(lecteur["Id"], lecteur["Serial"], lecteur["Size"], blocs[entier][UD + "Block"]["DeviceNumber"]),
+        nom=nom, taille=lecteur["Size"],
+        format=FORMATS.get(type_, type_) if fichiers else "chiffrée" if chiffre else "illisible",
+        volumes=tuple(fichiers), verrous=tuple({i[UD + "Block"]["CryptoBackingDevice"] for i in clairs.values()}),
+        montages=montages, chiffre=chiffre,
+        # MediaRemovable et non Removable, qui peut valoir aussi pour un disque dur USB : une sauvegarde s'y perdrait.
+        formatable=(lecteur["MediaRemovable"] or carte) and not any(p["ReadOnly"] for p in proprietes),
+        extinction=lecteur["ConnectionBus"] == "usb" and lecteur["CanPowerOff"] and not flash and not partage)
+
+
+def actions(s: Support) -> list[tuple[str, str]]:
+    """Actions de la notification d'un support au repos.
+
+    Entrée : s. Sortie : (identifiant, libellé), « Ouvrir » en tête s'il y a un volume lisible, « Formater » si le
+    support s'y prête. Erreurs, dépendances : aucune.
+    """
+    return ([("default", "Ouvrir")] if s.volumes else []) + [("retirer", "Retirer")] + (
+        [("formater", "Formater")] if s.formatable else [])
+
+
+def nom_exfat(nom: str) -> str:
+    """Nom que portera la clé formatée.
+
+    Entrée : nom, le nom présent. Sortie : le nom sans les caractères refusés par exFAT, ramené à 11 unités UTF-16, ou
+    « CLE USB » s'il n'en reste rien. Erreurs : aucune. Dépendances : re.
+    """
+    propre = re.sub(r'[\x00-\x1f"*/:<>?\\|]', "", nom).strip()
+    court = propre.encode("utf-16-le", "ignore")[:22].decode("utf-16-le", "ignore").strip()
+    return court or "CLE USB"
+
+
+def taille_lisible(octets: int) -> str:
+    """Taille affichée. Entrée : octets. Sortie : « 14,9 Go », au plus une décimale, par puissances de 1024.
+    Erreurs, dépendances : aucune."""
+    valeur, unite = next(((octets / 1024**p, u) for p, u in ((4, "To"), (3, "Go"), (2, "Mo")) if octets >= 1024**p),
+                         (octets / 1024, "Ko"))
+    return f"{valeur:.1f}".removesuffix(".0").replace(".", ",") + f" {unite}"
+
+
+def texte(etape: str, s: Support, cause: str = "") -> tuple[str, str]:
+    """Titre et corps de la notification d'une étape.
+
+    Entrées : etape (presente, ecriture, prete, occupee, confirmer, formatage, formatee, arrachee, echec) ; s ; cause,
+    la raison d'un échec. Sortie : (titre, corps). Erreurs : KeyError pour une étape inconnue.
+    Dépendances : taille_lisible.
+    """
+    taille = taille_lisible(s.taille)
+    return {
+        "presente": (s.nom, f"{taille}, {s.format}"),
+        "ecriture": (s.nom, "Écriture en cours, ne la débranche pas"),
+        "prete": (f"Tu peux retirer {s.nom}", ""),
+        "occupee": (f"{s.nom} est encore utilisée", "Ferme les fichiers ouverts, puis réessaie"),
+        "confirmer": (f"Tout effacer sur {s.nom} ?", f"{taille}, sans retour possible"),
+        "formatage": (s.nom, "Formatage en cours, ne la débranche pas"),
+        "formatee": (f"{s.nom} est prête", "Vide, en exFAT"),
+        "arrachee": (f"{s.nom} a été débranchée trop tôt", "Des fichiers ont pu être perdus"),
+        "echec": (f"Échec sur {s.nom}", cause),
+    }[etape]

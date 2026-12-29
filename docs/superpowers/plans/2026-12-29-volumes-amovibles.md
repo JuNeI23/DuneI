@@ -17,7 +17,7 @@ session. Les décisions sont des fonctions pures ; une classe `Volumes` porte le
 - Jamais de démontage forcé ; aucun geste ne demande de mot de passe (`auth.no_user_interaction` à vrai).
 - Formatage : table `dos`, une partition `exfat` ; nom de 11 caractères au plus, « CLE USB » à défaut.
 - Confirmation annulée après 30 s ; identité du disque relue juste avant d'effacer.
-- Annoncés : bus `usb` ou `sdio`, `HintSystem` faux. « Formater » : `Removable` vrai et support inscriptible.
+- Annoncés : bus `usb` ou `sdio`, `HintSystem` faux. « Formater » : `MediaRemovable` vrai (ou carte SD) et support inscriptible ; `Removable` vaut aussi pour un disque dur USB.
 - Textes : ceux du tableau de la fiche, mot pour mot. Application « DuneI », icône `drive-removable-media-usb`, urgence normale.
 - Aucun essai ne touche un vrai disque ni le vrai serveur de notifications.
 - Chaque fonction porte rôle, entrées, sorties, erreurs et dépendances, en français.
@@ -32,14 +32,14 @@ session. Les décisions sont des fonctions pures ; une classe `Volumes` porte le
 
 ---
 
-### Tâche 1 : les décisions
+### Task 1: les décisions
 
 **Files:** Create `config/bin/dunei-volumes` (exécutable), `tests/test_dunei_volumes.py`.
 
 **Interfaces — Produces:**
 - `Support` (dataclass gelée) : `disque: str` (chemin du lecteur), `bloc: str` (chemin du bloc entier), `identite: tuple` (Id, Serial, taille,
   DeviceNumber), `nom: str`, `taille: int`, `format: str`, `volumes: tuple[str, ...]` (blocs à système de fichiers), `montages: tuple[str, ...]`,
-  `chiffre: bool`, `formatable: bool`, `extinction: bool` (CanPowerOff, bus `usb`)
+  `verrous: tuple[str, ...]` (blocs chiffrés ouverts), `chiffre: bool`, `formatable: bool`, `extinction: bool` (CanPowerOff, bus `usb`)
 - `lire_supports(objets: dict) -> dict[str, Support]`, à partir de la réponse de `GetManagedObjects`, dépaquetée
 - `actions(s: Support) -> list[tuple[str, str]]`, `nom_exfat(nom: str) -> str`, `taille_lisible(octets: int) -> str`,
   `texte(etape: str, s: Support, cause: str = "") -> tuple[str, str]`
@@ -47,7 +47,7 @@ session. Les décisions sont des fonctions pures ; une classe `Volumes` porte le
 - [ ] **Écrire les essais**, sur des dictionnaires `GetManagedObjects` factices :
   - `test_disque_interne_ignore` : bus vide, ou `HintSystem` vrai sur le bloc ou une de ses partitions → `{}`
   - `test_cle_annoncee` : actions `[("default", "Ouvrir"), ("retirer", "Retirer"), ("formater", "Formater")]`
-  - `test_disque_externe` : `Removable` faux → pas de `formater`
+  - `test_disque_externe` : `MediaRemovable` faux, `Removable` vrai → pas de `formater`
   - `test_cle_protegee` : `ReadOnly` vrai → pas de `formater`
   - `test_cle_chiffree_ou_vierge` : `retirer` et `formater` seulement ; le corps dit « chiffrée » ou « illisible »
   - `test_lecteur_sans_support` : `MediaAvailable` faux ou taille nulle → `{}`
@@ -57,7 +57,7 @@ session. Les décisions sont des fonctions pures ; une classe `Volumes` porte le
 - [ ] **Écrire les fonctions**, puis relancer : tout passe
 - [ ] **Commit** : `Volumes amovibles : décisions du service (L3-07)`
 
-### Tâche 2 : le service
+### Task 2: le service
 
 **Files:** Modify `config/bin/dunei-volumes`, `tests/test_dunei_volumes.py`.
 
@@ -84,7 +84,7 @@ ouvrir: Callable[[str], None], delais: dict)` ; `principal() -> int`. Étapes : 
 - [ ] **Relancer** : tout passe
 - [ ] **Commit** : `Volumes amovibles : service, retrait et formatage (L3-07, L3-08)`
 
-### Tâche 3 : l'installation
+### Task 3: l'installation
 
 **Files:** Create `config/systemd/user/dunei-volumes.service` ; Modify `session.toml`, `paquets.toml` (`udisks2`, `exfatprogs` dans `session`),
 `tests/test_deploy.py` si la liste des services y est figée.
@@ -96,7 +96,7 @@ ouvrir: Callable[[str], None], delais: dict)` ; `principal() -> int`. Étapes : 
   service, relu par `lsblk -f` (exFAT, nom attendu), puis détaché. Aucun autre bloc n'est visé
 - [ ] **Commit** : `Volumes amovibles : service de session et paquets (L3-07, L3-08)`
 
-### Tâche 4 : recette, documents et fusion
+### Task 4: recette, documents et fusion
 
 - [ ] **Recette de JuneI** avec une vraie clé au contenu sans importance : brancher, ouvrir, copier, retirer, formater, arracher
 - [ ] **Documenter** : backlog (L3-07, L3-08), journal (D445 : notification plutôt que popover, choix de JuneI), notes de direction avec la
