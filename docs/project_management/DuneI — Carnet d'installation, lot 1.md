@@ -2732,7 +2732,7 @@ lequel est posé le thème GTK3 de DuneI (D266). Rien d'autre à installer : `ma
 - [x] Proposition de teinte écrite pour le fond de la machine (240, `#0073aa`) et présentée dans la presqu'île
 - [x] Forme de la proposition validée à l'écran le 30 novembre : seule dans la presqu'île, boutons points à coche et croix
 - [x] Bascule jour/nuit avec kitty, Code et une application GTK3 ouverts : aucune n'est « en retard d'un cran » (JuneI, 30 novembre)
-- [x] Changement de teinte à la main (`dunei-theme teinte 200`) : la coque glisse sans saut, une teinte interdite est refusée (`teinte 150` : sortie 2, rien n'est écrit)
+- [x] Changement de teinte à la main (`dunei-theme teinte 200`) : la coque glisse sans saut, une teinte interdite est refusée (`teinte 150` : sortie 2, rien n'est écrit ; permise depuis L4-11, D456)
 - [x] Changement de fond inconnu, puis retour à un fond connu : proposition la première fois, teinte rappelée sans question ensuite (JuneI, 30 novembre)
 - [x] `dunei-theme reproposer` fait réapparaître la proposition après « Garder » (JuneI, 30 novembre)
 - [x] Latence relevée au journal (`Starting` à `Finished`) : médiane 0,75 s sur les douze derniers tours, de 0,36 à 0,76 s, avec les vrais `hyprctl` et `gsettings` (le premier tour après installation, qui remplit la mémoire des teintes, a pris 1,24 s)
@@ -3433,7 +3433,8 @@ Module `coque/Apparence/` : `PageApparence`, `VignetteTheme`, `ImageFond`, `Nuan
 `theme.json` garde la famille voulue pour la nuit, même pendant le jour (D398) ; `dunei-theme` sans argument affiche le couple
 appliqué. `bureau.json` porte la taille de l'image (`taille`) : si la page ne la montre pas, choisir de nouveau le fond l'écrit.
 Les couleurs des pastilles viennent de `coque-tokens.json` (clé `nuancier`) ; sans elle, les trois rangées restent cachées jusqu'à
-`make install`. Deux appels simultanés de `dunei-theme` se suivent, par un verrou sur `~/.config/dunei`. Une fenêtre de KWrite ouverte pendant
+`make install`. Deux appels simultanés de `dunei-theme` se suivent, par un verrou sur `~/.config/dunei` que le démon prend aussi pour écrire `theme.json`.
+Limite : un réglage changé moins d'une demi-seconde avant un changement de fond peut ne pas être retenu pour l'ancien fond. Une fenêtre de KWrite ouverte pendant
 qu'on crée un réglage particulier garde un fond gris jusqu'à sa réouverture ; changer de fond entre des réglages connus ne pose pas ce problème.
 L'icône est neuve : après `make install`, redémarrer la coque, dont le cache garde l'ancienne résolution. Essais :
 `make test T="parametres dunei_theme dunei_fond"`.

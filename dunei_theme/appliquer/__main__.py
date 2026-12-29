@@ -23,7 +23,7 @@ from ..reglage import Reglage, depuis
 from ..teintes import toutes
 from . import code, dolphin
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
-                   supprimer)
+                   supprimer, verrou_theme)
 from .fond import Decision, ExtractionImpossible, decider
 from .curseur import MARQUE, aligner_curseur, montrer
 from .recharges import pids_kitty, recharger
@@ -199,8 +199,12 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
             and proposition.get("teinte") in toutes(data):  # proposition en attente : l'accent suit le thème actif
         ecrire_atomique(ch.proposition, _avec_accent(data, famille, moment, proposition))
     if d.reglage_a_ecrire is not None:
-        ecrire_atomique(ch.theme, _json({"famille": theme.get("famille", famille),
-                                         "moment": theme.get("moment", moment), **d.reglage_a_ecrire.dict()}))
+        with verrou_theme(ch):
+            # theme.json changé pendant l'extraction (une bascule, un autre réglage) : ce choix l'emporte, et main,
+            # qui voit l'entrée changée, refait un tour à partir de lui.
+            if empreinte_fichier(ch.theme) == emp_theme:
+                ecrire_atomique(ch.theme, _json({"famille": theme.get("famille", famille),
+                                                 "moment": theme.get("moment", moment), **d.reglage_a_ecrire.dict()}))
         return
 
     emplacement = applique.get("emplacement_gtk3", "A")

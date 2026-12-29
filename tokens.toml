@@ -79,7 +79,7 @@ assumed_color_depth = 8
 
 
 # ===========================================================================
-# THÈME — les deux seules variables. Contrat central du système.
+# THÈME — les trois seules variables. Contrat central du système.
 # ===========================================================================
 # Un thème est une fonction à trois variables : la teinte de l'accent, son intensité et
 # la teinte des gris. Rien d'autre. Tout le reste est invariant.
@@ -932,7 +932,8 @@ off_fill_hover_opacity = 0.21
 off_fill_pressed_opacity = 0.24
 
 # Le knob blanc sur la piste éteinte grise : un plancher propre au jour (la nuit mesure Lc 98, sur un fond sombre).
-# Le sur-accent blanc sur l'accent muet (0,78) y tient Lc 41, un état inactif volontairement atténué (D83).
+# Le sur-accent blanc sur l'accent muet (0,78) y tient Lc 41 au réglage par défaut et 40 au moins à tous les
+# autres (L4-11), un état inactif volontairement atténué (D83).
 [moments.jour.meta.planchers]
 "knob-off" = 15
 "on-accent-muted" = 40
@@ -991,7 +992,7 @@ lightness_step = 2
 
 # Modificateur inactive du jour : l'accent sans chroma à la luminosité de l'accent (0,53) assombrissait tout le
 # panneau ; il remonte dans la gamme claire (L 0,78, validé à l'écran par JuneI), au-dessus de la piste éteinte
-# grise. Le sur-accent blanc n'y tient plus que Lc 41 (Lc 55 à 0,70, valeur d'avant) : un état inactif volontairement
+# grise. Le sur-accent blanc n'y tient plus que Lc 41, 40 à certains réglages (Lc 55 à 0,70, valeur d'avant) : un état inactif volontairement
 # atténué, dérogation consignée en D83 et bornée par le plancher on-accent-muted de ce moment.
 [moments.jour.states.container_inactive]
 fill_lightness = 0.78

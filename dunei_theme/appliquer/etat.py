@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import hashlib
 import json
 import logging
@@ -113,6 +115,22 @@ def ecrire_atomique(p: Path, texte: str) -> bool:
         Path(tmp).unlink(missing_ok=True)
         raise
     return True
+
+
+@contextlib.contextmanager
+def verrou_theme(ch: Chemins):
+    """Réserve theme.json le temps d'un bloc, par le verrou que dunei-theme pose sur le même dossier (L4-11).
+
+    Entrée : ch — chemins ; le dossier est créé s'il manque. Sortie : aucune ; le verrou est rendu en fin de bloc.
+    Erreurs : OSError si le dossier ne s'ouvre pas. Dépendances : fcntl.flock.
+    """
+    ch.theme.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(ch.theme.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def supprimer(p: Path) -> None:

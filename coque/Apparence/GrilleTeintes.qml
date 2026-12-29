@@ -7,7 +7,8 @@ import "../Composants"
 // rectangles, et deux anneaux glissent d'une case à l'autre, le neutre sur la case choisie, l'autre, à l'accent, sur la
 // case visée par la souris ou le clavier. Le jour entre deux cases appartient à la case qui le précède : aucun clic perdu.
 // Entrées : couleurs, une couleur par teinte ; rang, celui de la case choisie, -1 si aucune ne l'est ; width.
-// Sorties : choisi(rang), au clic, à Espace ou à Entrée ; vise, le rang de la case visée, et sousCurseur, lus par les essais.
+// Sorties : choisi(rang), au clic, à Espace ou à Entrée ; vise, le rang de la case visée, anneau, celui de la case où
+// est l'anneau neutre, et sousCurseur, lus par les essais.
 // Erreurs : aucune ; avant le chargement des jetons, la grille est de hauteur nulle.
 // Clavier : un seul arrêt de tabulation, qui commence sur la case choisie ; les quatre flèches la parcourent, sans boucle.
 // Dépendances : Theme (apparence, radius, color, ColorSpring, Ressort), Etat.
@@ -27,6 +28,7 @@ Item {
     // Un clic ne donne pas le focus : activeFocus ne vient que du clavier.
     readonly property bool visualFocus: activeFocus
     readonly property alias sousCurseur: etat.sousCurseur
+    readonly property alias anneau: marque.place
 
     implicitHeight: Math.ceil(couleurs.length / colonnes) * (cote + ecart) - ecart
     activeFocusOnTab: true
@@ -100,9 +102,10 @@ Item {
     }
 
     Anneau {
+        id: marque
         // Le rang -1 garde la dernière place : l'anneau s'y éteint au lieu de filer vers la première case.
         Component.onCompleted: place = Math.max(0, grille.rang)
-        Connections { target: grille; function onRangChanged() { if (grille.rang >= 0) parent.place = grille.rang } }
+        Connections { target: grille; function onRangChanged() { if (grille.rang >= 0) marque.place = grille.rang } }
         montre: grille.rang >= 0
         allure: "reveal"
         border.color: Theme.color?.textSecondary ?? "transparent"

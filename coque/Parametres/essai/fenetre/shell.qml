@@ -317,14 +317,14 @@ ShellRoot {
 
         // couleursFond — état des couleurs du fond d'écran sur la page Apparence (L4-11). Entrées : aucune. Sortie : JSON
         // { accent et gris, chacun { valeur ; choisies, les rangs des pastilles à l'anneau (0 l'origine, 1 à 10 les teintes, 11 le
-        // chevron) ; origine, si sa pastille est montrée ; ouvert ; rang et vise de la grille (null repliée) ; couleurs, celles
+        // chevron) ; origine, si sa pastille est montrée ; ouvert ; rang, anneau (la case où il est) et vise de la grille (null repliée) ; couleurs, celles
         // de l'origine et du chevron ; curseurs, les rangs sous le curseur ; grille, si elle porte le curseur ; hauteur } ;
         // intensite, le segment coché ; replie, la part dépliée du bloc des gris }.
         // Erreurs : page Apparence absente, TypeError au journal. Dépendances : PageApparence, Nuancier.
         function couleursFond(): string {
             const p = fenetre.conteneur.courante, rangs = (l, f) => l.map((x, i) => f(x) ? i : -1).filter(i => i >= 0)
             const lire = n => ({ valeur: n.valeur, choisies: rangs(n.pastilles(), x => x.choisie), origine: n.pastilles()[0].visible,
-                ouvert: n.ouvert, rang: n.grille?.rang ?? null, vise: n.grille?.vise ?? null, grille: n.grille?.sousCurseur ?? false,
+                ouvert: n.ouvert, rang: n.grille?.rang ?? null, anneau: n.grille?.anneau ?? null, vise: n.grille?.vise ?? null, grille: n.grille?.sousCurseur ?? false,
                 couleurs: [String(n.pastilles()[0].couleur), String(n.pastilles()[11].couleur)],
                 curseurs: rangs(n.pastilles(), x => x.sousCurseur), hauteur: n.height })
             return JSON.stringify({ accent: lire(p.nuancierAccent), gris: lire(p.nuancierGris),

@@ -74,7 +74,7 @@ degres() {
   local t
   [[ $2 =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || usage "$1 : nombre de degrés attendu, « $2 » reçu."
   t=$(quantifier "$2")
-  jq -e --argjson t "$t" '.teintes | index($t)' "$tokens" > /dev/null || usage "$1 : teinte interdite, $2 (arrondie à $t)."
+  jq -e --argjson t "$t" '.teintes | index($t)' "$tokens" > /dev/null || usage "$1 : teinte inconnue des jetons, $2 (arrondie à $t)."
   echo "$t"
 }
 

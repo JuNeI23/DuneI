@@ -413,6 +413,31 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.servir()[0], 0)
         self.assertEqual(len(list(dossier.glob("dunei-fond-*"))), 3)
 
+    def test_choix_fait_pendant_l_extraction(self):
+        """Le moment changé pendant que le service extrait la teinte d'un fond connu n'est pas effacé par son écriture : le
+        tour s'arrête, et le suivant pose le réglage du fond sur le nouveau moment."""
+        sys.path.insert(0, str(ROOT))
+        from dunei_theme import hue, model
+        from dunei_theme.appliquer import __main__ as service
+        from dunei_theme.appliquer.etat import Chemins, empreinte_entrees
+        _, cle = self.fond_image()
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes.json").write_text(json.dumps({cle: {"teinte": 120, "chemin": None}}))
+        base = {"famille": "thematisee", "moment": "nuit", "teinte": 20}
+        self.ecrire("theme.json", base)
+        vraie = hue.from_image
+
+        def lente(*a):
+            """Extraction pendant laquelle JuneI passe au jour."""
+            self.ecrire("theme.json", {**base, "moment": "jour"})
+            return vraie(*a)
+        ch = Chemins.depuis_env(self.env)
+        with mock.patch.object(hue, "from_image", lente):
+            service.tour(ch, model.load(ROOT / "tokens.toml"), empreinte_entrees(ch), self.env)
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()), {**base, "moment": "jour"})
+        self.assertEqual(self.servir()[0], 0)
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()), {**base, "moment": "jour", "teinte": 120})
+
     def test_entree_memorisee_invalide_reproposee(self):
         """Une entrée de teintes.json aux valeurs inconnues est notée puis traitée comme un fond nouveau."""
         _, cle = self.fond_image()

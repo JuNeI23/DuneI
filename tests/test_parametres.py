@@ -833,15 +833,22 @@ echo "{nom} $*" >> "{self.dir}/appels"
         # Le chevron déplie la grille, dont une case choisit toute teinte ; replié, elle n'existe plus.
         haut = self.couleurs()["accent"]["hauteur"]
         self.ipc("essai", "pastille", "nuancierAccent", "11")
-        self.attente_couleurs(lambda c: c["accent"]["rang"] == 11 and c["accent"]["hauteur"] > haut + 60, "grille dépliée")
+        self.attente_couleurs(lambda c: c["accent"]["rang"] == c["accent"]["anneau"] == 11 and c["accent"]["hauteur"] > haut + 60, "grille dépliée")
         time.sleep(0.5)
         self.ipc("essai", "caseTeinte", "nuancierAccent", "71")
-        self.attente_couleurs(lambda c: c["accent"]["rang"] == 71 and c["accent"]["choisies"] == [11], "case choisie")
+        self.attente_couleurs(lambda c: c["accent"]["rang"] == c["accent"]["anneau"] == 71 and c["accent"]["choisies"] == [11], "case choisie")
         self.ecrit(teinte=355)
         self.ipc("essai", "caseTeinte", "nuancierAccent", "0")
         self.ecrit(teinte=0)
         self.ipc("essai", "pastille", "nuancierAccent", "11")
         self.attente_couleurs(lambda c: c["accent"]["rang"] is None and c["accent"]["hauteur"] == haut, "grille repliée")
+
+    def test_anneau_des_gris(self):
+        # Des gris qui suivent l'accent n'ont pas de case choisie ; l'anneau rejoint la première case qu'ils prennent.
+        self.ipc("essai", "pastille", "nuancierGris", "11")
+        self.attente_couleurs(lambda c: c["gris"]["rang"] == -1, "grille des gris sans choix")
+        self.ipc("essai", "pastille", "nuancierGris", "7")
+        self.attente_couleurs(lambda c: c["gris"]["rang"] == c["gris"]["anneau"] == 47, "anneau posé")
 
     def test_gris_replies_avec_la_nuit_neutre(self):
         # Nuit neutre : la rangée se replie et sa valeur est gardée.
