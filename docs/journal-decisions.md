@@ -9207,3 +9207,13 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limites.** Ni le contenu des fichiers, ni les clés USB. Une application trouvée par lettres éparses reste devant un fichier au nom exact.
 
 *Touché : bible, carnet, backlog, notes de direction.*
+
+### D449 · Bluetooth par code et LE Audio attendent un appareil
+
+29 décembre 2026 · L3-09 et L3-27, choix de JuneI.
+
+- **Décision.** L'appairage des appareils à code (clavier, téléphone) et les écouteurs qui ne parlent que LE Audio sont reportés, sans lot fixé.
+- **Raison.** JuneI n'en connecte pas : rien ne pourrait être éprouvé, et rien ne lui manque.
+- **Conséquence.** L'appairage sans code (casques, enceintes, souris) reste celui du popover (D107).
+
+*Touché : backlog.*

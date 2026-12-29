@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.68. Historique en fin de document.
+Version 2.69. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -375,7 +375,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-06 | A | Reporté | Service d'impression — vérification — **reporté (D444)** : JuneI n'a pas d'imprimante ; à reprendre avec L3-24 le jour où il y en aura une |
 | L3-07 | A | Configuré | Service de montage des volumes amovibles — **fait (D445), le 29 décembre 2026** : `dunei-volumes`, service de session qui parle à `udisks2` ; rien n'est monté au branchement |
 | L3-08 | B | Écrit | Interface de montage et d'éjection des volumes — **fait (D445, D446), recette validée à l'écran le 29 décembre 2026** : une notification par clé, qui change sur place : Ouvrir, Retirer, Formater en exFAT |
-| L3-09 | B | Écrit | Interface d'appairage Bluetooth — l'appairage sans code (casques, enceintes, souris) est fait dans le popover (L2-14, D107) ; reste l'agent d'appairage BlueZ pour les appareils à code (clavier, téléphone), que Quickshell ne fournit pas |
+| L3-09 | B | Reporté | Interface d'appairage Bluetooth — **reporté (D449)** : JuneI ne connecte ni clavier ni téléphone — l'appairage sans code (casques, enceintes, souris) est fait dans le popover (L2-14, D107) ; reste l'agent d'appairage BlueZ pour les appareils à code (clavier, téléphone), que Quickshell ne fournit pas |
 | L3-10 | B | Retiré | Interface d'agencement multi-écran — **avancée au lot 2 (L2-102, D389)** |
 | L3-11 | E | Configuré | Terminal — **fait (D432), le 27 décembre 2026** : kitty, provisoire depuis L1-18, est retenu définitivement face à Konsole, seul candidat de la famille coopérative ; la grille du chapitre 12 sert aussi aux applications suivantes |
 | L3-12 | E | Configuré | Gestionnaire de fichiers — **fait (D433 à D435), recette validée à l'écran le 27 décembre 2026** : Dolphin épuré, raccourcis, aperçu des documents, icônes nettes à la teinte, miniatures de dossiers comprises |
@@ -393,7 +393,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-24 | E | Reporté | Impression — outil tiers assumé visible — **reporté (D444)**, avec L3-06 |
 | L3-25 | E | Écrit | Recenser les applications de palier D et leur traitement |
 | L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) |
-| L3-27 | B | Écrit | Écouteurs LE Audio seuls, à éprouver avec un appareil (suite de L2-57, D343) — l'exécutable d'appairage force le transport `bredr` pour tout appareil audio (D107), si bien que des écouteurs qui ne parlent que LE Audio restent introuvables ; choisir le transport exige de lire les services annoncés par l'appareil, sans jamais appairer en LE un appareil double comme le Bose NC 700 ; JuneI n'en a pas et n'en prévoit pas : la ligne attend un appareil pour l'épreuve |
+| L3-27 | B | Reporté | Écouteurs LE Audio seuls, à éprouver avec un appareil — **reporté (D449)** (suite de L2-57, D343) — l'exécutable d'appairage force le transport `bredr` pour tout appareil audio (D107), si bien que des écouteurs qui ne parlent que LE Audio restent introuvables ; choisir le transport exige de lire les services annoncés par l'appareil, sans jamais appairer en LE un appareil double comme le Bose NC 700 ; JuneI n'en a pas et n'en prévoit pas : la ligne attend un appareil pour l'épreuve |
 | L3-28 | B | Retiré | « Coup d'œil » — **retiré (D447)** : JuneI n'y voit pas d'intérêt — aperçu en grand du fichier sélectionné à la barre d'espace, à la manière de macOS (D433) ; `Espace` ouvre aujourd'hui le volet d'aperçu de Dolphin |
 | L3-29 | B | Configuré | Fenêtres de fichiers GTK (« Enregistrer sous », « Sélectionner un fichier ») — **fait (D436), recette validée à l'écran le 28 décembre 2026** : police de l'interface, dossiers à la teinte, lieux pleins à l'accent, types de fichiers de Breeze ; une fenêtre ouverte suit la teinte |
 
@@ -616,6 +616,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.55 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; ajout de L3-28, « Coup d'œil », et de L3-29, fenêtres de fichiers GTK ; L4-11 précisé ; 219 éléments |
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
+| 2.69 | 2026-12-29 | L3-09 et L3-27 reportés (D449), faute d'appareil |
 | 2.68 | 2026-12-29 | L2-71 fait (D448) : recherche de fichiers dans le lanceur |
 | 2.67 | 2026-12-29 | L3-28 retiré (D447) ; L2-71 repris |
 | 2.66 | 2026-12-29 | L3-07 et L3-08 faits (D445, D446) : clés USB par notification |
