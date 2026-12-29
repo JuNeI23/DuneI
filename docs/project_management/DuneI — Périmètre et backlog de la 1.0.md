@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.74. Historique en fin de document.
+Version 2.75. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -410,10 +410,10 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-05 | C | Écrit | Convergence du rayon de fenêtre — seule convergence géométrique |
 | L4-06 | C | Écrit | Extraction de teinte depuis le fond d'écran |
 | L4-07 | C | Écrit | Cache de thème indexé par empreinte d'image |
-| L4-08 | C | Écrit | Mécanisme de surcharge — teinte et chroma hors de la source |
+| L4-08 | C | Fait | Mécanisme de surcharge — accent, intensité et gris hors de la source — **fait avec L4-11 (D455)** : `theme.json` pour le réglage en vigueur, `teintes.json` pour la mémoire de chaque fond |
 | L4-09 | C | Écrit | Rechargement à chaud vérifié sur session vivante |
 | L4-10 | C | Écrit | Palette catégorielle — génération et écart angulaire vérifié |
-| L4-11 | B | Écrit | Panneau de thème — aperçu à chaud, écrit dans la surcharge ; demandé par JuneI le 27 décembre 2026 : certains accents extraits du fond ne lui plaisent pas. Le démon sait déjà le faire (`dunei-theme teinte <degrés>`, retenue par fond) ; il manque le réglage visuel, dans la page « Apparence » (L2-52) |
+| L4-11 | B | Fait | Panneau de thème — **fait (D455 à D457), recette à l'écran en attente** : la carte « Fond d'écran » de la page « Apparence » règle l'accent parmi les 72 teintes, son intensité et la teinte des gris de la nuit ; chaque fond retient les trois ; les 22 teintes interdites sont permises ; demandé par JuneI le 27 décembre 2026, car certains accents extraits du fond ne lui plaisent pas |
 | L4-12 | D | Écrit | Thème d'icônes et chaîne d'héritage, noms freedesktop — **en cours (D101)** : première tranche faite, avancée avant L2-11 pour que le popover réseau soit dessiné avec ses vraies icônes ; thème XDG « DuneI » (`generated/icons/DuneI`, héritage lu dans `tokens.toml`), 50 noms freedesktop en `-symbolic` et `-fill-symbolic`, table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), SVG Phosphor 2.1.1 (MIT) en bold et fill versionnés sous `icones/phosphor/`, `make phosphor` (rafraîchissement manuel) et `make icones`, destination `icones` de `deploy.py` (lien, `settings.ini` GTK 3 et 4, `gsettings`), `//@ pragma IconTheme DuneI` dans les cinq coques ; graisse bold retenue à l'écran ; reste : icônes-objet bicolores, premier lot par fréquence d'apparition, Qt (L2-49) |
 | L4-13 | D | Écrit | Icônes-objet — dossiers et variantes |
 | L4-14 | D | Écrit | Icônes-objet — types de fichiers génériques |
@@ -444,7 +444,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L5-06 | B | Écrit | Panneau — Bluetooth |
 | L5-07 | B | Écrit | Panneau — périphériques d'entrée |
 | L5-08 | B | Écrit | Panneau — raccourcis clavier |
-| L5-09 | B | Écrit | Panneau — apparence, renvoyant au panneau de thème — **en grande partie fait par L2-52 (D399)** : reste le renvoi au panneau de thème (L4-11) |
+| L5-09 | B | Écrit | Panneau — apparence, renvoyant au panneau de thème — **en grande partie fait par L2-52 (D399)** : le panneau de thème est dans la même page (L4-11) : plus rien à renvoyer |
 | L5-10 | B | Écrit | Panneau — applications par défaut |
 | L5-11 | B | Écrit | Panneau — date, heure, langue |
 | L5-12 | B | Mixte | Écran de connexion — spectacle, couleur franche ; remplace tuigreet (greetd, `systeme/etc/greetd/dunei.toml`, L1-10, D49) : ReGreet, ou un écran en QML avec Quickshell (`Quickshell.Services.Greetd`) ; ferme la commande libre (F2) de tuigreet, limite acceptée à L1-10 |
@@ -617,6 +617,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.69 | 2026-12-29 | L3-09 et L3-27 reportés (D449), faute d'appareil |
 | 2.73 | 2026-12-29 | L3-05 fait (D452) et texte de Firefox (D453), recettes validées |
 | 2.74 | 2026-12-29 | Lot 3 clos (D454), étiquette `lot3` ; L3-26 reste ouvert au fil de l'eau ; deux points ouverts du lot 3 tranchés ; 219 éléments |
+| 2.75 | 2026-12-29 | L4-11 et L4-08 faits (D455 à D457), recette en attente ; 219 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

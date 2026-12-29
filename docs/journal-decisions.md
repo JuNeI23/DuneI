@@ -5559,6 +5559,8 @@ Deux choix à la recette.
 
 ### D263 · Une teinte qui fait tomber un plancher de contraste est interdite, et la bible est corrigée
 
+**Révisée par D456 : toutes les teintes sont permises.**
+
 30 novembre 2026 · L2-26. Décision de JuneI, à la relecture de la fiche.
 
 - **Constat.** Le plancher de contraste de chaque rôle (D83) ne tient pas à toutes les teintes : 22 teintes sur 72 en font tomber
@@ -5658,6 +5660,8 @@ nommées de libadwaita qu'émet `emit_gtk3`.
 *Touché : `coque/Theme/ColorSpring.qml`, `coque/Presquile/`, bible chapitre 2 et annexe E, fiche L2-26 (0.4).*
 
 ### D269 · Les teintes permises sont gardées sur disque
+
+**Révisée par D456 : la liste et son cache n'existent plus.**
 
 30 novembre 2026 · L2-26. Relevé de latence, `perf-report.md`.
 
@@ -9284,3 +9288,45 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   clair et le sombre par le portail, sans l'accent (D265, D425).
 
 *Touché : carnet, backlog, bible, notes de direction.*
+
+### D455 · Un thème a trois variables, et chaque fond d'écran retient les siennes
+
+29 décembre 2026 · L4-11, choix de JuneI.
+
+- **Décision.** Un thème dépend de la teinte de l'accent, de son intensité (Sourde 0,45, Douce 0,72, Vive 1,0) et de la teinte des gris de la
+  nuit thématisée, qui suit l'accent par défaut. Les trois sont retenus ensemble sous l'empreinte de l'image, avec la teinte extraite.
+- **Raison.** Certains accents extraits ne plaisent pas à JuneI, qui veut aussi jouer sur le reste de l'ambiance. Il lie chaque réglage à son
+  fond : revenir sur une image rend toute sa configuration.
+- **Bornes.** L'intensité n'agit que sur l'accent. Les gris du jour et de la nuit neutre restent neutres.
+- **Fond nouveau.** « Adopter » prend la teinte proposée, en accent vif et gris assortis ; « Garder » conserve les trois réglages en vigueur.
+- **Écartés.** Choisir librement chaque couleur, car rien n'y garantirait plus la lisibilité ; ne changer que l'accent, trop peu pour JuneI.
+- **KWrite.** Poser d'avance un thème de coloration par combinaison en demanderait des dizaines de milliers : le démon écrit ceux des réglages
+  retenus. Limite acceptée par JuneI : une fenêtre ouverte pendant la création d'un réglage garde un fond gris jusqu'à sa réouverture.
+
+*Touché : `dunei_theme/`, `config/bin/dunei-theme`, `deploy.py`, bible chapitre 2, notes de direction, carnet, backlog.*
+
+### D456 · Toutes les teintes sont permises, au prix d'un à deux points de contraste
+
+29 décembre 2026 · L4-11, choix de JuneI. Révise D263 et D269.
+
+- **Constat.** Les 22 teintes interdites ne manquaient leur plancher que de 0,7 point Lc au plus : ces planchers avaient été mesurés sur quatre
+  teintes, puis arrondis.
+- **Décision.** Quatre planchers descendent à l'entier que tiennent toutes les combinaisons : `text-emphasis` 97, `knob-off` 97, `knob-accent` 71,
+  `on-accent-muted` 78 (40 le jour). `make check` mesure les 72 accents, 72 gris et trois intensités de chaque thème, en une seconde.
+- **Conséquence.** La liste des teintes permises et son cache sur disque disparaissent ; la teinte extraite d'une image n'est plus recalée que
+  sur le pas de 5°. Aucune couleur du thème en service ne change.
+
+*Touché : `tokens.toml`, `dunei_theme/teintes.py`, `Makefile`, bible chapitre 2.*
+
+### D457 · Les couleurs se règlent dans la carte « Fond d'écran », par des pastilles
+
+29 décembre 2026 · L4-11, maquette v2 validée par JuneI.
+
+- **Décision.** Sous l'aperçu de l'image : une rangée de pastilles pour l'accent, un contrôle segmenté pour l'intensité, une rangée pour les gris.
+  Chaque rangée montre une pastille d'origine, dix teintes et un chevron, qui déplie la grille des 72.
+- **Raison.** Accent et gris appartiennent au fond d'écran : la disposition doit le dire d'elle-même. Dix pastilles suffisent d'un clic, la
+  grille donne la précision sans réglette à parcourir.
+- **Écartés.** La réglette de teinte ; l'accent dans sa propre carte ; les gris sous « Nuit thématisée ».
+- **Verrou.** Deux réglages changés coup sur coup lançaient deux `dunei-theme` qui pouvaient s'effacer l'un l'autre : la commande prend un verrou.
+
+*Touché : `coque/Apparence/`, `coque/Parametres/Registre.qml`, `config/bin/dunei-theme`, bible chapitre 2 et annexe E, carnet.*

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.64. Historique en fin de document.
+Version 2.65. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -59,11 +59,11 @@ C'est une contrainte de spécification, pas une intention. Elle se traduit en r�
 
 **Conséquence de planification :** il n'existe pas de phase de mise en beauté. La coque naît thématisée, puisqu'elle est écrite au-dessus des tokens. **La beauté est une condition d'acceptation de chaque lot, pas une étape finale.**
 
-### 2. Un thème est une fonction à deux variables
+### 2. Un thème est une fonction à trois variables
 
-Une teinte, un facteur de chroma. Rien d'autre. Toutes les autres valeurs sont invariantes.
+La teinte de l'accent, son intensité, la teinte des gris. Rien d'autre. Toutes les autres valeurs sont invariantes. Jusqu'au 29 décembre 2026, il n'y en avait que deux, une teinte et un facteur de chroma ; JuneI a voulu régler les gris à part (D455).
 
-**Ce que ça achète :** on peut créer trente thèmes sans jamais refaire d'audit d'accessibilité, parce que le contraste est garanti par construction. **Ce que ça coûte :** aucune exception n'est tolérable. Une seule couleur écrite en dur dans le code fait tomber la garantie.
+**Ce que ça achète :** on peut créer trente thèmes sans jamais refaire d'audit d'accessibilité, parce que le contraste est garanti par construction : `make check` mesure toutes les combinaisons (D456). **Ce que ça coûte :** aucune exception n'est tolérable. Une seule couleur écrite en dur dans le code fait tomber la garantie.
 
 ### 3. Une source de vérité, des générateurs
 
@@ -71,7 +71,7 @@ Deux fichiers contiennent toutes les valeurs du système. Six cibles en sont pro
 
 **Conséquence de planification :** prévoir l'étape de génération dans la chaîne de construction dès le départ. Une valeur recopiée à la main est un défaut, au même titre qu'un bogue — c'est écrit dans la bible et ce n'est pas une formule.
 
-**Le fond d'écran est une entrée qui influe dynamiquement sur la coloration.** N'importe quelle image est acceptée ; le système en extrait une teinte et régénère le reste. Et l'extraction n'est qu'un défaut : **un panneau de thème permet de régler la teinte à la main, sans ouvrir de fichier.** Lot 4.
+**Le fond d'écran est une entrée qui influe dynamiquement sur la coloration.** N'importe quelle image est acceptée ; le système en extrait une teinte et régénère le reste. Et l'extraction n'est qu'un défaut : **la page « Apparence » permet de régler l'accent, son intensité et les gris à la main, sans ouvrir de fichier** (L4-11), et chaque fond d'écran garde ses réglages.
 
 ### 4. La curation bat la thématisation
 
@@ -966,6 +966,11 @@ backlog n'a trouvé aucune fonction manquante. L'étiquette `lot3` est posée. U
 rejouée avec les ajouts du lot 3 ; elle le sera à la sortie du lot 4. Prochaine étape : ouvrir le lot 4, l'accord visuel, par le choix de
 l'accent à la main dans la page « Apparence » (L4-11), demandé par JuneI le 27 décembre 2026.
 
+Le lot 4 est ouvert le 29 décembre 2026 par ce choix (L4-11, D455 à D457). La carte « Fond d'écran » de la page « Apparence » règle l'accent,
+parmi les 72 teintes, son intensité et la teinte des gris de la nuit thématisée ; chaque fond d'écran retient les trois et les rend à son retour.
+Les 22 teintes interdites jusque-là sont permises. La recette à l'écran par JuneI reste à passer. Prochaine étape, une fois L4-11 validé : la
+revue des lignes du lot 4 que le démon de thème couvre déjà (L4-01 à L4-07, L4-09 et L4-10), pour ne garder que ce qui manque vraiment.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -1019,6 +1024,7 @@ l'accent à la main dans la page « Apparence » (L4-11), demandé par JuneI le 
 | 2.60 | 2026-12-29 | L2-71 fait (D448) ; prochaine étape : le recensement du palier D (L3-25) |
 | 2.63 | 2026-12-29 | L3-05 (D452) et texte de Firefox (D453) validés ; prochaine étape : la recette de sortie du lot 3 |
 | 2.64 | 2026-12-29 | Lot 3 clos sans recette de sortie (D454), étiquette `lot3` ; prochaine étape : le lot 4, par le choix de l'accent (L4-11) |
+| 2.65 | 2026-12-29 | Lot 4 ouvert : couleurs du fond d'écran (L4-11, D455 à D457) ; parti pris n° 2 à trois variables ; prochaine étape : la revue des lignes déjà couvertes du lot 4 |
 | 2.62 | 2026-12-29 | L3-05 : canal musique du casque redemandé par la coque (D452) ; prochaine étape : sa recette |
 | 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette validée ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |

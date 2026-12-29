@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.33. Historique en fin de document.
+Version 2.34. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2705,15 +2705,17 @@ lequel est posé le thème GTK3 de DuneI (D266). Rien d'autre à installer : `ma
 - **Les fichiers de l'utilisateur ne sont jamais écrasés.** `gtk-4.0/gtk.css` reçoit une ligne `@import`, `kdeglobals` voit ses seules
   clés fusionnées, `kitty.conf` inclut `dunei-couleurs.conf`, et le `settings.json` de Code reçoit `window.autoDetectColorScheme`
   par insertion textuelle (format JSONC). `theme.json` n'est jamais créé par l'installation.
-- **Les commandes.** `dunei-theme teinte <degrés>` (une teinte interdite est refusée, code 2, D263) ; `dunei-theme reproposer` fait
+- **Les commandes.** `dunei-theme teinte <degrés>` (arrondis au multiple de 5), `intensite sourde|douce|vive`, `gris <degrés|accent>` et
+  `configuration <teinte> <intensité> <gris|accent>`, qui pose les trois d'un coup (L4-11 ; une valeur inconnue est refusée, code 2) ; `dunei-theme reproposer` fait
   réapparaître la proposition du fond actuel après un refus (D270) ; `dunei-theme-appliquer` relance un tour à la main.
-- **Les états.** Sous `$XDG_STATE_HOME/dunei/` (par défaut `~/.local/state/dunei/`) : `teintes.json` (la teinte de chaque fond, par
-  empreinte), `proposition.json` (la proposition en cours), `applique.json` (l'état appliqué), `teintes-permises.json` (la liste
-  gardée, D269) et `theme.verrou`. Les effacer est sans danger : le service les recrée, au prix d'un premier tour de 0,8 s de plus.
+- **Les états.** Sous `$XDG_STATE_HOME/dunei/` (par défaut `~/.local/state/dunei/`) : `teintes.json` (l'accent, l'intensité, les gris et la teinte extraite de
+  chaque fond, par empreinte), `proposition.json` (la proposition en cours), `applique.json` (l'état appliqué) et `theme.verrou`. Le cache
+  `teintes-permises.json` (D269) n'existe plus : le service l'efface. Effacer ces fichiers ne casse rien, mais `teintes.json` porte les choix
+  de JuneI : sans lui, chaque fond propose de nouveau sa teinte.
 - **Limites connues.** Le portail ne sert pas `accent-color`, que `xdg-desktop-portal-gtk` ne fournit pas (D265) ; LibreOffice ne suit le thème GTK3 qu'à la réouverture ; les 16 couleurs ANSI de kitty restent au lot 4 ;
   GTK4 et libadwaita n'ont aucune application installée pour l'éprouver.
-- **Pannes connues.** Si une révision de `tokens.toml` rend interdite une teinte déjà retenue dans `theme.json`, le
-  démon n'applique plus rien (il le note au journal) jusqu'à ce que `dunei-theme teinte <h>` en choisisse une permise.
+- **Pannes connues.** Si `theme.json`, écrit à la main, porte une teinte hors du pas de 5°, une intensité ou des gris inconnus, le
+  démon n'applique plus rien (il le note au journal) jusqu'à ce que `dunei-theme configuration <teinte> <intensité> <gris|accent>` le répare.
   À la première installation après la fusion, si le démon échoue, l'ancien `coque-tokens.json` sans `_schema` reste en
   place et la coque n'a plus de jetons jusqu'à un nouveau `make install` (la note `theme-echec` le signale).
 - **Délais.** Chaque commande de rechargement est limitée à 10 s (l'étape figée est notée au journal, puis passée) et
@@ -3413,25 +3415,33 @@ Recette à l'écran, validée par JuneI le 19 décembre 2026 :
 - [x] Page Son et popover du son : « Haut-parleurs », « Micro numérique », « Écran HDMI 1 » au lieu des noms de puces
 - [x] Page Son : la bande du micro interne au repos, à juger (bruit de fond élevé)
 
-## La page Apparence — L2-52
+## La page Apparence — L2-52, L4-11
 
-Module `coque/Apparence/` : `PageApparence`, `VignetteTheme`, `ImageFond`, le singleton `EtatApparence` et `BasculeCommande`, un
-réglage à deux états tenu par un fichier qu'une commande écrit. La page n'écrit rien elle-même.
+Module `coque/Apparence/` : `PageApparence`, `VignetteTheme`, `ImageFond`, `Nuancier` (`PastilleTeinte` et `GrilleTeintes`), le singleton
+`EtatApparence` et `ReglageCommande`, un réglage tenu par un fichier qu'une commande écrit. La page n'écrit rien elle-même.
 
 | Réglage | Commande | Fichier suivi |
 | --- | --- | --- |
 | Jour, Nuit | la vague, puis `dunei-theme jour` ou `nuit` | `theme.json` |
 | Nuit thématisée | `dunei-theme famille thematisee` ou `dominante` | `theme.json` |
 | Choisir… | `qs ipc -c dunei call galerie basculer`, puis `dunei-fond` | `bureau.json` |
+| Accent | `dunei-theme teinte <degrés>` | `theme.json` ; teinte de l'image : `applique.json`, clé `extraite` |
+| Intensité | `dunei-theme intensite <nom>` | `theme.json` |
+| Gris de la nuit | `dunei-theme gris <degrés>` ou `gris accent` | `theme.json` |
 | Réduire les animations | `dunei-mouvement reduit` ou `normal` | `mouvement.json` |
 
 `theme.json` garde la famille voulue pour la nuit, même pendant le jour (D398) ; `dunei-theme` sans argument affiche le couple
 appliqué. `bureau.json` porte la taille de l'image (`taille`) : si la page ne la montre pas, choisir de nouveau le fond l'écrit.
+Les couleurs des pastilles viennent de `coque-tokens.json` (clé `nuancier`) ; sans elle, les trois rangées restent cachées jusqu'à
+`make install`. Deux appels simultanés de `dunei-theme` se suivent, par un verrou sur `~/.config/dunei`. Une fenêtre de KWrite ouverte pendant
+qu'on crée un réglage particulier garde un fond gris jusqu'à sa réouverture ; changer de fond entre des réglages connus ne pose pas ce problème.
 L'icône est neuve : après `make install`, redémarrer la coque, dont le cache garde l'ancienne résolution. Essais :
 `make test T="parametres dunei_theme dunei_fond"`.
 
 Recette : choisir Jour puis Nuit par les vignettes ; le jour, changer « Nuit thématisée », puis revenir à la nuit par la barre ;
 ouvrir la galerie et changer de fond, page ouverte ; réduire puis rétablir les animations ; parcourir la page au clavier.
+
+Recette de L4-11 : choisir un accent parmi les dix, puis dans la grille ; changer l'intensité et les gris ; passer à un autre fond et revenir.
 
 ## Le thème de curseurs — L2-43
 
@@ -3773,7 +3783,8 @@ KWrite ouvre les fichiers texte à la place de LibreOffice Writer (D437). Il vie
 | `/etc/xdg/hyprland-mimeapps.list` | `make install` | texte, Markdown, journaux, JSON, TOML et YAML ouverts par KWrite |
 | `/usr/local/share/kxmlgui5/kwrite/kateui.rc` | `make install` | une seule barre, en icônes, menu compris |
 | `/usr/local/share/applications/org.kde.kate.desktop` | `make install` | masque Kate |
-| `~/.local/share/org.kde.syntax-highlighting/themes/dunei-*.theme` | `make install` | un thème de coloration par thème et par teinte permise, 150 en tout |
+| `~/.local/share/org.kde.syntax-highlighting/themes/dunei-*.theme` | `make install` | un thème de coloration par thème et par teinte, 216 en tout |
+| `~/.local/share/org.kde.syntax-highlighting/themes/dunei-fond-*.theme` | le démon de thème | trois thèmes par réglage particulier (intensité ou gris choisis) qu'un fond d'écran retient ; ceux qui ne servent plus sont retirés (L4-11) |
 | `~/.local/share/kwrite/anonymous.katesession` | `make install`, s'il manque | menu masqué au premier lancement ; KWrite le tient ensuite à jour |
 
 ### Le suivi des couleurs
@@ -4144,6 +4155,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.29 | 2026-12-29 | Lanceur : recherche de fichiers, `dunei-fichiers` (L2-71, D448) |
 | 2.32 | 2026-12-29 | Texte du cadre de Firefox à 15 px (L3-20, D453) |
 | 2.33 | 2026-12-29 | Lot 3 clos sans recette de sortie, réserves listées (D454) |
+| 2.34 | 2026-12-29 | Couleurs du fond d'écran (L4-11) : commandes, mémoire par fond, thèmes de KWrite des réglages particuliers, page Apparence |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

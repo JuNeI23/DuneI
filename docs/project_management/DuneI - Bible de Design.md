@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.102. Historique en fin de document.
+Document normatif. Version 0.103. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -37,11 +37,11 @@ Ils sont ordonnés. En cas de conflit, le plus haut l'emporte.
 
 ### Le contrat
 
-> **Un thème est une famille et un moment, colorés par une teinte et un facteur d'échelle de chroma borné. Rien d'autre.**
+> **Un thème est une famille et un moment, colorés par la teinte de l'accent, son intensité et la teinte des gris (D455). Rien d'autre.**
 >
 > **Chaque rôle a un plancher de contraste, tenu dans chaque thème et à toutes les teintes** : un thème peut être plus contrasté que la nuit thématisée pour un rôle, jamais moins (D83).
 
-La **famille** règle l'infusion des gris : *thématisée*, ils portent la teinte du fond d'écran ; *dominante*, ils sont strictement neutres et seul l'accent garde la teinte. Le **moment** est *nuit* ou *jour* : il règle l'échelle de luminosité. Trois thèmes sont précalculés : thématisée nuit, dominante nuit et dominante jour. Le jour thématisé est retiré jusqu'au lot 4 (D102) : une demande qui le nomme garde le jour et applique la dominante. Un couple retiré se déclare dans `theme.exclus` de `tokens.toml` ; l'utilisateur en choisit un (commande `dunei-theme`), la teinte et le facteur de chroma restant ses deux seules valeurs réglables.
+La **famille** règle l'infusion des gris : *thématisée*, ils portent la teinte de l'accent, ou la leur quand le fond d'écran en a reçu une ; *dominante*, ils sont strictement neutres et seul l'accent garde la teinte. Le **moment** est *nuit* ou *jour* : il règle l'échelle de luminosité. Trois thèmes sont précalculés : thématisée nuit, dominante nuit et dominante jour. Le jour thématisé est retiré jusqu'au lot 4 (D102) : une demande qui le nomme garde le jour et applique la dominante. Un couple retiré se déclare dans `theme.exclus` de `tokens.toml` ; l'utilisateur en choisit un (commande `dunei-theme`), la teinte et le facteur de chroma restant ses deux seules valeurs réglables.
 
 Sont **invariants par construction** : l'espacement, les rayons, la typographie, les durées et courbes, la densité, les couleurs sémantiques de la famille et de la teinte (elles ne dépendent que du moment). L'échelle de luminosité est fixe **à l'intérieur d'un moment** : le choix de la famille ne la fait jamais bouger, et ne peut donc jamais faire tomber un contraste. Aucun de ces invariants ne prend le fond d'écran en paramètre.
 
@@ -108,7 +108,7 @@ Confondre les deux est l'erreur la plus fréquente.
 
 **Le fond d'écran est une entrée qui influe dynamiquement sur la coloration.** N'importe quelle image est acceptée : le moteur en extrait une teinte et régénère tout le reste.
 
-**État actuel :** l'image s'affiche dans un calque de la coque, choisi par `dunei-fond` (D121), et passe à travers le verre. Elle ne fixe encore que le texte de la barre, d'après la couleur moyenne de la bande qu'elle recouvre (D122). L'extraction de teinte décrite ici reste à brancher dans le panneau de thème (L4-06) ; depuis L2-26, le démon de thème l'applique déjà : un fond inconnu fait **proposer** sa teinte, recalée sur une teinte permise (D262, D263), et la teinte acceptée reste liée à ce fond, qu'une image renommée ou déplacée garde puisque la clé est l'empreinte de son contenu.
+**État actuel :** l'image s'affiche dans un calque de la coque, choisi par `dunei-fond` (D121), et passe à travers le verre. Elle ne fixe encore que le texte de la barre, d'après la couleur moyenne de la bande qu'elle recouvre (D122). Depuis L2-26, le démon de thème applique l'extraction décrite ici : un fond inconnu fait **proposer** sa teinte (D262), et les trois réglages retenus, accent, intensité et gris, restent liés à ce fond (D455), qu'une image renommée ou déplacée garde puisque la clé est l'empreinte de son contenu.
 
 Cinq règles rendent cette extraction robuste, quelle que soit l'image fournie :
 
@@ -135,16 +135,18 @@ famille et de teinte glissent par ressort, sans vague (D268).
 
 **L'extraction automatique est le comportement par défaut, pas une contrainte.** L'utilisateur doit pouvoir reprendre la main sans jamais ouvrir un fichier de configuration.
 
-Le panneau expose **exactement les deux variables du contrat** — une teinte, un facteur de chroma — et rien d'autre. Ce n'est pas une simplification de l'interface : c'est tout ce qu'un thème contient. Un sélecteur de couleur libre serait une régression, puisqu'il permettrait de casser les garanties de contraste que l'échelle de luminosité assure par construction.
+Le panneau est la carte « Fond d'écran » de la page « Apparence » (L4-11, D457) : ce qu'on y règle appartient à l'image affichée, et la disposition le dit sans texte. Il expose **exactement les trois variables du contrat** et rien d'autre. Ce n'est pas une simplification de l'interface : c'est tout ce qu'un thème contient. Un sélecteur de couleur libre serait une régression, puisqu'il permettrait de casser les garanties de contraste que l'échelle de luminosité assure par construction.
 
 | Contrôle | Effet |
 | --- | --- |
-| Teinte | 0–360°, par pas de 5°. Aperçu à chaud. |
-| Facteur de chroma | Borné. Du presque neutre au franc. |
-| Fond d'écran | Change l'image, et donc la teinte extraite. |
-| Rétablir | Revient à la teinte extraite automatiquement. |
+| Choisir… | Change l'image, et rend les trois réglages qu'elle a retenus. |
+| Accent | La pastille de l'image rend la teinte extraite ; dix teintes toujours visibles, et la grille des 72, par pas de 5°, sous le chevron. |
+| Intensité | Sourde (chroma × 0,45), Douce (× 0,72) ou Vive (× 1). N'agit que sur l'accent. |
+| Gris de la nuit | « = » : ils suivent l'accent ; sinon, leur propre teinte. Repliés quand la nuit n'est pas thématisée. |
 
-**La valeur choisie est écrite dans la surcharge, jamais dans la source.** `tokens.toml` reste le fichier des invariants ; la surcharge ne contient que la teinte et le chroma de la machine. C'est ce qui permet de mettre à jour le système sans perdre son thème.
+**La valeur choisie est écrite dans la surcharge, jamais dans la source.** `tokens.toml` reste le fichier des invariants ; la surcharge (`theme.json`, et `teintes.json` pour la mémoire de chaque fond) ne contient que ces trois réglages. C'est ce qui permet de mettre à jour le système sans perdre son thème.
+
+**Une pastille montre une couleur des jetons, jamais une couleur calculée par la coque.** Les gris, trop peu colorés pour se distinguer en pastille, sont montrés par l'accent sourd de la nuit.
 
 **wal fait le regroupement de couleurs, nous faisons la normalisation.** On lui prend la teinte, et rien d'autre : sa palette de seize couleurs porte ses propres luminosités, en conflit frontal avec notre contrat de thème. La palette catégorielle régénérée par décalages fixes produit des teintes franches qui n'existent pas forcément dans l'image, et c'est ce qui garde le code lisible même sur une image à dominante unique.
 
@@ -171,8 +173,8 @@ Usages autorisés : bureaux virtuels, étiquettes, coloration syntaxique, série
 - Cible pour le corps de texte : **Lc 90**.
 - Plancher de rejet : **Lc 75**.
 - Au-dessus de la cible et du plancher, **chaque rôle a son plancher propre** (D83) : le plus petit Lc que tient la nuit thématisée sur ses fonds de référence, tenu dans chaque thème et aux quatre teintes de référence (0, 55, 200, 265).
-- **Le plancher est garanti pour toute teinte permise, non pour toutes les teintes** (D263). 22 des 72 teintes (10, 75, 80, 135 à 185, 215, 280 à 305, 350) font tomber au moins un plancher ; elles sont interdites : `dunei-theme` les refuse, le démon n'en applique aucune et la teinte extraite d'un fond se recale sur la teinte permise la plus proche. `make check` publie la liste et échoue si la teinte par défaut ou la teinte de repli y figure. L'ordre des rôles est contrôlé : chaque texte plus contrasté que le précédent, tout texte plus contrasté que toute bordure.
-- **Dérogation, bornée : l'état inactif au jour** (D83). Le texte sur-accent posé sur l'accent muet de la sélection inactive (luminosité 0,78, validée à l'écran par JuneI) ne tient que Lc 41 au jour : un état inactif, volontairement atténué, hors du corps de texte. Elle est bornée par le plancher `on-accent-muted` de ce moment (41), contre 79 la nuit.
+- **Le plancher est garanti pour toutes les teintes** (D456, qui révise D263). Les 72 accents, les 72 teintes de gris et les trois intensités peuvent se combiner librement ; `make check` mesure toutes les combinaisons, dans chaque thème, et échoue à la première faute. Quatre planchers ont baissé d'un à deux points pour cela : `text-emphasis` et `knob-off` à 97, `on-accent-muted` à 78, `knob-accent` à 71. L'ordre des rôles est contrôlé : chaque texte plus contrasté que le précédent, tout texte plus contrasté que toute bordure.
+- **Dérogation, bornée : l'état inactif au jour** (D83). Le texte sur-accent posé sur l'accent muet de la sélection inactive (luminosité 0,78, validée à l'écran par JuneI) ne tient que Lc 41 au jour : un état inactif, volontairement atténué, hors du corps de texte. Elle est bornée par le plancher `on-accent-muted` de ce moment (40), contre 78 la nuit.
 - WCAG 2 conservé comme filet réglementaire, jamais comme critère de conception.
 
 ## 3. Dimensions
@@ -1064,7 +1066,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | Numéro d'écran | E3 | `overlay` | `overlay` | Calque `dunei-identifier`, centré sur chaque écran 2,5 s : une carte opaque et le numéro de la vignette ; ni voile, ni flou, ni clavier, les clics le traversent (D390) |
 | Palette flottante | E3 | `surface` + `interactive` | `window` | Contextuel : ombre seule, pas de voile |
 | Média plein écran | E0 | `surface` | `spectacle` | Tous effets désactivés : rayon 0, aucune ombre. Neutre colorimétrique pur |
-| Panneau de thème | E1 | `surface` + `interactive` + `row` | `window` | Deux contrôles seulement : teinte et chroma. Aperçu à chaud. Écrit dans la surcharge |
+| Nuancier | E2 | `surface` + `interactive` | `state`, `reveal` | Carte « Fond d'écran » de la page Apparence (L4-11) : une rangée de pastilles rondes de 22 px (origine, trait, dix teintes, chevron) et, sous le chevron, une grille de 72 cases en trois lignes. Choisie : anneau neutre en `text-secondary` ; sous le curseur, souris ou clavier, l'anneau prend l'accent autonome, seule marque. Une teinte hors des dix donne sa couleur et l'anneau au chevron. Rangée et grille sont chacune un arrêt de tabulation. Cotes au jeton `apparence.*` (D457) |
 
 ### Couche 3 — la superposition système
 
@@ -1110,6 +1112,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.99 | 2026-12-29 | Annexe E, lanceur : les fichiers (L2-71, D448) |
 | 0.101 | 2026-12-29 | Chapitre 12 : texte du cadre de Firefox à 15 px (D453) |
 | 0.102 | 2026-12-29 | Chapitre 12 : les deux points ouverts sont tranchés (D454) |
+| 0.103 | 2026-12-29 | Chapitre 2 : contrat à trois variables, planchers tenus à toutes les teintes, panneau de thème réalisé (L4-11, D455 à D457) ; annexe E : Nuancier |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |

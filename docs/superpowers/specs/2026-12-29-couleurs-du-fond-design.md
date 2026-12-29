@@ -1,6 +1,6 @@
 # Couleurs du fond d'écran : accent, intensité et gris choisis à la main (L4-11)
 
-29 décembre 2026. Version 0.1, à relire par JuneI. Maquette validée : `.superpowers/preview/parametres/accent-v2.html`.
+29 décembre 2026. Version 1.0, validée par JuneI. Maquette validée : `.superpowers/preview/parametres/accent-v2.html`.
 
 ## Intention
 
@@ -83,7 +83,7 @@ KWrite choisit son thème de coloration parmi ceux lus à son démarrage (D437).
 dizaines de milliers. `make install` pose les 72 teintes en réglage par défaut (216 thèmes au lieu de 150), et le service ajoute un thème pour chaque
 configuration particulière retenue par un fond, puis retire ceux qui ne servent plus.
 
-**Limite acceptée, à valider par JuneI :** une fenêtre de KWrite déjà ouverte pendant qu'on crée une configuration nouvelle garde un fond gris jusqu'à
+**Limite acceptée par JuneI :** une fenêtre de KWrite déjà ouverte pendant qu'on crée une configuration nouvelle garde un fond gris jusqu'à
 sa réouverture. Changer de fond entre des configurations déjà connues ne pose pas ce problème.
 
 ## Erreurs
