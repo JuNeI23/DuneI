@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.72. Historique en fin de document.
+Version 2.73. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -371,7 +371,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-02 | A | Configuré | Portail de partage d'écran — visioconférence — **fait (D421 à D424), recette validée à l'écran le 27 décembre 2026** : choix d'une fenêtre, d'un écran ou d'une zone dans la coque, sur des vignettes ; fenêtre d'origine en secours ; témoin dans la barre, avec « Arrêter » ; pointeur visible. Le client de visioconférence reste à L3-21 |
 | L3-03 | A | Configuré | Portail de sélection de fichiers — **fait (D425), le 27 décembre 2026** : servi par `xdg-desktop-portal-gtk`, ouverture et fermeture éprouvées |
 | L3-04 | A | Configuré | Portail d'apparence — teinte aux applications en bac à sable — **fait (L2-26, D425), le 27 décembre 2026** : le clair et le sombre sont servis ; l'accent ne l'est pas (D265) |
-| L3-05 | A | Écrit | Service Bluetooth — vérification avec le Bose NC 700 : la sortie audio passe au casque par WirePlumber sans réglage (D78, recette du lot 2) ; le casque passe en mode appel quand une application prend son micro, puis revient en musique — la coque redemande le canal musique refusé à la connexion (D452) ; reste la recette à l'écran, et la voix captée par le micro du casque |
+| L3-05 | A | Écrit | Service Bluetooth — **fait (D452), recette validée le 29 décembre 2026** : vérifié avec le Bose NC 700 : la sortie audio passe au casque par WirePlumber sans réglage (D78, recette du lot 2) ; le casque passe en mode appel quand une application prend son micro, puis revient en musique — la coque redemande le canal musique refusé à la connexion (D452)  ; le micro du casque capte la voix |
 | L3-06 | A | Reporté | Service d'impression — vérification — **reporté (D444)** : JuneI n'a pas d'imprimante ; à reprendre avec L3-24 le jour où il y en aura une |
 | L3-07 | A | Configuré | Service de montage des volumes amovibles — **fait (D445), le 29 décembre 2026** : `dunei-volumes`, service de session qui parle à `udisks2` ; rien n'est monté au branchement |
 | L3-08 | B | Écrit | Interface de montage et d'éjection des volumes — **fait (D445, D446), recette validée à l'écran le 29 décembre 2026** : une notification par clé, qui change sur place : Ouvrir, Retirer, Formater en exFAT |
@@ -617,6 +617,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
 | 2.69 | 2026-12-29 | L3-09 et L3-27 reportés (D449), faute d'appareil |
+| 2.73 | 2026-12-29 | L3-05 fait (D452) et texte de Firefox (D453), recettes validées |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

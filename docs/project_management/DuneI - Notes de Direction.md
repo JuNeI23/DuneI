@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.62. Historique en fin de document.
+Version 2.63. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -958,7 +958,8 @@ Steam, Bitwarden et ColbertI gardent leurs couleurs ; Code - OSS prend celles de
 
 La vérification du Bluetooth avec le Bose NC 700 (L3-05) a révélé un défaut : le casque refuse parfois le canal musique à sa connexion, et tout
 le son passe alors en qualité d'appel. La coque redemande désormais ce canal (D452). La bascule en mode appel et son retour fonctionnent.
-Prochaine étape : la recette de L3-05 (casque éteint puis rallumé, et voix captée par son micro), puis la recette de sortie du lot 3.
+JuneI a validé la recette le même jour : casque éteint puis rallumé, et voix captée par son micro. Le texte du cadre de Firefox passe aussi à
+15 px, à sa demande (D453). Prochaine étape : la recette de sortie du lot 3.
 
 ## Historique des versions
 
@@ -1011,6 +1012,7 @@ Prochaine étape : la recette de L3-05 (casque éteint puis rallumé, et voix ca
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
 | 2.60 | 2026-12-29 | L2-71 fait (D448) ; prochaine étape : le recensement du palier D (L3-25) |
+| 2.63 | 2026-12-29 | L3-05 (D452) et texte de Firefox (D453) validés ; prochaine étape : la recette de sortie du lot 3 |
 | 2.62 | 2026-12-29 | L3-05 : canal musique du casque redemandé par la coque (D452) ; prochaine étape : sa recette |
 | 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette validée ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |
