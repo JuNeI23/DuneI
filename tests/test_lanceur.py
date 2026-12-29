@@ -265,6 +265,42 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(e[3]["action"]["cible"], "0x2")
         self.assertEqual(self.appeler("elementsApercu", None), [])
 
+    def fichiers(self, chemins: list[str], saisie: str) -> list[str]:
+        """Cherche une saisie parmi des chemins, du plus récent au plus ancien.
+
+        Entrées : chemins, « type/chemin » ; saisie. Sortie : « pertinence chemin » par résultat. Erreurs : celles d'ipc.
+        """
+        texte = "\n".join(f"{c.rsplit('/', 1)[1]}/{i}" for i, c in enumerate(chemins)) + "\n\n" + "\n".join(chemins)
+        sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "chercherFichiers", texte, saisie],
+                                check=True, capture_output=True, text=True, timeout=DELAI).stdout
+        return [f"{r['pertinence']} {r['chemin']}" for r in json.loads(sortie)]
+
+    def test_fichiers_ordre(self):
+        """Début du nom, puis début de mot, puis milieu ; le plus récent d'abord ; cinq au plus."""
+        chemins = ["f/a/manufacture.txt", "f/a/ma facture.pdf", "f/b/facture-2.pdf", "f/c/Facture-1.pdf", "d/Factures"]
+        self.assertEqual(self.fichiers(chemins, "fact"), ["4 b/facture-2.pdf", "4 c/Facture-1.pdf", "4 Factures",
+                                                          "3 a/ma facture.pdf", "2 a/manufacture.txt"])
+        self.assertEqual(len(self.fichiers([f"f/x{i}.txt" for i in range(9)] + ["f/note.txt"], "txt")), 5)
+
+    def test_fichiers_saisie(self):
+        """Accents et casse ignorés, mots dans n'importe quel ordre, trois lettres au moins, jamais le dossier ni le rang."""
+        chemins = ["f/Été/Photo de l'été.jpg", "f/x/<b>note.txt"] + [f"f/y/z{i}" for i in range(130)]
+        self.assertEqual(self.fichiers(chemins, "ete"), ["3 Été/Photo de l'été.jpg"])
+        self.assertEqual(self.fichiers(chemins, "ÉTÉ pho"), ["3 Été/Photo de l'été.jpg"])
+        self.assertEqual(self.fichiers(chemins, "ete chat"), [])
+        self.assertEqual(self.fichiers(chemins, "<b>"), ["4 x/<b>note.txt"])
+        for rien in ("ph", "p h", "   ", "/12", "zzz"):
+            self.assertEqual(self.fichiers(chemins, rien), [], rien)
+        self.assertEqual(self.fichiers(["f/abc", "f/note"] * 60, "105"), [])
+        self.assertEqual(self.fichiers([], "note"), [])
+
+    def test_fichiers_icone(self):
+        """Dossier, extension connue sans égard à la casse, défaut."""
+        for chemin, type_, icone in (("a.pdf", "d", "folder"), ("a.PDF", "f", "application-pdf"), ("a", "f", "text-x-generic")):
+            sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "iconeFichier", chemin, type_],
+                                    check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
+            self.assertEqual(sortie, icone)
+
     def test_aenvoyer(self):
         """Vérifie qu'une saisie n'est envoyée à qalc que si elle contient un chiffre.
 

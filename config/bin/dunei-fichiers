@@ -1,0 +1,43 @@
+#!/bin/sh
+# dunei-fichiers — liste les fichiers et dossiers personnels pour la recherche du lanceur (L2-71).
+# Rôle : parcourt le dossier personnel, sans suivre les liens ni changer de disque, et rend deux blocs du plus récemment
+#   modifié au plus ancien, pour que la coque cherche dans le premier d'une seule traite. Sont écartés : ce qui est
+#   caché, les dossiers techniques (node_modules, __pycache__, venv), les dossiers de fabrication d'un paquet (ils
+#   contiennent un PKGBUILD) et les noms qui portent un saut de ligne. Rien n'est écrit sur le disque.
+# Entrée : $1, le dossier à parcourir (défaut $HOME).
+# Sortie : une ligne « nom/rang » par élément, une ligne vide, puis une ligne « type/chemin relatif » par élément, dans le
+#   même ordre ; type est celui de find (d, f, l…). Le « / », interdit dans un nom, sépare sans ambiguïté.
+# Erreurs : un dossier illisible est sauté sans message ; code 1 si $1 n'est pas un dossier.
+# Dépendances : find (findutils), sort (coreutils), awk.
+racine=${1:-$HOME}
+racine=${racine%/}
+[ -d "$racine" ] || exit 1
+export LC_ALL=C  # comparaisons par octet : un nom à l'encodage invalide passe, et sort comme awk vont dix fois plus vite
+saut='*
+*'
+# Dossiers de fabrication des trois premiers niveaux, souvent énormes : écartés avant le parcours, qu'ils tripleraient ;
+# awk écarte les plus profonds. Un « [ », un « * » ou un « ? » de leur nom est protégé, find y lirait un motif.
+set --
+for p in "$racine"/*/PKGBUILD "$racine"/*/*/PKGBUILD "$racine"/*/*/*/PKGBUILD; do
+	[ -e "$p" ] && set -- "$@" -o -path "$(printf '%s' "${p%/PKGBUILD}" | sed 's/[][*?\\]/\\&/g')"
+done
+find "$racine/" -xdev -mindepth 1 \
+	\( -name '.*' -o -name node_modules -o -name __pycache__ -o -name venv -o -name "$saut" "$@" \) -prune \
+	-o -printf '%Ts/%f/%y/%P\n' 2>/dev/null | sort -t/ -k1,1nr | awk -F/ '
+	# Champs : date, nom, type, puis le chemin, un champ par dossier.
+	{
+		nom[NR] = $2; ligne[NR] = substr($0, length($1) + length($2) + 3)
+		if ($2 == "PKGBUILD" && NF > 4) fabrique[++f] = substr(ligne[NR], 3, length(ligne[NR]) - 10)
+	}
+	END {
+		for (i = 1; i <= NR; i++) {
+			# Comparé avec un « / » final, un dossier de fabrication écarte ce qu il contient et lui-même.
+			chemin = substr(ligne[i], 3) "/"; k = 1
+			while (k <= f && substr(chemin, 1, length(fabrique[k])) != fabrique[k]) k++
+			if (k <= f) continue
+			print nom[i] "/" n++
+			retenu[n] = ligne[i]
+		}
+		print ""
+		for (i = 1; i <= n; i++) print retenu[i]
+	}'
