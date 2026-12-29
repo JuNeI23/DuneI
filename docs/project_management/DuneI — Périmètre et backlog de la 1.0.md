@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.65. Historique en fin de document.
+Version 2.66. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -373,8 +373,8 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-04 | A | Configuré | Portail d'apparence — teinte aux applications en bac à sable — **fait (L2-26, D425), le 27 décembre 2026** : le clair et le sombre sont servis ; l'accent ne l'est pas (D265) |
 | L3-05 | A | Offert | Service Bluetooth — vérification ; y éprouver le changement de sortie audio par un casque Bluetooth, réserve de la recette de sortie du lot 1 (D78) — le passage de la sortie audio au casque Bluetooth (Bose NC 700, appairé le 2026-11-02) est fait par WirePlumber sans réglage ; à confirmer à la recette de L2-14 |
 | L3-06 | A | Reporté | Service d'impression — vérification — **reporté (D444)** : JuneI n'a pas d'imprimante ; à reprendre avec L3-24 le jour où il y en aura une |
-| L3-07 | A | Configuré | Service de montage des volumes amovibles |
-| L3-08 | B | Écrit | Interface de montage et d'éjection des volumes |
+| L3-07 | A | Configuré | Service de montage des volumes amovibles — **fait (D445), le 29 décembre 2026** : `dunei-volumes`, service de session qui parle à `udisks2` ; rien n'est monté au branchement |
+| L3-08 | B | Écrit | Interface de montage et d'éjection des volumes — **fait (D445, D446), recette validée à l'écran le 29 décembre 2026** : une notification par clé, qui change sur place : Ouvrir, Retirer, Formater en exFAT |
 | L3-09 | B | Écrit | Interface d'appairage Bluetooth — l'appairage sans code (casques, enceintes, souris) est fait dans le popover (L2-14, D107) ; reste l'agent d'appairage BlueZ pour les appareils à code (clavier, téléphone), que Quickshell ne fournit pas |
 | L3-10 | B | Retiré | Interface d'agencement multi-écran — **avancée au lot 2 (L2-102, D389)** |
 | L3-11 | E | Configuré | Terminal — **fait (D432), le 27 décembre 2026** : kitty, provisoire depuis L1-18, est retenu définitivement face à Konsole, seul candidat de la famille coopérative ; la grille du chapitre 12 sert aussi aux applications suivantes |
@@ -616,6 +616,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.55 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; ajout de L3-28, « Coup d'œil », et de L3-29, fenêtres de fichiers GTK ; L4-11 précisé ; 219 éléments |
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
+| 2.66 | 2026-12-29 | L3-07 et L3-08 faits (D445, D446) : clés USB par notification |
 | 2.65 | 2026-12-29 | L3-06 et L3-24 reportés (D444) : pas d'imprimante |
 | 2.64 | 2026-12-29 | L3-19 fait (D443) : `htop` est le moniteur système |
 | 2.63 | 2026-12-29 | L3-18 fait (D442) : le lanceur est la calculatrice |

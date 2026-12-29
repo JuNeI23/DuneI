@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.27. Historique en fin de document.
+Version 2.28. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3852,6 +3852,42 @@ Ark montre et extrait les archives (D440).
   « Extract » présent dans Dolphin
 - [x] Installé, validé à l'écran par JuneI le 29 décembre 2026
 
+## Les volumes amovibles — L3-07 et L3-08
+
+Une clé USB, une carte SD ou un disque USB s'annonce par une notification, qui l'ouvre, la retire et la formate (D445, D446).
+
+### Ce qui est posé
+
+| Élément | Écrit par | Rôle |
+| --- | --- | --- |
+| paquets `udisks2` et `exfatprogs` | `make paquets` | montage, extinction et formatage ; `mkfs.exfat` |
+| `~/.local/bin/dunei-volumes` | `make install` | le service, lien vers `config/bin/dunei-volumes` |
+| `dunei-volumes.service` | `make install` | le lance avec la session, par la liste de `session.toml` |
+
+### Les gestes
+
+| Geste | Effet |
+| --- | --- |
+| « Ouvrir », ou clic sur la notification | monte la clé sans droit d'exécution et l'ouvre dans Dolphin |
+| « Retirer » | démonte, puis coupe l'alimentation ; « Tu peux retirer » ne paraît qu'une fois tout écrit |
+| « Formater », puis « Tout effacer » | refait la clé entière : table MBR, une partition exFAT, même nom réduit à 11 caractères |
+
+Rien n'est monté au branchement. Le disque interne n'est jamais proposé, et un disque dur externe n'a pas « Formater ». La notification
+écartée à la main ne revient qu'au prochain branchement ; Dolphin reste le recours.
+
+### Dépannage
+
+- **Pas de notification** : `systemctl --user status dunei-volumes`, puis `udisksctl status`, qui doit nommer la clé.
+- **« Formater » absent** : la clé est protégée en écriture, ou se déclare fixe (`MediaRemovable` faux dans `udisksctl info -d <lecteur>`).
+- **« est encore utilisée »** : un programme garde un fichier ouvert ; `fuser -vm /run/media/$USER/<nom>` le nomme.
+- **Éprouver le formatage sans clé** : un fichier attaché par `udisksctl loop-setup -f <fichier>`, qui demande le mot de passe.
+
+### Recette
+
+- [x] Formatage, ouverture, refus avec un fichier ouvert et démontage réels sur une image en boucle de 256 Mo
+- [x] Vraie clé : annonce, formatage, copie, retrait et arrachage, validés par JuneI le 29 décembre 2026
+- [x] Parcours sur place dans le panneau, repris après la première recette (D446)
+
 ## Recette de sortie du lot 2
 
 Le lot 2 promet une coque vitale : la machine est habitable au quotidien et belle par construction. La
@@ -4043,6 +4079,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
+| 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |
 | 2.27 | 2026-12-28 | Gestionnaire d'archives : Ark (L3-16, D440) |
 | 2.26 | 2026-12-28 | Lecteur de documents : Firefox, association des PDF (L3-15, D439) |
 | 2.25 | 2026-12-28 | Visionneuse d'images : Gwenview (L3-14, D438) |
