@@ -22,7 +22,7 @@
 # Sortie : « <famille> <moment> », le couple appliqué, sur la sortie standard après chaque appel réussi.
 # Erreurs : code 1 si coque-tokens.json est introuvable ou illisible (rien n'est écrit) ; code 2 pour un
 #   argument ou un nom inconnu (usage sur la sortie d'erreur, theme.json inchangé) ; code 1 aussi si jq manque.
-# Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, chmod, mv.
+# Dépendances : jq (paquet déclaré dans paquets.toml), flock (util-linux), mktemp, chmod, mv.
 set -euo pipefail
 
 if [ "${1:-}" = reproposer ]; then
@@ -95,6 +95,11 @@ if ! { [ -r "$tokens" ] && jq -e '.familles and .moments and .defaut' "$tokens" 
   echo "dunei-theme : coque-tokens.json est introuvable ou illisible dans $dir ; lance make install." >&2
   exit 1
 fi
+
+# Deux appels simultanés (deux réglages changés coup sur coup dans la page Apparence) liraient le même fichier, et le
+# second effacerait le choix du premier : le dossier sert de verrou, de la lecture à l'écriture, jusqu'à la fin du script.
+exec 9< "$dir"
+flock 9
 
 # Un theme.json absent ou invalide retombe sur le défaut des tokens, comme la coque.
 famille=$(jq -r '.defaut.famille' "$tokens")

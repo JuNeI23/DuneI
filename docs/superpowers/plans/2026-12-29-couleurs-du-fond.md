@@ -76,9 +76,9 @@ le nuancier que la coque affiche ; la coque ne calcule aucune couleur.
 
 **Consumes:** `Theme.nuancier`, `Theme.reglage`, `Theme.teinteExtraite`, commandes de la tâche 2. **Produces:** `Nuancier { couleurs; valeur; origine; glypheOrigine; signal choisi(var valeur) }`.
 
-- [ ] Essais vus en échec : un clic lance la bonne commande ; clics rapides, le dernier l'emporte ; teinte hors des dix portée par le chevron ; gris repliés avec la nuit thématisée ; sans teinte extraite, pas de pastille d'origine ; flèches, Entrée et tabulation ; ancres de recherche « accent », « intensite », « gris ».
-- [ ] Implémentation avec Ligne, Onglets (segmenté), GroupeClavier, Depliable et les ressorts existants ; cotes en jetons d'après la maquette.
-- [ ] Captures réelles, nuit thématisée, nuit et jour, comparées à la maquette ; essais au vert ; commit.
+- [x] Essais vus en échec : un clic lance la bonne commande ; clics rapides, le dernier l'emporte ; teinte hors des dix portée par le chevron ; gris repliés avec la nuit thématisée ; sans teinte extraite, pas de pastille d'origine ; flèches, Entrée et tabulation ; ancres de recherche « accent », « intensite », « gris ».
+- [x] Implémentation avec Ligne, Onglets (segmenté), GroupeClavier, Depliable et les ressorts existants ; cotes en jetons d'après la maquette.
+- [x] Captures réelles, nuit thématisée, nuit et jour, comparées à la maquette ; essais au vert ; commit.
 
 ### Task 6: preuve, documents et fusion
 

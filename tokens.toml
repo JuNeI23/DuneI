@@ -701,6 +701,14 @@ carte = 15                    # hauteur des cartes miniatures
 discret = 0.35                # opacité des lignes secondaires de la colonne miniature
 fond_largeur = 160            # largeur de l'aperçu du fond d'écran, au format 16:9
 decodage = 480                # largeur de décodage du fond réduit, en px logiques, commune aux trois aperçus
+nuancier = [20, 50, 80, 120, 155, 195, 235, 270, 305, 345]  # teintes toujours visibles d'une rangée de pastilles (L4-11)
+pastille = 22                 # diamètre d'une pastille de teinte
+pastille_glyphe = 11          # côté du glyphe d'une pastille (fond d'écran, « = », chevron)
+pastille_ecart = 7            # écart entre deux pastilles
+pastille_filet = 20           # hauteur du trait qui sépare la pastille d'origine des autres
+grille_colonnes = 24          # colonnes de la grille des 72 teintes, qui en fait trois lignes
+grille_ecart = 4              # écart entre deux cases de la grille
+grille_retrait = 1            # jour laissé entre une case et son anneau
 
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple

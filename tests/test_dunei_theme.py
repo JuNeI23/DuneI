@@ -222,6 +222,16 @@ class DuneiThemeTest(unittest.TestCase):
         subprocess.run([str(SCRIPT), "configuration", "55", "douce", "20"], check=True, capture_output=True, env=env)
         self.assertEqual((self.dir / "appels").read_text(), "x\n")
 
+    def test_appels_simultanes(self):
+        """Trois réglages lancés ensemble sont tous retenus : aucun n'efface celui d'un autre."""
+        env = {**os.environ, "DUNEI_TOKENS_DIR": str(self.dir)}
+        for _ in range(5):
+            self.lance("configuration", "20", "vive", "accent")
+            for p in [subprocess.Popen([str(SCRIPT), *a], env=env, stdout=subprocess.DEVNULL)
+                      for a in (("teinte", "90"), ("intensite", "douce"), ("gris", "250"))]:
+                self.assertEqual(p.wait(), 0)
+            self.assertEqual(self.reglage(), {"teinte": 90, "intensite": "douce", "gris": 250})
+
     def test_reglages_invalides_refuses(self):
         """Nom, degré ou nombre d'arguments invalide : code 2, usage et theme.json inchangé."""
         self.lance("configuration", "55", "douce", "250")

@@ -2588,6 +2588,25 @@
     "carte": 15,
     "discret": 0.35,
     "fondLargeur": 160,
-    "decodage": 480
+    "decodage": 480,
+    "nuancier": [
+      20,
+      50,
+      80,
+      120,
+      155,
+      195,
+      235,
+      270,
+      305,
+      345
+    ],
+    "pastille": 22,
+    "pastilleGlyphe": 11,
+    "pastilleEcart": 7,
+    "pastilleFilet": 20,
+    "grilleColonnes": 24,
+    "grilleEcart": 4,
+    "grilleRetrait": 1
   }
 }

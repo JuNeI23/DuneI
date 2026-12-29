@@ -315,6 +315,47 @@ ShellRoot {
                 nom: p.nomFond.text, taille: p.tailleFond.visible ? p.tailleFond.text : "" })
         }
 
+        // couleursFond — état des couleurs du fond d'écran sur la page Apparence (L4-11). Entrées : aucune. Sortie : JSON
+        // { accent et gris, chacun { valeur ; choisies, les rangs des pastilles à l'anneau (0 l'origine, 1 à 10 les teintes, 11 le
+        // chevron) ; origine, si sa pastille est montrée ; ouvert ; rang et vise de la grille (null repliée) ; couleurs, celles
+        // de l'origine et du chevron ; curseurs, les rangs sous le curseur ; grille, si elle porte le curseur ; hauteur } ;
+        // intensite, le segment coché ; replie, la part dépliée du bloc des gris }.
+        // Erreurs : page Apparence absente, TypeError au journal. Dépendances : PageApparence, Nuancier.
+        function couleursFond(): string {
+            const p = fenetre.conteneur.courante, rangs = (l, f) => l.map((x, i) => f(x) ? i : -1).filter(i => i >= 0)
+            const lire = n => ({ valeur: n.valeur, choisies: rangs(n.pastilles(), x => x.choisie), origine: n.pastilles()[0].visible,
+                ouvert: n.ouvert, rang: n.grille?.rang ?? null, vise: n.grille?.vise ?? null, grille: n.grille?.sousCurseur ?? false,
+                couleurs: [String(n.pastilles()[0].couleur), String(n.pastilles()[11].couleur)],
+                curseurs: rangs(n.pastilles(), x => x.sousCurseur), hauteur: n.height })
+            return JSON.stringify({ accent: lire(p.nuancierAccent), gris: lire(p.nuancierGris),
+                intensite: p.segmentsIntensite.currentIndex, replie: p.blocGris.progression })
+        }
+
+        // pastille — clique une pastille d'un nuancier. Entrées : nuancier, « nuancierAccent » ou « nuancierGris » ; rang,
+        // celui de couleursFond. Sortie : aucune. Erreurs : rang inconnu, TypeError au journal. Dépendances : Nuancier.
+        function pastille(nuancier: string, rang: int): void { fenetre.conteneur.courante[nuancier].pastilles()[rang].click() }
+
+        // caseTeinte — clique une case d'une grille dépliée, à la souris. Entrées : nuancier, comme pastille ; rang, celui de
+        // la teinte. Sortie : aucune. Erreurs : grille repliée, TypeError au journal. Dépendances : TestEvent, GrilleTeintes.
+        function caseTeinte(nuancier: string, rang: int): void {
+            const g = fenetre.conteneur.courante[nuancier].grille, pas = g.cote + g.ecart
+            const e = Qt.createQmlObject("import QtTest; TestEvent {}", g)
+            e.mouseClick(g, rang % g.colonnes * pas + g.cote / 2, Math.floor(rang / g.colonnes) * pas + g.cote / 2, Qt.LeftButton, Qt.NoModifier, -1)
+            e.destroy()
+        }
+
+        // segmentIntensite — clique un segment de l'intensité. Entrée : rang. Sortie : aucune. Erreurs : rang inconnu,
+        // TypeError au journal. Dépendances : PageApparence.
+        function segmentIntensite(rang: int): void { fenetre.conteneur.courante.segmentsIntensite.contentChildren[rang].click() }
+
+        // entrerNuancier — donne le focus du clavier à la rangée ou à la grille d'un nuancier. Entrées : nuancier, comme
+        // pastille ; grille, vrai pour la grille. Sortie : aucune. Erreurs : grille repliée, TypeError au journal.
+        // Dépendances : Nuancier.
+        function entrerNuancier(nuancier: string, grille: bool): void {
+            const n = fenetre.conteneur.courante[nuancier]
+            ;(grille ? n.grille : n.pastilles()[1]).forceActiveFocus(Qt.TabFocusReason)
+        }
+
         // presser — clique un contrôle de la page Apparence, comme à la souris. Entrée : nom, la sortie de PageApparence
         // qui le désigne. Sortie : aucune. Erreurs : nom inconnu, TypeError au journal. Dépendances : PageApparence.
         function presser(nom: string): void { fenetre.conteneur.courante[nom].click() }
