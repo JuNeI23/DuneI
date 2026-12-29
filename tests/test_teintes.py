@@ -1,106 +1,70 @@
-"""Tests de teintes — liste des teintes permises et recalage."""
+"""Tests de teintes — toutes les teintes sont permises, dans toutes les combinaisons de réglage (D263 révisée, L4-11)."""
 
-import json
+import copy
+import random
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
-from dunei_theme import model, teintes
-from dunei_theme.teintes import echecs, recaler, valides
+from dunei_theme import checks, model
+from dunei_theme.teintes import fautes, toutes
 
 RACINE = Path(__file__).resolve().parent.parent
 TOKENS = RACINE / "tokens.toml"
 
 
 class TestTeintes(unittest.TestCase):
-    """Teintes permises par les planchers de contraste, et recalage sur la plus proche."""
+    """Liste des teintes, et contrôle des planchers sur les combinaisons d'accent, d'intensité et de gris."""
 
     @classmethod
     def setUpClass(cls):
         cls.data = model.load(TOKENS)
-        cls.permises = valides(cls.data)
 
-    def test_defaut_et_repli_permis(self):
-        for t in (55, 255):
-            self.assertIn(t, self.permises, echecs(self.data, t))
+    def test_toutes_72(self):
+        self.assertEqual(toutes(self.data), list(range(0, 360, 5)))
 
-    def test_interdites_connues(self):
-        for t in (10, 75, 80, 150, 290, 350):
-            self.assertNotIn(t, self.permises)
+    def test_aucune_faute(self):
+        self.assertEqual(fautes(self.data), [])
 
-    def test_recaler_plus_proche(self):
-        self.assertEqual(recaler(77, [55, 70, 85]), 70)
+    def test_faute_signalee(self):
+        data = copy.deepcopy(self.data)
+        data["meta"]["planchers"]["knob-accent"] = 73
+        lignes = fautes(data)
+        self.assertTrue(lignes)
+        self.assertTrue(all("knob-accent" in x for x in lignes), lignes[:3])
 
-    def test_recaler_egalite_plus_basse(self):
-        self.assertEqual(recaler(77.5, [70, 85]), 70)
+    def test_faute_de_couleurs_melees(self):
+        """Une faute que seul un gris différent de l'accent provoque est vue : le contrôle ne se limite pas à la diagonale."""
+        data = copy.deepcopy(self.data)
+        f, m = model.defaut(data)
+        td = model.theme_data(data, f, m)
+        diagonale = min(int(checks.mesures(model.resolve(td, t, i))["accent-standalone"] * 10) / 10
+                        for t in toutes(data) for i in data["intensites"])
+        data["meta"]["planchers"]["accent-standalone"] = diagonale
+        self.assertTrue(any("accent-standalone" in x for x in fautes(data)))
 
-    def test_recaler_cercle(self):
-        self.assertEqual(recaler(358, [5, 340]), 5)
+    def test_accord_avec_mesures(self):
+        """Des combinaisons tirées au hasard, à graine fixe, tiennent les planchers par le contrôle de référence."""
+        hasard = random.Random(4)
+        for f, m in model.themes(self.data):
+            td = model.theme_data(self.data, f, m)
+            for _ in range(60):
+                r = hasard.choice(toutes(self.data)), hasard.choice(list(self.data["intensites"])), hasard.choice(toutes(self.data))
+                with self.subTest(theme=(f, m), reglage=r):
+                    self.assertEqual(checks.planchers(model.resolve(td, *r)), [])
 
-    def test_recaler_vide(self):
-        with self.assertRaises(ValueError):
-            recaler(10, [])
-
-    def test_cli_echoue_si_defaut_interdit(self):
-        src = TOKENS.read_text().replace("hue = 55 ", "hue = 10 ", 1)
-        self.assertIn("hue = 10 ", src)
-        with tempfile.TemporaryDirectory() as d:
-            p = Path(d) / "tokens.toml"
-            p.write_text(src)
-            r = subprocess.run([sys.executable, "-m", "dunei_theme.teintes", str(p)], cwd=RACINE,
-                               capture_output=True, text=True)
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-
-    def test_cli_reussit_sur_tokens(self):
-        r = subprocess.run([sys.executable, "-m", "dunei_theme.teintes", str(TOKENS)], cwd=RACINE,
-                           capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-
-
-class TestMemoire(unittest.TestCase):
-    """Mémoire des teintes permises sur disque (démon, L2-26) : relue tant que tokens.toml ne change pas."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.memoire = Path(self.tmp.name) / "etat" / "teintes-permises.json"
-        self.attendu = valides(model.load(TOKENS))
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def appel(self, data):
-        """valides(data, memoire) ; rend (résultat, nombre de calculs complets faits)."""
-        with mock.patch.object(teintes, "_calculees", wraps=teintes._calculees) as calcul:
-            return valides(data, self.memoire), calcul.call_count
-
-    def test_ecrite_puis_relue(self):
-        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
-        self.assertEqual(json.loads(self.memoire.read_text())["teintes"], self.attendu)
-        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 0))
-
-    def test_invalidee_quand_tokens_change(self):
-        self.appel(model.load(TOKENS))
-        data = model.load(TOKENS)
-        data["extraction"]["hue_step"] = 10
-        permises, calculs = self.appel(data)
-        self.assertEqual(calculs, 1)
-        self.assertTrue(all(t % 10 == 0 for t in permises))
-        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
-
-    def test_fichier_invalide_recalcule(self):
-        self.memoire.parent.mkdir()
-        self.memoire.write_text("{")
-        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
-        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 0))
-
-    def test_ecriture_impossible_sans_erreur(self):
-        self.memoire = Path(self.tmp.name) / "fichier"
-        self.memoire.write_text("")
-        self.memoire = self.memoire / "teintes-permises.json"
-        self.assertEqual(self.appel(model.load(TOKENS)), (self.attendu, 1))
+    def test_cli(self):
+        for plancher, code in ((None, 0), ('"knob-accent" = 90', 1)):
+            src = TOKENS.read_text()
+            if plancher:
+                src = "\n".join(plancher if x.startswith('"knob-accent"') else x for x in src.split("\n"))
+            with tempfile.TemporaryDirectory() as d:
+                p = Path(d) / "tokens.toml"
+                p.write_text(src)
+                r = subprocess.run([sys.executable, "-m", "dunei_theme.teintes", str(p)], cwd=RACINE, capture_output=True, text=True)
+            self.assertEqual(r.returncode, code, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

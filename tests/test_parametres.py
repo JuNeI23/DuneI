@@ -198,7 +198,7 @@ class CoquilleTest(EssaiCoque, unittest.TestCase):
         self.assertEqual((page["groupe"], page["libelle"], page["glyphe"], page["teinte"]),
                          ("Système", "Apparence", "preferences-desktop-theme", 6))
         self.assertTrue(page["composant"].endswith("/Apparence/PageApparence.qml"), page["composant"])
-        self.assertEqual([e["chemin"][1] for e in page["index"]], ["theme", "nuit", "fond", "mouvement"])
+        self.assertEqual([e["chemin"][1] for e in page["index"]], ["theme", "nuit", "fond", "accent", "intensite", "gris", "mouvement"])
         self.assertTrue(all(e["page"] == "apparence" and e["libelle"] and e["motsCles"] for e in page["index"]))
 
     def test_recherche_mixeur(self):
@@ -755,6 +755,150 @@ echo "{nom} $*" >> "{self.dir}/appels"
         time.sleep(1)
         self.assertTrue(self.page()["nuit"])
         self.assertEqual(json.loads((self.dir / "theme.json").read_text())["famille"], "thematisee")
+
+    def couleurs(self) -> dict:
+        """État des couleurs du fond (fonction couleursFond du banc), décodé. Dépendances : ipc."""
+        return json.loads(self.ipc("essai", "couleursFond"))
+
+    def attente_couleurs(self, condition, message: str) -> dict:
+        """Comme attente, sur l'état des couleurs du fond. Dépendances : couleurs."""
+        fin = time.monotonic() + DELAI
+        while time.monotonic() < fin:
+            c = self.couleurs()
+            if condition(c):
+                return c
+            time.sleep(0.05)
+        self.fail(f"{message}\n{c}\n{self.journal()}")
+
+    def ecrit(self, **attendu) -> None:
+        """Attend que theme.json porte exactement ces réglages de couleur. Erreurs : échec au délai. Dépendances : aucune."""
+        fin = time.monotonic() + DELAI
+        lu = None
+        while time.monotonic() < fin:
+            if (self.dir / "theme.json").exists():
+                lu = {k: v for k, v in json.loads((self.dir / "theme.json").read_text()).items() if k not in ("famille", "moment")}
+                if lu == attendu:
+                    return
+            time.sleep(0.05)
+        self.assertEqual(lu, attendu)
+
+    def test_couleurs_du_fond(self):
+        # Chaque geste écrit son réglage et garde les autres ; la teinte 55, hors des dix, est portée par le chevron, et
+        # la pastille de l'image n'existe pas sans teinte extraite.
+        jetons = json.loads((self.dir / "coque-tokens.json").read_text())
+        vifs, gris = jetons["nuancier"]["accent"]["nuit"]["vive"], jetons["nuancier"]["gris"]
+        c = self.couleurs()
+        self.assertEqual((c["accent"]["choisies"], c["accent"]["origine"], c["accent"]["couleurs"][1]), ([11], False, vifs[11]))
+        self.assertEqual((c["gris"]["valeur"], c["gris"]["choisies"], c["gris"]["couleurs"][0]), ("accent", [0], gris[11]))
+        self.assertEqual((c["intensite"], c["replie"]), (2, 1))
+        self.ipc("essai", "pastille", "nuancierAccent", "3")
+        self.attente_couleurs(lambda c: c["accent"]["choisies"] == [3] and c["gris"]["couleurs"][0] == gris[16], "accent choisi")
+        self.ecrit(teinte=80)
+        self.ipc("essai", "segmentIntensite", "0")
+        self.ecrit(teinte=80, intensite="sourde")
+        self.ipc("essai", "pastille", "nuancierGris", "7")
+        self.attente_couleurs(lambda c: c["gris"]["choisies"] == [7] and c["intensite"] == 0, "gris choisis")
+        self.ecrit(teinte=80, intensite="sourde", gris=235)
+        self.ipc("essai", "pastille", "nuancierGris", "0")
+        self.ecrit(teinte=80, intensite="sourde")
+        self.assertEqual([a.split(" ", 1)[1] for a in self.appels().splitlines()], ["teinte 80", "intensite sourde", "gris 235", "gris accent"])
+
+    def test_teinte_de_l_image(self):
+        # La pastille de l'image paraît avec la teinte extraite, et porte seule l'anneau quand elle est aussi l'une des dix.
+        (self.dir / "applique.json").write_text('{"fond": "k", "extraite": 235}', encoding="utf-8")
+        self.attente_couleurs(lambda c: c["accent"]["origine"], "pastille de l'image")
+        self.ipc("essai", "pastille", "nuancierAccent", "0")
+        self.attente_couleurs(lambda c: c["accent"]["choisies"] == [0], "accent de l'image")
+        self.ecrit(teinte=235)
+        (self.dir / "applique.json").unlink()
+        self.attente_couleurs(lambda c: not c["accent"]["origine"] and c["accent"]["choisies"] == [7], "teinte extraite perdue")
+
+    def test_rangee_sans_zone_morte(self):
+        # Chaque point de la rangée choisit une teinte : ni l'écart entre deux pastilles, ni le dessus, ni le dessous ne
+        # perdent un clic (recette du 29 décembre 2026 : 36 % seulement répondaient).
+        entendus, clics = self.ipc("essai", "balayageRangee").strip().split("/")
+        self.assertGreater(int(clics), 500)
+        self.assertEqual(entendus, clics)
+
+    def test_clics_rapides(self):
+        # Le dernier clic l'emporte et la pastille ne revient jamais sur un choix précédent.
+        for rang in (1, 4, 6, 9):
+            self.ipc("essai", "pastille", "nuancierAccent", str(rang))
+        fin = time.monotonic() + 1.5
+        while time.monotonic() < fin:
+            self.assertEqual(self.couleurs()["accent"]["choisies"], [9])
+        self.ecrit(teinte=305)
+
+    def test_reglages_simultanes(self):
+        # Trois réglages différents changés coup sur coup sont tous retenus.
+        self.ipc("essai", "pastille", "nuancierAccent", "2")
+        self.ipc("essai", "segmentIntensite", "1")
+        self.ipc("essai", "pastille", "nuancierGris", "5")
+        self.ecrit(teinte=50, intensite="douce", gris=155)
+
+    def test_grille(self):
+        # Le chevron déplie la grille, dont une case choisit toute teinte ; replié, elle n'existe plus.
+        haut = self.couleurs()["accent"]["hauteur"]
+        self.ipc("essai", "pastille", "nuancierAccent", "11")
+        self.attente_couleurs(lambda c: c["accent"]["rang"] == c["accent"]["anneau"] == 11 and c["accent"]["hauteur"] > haut + 60, "grille dépliée")
+        time.sleep(0.5)
+        self.ipc("essai", "caseTeinte", "nuancierAccent", "71")
+        self.attente_couleurs(lambda c: c["accent"]["rang"] == c["accent"]["anneau"] == 71 and c["accent"]["choisies"] == [11], "case choisie")
+        self.ecrit(teinte=355)
+        self.ipc("essai", "caseTeinte", "nuancierAccent", "0")
+        self.ecrit(teinte=0)
+        self.ipc("essai", "pastille", "nuancierAccent", "11")
+        self.attente_couleurs(lambda c: c["accent"]["rang"] is None and c["accent"]["hauteur"] == haut, "grille repliée")
+
+    def test_anneau_des_gris(self):
+        # Des gris qui suivent l'accent n'ont pas de case choisie ; l'anneau rejoint la première case qu'ils prennent.
+        self.ipc("essai", "pastille", "nuancierGris", "11")
+        self.attente_couleurs(lambda c: c["gris"]["rang"] == -1, "grille des gris sans choix")
+        self.ipc("essai", "pastille", "nuancierGris", "7")
+        self.attente_couleurs(lambda c: c["gris"]["rang"] == c["gris"]["anneau"] == 47, "anneau posé")
+
+    def test_gris_replies_avec_la_nuit_neutre(self):
+        # Nuit neutre : la rangée se replie et sa valeur est gardée.
+        self.ipc("essai", "pastille", "nuancierGris", "7")
+        self.ecrit(gris=235)
+        self.ipc("essai", "presser", "interrupteurNuit")
+        self.attente_couleurs(lambda c: c["replie"] == 0 and c["gris"]["valeur"] == 235, "gris repliés")
+        self.ipc("essai", "presser", "interrupteurNuit")
+        self.attente_couleurs(lambda c: c["replie"] == 1 and c["gris"]["choisies"] == [7], "gris rendus")
+
+    def test_couleur_refusee(self):
+        # Une commande en échec rend la pastille et le segment à l'état réel.
+        (self.dir / "panne").touch()
+        self.ipc("essai", "pastille", "nuancierAccent", "3")
+        self.ipc("essai", "segmentIntensite", "0")
+        self.attente_couleurs(lambda c: c["accent"]["choisies"] == [11] and c["intensite"] == 2, "état réel rendu")
+        self.attendre("a échoué (1)", 2)
+
+    def test_jetons_sans_nuancier(self):
+        # Avec des jetons antérieurs à L4-11, les trois rangées manquent et la page ne se plaint de rien (tearDown).
+        d = json.loads((self.dir / "coque-tokens.json").read_text())
+        del d["nuancier"], d["intensites"]
+        (self.dir / "coque-tokens.json").write_text(json.dumps(d), encoding="utf-8")
+        self.attente_couleurs(lambda c: c["replie"] == 0, "gris absents")
+
+    def test_clavier_des_couleurs(self):
+        # Les flèches parcourent la rangée ; dans la grille, elles vont d'une case ou d'une ligne à l'autre, sans boucle.
+        self.ipc("essai", "entrerNuancier", "nuancierAccent", "false")
+        self.attente_couleurs(lambda c: c["accent"]["curseurs"] == [1], "curseur sur la première teinte")
+        self.ipc("essai", "touche", "droite")
+        self.attente_couleurs(lambda c: c["accent"]["curseurs"] == [2], "curseur sur la deuxième")
+        self.ipc("essai", "touche", "entree")
+        self.ecrit(teinte=50)
+        self.ipc("essai", "pastille", "nuancierAccent", "11")
+        self.attente_couleurs(lambda c: c["accent"]["rang"] == 10, "grille dépliée")
+        self.ipc("essai", "entrerNuancier", "nuancierAccent", "true")
+        c = self.attente_couleurs(lambda c: c["accent"]["grille"], "curseur sur la grille")
+        self.assertEqual((c["accent"]["vise"], c["accent"]["curseurs"]), (10, []))
+        for touche, vise in (("bas", 34), ("droite", 35), ("bas", 59), ("bas", 59), ("haut", 35)):
+            self.ipc("essai", "touche", touche)
+            self.assertEqual(self.couleurs()["accent"]["vise"], vise)
+        self.ipc("essai", "touche", "entree")
+        self.ecrit(teinte=175)
 
     def test_clavier(self):
         # Les flèches passent d'une vignette à l'autre, Entrée choisit ; un seul curseur à la fois.

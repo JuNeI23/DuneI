@@ -2,19 +2,23 @@
 
 Une fenêtre ouverte relit la palette à chaud, mais jamais les fichiers de thème : elle cherche, parmi ceux chargés à son
 démarrage, celui dont le fond et la sélection valent exactement ceux de la palette. DuneI pose donc d'avance un thème par
-couple famille × moment et par teinte permise. Les noms de clés sont ceux de KSyntaxHighlighting 6.
+couple famille × moment et par teinte. Un réglage particulier (intensité ou gris choisis à la main, L4-11) reçoit le sien
+du service de thème, quand un fond d'écran le retient : les poser tous d'avance en demanderait des dizaines de milliers. Les noms de clés sont ceux de KSyntaxHighlighting 6.
 """
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from collections.abc import Iterable
 
 from ..color import to_hex
 from ..model import accent_muet, resolve, theme_data, themes
-from ..teintes import valides
+from ..reglage import Reglage
+from ..teintes import toutes
 
+DOSSIER = ("org.kde.syntax-highlighting", "themes")   # sous $XDG_DATA_HOME
 PREFIXE = "dunei-"
+PREFIXE_FOND = "dunei-fond-"   # thèmes écrits par le service ; make install n'y touche pas
 REVISION = 1
 
 # Style de texte → indice dans la palette catégorielle, dont les décalages gardent 30° entre deux couleurs (bible).
@@ -66,12 +70,28 @@ def emit(model: dict, nom: str) -> str:
                       ensure_ascii=False, indent=1) + "\n"
 
 
-def jeu(data: dict, memoire: Path | None = None) -> dict[str, str]:
+def jeu(data: dict) -> dict[str, str]:
     """Tous les thèmes de coloration que le fond d'écran peut demander.
 
-    Entrées : data — TOML brut ; memoire — cache facultatif des teintes permises (teintes.valides).
-    Sortie : {nom de fichier : contenu}, un par couple famille × moment et par teinte permise.
-    Erreurs : celles de resolve et d'emit. Dépendances : model.themes, model.theme_data, teintes.valides.
+    Entrée : data — TOML brut.
+    Sortie : {nom de fichier : contenu}, un par couple famille × moment et par teinte.
+    Erreurs : celles de resolve et d'emit. Dépendances : model.themes, model.theme_data, teintes.toutes.
     """
     return {f"{PREFIXE}{f}-{m}-{t:03}.theme": emit(resolve(theme_data(data, f, m), t), f"DuneI {f} {m} {t:03}")
-            for f, m in themes(data) for t in valides(data, memoire)}
+            for f, m in themes(data) for t in toutes(data)}
+
+
+def particuliers(data: dict, reglages: Iterable[Reglage]) -> dict[str, str]:
+    """Thèmes de coloration des réglages que jeu ne couvre pas.
+
+    Entrées : data — TOML brut ; reglages — réglages valides, doublons et réglages par défaut admis.
+    Sortie : {nom de fichier : contenu}, un par couple famille × moment et par réglage dont l'intensité ou les gris ne
+             sont pas ceux par défaut. Erreurs : celles de resolve et d'emit.
+    Dépendances : model.themes, model.theme_data, reglage.Reglage.
+    """
+    out = {}
+    for r in {r for r in reglages if r != Reglage(r.teinte)}:
+        suite = f"{r.teinte:03}-{r.intensite}-" + ("accent" if r.gris is None else f"{r.gris:03}")
+        for f, m in themes(data):
+            out[f"{PREFIXE_FOND}{f}-{m}-{suite}.theme"] = emit(resolve(theme_data(data, f, m), *r), f"DuneI {f} {m} {suite}")
+    return out

@@ -143,17 +143,18 @@ def emit(model: dict, moment: str) -> str:
                       ensure_ascii=False, indent=1) + "\n"
 
 
-def jeu(data: dict, famille: str, teinte: int) -> dict[str, str]:
-    """Les deux thèmes d'une famille à une teinte.
+def jeu(data: dict, famille: str, *reglage) -> dict[str, str]:
+    """Les deux thèmes d'une famille à un réglage.
 
-    Entrées : data — TOML brut ; famille — famille active ; teinte — teinte voulue.
+    Entrées : data — TOML brut ; famille — famille active ; reglage — teinte, puis
+              intensité et gris facultatifs, dans l'ordre de model.resolve (un Reglage déplié convient).
     Sortie : {moment : JSON du thème}. Un moment que la famille n'offre pas vient de la première famille qui l'offre.
     Erreurs : celles de resolve et d'emit ; StopIteration si aucune famille n'offre un moment.
     Dépendances : model.themes, model.theme_data, model.resolve, emit.
     """
     permis = themes(data)
     choix = {m: famille if (famille, m) in permis else next(f for f, n in permis if n == m) for m in NOMS}
-    return {m: emit(resolve(theme_data(data, f, m), teinte), m) for m, f in choix.items()}
+    return {m: emit(resolve(theme_data(data, f, m), *reglage), m) for m, f in choix.items()}
 
 
 def paquet(textes: dict[str, str]) -> bytes:

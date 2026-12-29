@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import hashlib
 import json
 import logging
@@ -23,7 +25,6 @@ class Chemins:
     Champs : theme, bureau, coque_dir (réglages, sous XDG_CONFIG_HOME/dunei) ; teintes, proposition, applique,
              verrou (état, sous XDG_STATE_HOME/dunei ; le verrou est theme.verrou, car dunei/verrou/ est
              le dossier d'état de l'écran de verrouillage) ; data_dir (XDG_DATA_HOME, thèmes GTK3 dessous) ;
-             permises (état : teintes-permises.json, mémoire des teintes permises, voir teintes.valides) ;
              code (thèmes de l'extension de Code - OSS, que Code range sous $HOME ; absent si elle n'est pas posée).
     """
 
@@ -35,7 +36,6 @@ class Chemins:
     applique: Path
     verrou: Path
     data_dir: Path
-    permises: Path
     code: Path
 
     @classmethod
@@ -51,8 +51,7 @@ class Chemins:
         etat = Path(env.get("XDG_STATE_HOME") or f"{env['HOME']}/.local/state") / "dunei"
         return cls(conf / "theme.json", conf / "bureau.json", conf, etat / "teintes.json",
                    etat / "proposition.json", etat / "applique.json", etat / "theme.verrou",
-                   Path(env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"), etat / "teintes-permises.json",
-                   Path(env.get("HOME") or os.path.expanduser("~")) / ".vscode-oss/extensions" / DOSSIER / "themes")
+                   Path(env.get("XDG_DATA_HOME") or f"{env['HOME']}/.local/share"), Path(env.get("HOME") or os.path.expanduser("~")) / ".vscode-oss/extensions" / DOSSIER / "themes")
 
 
 def empreinte_fichier(p: Path) -> str:
@@ -116,6 +115,22 @@ def ecrire_atomique(p: Path, texte: str) -> bool:
         Path(tmp).unlink(missing_ok=True)
         raise
     return True
+
+
+@contextlib.contextmanager
+def verrou_theme(ch: Chemins):
+    """Réserve theme.json le temps d'un bloc, par le verrou que dunei-theme pose sur le même dossier (L4-11).
+
+    Entrée : ch — chemins ; le dossier est créé s'il manque. Sortie : aucune ; le verrou est rendu en fin de bloc.
+    Erreurs : OSError si le dossier ne s'ouvre pas. Dépendances : fcntl.flock.
+    """
+    ch.theme.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(ch.theme.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def supprimer(p: Path) -> None:

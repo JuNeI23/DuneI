@@ -14,7 +14,8 @@ from dunei_theme.appliquer import recharges
 from dunei_theme.appliquer.etat import Chemins
 from dunei_theme.appliquer.recharges import recharger
 from dunei_theme.appliquer.sorties import calculer, fusionner_ini
-from dunei_theme.teintes import valides
+from dunei_theme.reglage import Reglage
+from dunei_theme.teintes import toutes
 
 TOKENS = Path(__file__).resolve().parent.parent / "tokens.toml"
 TOUT = {"hyprland", "gtk3", "gtk4", "kde", "kitty"}
@@ -50,7 +51,7 @@ class TestSorties(unittest.TestCase):
     def rendre(self, f, m, tmp, teinte=None):
         home = Path(tmp)
         xdg = Chemins.depuis_env({"HOME": str(home)})
-        return calculer(self.data, f, m, teinte or valides(self.data)[0], xdg, "A"), home
+        return calculer(self.data, f, m, Reglage(teinte or toutes(self.data)[0]), xdg, "A"), home
 
     def test_sorties_trois_themes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -68,16 +69,14 @@ class TestSorties(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             xdg = Chemins.depuis_env({"HOME": tmp, "XDG_DATA_HOME": tmp + "/d", "XDG_CONFIG_HOME": tmp + "/c"})
             ch = {(s.cible, s.chemin.name): s.chemin for s in
-                  calculer(self.data, "dominante", "jour", valides(self.data)[0], xdg, "B")}
+                  calculer(self.data, "dominante", "jour", Reglage(toutes(self.data)[0]), xdg, "B")}
             self.assertEqual(ch["gtk3", "gtk.css"], Path(tmp) / "d/themes/DuneI-B/gtk-3.0/gtk.css")
             self.assertEqual(ch["kde", "kdeglobals"], Path(tmp) / "c/kdeglobals")
             self.assertEqual(Chemins.depuis_env({"HOME": "/h", "XDG_DATA_HOME": ""}).data_dir, Path("/h/.local/share"))
 
-    def test_teinte_interdite_valueerror(self):
-        interdites = [t for t in range(360) if t not in valides(self.data)]
-        self.assertTrue(interdites)
+    def test_teinte_inconnue_valueerror(self):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
-            self.rendre("dominante", "jour", tmp, interdites[0])
+            self.rendre("dominante", "jour", tmp, 37)
 
     def test_fusion_garde_lignes_utilisateur(self):
         existant = "# mon réglage\n[KDE]\nwidgetStyle=Breeze\n\n[General]\nColorScheme=Autre\nmaCle=1\n# fin\n"
@@ -97,7 +96,7 @@ class TestIconesGtk(unittest.TestCase):
 
     def test_dossiers_a_l_accent(self):
         """Chaque dossier prend l'accent du modèle, inode-directory reprend « folder », une image absente est omise."""
-        m = model.resolve(model.theme_data(self.data, "dominante", "jour"), valides(self.data)[0])
+        m = model.resolve(model.theme_data(self.data, "dominante", "jour"), toutes(self.data)[0])
         with tempfile.TemporaryDirectory() as tmp:
             for n in ("folder", "folder-music"):
                 (Path(tmp) / f"{n}.svg").write_text(SVG)
@@ -108,13 +107,13 @@ class TestIconesGtk(unittest.TestCase):
 
     def test_sans_breeze(self):
         """Sans Breeze, aucun thème n'est écrit."""
-        m = model.resolve(model.theme_data(self.data, "dominante", "jour"), valides(self.data)[0])
+        m = model.resolve(model.theme_data(self.data, "dominante", "jour"), toutes(self.data)[0])
         self.assertEqual(icones_gtk.emettre(m, "X", Path("/absent")), {})
 
     def test_sorties_dans_l_emplacement(self):
         """Les fichiers vont sous data_dir/icons, dans l'emplacement alterné."""
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(icones_gtk, "emettre", lambda m, nom: {"index.theme": nom}):
-            s = calculer(self.data, "dominante", "nuit", valides(self.data)[0], Chemins.depuis_env({"HOME": tmp}), "B")[-1]
+            s = calculer(self.data, "dominante", "nuit", Reglage(toutes(self.data)[0]), Chemins.depuis_env({"HOME": tmp}), "B")[-1]
         self.assertEqual((s.cible, s.chemin, s.texte),
                          ("icones", Path(tmp) / ".local/share/icons/DuneI-GTK-B/index.theme", "DuneI-GTK-B"))
 
@@ -140,7 +139,7 @@ class TestFusionOctets(unittest.TestCase):
             xdg = Chemins.depuis_env({"HOME": tmp})
             (Path(tmp) / ".config").mkdir()
             (Path(tmp) / ".config/kdeglobals").write_bytes(b"# mien\r\n[Etranger]\r\nk=v\r\n")
-            kde = next(s for s in calculer(data, "dominante", "nuit", valides(data)[0], xdg, "A") if s.cible == "kde")
+            kde = next(s for s in calculer(data, "dominante", "nuit", Reglage(toutes(data)[0]), xdg, "A") if s.cible == "kde")
             self.assertTrue(kde.texte.startswith("# mien\r\n[Etranger]\r\nk=v\r\n"))
 
 

@@ -17,9 +17,10 @@ import Quickshell.Io
 // Entrées : DUNEI_TOKENS_DIR (dossier redirigé, pour la planche et les essais), sinon
 //           $XDG_CONFIG_HOME/dunei, sinon $HOME/.config/dunei ; dans ce dossier, theme.json
 //           {famille, moment}, facultatif, bureau.json {origine, fond, image}, facultatif, et mouvement.json
-//           {reduit}, facultatif, écrit par dunei-mouvement.
-// Sorties : dir, ready, famille, moment, tokens et ses raccourcis par groupe (pastilles, knob, controls et glass
-//           compris), bureau (jetons du bureau), imageBureau (image du bureau, "" si absente), bureauLu (vrai dès la
+//           {reduit}, facultatif, écrit par dunei-mouvement. applique.json, facultatif, écrit par le service de thème dans
+//           DUNEI_ETAT_DIR, sinon $XDG_STATE_HOME/dunei, sinon $HOME/.local/state/dunei.
+// Sorties : dir, dirEtat, reglage, nuancier et teinteExtraite (couleurs du fond d'écran), ready, famille, moment,
+//           tokens et ses raccourcis par groupe (pastilles, knob, controls et glass compris), bureau (jetons du bureau), imageBureau (image du bureau, "" si absente), bureauLu (vrai dès la
 //           première lecture de bureau.json, même absent ou invalide), fondPublie (fond publié par le calque du fond
 //           d'écran, null par défaut, prioritaire sur celui du fichier),
 //           texteBureau, texteBureauSurvol, density (confortable), motion, mouvementReduit (vrai si mouvement.json le demande),
@@ -35,6 +36,9 @@ Singleton {
 
     readonly property string dir: Quickshell.env("DUNEI_TOKENS_DIR")
         || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/dunei"
+    // Dossier de l'état persistant, où le service de thème écrit applique.json.
+    readonly property string dirEtat: Quickshell.env("DUNEI_ETAT_DIR")
+        || (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dunei"
     // Schéma de coque-tokens.json que cette coque sait lire ; un autre numéro est refusé (L2-26).
     readonly property int schema: 1
     property var tokens: null
@@ -55,6 +59,19 @@ Singleton {
     // défaut. famille est celle qui s'applique ; l'écart ne dure que le jour, et la nuit suivante la rend (L2-52).
     readonly property string familleVoulue: brut?.familles.includes(choix?.famille) ? choix.famille : brut?.defaut.famille ?? ""
     readonly property string moment: _moment
+    // Couleurs du fond d'écran (L4-11) : reglage, les trois réglages en vigueur, lus dans theme.json et complétés par
+    // leurs défauts ({teinte, intensite, gris}, gris null quand ils suivent l'accent) ; une valeur inconnue du fichier
+    // vaut son défaut, comme une clé absente. nuancier, les couleurs des pastilles, rangées comme brut.teintes
+    // ({accent: {moment: {intensité: […]}}, gris: […]}). teinteExtraite, la teinte de l'image du fond, ou null.
+    readonly property var reglage: ({
+        teinte: connue(choix?.teinte) ? choix.teinte : brut?.hue ?? 0,
+        intensite: brut?.intensites?.includes(choix?.intensite) ? choix.intensite : "vive",
+        gris: connue(choix?.gris) ? choix.gris : null
+    })
+    readonly property var nuancier: tokens?.nuancier
+    // Brute, car applique.json peut être lu avant les jetons qui la valident.
+    property var _extraite: null
+    readonly property var teinteExtraite: connue(_extraite) ? _extraite : null
     // ready est posé par affectation, après celle des données, dans chaque onParsed : lié directement à tokens,
     // il pouvait changer pendant la notification de tokensChanged avant que les raccourcis ci-dessous ne soient
     // réévalués, et un consommateur réagissant à readyChanged lisait alors Theme.color indéfini.
@@ -207,6 +224,10 @@ Singleton {
         return "file://" + dir + "/" + nom
     }
 
+    // connue — dit si une valeur est une teinte des jetons. Entrée : t, de tout type. Sortie : booléen, faux sans jetons.
+    // Erreurs : aucune. Dépendances : brut.
+    function connue(t) { return brut?.teintes.includes(t) ?? false }
+
     // composer — construit la vue du thème actif et la publie d'un bloc.
     // Rôle : choisit la branche themes[famille][moment] désignée par choix, ou le défaut des tokens si choix est
     //        nul ou nomme une famille ou un moment que les tokens ne déclarent pas. Un couple connu mais retiré
@@ -347,6 +368,17 @@ Singleton {
         suite: "mouvement normal appliqué"
         onParsed: data => root.mouvementReduit = data.reduit === true
         onRejected: root.mouvementReduit = false
+    }
+
+    // L'état du service de thème : absent, invalide ou antérieur à L4-11, il ne donne pas de teinte extraite.
+    Source {
+        name: "applique.json"
+        path: root.dirEtat + "/" + name
+        keys: ["fond"]
+        optional: true
+        suite: "teinte du fond d'écran inconnue"
+        onParsed: data => root._extraite = data.extraite ?? null
+        onRejected: root._extraite = null
     }
 
     // Le fond du bureau : absent, illisible ou sans fond #rrggbb, il vaut celui des jetons.

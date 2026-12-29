@@ -110,7 +110,8 @@ class ServiceTest(unittest.TestCase):
         self.assertTrue(any(a.startswith("gdbus emit") for a in appels))
         a = self.applique()
         self.assertEqual((a["fond"], a["emplacement_gtk3"]), ("theme", "B"))
-        self.assertEqual(set(a), {"empreinte", "empreinte_theme", "fond", "theme", "emplacement_gtk3"})
+        self.assertEqual(set(a), {"empreinte", "empreinte_theme", "fond", "theme", "emplacement_gtk3", "extraite"})
+        self.assertIsNone(a["extraite"])
         self.assertFalse((self.conf / "dunei/theme.json").exists())  # point de relecture 4
 
     def test_second_tour_identique_rien(self):
@@ -210,7 +211,7 @@ class ServiceTest(unittest.TestCase):
         attendu = to_hex(model.resolve(model.theme_data(data, *model.defaut(data)), prop["teinte"])["accent"])
         self.assertEqual(prop["accent"], attendu)
         self.assertRegex(prop["accent"], r"^#[0-9a-f]{6}$")
-        self.assertEqual(self.applique()["fond"], cle)
+        self.assertEqual((self.applique()["fond"], self.applique()["extraite"]), (cle, prop["teinte"]))
         self.assertFalse((self.conf / "dunei/theme.json").exists())
         self.assertTrue((self.conf / CIBLES[0]).exists())
 
@@ -300,8 +301,9 @@ class ServiceTest(unittest.TestCase):
         from dunei_theme import model
         from dunei_theme.appliquer.etat import Chemins
         from dunei_theme.appliquer.sorties import calculer
+        from dunei_theme.reglage import Reglage
         ch = Chemins.depuis_env({"HOME": str(self.home)})
-        return {s.cible: s.texte for s in calculer(model.load(ROOT / "tokens.toml"), famille, moment, teinte, ch, "A")
+        return {s.cible: s.texte for s in calculer(model.load(ROOT / "tokens.toml"), famille, moment, Reglage(teinte), ch, "A")
                 if s.chemin.name != "index.theme"}
 
     def test_couple_retire_replie_comme_dunei_theme(self):
@@ -345,16 +347,134 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.applique()["emplacement_gtk3"], "B")
         self.assertEqual(self.appels().count("gsettings set org.gnome.desktop.interface gtk-theme DuneI-B"), 2)
 
-    def test_teinte_interdite_main_rien_ecrit(self):
-        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 10})
+    def test_teinte_inconnue_main_rien_ecrit(self):
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 37})
         code, err = self.servir()
         self.assertEqual(code, 0, err)
-        self.assertIn("10", err)
+        self.assertIn("37", err)
         self.assertEqual(self.appels(), [])
         self.assertFalse((self.conf / CIBLES[0]).exists())
         self.assertFalse((self.etat / "applique.json").exists())
         self.assertFalse((self.etat / "teintes.json").exists())
-        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text())["teinte"], 10)
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text())["teinte"], 37)
+
+    def test_reglages_invalides_rien_applique(self):
+        """Une intensité ou des gris inconnus dans theme.json : rien n'est écrit et le journal nomme la valeur."""
+        for r, nom in (({"intensite": "forte"}, "forte"), ({"gris": 37}, "37"), ({"gris": "bleu"}, "bleu"),
+                       ({"intensite": ["vive"]}, "vive")):
+            with self.subTest(r=r):
+                self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", **r})
+                code, err = self.servir()
+                self.assertEqual(code, 0, err)
+                self.assertIn(nom, err)
+                self.assertNotIn("Traceback", err)
+                self.assertFalse((self.conf / CIBLES[0]).exists())
+                self.assertFalse((self.etat / "applique.json").exists())
+
+    def test_deux_fonds_gardent_leurs_trois_reglages(self):
+        """Aller et retour entre deux images : theme.json reprend l'accent, l'intensité et les gris de chacune."""
+        from PIL import Image
+        reglages = {"a": {"teinte": 90, "intensite": "douce", "gris": 250}, "b": {"teinte": 200}}
+        bureaux = {}
+        for nom, couleur in (("a", (40, 90, 200)), ("b", (200, 60, 40))):
+            Image.new("RGB", (64, 64), couleur).save(self.home / f"{nom}.png")
+            bureaux[nom] = {"origine": "fond", "fond": "#000000", "image": str(self.home / f"{nom}.png")}
+        base = {"famille": "thematisee", "moment": "nuit"}
+        for nom in "ab":  # un fond nouveau, puis la réponse à sa proposition
+            self.ecrire("bureau.json", bureaux[nom])
+            self.assertEqual(self.servir()[0], 0)
+            self.ecrire("theme.json", {**base, **reglages[nom]})
+            self.assertEqual(self.servir()[0], 0)
+            self.assertFalse((self.etat / "proposition.json").exists())
+        for nom in "ab":
+            self.ecrire("bureau.json", bureaux[nom])
+            code, err = self.servir()
+            self.assertEqual(code, 0, err)
+            self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()), {**base, **reglages[nom]})
+            self.assertIsInstance(self.applique()["extraite"], int)
+
+    def test_themes_de_kwrite_des_reglages_particuliers(self):
+        """Le service pose les thèmes du réglage en vigueur et de ceux des autres fonds, et retire ceux qui ne servent plus."""
+        dossier = self.home / ".local/share/org.kde.syntax-highlighting/themes"
+        dossier.mkdir(parents=True)
+        for n in ("dunei-fond-perime.theme", "dunei-dominante-nuit-055.theme", "perso.theme"):
+            (dossier / n).write_text("{}")
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes.json").write_text(json.dumps({"autre": {"teinte": 90, "gris": 250, "chemin": None},
+                                                            "faux": {"teinte": 37}, "vieux": {"teinte": 20}}))
+        (self.etat / "applique.json").write_text('{"fond": "theme"}')  # même fond : le réglage de theme.json vaut
+        self.ecrire("theme.json", {"famille": "thematisee", "moment": "nuit", "teinte": 200, "intensite": "douce"})
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertEqual({f.name for f in dossier.iterdir()}, {"dunei-dominante-nuit-055.theme", "perso.theme"} | {
+            f"dunei-fond-{t}-{r}.theme" for t in ("thematisee-nuit", "dominante-nuit", "dominante-jour")
+            for r in ("200-douce-accent", "090-vive-250")})
+        self.ecrire("theme.json", {"famille": "thematisee", "moment": "nuit", "teinte": 200})
+        self.assertEqual(self.servir()[0], 0)
+        self.assertEqual(len(list(dossier.glob("dunei-fond-*"))), 3)
+
+    def test_choix_fait_pendant_l_extraction(self):
+        """Le moment changé pendant que le service extrait la teinte d'un fond connu n'est pas effacé par son écriture : le
+        tour s'arrête, et le suivant pose le réglage du fond sur le nouveau moment."""
+        sys.path.insert(0, str(ROOT))
+        from dunei_theme import hue, model
+        from dunei_theme.appliquer import __main__ as service
+        from dunei_theme.appliquer.etat import Chemins, empreinte_entrees
+        _, cle = self.fond_image()
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes.json").write_text(json.dumps({cle: {"teinte": 120, "chemin": None}}))
+        base = {"famille": "thematisee", "moment": "nuit", "teinte": 20}
+        self.ecrire("theme.json", base)
+        vraie = hue.from_image
+
+        def lente(*a):
+            """Extraction pendant laquelle JuneI passe au jour."""
+            self.ecrire("theme.json", {**base, "moment": "jour"})
+            return vraie(*a)
+        ch = Chemins.depuis_env(self.env)
+        with mock.patch.object(hue, "from_image", lente):
+            service.tour(ch, model.load(ROOT / "tokens.toml"), empreinte_entrees(ch), self.env)
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()), {**base, "moment": "jour"})
+        self.assertEqual(self.servir()[0], 0)
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()), {**base, "moment": "jour", "teinte": 120})
+
+    def test_choix_enchaines_au_dela_de_la_garde(self):
+        """La garde ne compte que les tours où le service écrit theme.json : quinze choix enchaînés sont tous suivis."""
+        sys.path.insert(0, str(ROOT))
+        from dunei_theme.appliquer import __main__ as service
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
+        vus = []
+
+        def tour(ch, data, emp, env):
+            """Tour factice pendant lequel un choix de plus arrive, quinze fois."""
+            vus.append(json.loads(ch.theme.read_text()).get("teinte"))
+            if len(vus) <= 15:
+                self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 5 * len(vus)})
+            return False
+        with mock.patch.object(service, "tour", tour):
+            self.assertEqual(service.main(self.env), 0)
+        self.assertEqual(vus[-1], 75)
+        vus.clear()
+        with mock.patch.object(service, "tour", lambda *a: tour(*a) or True):
+            service.main(self.env)
+        self.assertEqual(len(vus), service.TOURS_MAX)
+
+    def test_entree_memorisee_invalide_reproposee(self):
+        """Une entrée de teintes.json aux valeurs inconnues est notée puis traitée comme un fond nouveau."""
+        _, cle = self.fond_image()
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes.json").write_text(json.dumps({cle: {"teinte": 200, "intensite": "forte", "chemin": None}}))
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertIn("forte", err)
+        self.assertTrue((self.etat / "proposition.json").exists())
+
+    def test_cache_des_teintes_permises_retire(self):
+        """Le cache laissé par les versions antérieures à L4-11 disparaît au premier passage."""
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes-permises.json").write_text("{}")
+        self.assertEqual(self.servir()[0], 0)
+        self.assertFalse((self.etat / "teintes-permises.json").exists())
 
     def test_dossier_verrou_de_l_ecran_ignore(self):
         (self.etat / "verrou").mkdir(parents=True)  # dossier d'état de l'écran de verrouillage

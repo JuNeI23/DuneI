@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 
 from .color import Oklch, compose, oklch
+from .reglage import INTENSITE, Reglage
 
 
 def load(src: Path) -> dict:
@@ -123,30 +124,43 @@ def bureaux(raw: dict) -> int:
     return n
 
 
-def resolve(data: dict, hue_override: float | None = None) -> dict:
-    """Résolution — applique les deux variables du thème à l'échelle invariante.
+def accent_plein(data: dict, teinte: float, intensite: str) -> Oklch:
+    """Accent de remplissage, sans résoudre le reste du thème : le nuancier en demande des centaines (L4-11).
 
-    Entrées : data — TOML brut ; hue_override — teinte simulée (sans toucher la source).
-    Sortie : modèle {hue, ramp, roles, elevation, accent, accent_standalone, accent_discret, on_accent,
+    Entrées : data — TOML brut, ou données d'un thème (theme_data) ; teinte — en degrés ; intensite — nom d'une entrée de
+              [intensites]. Sortie : la couleur que resolve range sous « accent ».
+    Erreurs : KeyError si une section ou l'intensité manque ; IndexError si l'échelon n'existe pas. Dépendances : color.oklch.
+    """
+    acc, th = data["accent"], data["theme"]
+    return oklch(acc.get("fill_lightness", data["lightness"]["steps"][acc["fill_step"]]),
+                 th["accent_chroma"] * data["intensites"][intensite], teinte, th["chroma_ceiling"])
+
+
+def resolve(data: dict, teinte: float | None = None, intensite: str = INTENSITE, gris: float | None = None) -> dict:
+    """Résolution — applique les trois variables du thème à l'échelle invariante.
+
+    Entrées : data — TOML brut ; teinte — teinte de l'accent (None : theme.hue) ; intensite — nom d'une
+             entrée de [intensites], facteur de la seule chroma d'accent ; gris — teinte des gris (None : celle de l'accent).
+             Un Reglage déplié (*reglage) donne les trois.
+    Sortie : modèle {hue, reglage, ramp, roles, elevation, accent, accent_standalone, accent_discret, on_accent,
              categorical, semantic, knob, raw}, couleurs de type Oklch.
              Quand controls.off_fill_opacity dépasse 0, roles["control-off"] est text-primary à cette opacité composé
              sur surface-raised, le pixel qu'affiche la coque.
-    Erreurs : KeyError si une section attendue manque dans le TOML ;
+    Erreurs : KeyError si une section attendue manque dans le TOML ou si l'intensité est inconnue ;
               IndexError si un échelon dépasse l'échelle de luminosité.
-    Dépendances : color.Oklch, color.oklch, color.compose.
+    Dépendances : color.Oklch, color.oklch, color.compose, accent_plein.
     """
-    th = dict(data["theme"])
-    if hue_override is not None:
-        th["hue"] = hue_override % 360
-
-    hue, ceiling, scale = th["hue"], th["chroma_ceiling"], th["chroma_scale"]
+    th = data["theme"]
+    hue = th["hue"] if teinte is None else teinte % 360
+    hue_gris = hue if gris is None else gris % 360
+    ceiling, force = th["chroma_ceiling"], data["intensites"][intensite]
     steps, acc, cat = data["lightness"]["steps"], data["accent"], data["categorical"]
 
     # Neutres : chroma majoré sous L 0.45, la perception y est plus faible.
     # neutral_profile (facultatif) remplace ce facteur échelon par échelon ; il doit avoir autant de facteurs que
     # d'échelons, sinon zip(strict=True) lève ValueError.
     profil = data["lightness"].get("neutral_profile") or [th["dark_chroma_boost"] if l < 0.45 else 1 for l in steps]
-    ramp = [oklch(l, th["neutral_chroma"] * scale * f, hue, ceiling) for l, f in zip(steps, profil, strict=True)]
+    ramp = [oklch(l, th["neutral_chroma"] * f, hue_gris, ceiling) for l, f in zip(steps, profil, strict=True)]
 
     def accent(step, lightness=None, chroma_ratio=1.0):
         """Accent à un échelon de l'échelle de luminosité, ou à une luminosité explicite.
@@ -157,7 +171,7 @@ def resolve(data: dict, hue_override: float | None = None) -> dict:
         Erreurs : IndexError si l'échelon n'existe pas. Dépendances : color.oklch.
         """
         return oklch(steps[step] if lightness is None else lightness,
-                     th["accent_chroma"] * scale * chroma_ratio, hue, ceiling)
+                     th["accent_chroma"] * force * chroma_ratio, hue, ceiling)
 
     roles = {name: ramp[i] for name, i in data["roles"].items()}
     # Piste éteinte translucide (le jour) : le rôle opaque est text-primary à cette opacité posé sur surface-raised, le
@@ -166,21 +180,22 @@ def resolve(data: dict, hue_override: float | None = None) -> dict:
         roles["control-off"] = compose(roles["text-primary"], opacite, roles["surface-raised"])
     kn = data["knob"]
     # Une luminosité explicite l'emporte sur le rôle : un moment surcharge ainsi le rôle de la base sans pouvoir le retirer.
-    knob = oklch(kn["lightness"], 0, hue, ceiling) if "lightness" in kn else roles[kn["role"]]
+    knob = oklch(kn["lightness"], 0, hue_gris, ceiling) if "lightness" in kn else roles[kn["role"]]
 
     return {
         "hue": hue,
+        "reglage": Reglage(hue, intensite, hue_gris),
         "ramp": ramp,
         "roles": roles,
         "elevation": {name: ramp[lvl["step"]] for name, lvl in data["elevation"].items()},
-        "accent": accent(acc["fill_step"], acc.get("fill_lightness")),
+        "accent": accent_plein(data, hue, intensite),
         "accent_standalone": accent(acc["standalone_step"], acc.get("standalone_lightness")),
         "accent_discret": accent(acc["standalone_step"], acc["discret_lightness"], acc["discret_chroma_ratio"]),
         "knob": knob,
         "on_accent": oklch(acc["on_lightness"], acc["on_chroma"], hue, ceiling),
-        "categorical": [oklch(cat.get("lightness", steps[cat["lightness_step"]]), cat["chroma"] * scale, (hue + off) % 360, ceiling)
+        "categorical": [oklch(cat.get("lightness", steps[cat["lightness_step"]]), cat["chroma"], (hue + off) % 360, ceiling)
                         for off in cat["hue_offsets"]],
-        # Hors moteur de thème : ni teinte, ni chroma_scale, ni plafond. Le rabattement
+        # Hors moteur de thème : ni teinte, ni intensité, ni plafond. Le rabattement
         # dans le gamut se fait à la conversion. On ne garde que les couleurs.
         "semantic": {k: Oklch(**v) for k, v in data["semantic"].items() if isinstance(v, dict)},
         "raw": data,

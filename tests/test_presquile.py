@@ -1319,7 +1319,7 @@ class EncocheTest(PresquileIpc, unittest.TestCase):
 class PropositionTest(PresquileIpc, unittest.TestCase):
     """Proposition de la teinte du fond (L2-26, tâche 9), pilotée par proposition.json dans le dossier d'état de l'essai
     et deux presqu'îles factices « A » et « B » : le module paraît quand le fichier paraît, part quand il part, passe
-    sous le volume, et ses deux boutons lancent « dunei-theme teinte <h> », ici un faux dunei-theme posé en tête du
+    sous le volume, et ses deux boutons lancent « dunei-theme configuration <h> vive accent » ou « dunei-theme teinte <h> », ici un faux dunei-theme posé en tête du
     PATH, qui consigne ses arguments dans un fichier."""
 
     PROPOSITION = {"image": "/tmp/fond.png", "empreinte": "abc", "teinte": 235, "achromatique": False,
@@ -1413,11 +1413,43 @@ class PropositionTest(PresquileIpc, unittest.TestCase):
         self.appeler("teinteLiberer", "A", "volume")
         self.assertEqual(self.etat()["A"], "teinte")
 
+    def test_reponse_immediate(self):
+        # Le module part au clic, sans attendre que le service supprime le fichier ; une relecture du même fond ne le
+        # ramène pas, un fond suivant si.
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.appeler("teinteCliquer", "garder")
+        self.assertEqual((self.etat()["A"], self.etat()["B"]), ("bureaux", "bureaux"))
+        self.poser({**self.PROPOSITION, "accent": "#123456"})
+        time.sleep(0.5)
+        self.assertEqual(self.etat()["A"], "bureaux")
+        self.poser({**self.PROPOSITION, "empreinte": "def"})
+        self.attendre_modules("teinte")
+
+    def test_repropose_apres_reponse(self):
+        # Le fichier supprimé clôt la réponse : le même fond peut être proposé de nouveau (dunei-theme reproposer).
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.appeler("teinteCliquer", "garder")
+        (self.dir / "proposition.json").unlink()
+        time.sleep(0.5)
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+
+    def test_reponse_en_echec(self):
+        # Une commande en échec ramène la proposition, qui n'a pas reçu de réponse.
+        (Path(self.tmp.name) / "bin" / "dunei-theme").write_text("#!/bin/sh\nexit 1\n")
+        self.poser(self.PROPOSITION)
+        self.attendre_modules("teinte")
+        self.appeler("teinteCliquer", "adopter")
+        self.attendre("réponse refusée")
+        self.attendre_modules("teinte")
+
     def test_adopter(self):
         self.poser(self.PROPOSITION)
         self.attendre_modules("teinte")
         self.appeler("teinteCliquer", "adopter")
-        self.attendre_commande("teinte 235")
+        self.attendre_commande("configuration 235 vive accent")
 
     def test_garder(self):
         # « Garder » réécrit la teinte en vigueur, celle des jetons chargés (55 ici).
@@ -1448,3 +1480,9 @@ class PropositionTest(PresquileIpc, unittest.TestCase):
         # La largeur du libellé est fractionnaire : les abscisses relevées sont arrondies, la largeur ne l'est pas.
         self.assertAlmostEqual(m["largeur"], m["xGarder"] + m["cote"] + g["marge"], delta=1)
         self.assertEqual((m["cote"], m["hauteurBouton"]), (g["bouton"], g["bouton"]))
+        # Les zones de clic se touchent, montent au bord de l'écran, descendent au bas de l'encoche et vont à son bord droit.
+        (xa, ya, la, ha), (xg, yg, lg, hg) = m["zones"]
+        self.assertEqual((ya, ha, yg, hg), (0, g["hauteur"], 0, g["hauteur"]))
+        self.assertAlmostEqual(xa + la, xg, delta=0.01)
+        self.assertAlmostEqual(xg + lg, m["largeur"], delta=0.01)
+        self.assertGreaterEqual(min(la, lg), 24)

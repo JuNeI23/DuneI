@@ -63,6 +63,9 @@ Singleton {
             { page: "apparence", chemin: ["apparence", "theme"], libelle: "Thème", motsCles: ["jour", "nuit", "clair", "sombre", "mode sombre", "couleurs"], exige: "" },
             { page: "apparence", chemin: ["apparence", "nuit"], libelle: "Nuit thématisée", motsCles: ["famille", "dominante", "teinte du fond"], exige: "" },
             { page: "apparence", chemin: ["apparence", "fond"], libelle: "Fond d'écran", motsCles: ["image", "papier peint", "galerie", "bureau"], exige: "" },
+            { page: "apparence", chemin: ["apparence", "accent"], libelle: "Accent", motsCles: ["couleur", "teinte", "pastilles", "nuancier"], exige: "" },
+            { page: "apparence", chemin: ["apparence", "intensite"], libelle: "Intensité", motsCles: ["saturation", "sourde", "douce", "vive", "couleur"], exige: "" },
+            { page: "apparence", chemin: ["apparence", "gris"], libelle: "Gris de la nuit", motsCles: ["neutres", "teinte des gris", "nuit thématisée", "couleur"], exige: "" },
             { page: "apparence", chemin: ["apparence", "mouvement"], libelle: "Réduire les animations", motsCles: ["mouvement réduit", "transitions", "accessibilité"], exige: "" }
           ] },
         { id: "wifi", groupe: "Réseau", libelle: "Wi-Fi", glyphe: "network-wireless-signal-excellent", teinte: 3,

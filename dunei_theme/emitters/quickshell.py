@@ -11,8 +11,8 @@ import json
 import re
 
 from ..color import Oklch, oklch, to_hex
-from ..teintes import valides
-from ..model import accent_muet, bureaux, defaut, resolve, role_text, theme_data, themes
+from ..teintes import toutes
+from ..model import accent_muet, accent_plein, bureaux, defaut, resolve, role_text, theme_data, themes
 
 _BLANC = Oklch(1, 0, 0)
 
@@ -295,24 +295,40 @@ def _bureau(model: dict) -> dict:
             "seuil": b["seuil"], "logo": b["logo"], "dossier": b["dossier"]}
 
 
-def emit(model: dict, teintes: list[int] | None = None) -> str:
+def _nuancier(raw: dict) -> dict:
+    """Couleurs des pastilles où se choisissent l'accent et les gris d'un fond d'écran (L4-11).
+
+    L'accent d'un moment est le même dans toutes ses familles : la première qui l'offre suffit. Les gris, trop peu colorés
+    pour se distinguer en pastille, sont montrés par l'accent sourd de la nuit, seul moment où ils prennent une teinte.
+
+    Entrée : raw — TOML brut. Sortie : {"accent": {moment: {intensité: [`#rrggbb`]}}, "gris": [`#rrggbb`]}, chaque liste
+             rangée comme la clé « teintes ». Erreurs : KeyError si le TOML est incomplet, si le moment « nuit » ou
+             l'intensité « sourde » manque. Dépendances : model.themes, model.theme_data, model.accent_plein, teintes.toutes.
+    """
+    par_moment = {m: theme_data(raw, f, m) for f, m in reversed(themes(raw))}
+    accent = {m: {i: [to_hex(accent_plein(par_moment[m], t, i)) for t in toutes(raw)] for i in raw["intensites"]}
+              for m in raw["moments"] if m in par_moment}
+    return {"accent": accent, "gris": accent["nuit"]["sourde"]}
+
+
+def emit(model: dict) -> str:
     """Fichier `coque-tokens.json` : les thèmes composables (model.themes), les pastilles et les cotes partagées.
 
-    Entrées : model — sortie de model.resolve ; `raw` et `hue` servent à résoudre chaque thème ici, `roles` à la clé
-              `bureau` (via _bureau) ; teintes — teintes permises déjà connues de l'appelant (le démon), sinon
-              calculées par teintes.valides sur `raw`, copie que le cache de valides ne reconnaît pas.
+    Entrées : model — sortie de model.resolve ; `raw` et `reglage` servent à résoudre chaque thème ici, `roles` à la clé
+              `bureau` (via _bureau).
     Sortie : contenu du fichier JSON. Erreurs : KeyError si une section du TOML manque ou si le moment « nuit » n'existe pas
              (les pastilles en dérivent) ; ValueError si bureaux_virtuels.nombre est absent, non entier ou hors de 1 à 10.
-    Dépendances : json, teintes.valides (clé `teintes`), _camel_keys, model.bureaux, _theme, _pastilles, _bureau, model.themes, model.defaut, model.theme_data, model.resolve.
+    Dépendances : json, teintes.toutes (clé `teintes`), _camel_keys, model.bureaux, _theme, _nuancier, _pastilles, _bureau, model.themes, model.defaut, model.theme_data, model.resolve.
     """
     raw, hue = model["raw"], model["hue"]
-    resolus = {(f, m): resolve(theme_data(raw, f, m), hue) for f, m in themes(raw)}
+    resolus = {(f, m): resolve(theme_data(raw, f, m), *model["reglage"]) for f, m in themes(raw)}
     fam, mom = defaut(raw)
     out = {
         "_generated": "GÉNÉRÉ depuis tokens.toml — NE PAS MODIFIER À LA MAIN",
         "_schema": 1,
         "hue": hue,
-        "teintes": valides(raw) if teintes is None else teintes,
+        "teintes": toutes(raw),
+        "intensites": list(raw["intensites"]),
         "space": _camel_keys(raw["spacing"]),
         "density": _camel_keys(raw["density"]),
         "radius": _camel_keys(raw["radii"]),
@@ -327,6 +343,7 @@ def emit(model: dict, teintes: list[int] | None = None) -> str:
         "moments": list(raw["moments"]),
         "defaut": {"famille": fam, "moment": mom},
         "themes": {f: {m: _theme(resolus[(f, m)]) for g, m in resolus if g == f} for f in raw["familles"]},
+        "nuancier": _nuancier(raw),
         "pastilles": _pastilles(resolus[(fam, "nuit")]),
         "bureau": _bureau(model),
         "bureauxVirtuels": {"nombre": bureaux(raw)},

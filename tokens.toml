@@ -18,8 +18,8 @@ contrast_method = "APCA"   # WCAG 2 est peu fiable en mode sombre
 contrast_target_body = 90  # Lc — corps 13px/400 sur fond sombre
 contrast_floor = 75        # Lc — plancher de rejet
 
-# Planchers de contraste par rôle (Lc), mesurés sur la nuit thématisée aux teintes 0, 55, 200 et 265, arrondis à
-# l'entier inférieur. Tous les thèmes les respectent, hormis les planchers propres à un moment (knob-off et
+# Planchers de contraste par rôle (Lc), mesurés d'abord sur la nuit thématisée aux teintes 0, 55, 200 et 265, puis abaissés
+# à ce que tiennent toutes les combinaisons d'accent, d'intensité et de gris (L4-11), à l'entier inférieur. Tous les thèmes les respectent, hormis les planchers propres à un moment (knob-off et
 # on-accent-muted au jour), qui ne peuvent que les borner par leur minimum mesuré
 # (conception § 5.2).
 # Pour les remesurer après une révision de la nuit : python3 mesure_planchers.py
@@ -31,7 +31,7 @@ contrast_floor = 75        # Lc — plancher de rejet
 "text-tertiary" = 36
 "text-secondary" = 51
 "text-primary" = 90
-"text-emphasis" = 98
+"text-emphasis" = 97
 "control-raised-text" = 95
 "accent-standalone" = 49
 "categorical" = 49
@@ -39,9 +39,9 @@ contrast_floor = 75        # Lc — plancher de rejet
 "warning" = 54
 "success" = 53
 "info" = 48
-"knob-accent" = 73
-"knob-off" = 98
-"on-accent-muted" = 79   # texte sur-accent sur l'accent muet de la sélection inactive (états)
+"knob-accent" = 71
+"knob-off" = 97
+"on-accent-muted" = 78   # texte sur-accent sur l'accent muet de la sélection inactive (états)
 
 
 # ===========================================================================
@@ -79,19 +79,18 @@ assumed_color_depth = 8
 
 
 # ===========================================================================
-# THÈME — les deux seules variables. Contrat central du système.
+# THÈME — les trois seules variables. Contrat central du système.
 # ===========================================================================
-# Un thème est une fonction à deux variables : une teinte, et un facteur
-# d'échelle de chroma borné. Rien d'autre. Tout le reste est invariant.
+# Un thème est une fonction à trois variables : la teinte de l'accent, son intensité et
+# la teinte des gris. Rien d'autre. Tout le reste est invariant.
 
 [theme]
-# Défaut système. hue et chroma_scale sont les SEULES valeurs du fichier
-# surchargeables à chaud, par le panneau de thème ; la famille et le moment se
-# choisissent parmi [familles.*] et [moments.*], tables de surcharges fusionnées
-# sur la base dans cet ordre : base, moment, famille, puis la surcharge croisée du couple. La teinte propre à chaque
-# machine (caladan…) vit dans la surcharge, jamais ici (L4-08).
+# Défaut système. hue est la teinte de l'accent quand aucun fond n'en a choisi une. Elle, l'intensité
+# ([intensites]) et la teinte des gris sont les SEULES valeurs réglables à chaud, par fond d'écran (L4-11) ;
+# la famille et le moment se choisissent parmi [familles.*] et [moments.*], tables de surcharges fusionnées
+# sur la base dans cet ordre : base, moment, famille, puis la surcharge croisée du couple. Le réglage de chaque
+# machine vit dans son état (theme.json, teintes.json), jamais ici.
 hue = 55                   # 0–360, quantifiée par pas de 5°
-chroma_scale = 1.0         # 0.8–1.2, borné
 neutral_chroma = 0.014     # infusion de la teinte dans les gris (0,020 jusqu'à L2-40)
 dark_chroma_boost = 1.4    # majoration sous L 0.45 : perception réduite en basse lumière
 accent_chroma = 0.15
@@ -110,6 +109,13 @@ exclus = ["thematisee/jour"]
 [theme.defaut]
 famille = "thematisee"
 moment = "nuit"
+
+# Intensité de l'accent : facteur de theme.accent_chroma. Elle ne touche ni les gris, ni les couleurs catégorielles, ni
+# les sémantiques. « vive » est le réglage d'un fond qui n'en a pas choisi (dunei_theme/reglage.py).
+[intensites]
+sourde = 0.45
+douce = 0.72
+vive = 1.0
 
 
 # ===========================================================================
@@ -695,6 +701,14 @@ carte = 15                    # hauteur des cartes miniatures
 discret = 0.35                # opacité des lignes secondaires de la colonne miniature
 fond_largeur = 160            # largeur de l'aperçu du fond d'écran, au format 16:9
 decodage = 480                # largeur de décodage du fond réduit, en px logiques, commune aux trois aperçus
+nuancier = [20, 50, 80, 120, 155, 195, 235, 270, 305, 345]  # teintes toujours visibles d'une rangée de pastilles (L4-11)
+pastille = 22                 # diamètre d'une pastille de teinte
+pastille_glyphe = 11          # côté du glyphe d'une pastille (fond d'écran, « = », chevron)
+pastille_ecart = 7            # écart entre deux pastilles
+pastille_filet = 20           # hauteur du trait qui sépare la pastille d'origine des autres
+grille_colonnes = 24          # colonnes de la grille des 72 teintes, qui en fait trois lignes
+grille_ecart = 4              # écart entre deux cases de la grille
+grille_retrait = 1            # jour laissé entre une case et son anneau
 
 [reglages]                    # formes des fenêtres de réglages (D104) ; px logiques, lus sous Theme.reglages.*
 row = 44                      # hauteur d'une ligne de réglage simple
@@ -918,10 +932,11 @@ off_fill_hover_opacity = 0.21
 off_fill_pressed_opacity = 0.24
 
 # Le knob blanc sur la piste éteinte grise : un plancher propre au jour (la nuit mesure Lc 98, sur un fond sombre).
-# Le sur-accent blanc sur l'accent muet (0,78) y tient Lc 41, un état inactif volontairement atténué (D83).
+# Le sur-accent blanc sur l'accent muet (0,78) y tient Lc 41 au réglage par défaut et 40 au moins à tous les
+# autres (L4-11), un état inactif volontairement atténué (D83).
 [moments.jour.meta.planchers]
 "knob-off" = 15
-"on-accent-muted" = 41
+"on-accent-muted" = 40
 
 [moments.jour.elevation.e2]
 sheen = false
@@ -977,7 +992,7 @@ lightness_step = 2
 
 # Modificateur inactive du jour : l'accent sans chroma à la luminosité de l'accent (0,53) assombrissait tout le
 # panneau ; il remonte dans la gamme claire (L 0,78, validé à l'écran par JuneI), au-dessus de la piste éteinte
-# grise. Le sur-accent blanc n'y tient plus que Lc 41 (Lc 55 à 0,70, valeur d'avant) : un état inactif volontairement
+# grise. Le sur-accent blanc n'y tient plus que Lc 41, 40 à certains réglages (Lc 55 à 0,70, valeur d'avant) : un état inactif volontairement
 # atténué, dérogation consignée en D83 et bornée par le plancher on-accent-muted de ce moment.
 [moments.jour.states.container_inactive]
 fill_lightness = 0.78

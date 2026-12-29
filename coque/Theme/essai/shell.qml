@@ -139,6 +139,14 @@ ShellRoot {
             Theme.fondPublie = couleur === "" ? null : couleur
         }
 
+        // reglage — journalise les couleurs du fond d'écran lues par Theme.
+        // Entrées : aucune. Sortie : « essai : reglage <JSON> » : teinte, intensite, gris, extraite et les longueurs du
+        // nuancier (accents vifs de nuit, gris). Erreurs : aucune. Dépendances : Theme.
+        function reglage(): void {
+            console.info("essai : reglage " + JSON.stringify(Object.assign({}, Theme.reglage, { extraite: Theme.teinteExtraite,
+                nuancier: [Theme.nuancier?.accent.nuit.vive.length, Theme.nuancier?.gris.length] })))
+        }
+
         // reduit — journalise la préférence de mouvement réduit lue par Theme.
         // Entrées : aucune. Sortie : « essai : reduit <bool> ». Erreurs : aucune. Dépendances : Theme.
         function reduit(): void {

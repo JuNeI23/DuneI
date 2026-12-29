@@ -668,6 +668,55 @@ class CoqueThemeTest(EssaiCoque, unittest.TestCase):
         self.attendre("essai : reduit ", avant + 1)
         return [l for l in self.journal().splitlines() if "essai : reduit " in l][-1].split("essai : reduit ", 1)[1].strip()
 
+    def poser(self, nom: str, texte: str) -> None:
+        """Remplace un fichier du dossier surveillé par renommage. Entrées : nom, texte. Sortie : aucune.
+        Erreurs : OSError. Dépendances : aucune."""
+        temp = self.dir / f".{nom}.tmp"
+        temp.write_text(texte)
+        os.replace(temp, self.dir / nom)
+
+    def attendre_reglage(self, **attendu) -> None:
+        """Attend que Theme expose un réglage. Entrée : attendu, clés de la commande IPC « reglage ». Sortie : aucune.
+        Erreurs : échec du test au bout du délai. Dépendances : ipc, attendre, journal."""
+        fin = time.monotonic() + DELAI
+        while True:
+            avant = self.journal().count("essai : reglage ")
+            self.ipc("reglage")
+            self.attendre("essai : reglage ", avant + 1)
+            lu = json.loads(self.journal().rsplit("essai : reglage ", 1)[1].splitlines()[0])
+            if lu == {"nuancier": [72, 72], **attendu}:
+                return
+            if time.monotonic() > fin:
+                self.assertEqual(lu, {"nuancier": [72, 72], **attendu})
+            time.sleep(0.1)
+
+    def test_reglage_du_fond(self):
+        """Accent, intensité, gris et teinte extraite (L4-11) : défauts sans fichier, valeurs suivies à chaud, valeur
+        inconnue ramenée à son défaut ; un applique.json antérieur ou supprimé ne donne pas de teinte extraite."""
+        self.installer(55)
+        self.lancer(self.dir)
+        self.attendre("essai : prêt true")
+        self.attendre_reglage(teinte=55, intensite="vive", gris=None, extraite=None)
+        base = {"famille": "dominante", "moment": "nuit"}
+        self.poser("theme.json", json.dumps({**base, "teinte": 0, "intensite": "douce", "gris": 0}))
+        self.poser("applique.json", json.dumps({"fond": "k", "extraite": 0}))
+        self.attendre_reglage(teinte=0, intensite="douce", gris=0, extraite=0)
+        self.poser("theme.json", json.dumps({**base, "teinte": 37, "intensite": "forte", "gris": "bleu"}))
+        self.poser("applique.json", json.dumps({"fond": "k"}))
+        self.attendre_reglage(teinte=55, intensite="vive", gris=None, extraite=None)
+        for erreur in ("TypeError", "ReferenceError", "Cannot read"):
+            self.assertNotIn(erreur, self.journal())
+
+    def test_teinte_extraite_au_lancement(self):
+        """applique.json présent dès le lancement, qu'il soit lu avant ou après les jetons ; supprimé, plus de teinte."""
+        self.installer(55)
+        self.poser("applique.json", json.dumps({"fond": "k", "extraite": 235}))
+        self.lancer(self.dir)
+        self.attendre("essai : prêt true")
+        self.attendre_reglage(teinte=55, intensite="vive", gris=None, extraite=235)
+        (self.dir / "applique.json").unlink()
+        self.attendre_reglage(teinte=55, intensite="vive", gris=None, extraite=None)
+
     def test_mouvement_json(self):
         # Absent, invalide ou supprimé à chaud : le mouvement réduit est faux ; valide, il suit le fichier.
         self.installer(55)

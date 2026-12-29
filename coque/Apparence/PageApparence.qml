@@ -11,16 +11,19 @@ import "../Vague"
 // thématisée »), puis trois cartes. « Thème » : deux VignetteTheme, Jour et Nuit, dont le choix lance la vague
 // (EtatVague), comme le bouton de la barre, puis l'interrupteur « Nuit thématisée », qui choisit la famille de la nuit ;
 // le jour, il ne change que l'aperçu de la vignette Nuit, et vaut pour la nuit suivante. « Fond d'écran » : l'aperçu, le nom
-// et la taille de l'image, et le bouton « Choisir… », qui ouvre la galerie de la presqu'île. « Mouvement » :
+// et la taille de l'image, et le bouton « Choisir… », qui ouvre la galerie de la presqu'île, puis les couleurs que le
+// service de thème retient pour ce fond (L4-11) : l'accent, son intensité et la teinte des gris de la nuit, cette dernière
+// repliée quand la nuit n'est pas thématisée. Ces trois rangées attendent les jetons qui portent le nuancier. « Mouvement » :
 // l'interrupteur « Réduire les animations ». La page suit les fichiers écrits par les commandes : un changement fait
 // ailleurs s'y voit.
 // Contrat de page (voir ConteneurPage) : conteneur, atteindre, implicitHeight.
 // Entrées : conteneur, le ConteneurPage, posé par lui.
-// Sorties : phrase ; enTete, vignetteJour, vignetteNuit, interrupteurNuit, interrupteurMouvement, boutonFond, nomFond et
-// tailleFond, lus par les essais. Fonction : atteindre.
+// Sorties : phrase ; enTete, vignetteJour, vignetteNuit, interrupteurNuit, interrupteurMouvement, boutonFond, nomFond,
+// tailleFond, nuancierAccent, segmentsIntensite, nuancierGris et blocGris, lus par les essais. Fonction : atteindre.
 // Erreurs : aucune ; sans image, ou si elle est illisible, le nom vaut « Aucune image ». Voir EtatApparence.
-// Dépendances : EtatApparence, VignetteTheme, ImageFond ; EtatVague ; EnTetePage, TitreSection, Registre (Parametres) ;
-// Groupe, Ligne (Reseau) ; GroupeClavier, Interrupteur, ZoneCurseur, Bouton, Texte (Composants) ; Theme.
+// Dépendances : EtatApparence, VignetteTheme, ImageFond, Nuancier ; EtatVague ; EnTetePage, TitreSection, Apparition,
+// Registre (Parametres) ;
+// Groupe, Ligne (Reseau) ; GroupeClavier, Interrupteur, ZoneCurseur, Bouton, Texte, Icone, Onglets (Composants) ; Theme.
 Item {
     id: page
 
@@ -36,14 +39,21 @@ Item {
     readonly property alias boutonFond: boutonFond
     readonly property alias nomFond: nomFond
     readonly property alias tailleFond: tailleFond
+    readonly property alias nuancierAccent: nuancierAccent
+    readonly property alias segmentsIntensite: segmentsIntensite
+    readonly property alias nuancierGris: nuancierGris
+    readonly property alias blocGris: blocGris
+    // Intensités dans l'ordre des segments ; les noms sont ceux des jetons.
+    readonly property var intensites: ["sourde", "douce", "vive"]
 
     implicitHeight: colonne.implicitHeight
 
     // atteindre — conduit à un réglage de la page. Entrée : chemin, ancre au format de recherche.js (la page, puis
-    // « theme », « nuit », « fond » ou « mouvement »). Sortie : aucune. Erreurs : aucune ; une ancre inconnue montre
-    // l'en-tête. Dépendances : conteneur (montrer).
+    // « theme », « nuit », « fond », « accent », « intensite », « gris » ou « mouvement »). Sortie : aucune. Erreurs : aucune ;
+    // une ancre inconnue montre l'en-tête, et « gris », quand la nuit n'est pas thématisée, l'interrupteur qui les montre. Dépendances : conteneur (montrer).
     function atteindre(chemin) {
-        conteneur.montrer({ theme: carteTheme, nuit: ligneNuit, fond: carteFond, mouvement: carteMouvement }[chemin[1]] ?? enTete)
+        conteneur.montrer({ theme: carteTheme, nuit: ligneNuit, fond: carteFond, accent: nuancierAccent,
+            intensite: ligneIntensite, gris: blocGris.montre ? nuancierGris : ligneNuit, mouvement: carteMouvement }[chemin[1]] ?? enTete)
     }
 
     Column {
@@ -152,6 +162,78 @@ Item {
                     id: boutonFond
                     text: qsTr("Choisir…")
                     onClicked: EtatApparence.choisirFond()
+                }
+            }
+            Nuancier {
+                id: nuancierAccent
+                objectName: "accent"
+                visible: !!Theme.nuancier
+                width: carteFond.width
+                libelle: qsTr("Accent")
+                couleurs: Theme.nuancier?.accent[Theme.moment]?.[EtatApparence.intensite.valeur] ?? []
+                valeur: EtatApparence.accent.valeur
+                origine: Theme.teinteExtraite
+                teinteOrigine: Theme.teinteExtraite
+                nomOrigine: qsTr("Accent du fond d'écran")
+                glypheOrigine: Component { Icone { nom: "folder-pictures"; taille: Theme.apparence?.pastilleGlyphe ?? 0 } }
+                onChoisi: v => EtatApparence.accent.poser(v)
+                onDeplie: page.conteneur?.montrerFocus(nuancierAccent)
+            }
+            Ligne {
+                id: ligneIntensite
+                objectName: "intensite"
+                visible: !!Theme.nuancier
+                width: carteFond.width
+                libelle: qsTr("Intensité")
+                Onglets {
+                    id: segmentsIntensite
+                    readonly property int voulu: page.intensites.indexOf(EtatApparence.intensite.valeur)
+                    onVouluChanged: cocher(voulu)
+                    Component.onCompleted: cocher(voulu)
+                    onActivated: i => EtatApparence.intensite.poser(page.intensites[i])
+                    Onglet { text: qsTr("Sourde") }
+                    Onglet { text: qsTr("Douce") }
+                    Onglet { text: qsTr("Vive") }
+                }
+            }
+            Apparition {
+                id: blocGris
+                width: carteFond.width
+                montre: !!Theme.nuancier && EtatApparence.nuitThematisee.valeur
+
+                Nuancier {
+                    id: nuancierGris
+                    objectName: "gris"
+                    width: parent.width
+                    libelle: qsTr("Gris de la nuit")
+                    couleurs: Theme.nuancier?.gris ?? []
+                    valeur: EtatApparence.gris.valeur
+                    origine: "accent"
+                    teinteOrigine: EtatApparence.accent.valeur
+                    nomOrigine: qsTr("Comme l'accent")
+                    glypheOrigine: Component {
+                        // Signe égal, tracé comme le Chevron : deux traits aux bouts ronds, en parts du côté.
+                        Item {
+                            id: egal
+                            property color couleur
+                            implicitWidth: Theme.apparence?.pastilleGlyphe ?? 0
+                            implicitHeight: implicitWidth
+                            Repeater {
+                                model: [3 / 8, 5 / 8]
+                                Rectangle {
+                                    required property real modelData
+                                    x: egal.width * 3 / 16
+                                    y: egal.height * modelData - height / 2
+                                    width: egal.width * 5 / 8
+                                    height: egal.height / 8
+                                    radius: height / 2
+                                    color: egal.couleur
+                                }
+                            }
+                        }
+                    }
+                    onChoisi: v => EtatApparence.gris.poser(v)
+                    onDeplie: page.conteneur?.montrerFocus(nuancierGris)
                 }
             }
         }

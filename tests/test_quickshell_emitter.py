@@ -29,11 +29,22 @@ class QuickshellEmitterTest(unittest.TestCase):
 
     def test_cles_premier_niveau(self):
         self.assertEqual(list(self.out), [
-            "_generated", "_schema", "hue", "teintes", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
-            "familles", "moments", "defaut", "themes", "pastilles", "bureau", "bureauxVirtuels", "presquile",
+            "_generated", "_schema", "hue", "teintes", "intensites", "space", "density", "radius", "window", "layout", "reglages", "breakpoints", "typo", "icons",
+            "familles", "moments", "defaut", "themes", "nuancier", "pastilles", "bureau", "bureauxVirtuels", "presquile",
             "galerie", "emojis", "selecteur", "vignette", "deconnexion", "autorisation", "trousseau", "notifications", "cloche", "tierce", "panneau", "raccourcis", "pressepapiers", "son", "verrou", "defilement", "pointeur", "maj", "encart", "ecrans", "apparence"])
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
+
+    def test_nuancier(self):
+        """72 accents par moment et par intensité, rangés par teinte et égaux à ceux que chaque thème affiche ; les gris
+        montrent l'accent sourd de la nuit (L4-11)."""
+        d = self.data
+        n = self.out["nuancier"]
+        self.assertEqual({m: list(i) for m, i in n["accent"].items()}, {m: self.out["intensites"] for m in self.out["moments"]})
+        for f, m in themes(d):
+            for i, teintes in n["accent"][m].items():
+                self.assertEqual(teintes, [to_hex(resolve(theme_data(d, f, m), t, i)["accent"]) for t in self.out["teintes"]], (f, m, i))
+        self.assertEqual(n["gris"], n["accent"]["nuit"]["sourde"])
 
     def test_reglages(self):
         """Vérifie les vingt-quatre formes des fenêtres de réglages (D104, D105, application Paramètres), émises en

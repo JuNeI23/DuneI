@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# dunei-theme — choix du thème de la coque (famille et moment).
+# dunei-theme — choix du thème de la coque (famille, moment et couleurs).
 # Rôle : afficher ou changer le thème actif en écrivant {"famille":…, "moment":…} dans theme.json, que la
 #   coque surveille et applique à chaud. Les noms valides viennent de coque-tokens.json, jamais d'une liste ici.
-# Entrées : [jour|nuit|bascule|famille <nom>|teinte <degrés>|reproposer|<famille> <moment>] (la dernière forme choisit les deux d'un seul coup
-#   et d'une seule écriture, noms validés avant d'écrire) ; sans argument, affiche seulement l'état. Un couple
+# Entrées : [jour|nuit|bascule|famille <nom>|teinte <degrés>|intensite <nom>|gris <degrés|accent>|configuration <teinte> <intensité> <gris|accent>|reproposer|<famille> <moment>]
+#   (la dernière forme choisit les deux d'un seul coup et d'une seule écriture, noms validés avant d'écrire) ; sans argument, affiche seulement l'état. Un couple
 #   connu mais retiré (absent de .themes, D102) garde son moment et s'applique dans la première famille qui l'offre : une
 #   demande « thematisee jour » donne « dominante jour », et bascule depuis la nuit thématisée y mène aussi. theme.json
 #   retient pourtant la famille voulue, que chaque lecteur replie de même : revenir à la nuit rend la nuit choisie
@@ -11,14 +11,18 @@
 #   $DUNEI_TOKENS_DIR, sinon ${XDG_CONFIG_HOME:-$HOME/.config}/dunei. Sans theme.json, l'état est le défaut des tokens.
 #   La forme « teinte <degrés> » (entier ou décimal, pris modulo 360) arrondit au multiple de 5 le plus proche
 #   (égalité vers le bas) et n'accepte qu'une teinte de .teintes ; la clé « teinte » n'apparaît dans theme.json
-#   qu'une fois posée, et toutes les autres formes la recopient.
+#   qu'une fois posée.
+#   La forme « intensite <nom> » choisit la vivacité de l'accent parmi .intensites ; « gris <degrés|accent> » donne aux
+#   gris leur propre teinte, arrondie comme celle de l'accent, ou les fait suivre l'accent (L4-11). Les valeurs par
+#   défaut, « vive » et « accent », retirent leur clé de theme.json. « configuration » pose les trois réglages en une
+#   seule écriture ; toutes les autres formes recopient ceux qu'elles ne changent pas.
 #   La forme « reproposer » fait réapparaître la proposition de teinte du fond actuel (après un refus) : elle lance
 #   dunei-theme-appliquer --reproposer (trouvé dans le PATH, sinon à côté de ce script) et rend son code ; le service
 #   reste le seul écrivain de teintes.json et de proposition.json. Elle ne lit ni coque-tokens.json ni jq.
 # Sortie : « <famille> <moment> », le couple appliqué, sur la sortie standard après chaque appel réussi.
 # Erreurs : code 1 si coque-tokens.json est introuvable ou illisible (rien n'est écrit) ; code 2 pour un
 #   argument ou un nom inconnu (usage sur la sortie d'erreur, theme.json inchangé) ; code 1 aussi si jq manque.
-# Dépendances : jq (paquet déclaré dans paquets.toml), mktemp, chmod, mv.
+# Dépendances : jq (paquet déclaré dans paquets.toml), flock (util-linux), mktemp, chmod, mv.
 set -euo pipefail
 
 if [ "${1:-}" = reproposer ]; then
@@ -36,17 +40,18 @@ fi
 dir=${DUNEI_TOKENS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/dunei}
 tokens=$dir/coque-tokens.json
 choix=$dir/theme.json
+intensite_defaut=vive  # même nom que INTENSITE dans dunei_theme/reglage.py
 
 # usage — signale un appel invalide.
 # Entrées : le motif, en clair. Sortie : aucune (le script se termine avec le code 2).
 # Erreurs : motif et usage sur la sortie d'erreur. Dépendances : aucune.
 usage() { echo "dunei-theme : $1
-Usage : dunei-theme [jour|nuit|bascule|famille <nom>|teinte <degrés>|reproposer|<famille> <moment>]" >&2; exit 2; }
+Usage : dunei-theme [jour|nuit|bascule|famille <nom>|teinte <degrés>|intensite <nom>|gris <degrés|accent>|configuration <teinte> <intensité> <gris|accent>|reproposer|<famille> <moment>]" >&2; exit 2; }
 
 # existe — teste l'appartenance d'un nom à une liste des tokens.
-# Entrées : la clé de la liste (familles ou moments), le nom. Sortie : aucune ; code 0 si le nom y figure.
+# Entrées : la clé de la liste (familles, moments ou intensites), le nom. Sortie : aucune ; code 0 si le nom y figure.
 # Erreurs : aucune. Dépendances : jq.
-existe() { jq -e --arg n "$2" ".$1 | index(\$n)" "$tokens" > /dev/null; }
+existe() { jq -e --arg n "$2" "(.$1 // []) | index(\$n)" "$tokens" > /dev/null; }
 
 # replier — remplace un couple retiré par la première famille qui offre son moment.
 # Entrées : aucune ; lit et modifie les variables famille et moment, déjà validées. Sortie : aucune.
@@ -61,27 +66,63 @@ replier() {
 # Erreurs : aucune (la validité est contrôlée par l'appelant). Dépendances : jq.
 quantifier() { jq -n --argjson v "$1" '(($v - 360 * ($v / 360 | floor)) / 5 - 0.5 | ceil) * 5 % 360'; }
 
+# degres — valide une teinte demandée et la ramène à une teinte des tokens.
+# Entrées : le nom du réglage, pour le message ; la valeur demandée. Sortie : l'entier sur la sortie standard.
+# Erreurs : code 2 et usage si la valeur n'est pas un nombre de degrés ou n'est pas une teinte de .teintes ; appelée
+#   dans une affectation, elle arrête ainsi le script. Dépendances : quantifier, usage, jq.
+degres() {
+  local t
+  [[ $2 =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || usage "$1 : nombre de degrés attendu, « $2 » reçu."
+  t=$(quantifier "$2")
+  jq -e --argjson t "$t" '.teintes | index($t)' "$tokens" > /dev/null || usage "$1 : teinte inconnue des jetons, $2 (arrondie à $t)."
+  echo "$t"
+}
+
+# poser_intensite — retient une intensité de l'accent, vide pour celle par défaut.
+# Entrées : le nom demandé. Sortie : aucune ; modifie la variable intensite.
+# Erreurs : code 2 et usage si .intensites ne contient pas ce nom ; celui par défaut est toujours admis. Dépendances : existe, usage.
+poser_intensite() {
+  [ "$1" = "$intensite_defaut" ] || existe intensites "$1" || usage "intensité inconnue : « $1 »."
+  intensite=${1#"$intensite_defaut"}
+}
+
+# poser_gris — retient la teinte des gris, vide quand ils suivent l'accent.
+# Entrées : des degrés ou « accent ». Sortie : aucune ; modifie la variable gris.
+# Erreurs : code 2 et usage pour toute autre valeur. Dépendances : degres.
+poser_gris() { if [ "$1" = accent ]; then gris=; else gris=$(degres gris "$1"); fi; }
+
 if ! { [ -r "$tokens" ] && jq -e '.familles and .moments and .defaut' "$tokens" > /dev/null 2>&1; }; then
   echo "dunei-theme : coque-tokens.json est introuvable ou illisible dans $dir ; lance make install." >&2
   exit 1
 fi
 
+# Deux appels simultanés (deux réglages changés coup sur coup dans la page Apparence) liraient le même fichier, et le
+# second effacerait le choix du premier : le dossier sert de verrou, de la lecture à l'écriture, jusqu'à la fin du script.
+exec 9< "$dir"
+flock 9
+
 # Un theme.json absent ou invalide retombe sur le défaut des tokens, comme la coque.
 famille=$(jq -r '.defaut.famille' "$tokens")
 moment=$(jq -r '.defaut.moment' "$tokens")
-teinte=
+teinte='' intensite='' gris=''
 if [ -r "$choix" ] && lu=$(jq -r '[.famille, .moment] | @tsv' "$choix" 2> /dev/null); then
   f=${lu%%$'\t'*} m=${lu##*$'\t'}
   if existe familles "$f" && existe moments "$m"; then famille=$f moment=$m; fi
-  teinte=$(jq -r 'if (.teinte | type) == "number" then .teinte else empty end' "$choix" 2> /dev/null || true)
+  teinte=$(jq -r '.teinte | numbers' "$choix" 2> /dev/null || true)
+  gris=$(jq -r '.gris | numbers' "$choix" 2> /dev/null || true)
+  # Une intensité que les tokens ne connaissent pas n'est pas recopiée : la prochaine écriture répare le fichier.
+  i=$(jq -r '.intensite | strings' "$choix" 2> /dev/null || true)
+  if existe intensites "$i"; then intensite=${i#"$intensite_defaut"}; fi
 fi
 
 case "${1:-}" in
   "") replier; echo "$famille $moment"; exit 0 ;;
   famille) if ! { [ $# -eq 2 ] && existe familles "$2"; }; then usage "famille inconnue ou absente."; fi; famille=$2 ;;
-  teinte) { [ $# -eq 2 ] && [[ $2 =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; } || usage "teinte attend un nombre de degrés."
-    teinte=$(quantifier "$2")
-    jq -e --argjson t "$teinte" '.teintes | index($t)' "$tokens" > /dev/null || usage "teinte interdite : $2 (arrondie à $teinte)." ;;
+  teinte) [ $# -eq 2 ] || usage "teinte attend un nombre de degrés."; teinte=$(degres teinte "$2") ;;
+  intensite) [ $# -eq 2 ] || usage "intensite attend un nom."; poser_intensite "$2" ;;
+  gris) [ $# -eq 2 ] || usage "gris attend un nombre de degrés ou accent."; poser_gris "$2" ;;
+  configuration) [ $# -eq 4 ] || usage "configuration attend une teinte, une intensité et des gris."
+    teinte=$(degres teinte "$2"); poser_intensite "$3"; poser_gris "$4" ;;
   bascule) [ $# -eq 1 ] || usage "bascule ne prend pas d'argument."
     moment=$(jq -r --arg m "$moment" '.moments | map(select(. != $m)) | first' "$tokens") ;;
   *) if [ $# -eq 2 ]; then
@@ -95,8 +136,9 @@ esac
 mkdir -p "$dir"
 tmp=$(mktemp "$dir/.theme.json.XXXXXX")
 trap 'rm -f "$tmp"' EXIT  # sans effet après le mv (le temporaire n'existe plus), utile si jq ou mv échoue
-jq -n --arg f "$famille" --arg m "$moment" --arg t "$teinte" \
-  '{famille: $f, moment: $m} + (if $t == "" then {} else {teinte: ($t | tonumber)} end)' > "$tmp"
+jq -n --arg f "$famille" --arg m "$moment" --arg t "$teinte" --arg i "$intensite" --arg g "$gris" \
+  '{famille: $f, moment: $m} + (if $t == "" then {} else {teinte: ($t | tonumber)} end)
+    + (if $i == "" then {} else {intensite: $i} end) + (if $g == "" then {} else {gris: ($g | tonumber)} end)' > "$tmp"
 chmod 644 "$tmp"  # mktemp crée en 0600 ; la coque et les services doivent pouvoir relire le fichier
 mv "$tmp" "$choix"
 replier

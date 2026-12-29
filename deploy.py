@@ -37,9 +37,9 @@ mis de côté sous le nom .avant-dunei, et un lien remplacé par un fichier est 
   Firefox et les applications GTK sous portail) sont réglés par gsettings s'ils diffèrent. Sans gsettings,
   une note le signale (L4-12). Un icon-theme déjà posé par le démon de thème (<gtk_theme>-A ou -B) est gardé, et
   font-name reçoit la police de l'interface, à la taille de kdeglobals (L3-29).
-- syntaxe : les thèmes de coloration de KWrite, un par thème et par teinte permise, sont écrits sous
+- syntaxe : les thèmes de coloration de KWrite, un par thème et par teinte, sont écrits sous
   $XDG_DATA_HOME/org.kde.syntax-highlighting/themes/ ; ceux que DuneI ne produit plus sont retirés, les autres fichiers
-  du dossier restent. kwrite/anonymous.katesession, où KWrite garde l'état de ses barres, est créé menu masqué s'il manque (L3-13).
+  du dossier restent, comme ceux que le service de thème écrit pour les réglages particuliers (L4-11). kwrite/anonymous.katesession, où KWrite garde l'état de ses barres, est créé menu masqué s'il manque (L3-13).
 - polices : chaque police de polices/ (Fraunces, variable, livrée avec sa licence OFL : D239) est copiée vers
   $XDG_DATA_HOME/fonts/dunei/ (~/.local/share/fonts/dunei par défaut), dossier propre à DuneI, puis le cache
   fontconfig de ce dossier est rafraîchi par fc-cache s'il existe et si une copie a eu lieu.
@@ -145,7 +145,7 @@ COQUE = (("motion.json", "GÉNÉRÉ depuis motion.toml", "motion"),
          ("vague.frag.qsb", None, "shaders"))
 BUREAU = "bureau.json"                                       # État du fond du bureau lu par la coque, sous dunei/ (L2-08).
 BUREAU_ORIGINES = ("theme", "fond")                          # Origines reconnues : suit le thème, ou fond choisi (préservé).
-SYNTAXE = ("org.kde.syntax-highlighting", "themes")          # Thèmes de coloration, sous $XDG_DATA_HOME (L3-13).
+SYNTAXE = syntaxe.DOSSIER                                     # Thèmes de coloration, sous $XDG_DATA_HOME (L3-13).
 # État des barres de KWrite, sous $XDG_DATA_HOME : absent, KWrite montre son menu quel que soit kwriterc (L3-13).
 SESSION_KWRITE = (("kwrite", "anonymous.katesession"), "[MainWindow0 Settings]\nMenuBar=Disabled\n")
 SYSTEME = "systeme"                                          # Arborescence copiée sous la racine du système.
@@ -735,12 +735,14 @@ def plan_syntaxe(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     Sortie : (("syntaxe", dossier, {nom : texte à écrire}, [fichiers périmés]) si le jeu posé diffère, puis création de
              anonymous.katesession s'il manque ; erreurs).
     Erreurs : aucune exception ; tokens.toml absent, invalide ou incomplet, dossier ou fichier illisible deviennent des messages.
+             Les thèmes de syntaxe.PREFIXE_FOND, écrits par le service de thème, sont ignorés (L4-11).
     Dépendances : syntaxe.jeu, model.load, data_home, _plan_texte, SYNTAXE, SESSION_KWRITE.
     """
     dossier = data_home(os.environ).joinpath(*SYNTAXE)
     try:
         voulu = syntaxe.jeu(load(repo / "tokens.toml"))
-        pose = {f.name: f.read_text(encoding="utf-8") for f in dossier.glob(f"{syntaxe.PREFIXE}*.theme")}
+        pose = {f.name: f.read_text(encoding="utf-8") for f in dossier.glob(f"{syntaxe.PREFIXE}*.theme")
+                if not f.name.startswith(syntaxe.PREFIXE_FOND)}
     except (OSError, ValueError, KeyError, IndexError) as e:
         return [], [f"thèmes de coloration de KWrite : {e!r}"]
     ecrits = {n: t for n, t in voulu.items() if pose.get(n) != t}
