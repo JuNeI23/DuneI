@@ -43,15 +43,20 @@ function parcourir(noms, mots, visiter) {
 
 // chercher — éléments dont le nom porte la saisie.
 // Entrées : liste, rendue par lire ; saisie ; n, nombre de résultats au plus. Sortie : tableau de {chemin, type,
-// pertinence} : 4 si le nom commence par le premier mot de la saisie, 3 si l'un de ses mots commence par lui, 2 s'il le
+// pertinence} : 5 si le nom est la saisie même, le moins profond d'abord ; 4 si le nom commence par le premier mot de la saisie, 3 si l'un de ses mots commence par lui, 2 s'il le
 // contient ; à égalité, le plus récent d'abord. Tous les mots de la saisie doivent être dans le nom. [] sous MINIMUM
 // lettres. Erreurs : aucune. Dépendances : Usage.normaliser, parcourir, MINIMUM.
 function chercher(liste, saisie, n) {
     const mots = Usage.normaliser(saisie).split(/\s+/).filter(m => m)
     if (mots.join("").length < MINIMUM || saisie.includes("/")) return []
     const noms = liste.noms, premier = mots[0], paliers = { 4: [], 3: [], 2: [] }
-    parcourir(noms, ["\n" + premier].concat(mots.slice(1)), (d, barre, fin) =>
-        paliers[4].push(noms.slice(barre + 1, fin)) === n)
+    const exacts = [], profondeur = rang => liste.lignes[Number(rang)].split("/").length
+    parcourir(noms, ["\n" + mots.join(" ") + "/"], (d, barre, fin) => { exacts.push(noms.slice(barre + 1, fin)) })
+    paliers[5] = exacts.sort((a, b) => profondeur(a) - profondeur(b)).slice(0, n)
+    parcourir(noms, ["\n" + premier].concat(mots.slice(1)), (d, barre, fin) => {
+        const rang = noms.slice(barre + 1, fin)
+        return !exacts.includes(rang) && paliers[4].push(rang) === n
+    })
     if (paliers[4].length < n) parcourir(noms, mots, (d, barre, fin) => {
         let i = noms.indexOf(premier, d)
         if (i === d + 1) return false  // déjà trouvé par la première passe
@@ -64,7 +69,7 @@ function chercher(liste, saisie, n) {
         const ligne = liste.lignes[Number(rang)]
         return { chemin: ligne.slice(2), type: ligne[0], pertinence: p }
     })
-    return resultats(4).concat(resultats(3), resultats(2)).slice(0, n)
+    return resultats(5).concat(resultats(4), resultats(3), resultats(2)).slice(0, n)
 }
 
 // Icônes par extension : noms freedesktop génériques, présents dans tout thème.

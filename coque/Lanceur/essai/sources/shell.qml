@@ -63,6 +63,10 @@ ShellRoot {
         // « null » pour un id inconnu. Erreurs : aucune. Dépendances : Sources.ligne.
         function ligne(id: string): string { return JSON.stringify(sources.ligne(id)) }
 
+        // nombreFichiers — taille de la liste des fichiers lue. Entrées : aucune. Sortie : entier. Erreurs : aucune.
+        // Dépendances : Sources.fichiers.
+        function nombreFichiers(): string { return String(sources.fichiers.lignes.length) }
+
         // rafraichir — relit les états des commandes. Entrées : aucune. Sortie : aucune. Erreurs : aucune.
         // Dépendances : Sources.rafraichir.
         function rafraichir(): void { sources.rafraichir() }

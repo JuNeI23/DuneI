@@ -34,8 +34,9 @@ function actionVisee(nomApp, nomAction, saisie) {
 // classer — ordre d'affichage des résultats du lanceur.
 // Entrées : resultats, tableau de résultats (les fenêtres rangées portent retrait et app, la clé de leur application) ;
 // poids, objet {clé: nombre} d'usage. Sortie : nouveau tableau : le calcul d'abord ; puis les groupes d'application
-// (l'application suivie de ses fenêtres rangées par titre), puis les actions, les commandes et les
-// fenêtres isolées ; chaque rang trié par pertinence, poids puis titre. Erreurs : aucune. Dépendances : aucune.
+// (l'application suivie de ses fenêtres rangées par titre), puis les actions, les commandes, les
+// fenêtres isolées et les fichiers ; chaque rang trié par pertinence, poids puis titre, sauf les
+// fichiers, que leur source a déjà rangés. Erreurs : aucune. Dépendances : aucune.
 function classer(resultats, poids) {
     const p = r => poids[r.cle] || 0
     const ordre = (a, b) => b.pertinence - a.pertinence || p(b) - p(a) || (a.titre || "").localeCompare(b.titre || "")
@@ -43,7 +44,8 @@ function classer(resultats, poids) {
     const rangees = a => resultats.filter(r => r.retrait && r.app === a.cle)
                                     .sort((x, y) => (x.titre || "").localeCompare(y.titre || ""))
     return [].concat(rang("calcul"), ...rang("application").map(a => [a].concat(rangees(a))),
-                     rang("action"), rang("commande"), rang("fenetre"))
+                     rang("action"), rang("commande"), rang("fenetre"),
+                     resultats.filter(r => r.genre === "fichier"))
 }
 
 // depuis — équivalent d'Object.fromEntries, délégué à usage.js. Entrée : paires. Sortie : l'objet.
@@ -53,7 +55,7 @@ function depuis(paires) { return Usage.depuis(paires) }
 // duree — dit si une clé désigne un résultat qui dure assez pour être noté au relevé d'usage.
 // Entrée : cle. Sortie : faux pour une fenêtre (« fen:<adresse> »), dont l'adresse ne vaut que le temps de sa vie et
 // peut être reprise par une autre ; vrai sinon. Erreurs : aucune. Dépendances : aucune.
-function duree(cle) { return !cle.startsWith("fen:") }
+function duree(cle) { return !/^(fen|fic):/.test(cle) }
 
 // noter — enregistre une utilisation dans le relevé d'usage, hors des clés qui ne durent pas.
 // Entrées : usage, objet {clé: {n, dernier}} ; cle, la clé du résultat lancé ; maintenant, l'instant en millisecondes.
@@ -212,9 +214,9 @@ function expressionLisible(saisie) {
 
 // filtrer — écarte le bruit de la recherche floue : dès qu'un résultat correspond franchement (pertinence 3 ou plus,
 // début du texte ou d'un mot), ceux qui ne répondent que par lettres dans l'ordre (pertinence 1) sont retirés ; le
-// calcul est toujours gardé. Entrée : resultats, tableau de {genre, pertinence}. Sortie : nouveau tableau (le même
+// calcul est toujours gardé, et un fichier, trouvé tel quel, n'est ni écarté ni compté. Entrée : resultats, tableau de {genre, pertinence}. Sortie : nouveau tableau (le même
 // contenu si aucun résultat n'atteint 3). Erreurs : aucune. Dépendances : aucune.
 function filtrer(resultats) {
-    const net = resultats.some(r => r.genre !== "calcul" && r.pertinence >= 3)
+    const net = resultats.some(r => !["calcul", "fichier"].includes(r.genre) && r.pertinence >= 3)
     return resultats.filter(r => !net || r.genre === "calcul" || r.pertinence !== 1)
 }

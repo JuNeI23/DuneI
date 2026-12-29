@@ -5,23 +5,24 @@ import "../Applications"
 import "../Parametres"
 import "lanceur.js" as Logique
 import "calcul.js" as CalculLogique
+import "fichiers.js" as Fichiers
 import "../Applications/applications.js" as Apps
 
 // Sources — ce que le lanceur sait trouver, rendu en résultats d'une même forme (L2-16).
 // Rôle : transforme une saisie en résultats non classés (applications, leurs fenêtres, actions de bureau, commandes
-// DuneI, pages de Paramètres, calcul) et compose l'accueil (six médaillons, trois puces). Le classement reste à
+// DuneI, pages de Paramètres, calcul, fichiers personnels, L2-71) et compose l'accueil (six médaillons, trois puces). Le classement reste à
 // lanceur.js (classer). Forme d'un résultat : {cle, genre, titre, sousTitre, icone, type, retrait, app, pertinence,
 // principale, secondaires, apercu} ; une action : {libelle, genre, cible}.
 // Entrées : entrees (entrées de bureau, DesktopEntries par défaut) ; actif, vrai par défaut : faux, les fenêtres ne
 // sont pas suivies (lanceur fermé, L2-74 d) ; fenetres ({adresse, classe, titre, bureau, historique},
 // Applications.toplevels() sous Wayland et actif, [] sinon) ; poids (usage, lanceur.js poids) ; calcul (un Calcul, ou
-// null) ; cheminRoles (roles.lua) ; ipc (préfixe d'appel IPC de la coque). Les coques d'essai les remplacent.
-// Sorties : commandes (déclarées puis pages de Paramètres), etats ({id: état lisible}) ; fonctions chercher,
+// null) ; cheminRoles (roles.lua) ; commandeFichiers (dunei-fichiers) et maison (dossier personnel) ; ipc (préfixe d'appel IPC de la coque). Les coques d'essai les remplacent.
+// Sorties : fichiers (liste lue par rafraichir, rendue dès que le lanceur se ferme) ; commandes (déclarées puis pages de Paramètres), etats ({id: état lisible}) ; fonctions chercher,
 // accueil, commande, ligne, rafraichir.
 // Erreurs : aucune ; un commandes.json ou un roles.lua illisible laisse sa liste vide.
 // Dépendances : Quickshell (DesktopEntries, env), Quickshell.Io (FileView, Process, StdioCollector),
 // Applications (toplevels, applications.js), Registre (Parametres),
-// lanceur.js, calcul.js, commandes.json ; qs à l'exécution pour lire les états.
+// lanceur.js, calcul.js, fichiers.js, commandes.json ; qs à l'exécution pour lire les états, dunei-fichiers.
 Scope {
     id: sources
 
@@ -34,6 +35,10 @@ Scope {
         + "/hypr/donnees/roles.lua"
     property var ipc: ["qs", "ipc", "-c", "dunei", "call"]
 
+    property var commandeFichiers: ["dunei-fichiers"]
+    property string maison: Quickshell.env("HOME")
+
+    property var fichiers: Fichiers.lire("")
     property var etats: ({})
     property var declarees: []
     property var motsRoles: []
@@ -93,13 +98,28 @@ Scope {
             apercu: { etat: etats[c.id] || "" } }
     }
 
+    // fichier — résultat d'un fichier ou d'un dossier personnel : à droite, le dossier qui le contient ; il s'ouvre dans
+    // son application habituelle, ou son dossier dans le gestionnaire de fichiers.
+    // Entrée : f, {chemin, type, pertinence} de Fichiers.chercher. Sortie : le résultat. Erreurs : aucune.
+    // Dépendances : action, maison, Fichiers.icone.
+    function fichier(f) {
+        const i = f.chemin.lastIndexOf("/"), dossier = f.chemin.slice(0, Math.max(0, i))
+        return { cle: "fic:" + f.chemin, genre: "fichier", titre: f.chemin.slice(i + 1),
+            sousTitre: (f.type === "d" ? "Dossier" : "Fichier") + " · " + (dossier || "Dossier personnel"),
+            icone: Fichiers.icone(f.chemin, f.type), type: dossier.slice(dossier.lastIndexOf("/") + 1) || "~",
+            retrait: false, app: "", pertinence: f.pertinence,
+            principale: action("Ouvrir", "ouvrir", maison + "/" + f.chemin),
+            secondaires: [action("Ouvrir le dossier", "ouvrir", dossier ? maison + "/" + dossier : maison)], apercu: {} }
+    }
+
     // chercher — résultats d'une saisie, non classés.
     // Entrée : saisie. Sortie : tableau de résultats : le calcul si celui publié répond à cette saisie ; chaque
     // application qui correspond, suivie de ses fenêtres en retrait (une fenêtre déjà rangée sous une autre
     // application ne se répète pas) ; les actions de bureau visées ; les fenêtres
-    // dont seul le titre correspond ; les commandes. Une saisie vide ne donne rien. Erreurs : aucune.
+    // dont seul le titre correspond ; les commandes ; cinq fichiers au plus, sauf si la saisie est un calcul. Une saisie
+    // vide ne donne rien. Erreurs : aucune.
     // Dépendances : Logique (pertinence, score, actionVisee), CalculLogique (aEnvoyer, traduire), Apps.fenetres,
-    // application, fenetre, commandeResultat.
+    // application, fenetre, commandeResultat, fichier, Fichiers.chercher.
     function chercher(saisie) {
         const r = [], prises = new Set(), c = calcul
         if (c && c.valeur && CalculLogique.aEnvoyer(saisie) && c.expression === CalculLogique.traduire(saisie))
@@ -132,7 +152,8 @@ Scope {
             const p = Logique.pertinence([k.libelle].concat(k.motsCles), saisie)
             if (p > 0) r.push(commandeResultat(k, p))
         }
-        return r
+        if (CalculLogique.aEnvoyer(saisie) && CalculLogique.traduire(saisie)) return r
+        return r.concat(Fichiers.chercher(fichiers, saisie, 5).map(fichier))
     }
 
     // accueil — ce que montre le lanceur sans saisie.
@@ -165,11 +186,23 @@ Scope {
         return k?.ipc ? ipc.concat(k.ipc) : k?.commande ?? null
     }
 
-    // rafraichir — relit, par IPC, l'état présent de chaque commande qui en déclare un (à l'ouverture du lanceur).
+    // Fermé, le lanceur ne garde pas la liste des fichiers en mémoire.
+    onActifChanged: if (!actif) { parcours.running = false; fichiers = Fichiers.lire("") }
+
+    // Parcours du dossier personnel, lancé par rafraichir ; absente, la commande laisse la liste vide.
+    Process {
+        id: parcours
+        command: sources.commandeFichiers
+        stdout: StdioCollector { onStreamFinished: if (sources.actif) sources.fichiers = Fichiers.lire(text) }
+    }
+
+    // rafraichir — relit, par IPC, l'état présent de chaque commande qui en déclare un (à l'ouverture du lanceur), et la
+    // liste des fichiers.
     // Entrées : aucune. Sortie : aucune ; chaque état relu est d'abord effacé, puis etats se met à jour à chaque
     // réponse (« true » → « Activé », « false » → « Désactivé », sinon le texte rendu). Erreurs : aucune ; un appel
-    // qui échoue ou ne démarre pas laisse l'état vide. Dépendances : lecture, ipc, commandes, ecrireEtat.
+    // qui échoue ou ne démarre pas laisse l'état vide. Dépendances : lecture, ipc, commandes, ecrireEtat, parcours.
     function rafraichir() {
+        parcours.running = true
         for (const k of commandes) if (k.etat) {
             ecrireEtat(k.id, "")
             lecture.createObject(sources, { cle: k.id, command: ipc.concat(k.etat) })
