@@ -80,9 +80,9 @@ degres() {
 
 # poser_intensite — retient une intensité de l'accent, vide pour celle par défaut.
 # Entrées : le nom demandé. Sortie : aucune ; modifie la variable intensite.
-# Erreurs : code 2 et usage si .intensites ne contient pas ce nom. Dépendances : existe, usage.
+# Erreurs : code 2 et usage si .intensites ne contient pas ce nom ; celui par défaut est toujours admis. Dépendances : existe, usage.
 poser_intensite() {
-  existe intensites "$1" || usage "intensité inconnue : « $1 »."
+  [ "$1" = "$intensite_defaut" ] || existe intensites "$1" || usage "intensité inconnue : « $1 »."
   intensite=${1#"$intensite_defaut"}
 }
 

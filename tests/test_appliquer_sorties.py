@@ -14,6 +14,7 @@ from dunei_theme.appliquer import recharges
 from dunei_theme.appliquer.etat import Chemins
 from dunei_theme.appliquer.recharges import recharger
 from dunei_theme.appliquer.sorties import calculer, fusionner_ini
+from dunei_theme.reglage import Reglage
 from dunei_theme.teintes import toutes
 
 TOKENS = Path(__file__).resolve().parent.parent / "tokens.toml"
@@ -50,7 +51,7 @@ class TestSorties(unittest.TestCase):
     def rendre(self, f, m, tmp, teinte=None):
         home = Path(tmp)
         xdg = Chemins.depuis_env({"HOME": str(home)})
-        return calculer(self.data, f, m, teinte or toutes(self.data)[0], xdg, "A"), home
+        return calculer(self.data, f, m, Reglage(teinte or toutes(self.data)[0]), xdg, "A"), home
 
     def test_sorties_trois_themes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -68,7 +69,7 @@ class TestSorties(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             xdg = Chemins.depuis_env({"HOME": tmp, "XDG_DATA_HOME": tmp + "/d", "XDG_CONFIG_HOME": tmp + "/c"})
             ch = {(s.cible, s.chemin.name): s.chemin for s in
-                  calculer(self.data, "dominante", "jour", toutes(self.data)[0], xdg, "B")}
+                  calculer(self.data, "dominante", "jour", Reglage(toutes(self.data)[0]), xdg, "B")}
             self.assertEqual(ch["gtk3", "gtk.css"], Path(tmp) / "d/themes/DuneI-B/gtk-3.0/gtk.css")
             self.assertEqual(ch["kde", "kdeglobals"], Path(tmp) / "c/kdeglobals")
             self.assertEqual(Chemins.depuis_env({"HOME": "/h", "XDG_DATA_HOME": ""}).data_dir, Path("/h/.local/share"))
@@ -112,7 +113,7 @@ class TestIconesGtk(unittest.TestCase):
     def test_sorties_dans_l_emplacement(self):
         """Les fichiers vont sous data_dir/icons, dans l'emplacement alterné."""
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(icones_gtk, "emettre", lambda m, nom: {"index.theme": nom}):
-            s = calculer(self.data, "dominante", "nuit", toutes(self.data)[0], Chemins.depuis_env({"HOME": tmp}), "B")[-1]
+            s = calculer(self.data, "dominante", "nuit", Reglage(toutes(self.data)[0]), Chemins.depuis_env({"HOME": tmp}), "B")[-1]
         self.assertEqual((s.cible, s.chemin, s.texte),
                          ("icones", Path(tmp) / ".local/share/icons/DuneI-GTK-B/index.theme", "DuneI-GTK-B"))
 
@@ -138,7 +139,7 @@ class TestFusionOctets(unittest.TestCase):
             xdg = Chemins.depuis_env({"HOME": tmp})
             (Path(tmp) / ".config").mkdir()
             (Path(tmp) / ".config/kdeglobals").write_bytes(b"# mien\r\n[Etranger]\r\nk=v\r\n")
-            kde = next(s for s in calculer(data, "dominante", "nuit", toutes(data)[0], xdg, "A") if s.cible == "kde")
+            kde = next(s for s in calculer(data, "dominante", "nuit", Reglage(toutes(data)[0]), xdg, "A") if s.cible == "kde")
             self.assertTrue(kde.texte.startswith("# mien\r\n[Etranger]\r\nk=v\r\n"))
 
 

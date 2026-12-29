@@ -13,8 +13,9 @@ import "../Theme"
 // efface le fichier, donc toutes. Elle ne sonne jamais et ne se relance pas d'elle-même : sous « ne pas déranger », elle
 // reste affichée, puisqu'elle répond à un geste (D181). En plein écran, la presqu'île de cet écran se cache par son
 // Glissement et revient à la sortie avec son module arbitré, la proposition comprise : rien n'est à faire ici.
-// « Adopter » lance « dunei-theme teinte <proposée> », « Garder » « dunei-theme teinte <en vigueur> » (Theme.brut.hue, la
-// teinte des jetons chargés) : dans les deux cas le service range la teinte sous le fond et supprime le fichier.
+// « Adopter » lance « dunei-theme configuration <proposée> vive accent » : un fond nouveau part d'un réglage neuf (L4-11).
+// « Garder » lance « dunei-theme teinte <en vigueur> » (Theme.brut.hue, la teinte des jetons chargés), forme qui recopie
+// l'intensité et les gris. Dans les deux cas le service range les trois réglages sous le fond et supprime le fichier.
 // Entrées : les presqu'îles, inscrites par inscrire() et retirées par retirer() ; chacune porte demander() et liberer() ;
 //           chemin, le fichier surveillé, $XDG_STATE_HOME/dunei/proposition.json (défaut ~/.local/state), que les essais
 //           redirigent ; module, le composant du module (les essais le lisent pour nommer le module arbitré).
@@ -65,17 +66,17 @@ Scope {
         return null
     }
 
-    // adopter — applique la teinte proposée. Entrées : aucune. Sortie : aucune. Erreurs : sans effet sans proposition.
+    // adopter — applique la teinte proposée, en accent vif et gris assortis. Entrées : aucune. Sortie : aucune. Erreurs : sans effet sans proposition.
     // Dépendances : lancer.
-    function adopter() { if (proposition) lancer(proposition.teinte) }
+    function adopter() { if (proposition) lancer(["configuration", proposition.teinte, "vive", "accent"]) }
 
-    // garder — garde la teinte en vigueur, que le service range sous le fond. Entrées : aucune. Sortie : aucune.
+    // garder — garde les trois réglages en vigueur, que le service range sous le fond. Entrées : aucune. Sortie : aucune.
     // Erreurs : sans effet avant le chargement des jetons. Dépendances : lancer, Theme.brut.
-    function garder() { if (Number.isInteger(Theme.brut?.hue)) lancer(Theme.brut.hue) }
+    function garder() { if (Number.isInteger(Theme.brut?.hue)) lancer(["teinte", Theme.brut.hue]) }
 
-    // lancer — lance « dunei-theme teinte <h> ». Entrée : h, la teinte. Sortie : aucune.
+    // lancer — lance dunei-theme. Entrée : arguments_, la liste de ses arguments. Sortie : aucune.
     // Erreurs : un échec de lancement s'écrit au journal de Quickshell. Dépendances : commande.
-    function lancer(h) { commande.command = ["dunei-theme", "teinte", String(h)]; commande.running = true }
+    function lancer(arguments_) { commande.command = ["dunei-theme", ...arguments_.map(String)]; commande.running = true }
 
     Process { id: commande }
 

@@ -1319,7 +1319,7 @@ class EncocheTest(PresquileIpc, unittest.TestCase):
 class PropositionTest(PresquileIpc, unittest.TestCase):
     """Proposition de la teinte du fond (L2-26, tâche 9), pilotée par proposition.json dans le dossier d'état de l'essai
     et deux presqu'îles factices « A » et « B » : le module paraît quand le fichier paraît, part quand il part, passe
-    sous le volume, et ses deux boutons lancent « dunei-theme teinte <h> », ici un faux dunei-theme posé en tête du
+    sous le volume, et ses deux boutons lancent « dunei-theme configuration <h> vive accent » ou « dunei-theme teinte <h> », ici un faux dunei-theme posé en tête du
     PATH, qui consigne ses arguments dans un fichier."""
 
     PROPOSITION = {"image": "/tmp/fond.png", "empreinte": "abc", "teinte": 235, "achromatique": False,
@@ -1417,7 +1417,7 @@ class PropositionTest(PresquileIpc, unittest.TestCase):
         self.poser(self.PROPOSITION)
         self.attendre_modules("teinte")
         self.appeler("teinteCliquer", "adopter")
-        self.attendre_commande("teinte 235")
+        self.attendre_commande("configuration 235 vive accent")
 
     def test_garder(self):
         # « Garder » réécrit la teinte en vigueur, celle des jetons chargés (55 ici).

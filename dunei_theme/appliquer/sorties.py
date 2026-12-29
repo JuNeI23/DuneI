@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .. import model as modele
 from ..emitters import code, gtk, hyprland, icones_gtk, kde, kitty, quickshell
-from ..teintes import toutes
+from ..reglage import Reglage, depuis
 from .etat import Chemins
 
 
@@ -114,22 +114,22 @@ def theme_icones(data: dict, emplacement: str) -> str:
     return f"{data['icons']['gtk_theme']}-{emplacement}"
 
 
-def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, emplacement_gtk3: str) -> list[Sortie]:
+def calculer(data: dict, famille: str, moment: str, reglage: Reglage, xdg: Chemins,
+             emplacement_gtk3: str) -> list[Sortie]:
     """Calcule en mémoire toutes les sorties pour l'état lu.
 
-    Entrées : data — TOML brut ; famille, moment — thème actif ; teinte — teinte voulue ; xdg — chemins (le dossier
+    Entrées : data — TOML brut ; famille, moment — thème actif ; reglage — accent, intensité et gris voulus ; xdg — chemins (le dossier
               de configuration est le parent de coque_dir ; les thèmes GTK3 sont sous data_dir/themes) ; emplacement_gtk3 — « A » ou « B ».
     Sortie : six sorties (cibles coque, hyprland, kitty, gtk3, gtk4, kde), plus index.theme du thème GTK3
              tant qu'il manque, les thèmes de Code - OSS (cible code, aucun sans son extension), et les fichiers du thème d'icônes GTK du même emplacement (cible icones, aucune sans
              Breeze). La coque est résolue au thème par défaut ; le reste, au thème actif.
-    Erreurs : ValueError si la teinte est inconnue (rien n'est rendu) ; KeyError si le TOML est incomplet.
-    Dépendances : teintes.toutes, model, emitters, fusionner_ini, theme_icones.
+    Erreurs : ValueError si une valeur du réglage est inconnue (rien n'est rendu) ; KeyError si le TOML est incomplet.
+    Dépendances : reglage.depuis, model, emitters, fusionner_ini, theme_icones.
     """
-    if teinte not in toutes(data):
-        raise ValueError(f"teinte {teinte} inconnue")
+    depuis(reglage.dict(), data)  # refuse une valeur inconnue avant tout calcul
     conf = xdg.coque_dir.parent
-    actif = modele.resolve(modele.theme_data(data, famille, moment), teinte)
-    coque = modele.resolve(modele.theme_data(data, *modele.defaut(data)), teinte)
+    actif = modele.resolve(modele.theme_data(data, famille, moment), *reglage)
+    coque = modele.resolve(modele.theme_data(data, *modele.defaut(data)), *reglage)
     gtk3 = xdg.data_dir / "themes" / f"DuneI-{emplacement_gtk3}"
     sorties = [
         Sortie("coque", xdg.coque_dir / "coque-tokens.json", quickshell.emit(coque)),
@@ -140,7 +140,7 @@ def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, e
         Sortie("kde", conf / "kdeglobals", fusionner_ini(_lire(conf / "kdeglobals"), kde.emit(actif))),
     ]
     if xdg.code.is_dir():
-        sorties += [Sortie("code", xdg.code / f"{m}.json", t) for m, t in code.jeu(data, famille, teinte).items()]
+        sorties += [Sortie("code", xdg.code / f"{m}.json", t) for m, t in code.jeu(data, famille, *reglage).items()]
     if not (gtk3 / "index.theme").exists():
         nom = f"DuneI-{emplacement_gtk3}"
         sorties.append(Sortie("gtk3", gtk3 / "index.theme", "[Desktop Entry]\nType=X-GNOME-Metatheme\n"

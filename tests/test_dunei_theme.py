@@ -259,6 +259,8 @@ class DuneiThemeTest(unittest.TestCase):
         res = self.lance("jour")
         self.assertEqual((res.returncode, res.stderr), (0, ""))
         self.assertEqual(self.lance("intensite", "douce").returncode, 2)
+        self.assertEqual(self.lance("configuration", "20", "vive", "accent").returncode, 0)
+        self.assertEqual(self.reglage(), {"teinte": 20})
 
 
 if __name__ == "__main__":

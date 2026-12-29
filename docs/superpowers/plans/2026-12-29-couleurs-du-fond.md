@@ -57,9 +57,9 @@ le nuancier que la coque affiche ; la coque ne calcule aucune couleur.
 
 **Consumes:** `Reglage`, `depuis`. **Produces:** `decider(cle, image, reglage, reglage_theme, …)` rend `Decision.reglage_a_ecrire: Reglage | None` ; une entrée de `teintes.json` vaut `{teinte, intensite?, gris?, chemin, extraite?}` ; `applique.json` porte `extraite: int | null` ; `calculer(data, famille, moment, reglage, xdg, emplacement)`.
 
-- [ ] Essais vus en échec : aller et retour entre deux fonds, trois réglages rendus ; ancienne entrée lue comme `vive` et gris suivant l'accent ; `extraite` ajoutée au retour d'un fond ancien ; image illisible : `extraite` nulle ; valeurs invalides : rien d'appliqué, erreur au journal ; « Garder » après un réglage particulier.
-- [ ] Implémentation ; `teintes-permises.json` supprimé au passage s'il existe ; la proposition est adoptée par `configuration <teinte> vive accent`, gardée par les trois valeurs en vigueur.
-- [ ] Essais au vert ; commit.
+- [x] Essais vus en échec : aller et retour entre deux fonds, trois réglages rendus ; ancienne entrée lue comme `vive` et gris suivant l'accent ; `extraite` ajoutée au retour d'un fond ancien ; image illisible : `extraite` nulle ; valeurs invalides : rien d'appliqué, erreur au journal ; « Garder » après un réglage particulier.
+- [x] Implémentation ; `teintes-permises.json` supprimé au passage s'il existe ; la proposition est adoptée par `configuration <teinte> vive accent`, gardée par les trois valeurs en vigueur.
+- [x] Essais au vert ; commit.
 
 ### Task 4: nuancier et thèmes de KWrite
 

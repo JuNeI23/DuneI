@@ -16,6 +16,7 @@ from dunei_theme.appliquer.sorties import calculer
 from dunei_theme.color import apca_lc, compose, to_hex
 from dunei_theme.emitters import code, kitty, syntaxe
 from dunei_theme.model import load, resolve, theme_data, themes
+from dunei_theme.reglage import Reglage
 from dunei_theme.teintes import toutes
 from tests.test_fichiers import ROOT
 
@@ -164,7 +165,7 @@ class DemonTest(unittest.TestCase):
 
     def sorties(self):
         """Sorties de la cible code. Entrée : aucune. Sortie : liste. Dépendances : calculer."""
-        return [s for s in calculer(DATA, "dominante", "nuit", toutes(DATA)[0], self.ch, "A") if s.cible == "code"]
+        return [s for s in calculer(DATA, "dominante", "nuit", Reglage(toutes(DATA)[0]), self.ch, "A") if s.cible == "code"]
 
     def test_sans_extension(self):
         """Sans extension posée, le démon n'écrit rien pour Code."""

@@ -19,11 +19,12 @@ from typing import Mapping, Sequence
 
 from .. import hue, model
 from ..color import to_hex
+from ..reglage import Reglage, depuis
 from ..teintes import toutes
 from . import code, dolphin
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
-from .fond import Decision, decider
+from .fond import Decision, ExtractionImpossible, decider
 from .curseur import MARQUE, aligner_curseur, montrer
 from .recharges import pids_kitty, recharger
 from .sorties import calculer, theme_icones
@@ -46,10 +47,6 @@ def _dict(valeur) -> dict:
     Entrée : valeur — contenu décodé. Sortie : dict. Erreurs : aucune. Dépendances : aucune.
     """
     return valeur if isinstance(valeur, dict) else {}
-
-
-class _ExtractionImpossible(Exception):
-    """Extraction de la teinte d'une image en échec (image illisible, Pillow ou numpy absents)."""
 
 
 def choisir_theme(data: dict, famille, moment) -> tuple[str, str]:
@@ -129,45 +126,52 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     (DUNEI_THEME_SANS_KITTY=1, réservée aux tests, vide la liste des kitty à signaler).
     Sortie : aucune. Effets : teintes.json, proposition.json (avec l'accent du thème actif à la teinte proposée,
     « accent » en #rrggbb, pour la pastille de la coque ; une proposition en attente pour le fond courant est
-    réécrite quand le thème change, son accent suivant le thème actif, sans effet si le contenu est identique), theme.json (seulement pour la teinte connue d'un
-    fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
-    Erreurs : aucune levée ; une teinte inconnue, une extraction ou une écriture impossibles sont notées au journal
-    (teinte inconnue : rien n'est écrit). Le lien du thème de curseurs suit le moment (aligner_curseur).
-    Dépendances : decider, calculer, recharger, aligner_curseur, code.redater, dolphin.rafraichir, hue, teintes, model, color.to_hex.
+    réécrite quand le thème change, son accent suivant le thème actif, sans effet si le contenu est identique), theme.json (seulement pour le réglage connu d'un
+    fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json
+    (« extraite » y porte la teinte de l'image du fond, null sans image lisible).
+    Erreurs : aucune levée ; une valeur inconnue de theme.json, une extraction ou une écriture impossibles sont notées au journal
+    (valeur inconnue : rien n'est écrit ; dans teintes.json, l'entrée est oubliée). Le lien du thème de curseurs suit le moment (aligner_curseur).
+    Dépendances : reglage.depuis, decider, calculer, recharger, aligner_curseur, code.redater, dolphin.rafraichir, hue, teintes, model, color.to_hex.
     """
     applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
     theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
     famille, moment = choisir_theme(data, theme.get("famille"), theme.get("moment"))
     if theme and (famille, moment) == model.defaut(data) != (theme.get("famille"), theme.get("moment")):
         journal.warning("thème %s/%s inconnu : thème par défaut", theme.get("famille"), theme.get("moment"))
-    teinte = theme.get("teinte")
-    if not isinstance(teinte, int) or isinstance(teinte, bool):
-        teinte = data["theme"]["hue"]
-    if teinte not in toutes(data):
-        journal.error("teinte %s inconnue dans %s : rien n'est appliqué", teinte, ch.theme)
+    try:
+        reglage = depuis(theme, data)
+    except ValueError as e:
+        journal.error("%s dans %s : rien n'est appliqué", e, ch.theme)
         return
 
     def extraire(image: str) -> tuple[int, bool]:
         """Teinte d'une image, au pas des teintes.
 
         Entrée : image — chemin. Sortie : (teinte, achromatique).
-        Erreurs : _ExtractionImpossible si l'image est illisible ou si Pillow ou numpy manquent.
+        Erreurs : ExtractionImpossible si l'image est illisible ou si Pillow ou numpy manquent.
         Dépendances : hue.from_image, hue.decide.
         """
         try:
             r = hue.decide(hue.from_image(Path(image), data["extraction"]), data)
         except (OSError, ImportError, ValueError) as e:
-            raise _ExtractionImpossible(e) from e
+            raise ExtractionImpossible(e) from e
         return r.hue, r.achromatic
 
     memoire, proposition = _dict(lire_json(ch.teintes, {})), lire_json(ch.proposition, None)
     cle = cle_fond(bureau)
-    arguments = (bureau.get("image"), teinte, data["theme"]["hue"], emp_theme != applique.get("empreinte_theme"),
+    if cle in memoire:
+        memoire[cle] = _dict(memoire[cle])
+        try:
+            depuis(memoire[cle], data)
+        except ValueError as e:
+            journal.error("%s dans %s : fond traité comme nouveau", e, ch.teintes)
+            del memoire[cle]
+    arguments = (bureau.get("image"), reglage, Reglage(data["theme"]["hue"]), emp_theme != applique.get("empreinte_theme"),
                  applique.get("theme"), theme, memoire, proposition if isinstance(proposition, dict) else None,
                  applique, extraire)
     try:
         d = decider(cle, *arguments)
-    except _ExtractionImpossible as e:
+    except ExtractionImpossible as e:
         journal.error("extraction de la teinte du fond impossible (%s) : fond traité comme inconnu", e)
         cle, d = None, Decision(memoire=memoire)
     if d.memoire != memoire:
@@ -179,18 +183,18 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     elif cle is not None and isinstance(proposition, dict) and proposition.get("empreinte") == cle \
             and proposition.get("teinte") in toutes(data):  # proposition en attente : l'accent suit le thème actif
         ecrire_atomique(ch.proposition, _avec_accent(data, famille, moment, proposition))
-    if d.teinte_a_ecrire is not None:
+    if d.reglage_a_ecrire is not None:
         ecrire_atomique(ch.theme, _json({"famille": theme.get("famille", famille),
-                                         "moment": theme.get("moment", moment), "teinte": d.teinte_a_ecrire}))
+                                         "moment": theme.get("moment", moment), **d.reglage_a_ecrire.dict()}))
         return
 
     emplacement = applique.get("emplacement_gtk3", "A")
-    sorties = calculer(data, famille, moment, teinte, ch, emplacement)
+    sorties = calculer(data, famille, moment, reglage, ch, emplacement)
     css = next(s for s in sorties if s.cible == "gtk3" and s.chemin.name == "gtk.css")
     alterne = _lire(css.chemin) != css.texte
     if alterne:  # le CSS change : il va dans l'autre emplacement, que gtk-theme désignera
         emplacement = "B" if emplacement == "A" else "A"
-        sorties = calculer(data, famille, moment, teinte, ch, emplacement)
+        sorties = calculer(data, famille, moment, reglage, ch, emplacement)
     changees = {"gtk3"} if alterne else set()
     for s in sorties:
         try:
@@ -208,7 +212,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     if changees:
         journal.info("sorties changées : %s ; rechargements : %s", " ".join(sorted(changees)), " ".join(actives))
     ecrire_atomique(ch.applique, _json({"empreinte": emp, "empreinte_theme": emp_theme, "fond": cle,
-                                        "theme": theme, "emplacement_gtk3": emplacement}))
+                                        "theme": theme, "emplacement_gtk3": emplacement, "extraite": d.extraite}))
     fil = threading.Thread(target=code.redater, args=(ch.code, lambda duree: _patienter(ch, emp, duree)))
     if "color-scheme" in actives:  # en même temps que Dolphin : Code relit le thème de l'autre moment (L3-25)
         fil.start()
@@ -283,6 +287,7 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
         return 1
     with verrou:
         fcntl.flock(verrou, fcntl.LOCK_EX)
+        supprimer(ch.applique.with_name("teintes-permises.json"))  # cache des versions antérieures à L4-11
         if args and not oublier_fond(ch):
             journal.error("le fond actuel n'a pas d'image propre : rien à proposer")
             return 1
