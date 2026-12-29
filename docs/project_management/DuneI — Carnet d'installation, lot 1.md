@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.28. Historique en fin de document.
+Version 2.29. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2453,6 +2453,10 @@ dans le groupe « session » de `paquets.toml`, donc `make install` le garde.
 - **Vocabulaire du calcul.** Les unités, monnaies et fonctions comprises sont dans `coque/Lanceur/unites.js`, une ligne
   par unité ; un mot absent fait taire le calcul. `qalc` est lancé avec `-defaults` et ignore `qalc.cfg` (L2-82, D218) ; un montant
   garde sa monnaie (L2-83, D219).
+- **Les fichiers** (L2-71, D448). À l'ouverture, `dunei-fichiers` parcourt le dossier personnel en 0,3 s environ et rend les noms à la coque, qui
+  les oublie à la fermeture : ni index, ni service, ni trace sur le disque. Sont écartés les fichiers cachés, `node_modules`, `__pycache__`,
+  `venv` et les dossiers qui contiennent un `PKGBUILD`. Un fichier manque : `dunei-fichiers | grep <nom>` dit si le parcours le voit. Pour
+  mesurer le parcours depuis Claude Code, appeler le script et non `find`, que son terminal remplace par un autre outil.
 - **Vérifier.** `qs ipc -c dunei call lanceur etat` répond une fois la coque lancée ; `qalc 2+2` répond `2 + 2 = 4`.
 - **Les tests.** `python3 -m unittest tests.test_lanceur tests.test_paquets`. Les essais graphiques passent par la
   coque d'essai, qui désactive le clavier exclusif (`clavierExclusif`, D194) et pilote la saisie par IPC ; ils exigent
@@ -4079,6 +4083,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.21 | 2026-12-27 | Gestionnaire de fichiers : Dolphin (L3-12, D433 à D435) |
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
+| 2.29 | 2026-12-29 | Lanceur : recherche de fichiers, `dunei-fichiers` (L2-71, D448) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |
 | 2.27 | 2026-12-28 | Gestionnaire d'archives : Ark (L3-16, D440) |
 | 2.26 | 2026-12-28 | Lecteur de documents : Firefox, association des PDF (L3-15, D439) |

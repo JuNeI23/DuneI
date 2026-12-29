@@ -9190,3 +9190,20 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Écartées.** Les greffons repérés et non essayés (dolphin-quicklook, Maki, Dzurkel), et un aperçu écrit dans la coque.
 
 *Touché : backlog, notes de direction.*
+
+### D448 · Le lanceur trouve les fichiers
+
+29 décembre 2026 · L2-71, choix de JuneI.
+
+- **Décision.** Dès trois lettres, le lanceur propose cinq fichiers ou dossiers personnels au plus, toujours après ses autres résultats. Entrée
+  ouvre ; un second bouton ouvre le dossier.
+- **Raison.** L'arborescence de Dolphin suppose de savoir où un fichier est rangé. JuneI a préféré cette voie à un mode à part derrière un
+  préfixe.
+- **Sans index.** Le dossier personnel est parcouru à chaque ouverture, en 0,3 s et hors de la coque. `plocate` et Baloo demanderaient un
+  service et une base à tenir, et montreraient un état ancien.
+- **Correspondance.** La saisie doit se trouver telle quelle dans le nom ; la recherche floue des applications remonterait n'importe quoi parmi
+  des milliers de noms. Un nom exact passe en tête, puis le plus récent d'abord.
+- **Écartés.** Les dossiers de fabrication de paquets, reconnus à leur `PKGBUILD` : `azahar` tenait à lui seul 26 000 noms.
+- **Limites.** Ni le contenu des fichiers, ni les clés USB. Une application trouvée par lettres éparses reste devant un fichier au nom exact.
+
+*Touché : bible, carnet, backlog, notes de direction.*
