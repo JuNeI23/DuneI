@@ -143,6 +143,11 @@ class BluetoothJsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(e, ["introuvable Appairage impossible"])
         self.assertEqual(json.loads(self.ipc_bt("rechercheVoulue")), True)
 
+    def test_canal_musique_demande_a_la_connexion(self):
+        # Seul un appareil audio connecté fait redemander son canal musique ; ni une souris, ni un casque déconnecté
+        # n'ont de commande à lancer (L3-05).
+        self.assertEqual(json.loads(self.ipc_bt("musique")), ["dunei-essai-musique", "AA:01"])
+
     def test_indexer(self):
         # indexer range les appareils par adresse et écarte les entrées nulles (L2-57).
         r = self.appeler("indexer", [{"address": "A"}, None, {"address": "B"}])

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.30. Historique en fin de document.
+Version 2.31. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3649,7 +3649,22 @@ le navigateur (L3-20) et le partage d'écran (L3-01 à L3-04) suffisent. JuneI t
 problème, ce qui vaut recette.
 
 Si un interlocuteur impose un autre service, on essaie d'abord sa version web dans Firefox. La bascule d'un casque Bluetooth en
-mode appel n'a pas été éprouvée ici ; elle reste rattachée à L3-05.
+mode appel est décrite plus bas (L3-05).
+
+## Le casque Bluetooth — L3-05
+
+Un casque a deux canaux : la musique (A2DP, en stéréo) et l'appel (mains libres, en mono, avec le micro). WirePlumber passe
+seul du premier au second quand une application prend le micro du casque, en une demi-seconde environ, et revient à la musique
+quatre secondes après la fin (relevé sur le Bose NC 700).
+
+À sa connexion, le casque refuse parfois le canal musique, et BlueZ n'insiste pas : tout passe alors en qualité d'appel. À chaque
+connexion d'un appareil audio, et au démarrage si l'un d'eux est déjà connecté, la coque lance donc `dunei-bluetooth-musique
+<adresse>` (`config/bin/`), qui redemande ce seul canal après trois secondes, trois fois au plus (D452).
+
+- **Un son de téléphone sans appel en cours** : lancer `dunei-bluetooth-musique <adresse>` à la main ; l'adresse se lit par
+  `bluetoothctl devices`. « Canal musique refusé » veut dire que le casque persiste : l'éteindre et le rallumer.
+- **Un micro muet en appel** : `wpctl status` marque « MUTED » un micro coupé. WirePlumber retient cette sourdine d'une connexion à
+  l'autre ; elle se lève dans le popover du son.
 
 ## La messagerie — L3-22
 
@@ -4112,6 +4127,7 @@ Une coque qui marche au prix d'une commande non écrite est un échec du lot 2, 
 | 2.22 | 2026-12-27 | Fenêtres de fichiers GTK au style de Dolphin (L3-29, D436) |
 | 2.23 | 2026-12-28 | Fenêtres de fichiers GTK : hauteur plafonnée, recette validée (L3-29) |
 | 2.29 | 2026-12-29 | Lanceur : recherche de fichiers, `dunei-fichiers` (L2-71, D448) |
+| 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |
 | 2.27 | 2026-12-28 | Gestionnaire d'archives : Ark (L3-16, D440) |

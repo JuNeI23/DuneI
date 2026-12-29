@@ -125,6 +125,17 @@ ShellRoot {
         // suivi — vrai tant que l'appairage de l'adresse donnée est suivi par l'état, en JSON. Entrée : adresse.
         // Sortie : texte. Erreurs : aucune. Dépendances : EtatBluetooth (appairages).
         function suivi(adresse: string): string { return JSON.stringify(!!EtatBluetooth.appairages[adresse]) }
+        // musique — fait changer d'état trois appareils factices (casque connecté, souris connectée, casque déconnecté)
+        // et rend en JSON, mises bout à bout, les commandes que l'état lancerait pour redemander le canal musique.
+        // Entrées : aucune. Sortie : texte. Erreurs : aucune. Dépendances : EtatBluetooth (commandeMusiquePour).
+        function musique(): string {
+            EtatBluetooth.commandeMusique = ["dunei-essai-musique"]
+            const cas = [["AA:01", "audio-headphones", BluetoothDeviceState.Connected],
+                         ["AA:02", "input-mouse", BluetoothDeviceState.Connected],
+                         ["AA:03", "audio-headphones", BluetoothDeviceState.Disconnected]]
+            return JSON.stringify(cas.reduce((suite, [address, icon, state]) =>
+                suite.concat(EtatBluetooth.commandeMusiquePour({ address, icon, state })), []))
+        }
         // echecs, lancements, rechercheVoulue — relevés du dernier scénario, en JSON. Sortie : texte.
         function echecs(): string { return JSON.stringify(racine.echecs) }
         function lancements(): string { return JSON.stringify(racine.lancements) }

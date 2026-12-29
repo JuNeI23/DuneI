@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import "Autorisation"
 import "Barre"
+import "Bluetooth"
 import "Capture"
 import "Vague"
 import "Deconnexion"
@@ -129,6 +130,8 @@ ShellRoot {
         // EtatEcrans lit les écrans dès le démarrage : la recherche des Paramètres sait s'il y en a plusieurs avant que la
         // page Écran ne soit ouverte, et son IPC « ecrans » répond.
         void EtatEcrans.ecrans
+        // Le canal musique d'un casque est suivi dès le démarrage, popover ouvert ou non (L3-05).
+        void EtatBluetooth.disponible
         // EtatPartage ouvre ici, et seulement ici, la prise où le portail demande un partage d'écran (L3-02) ; il refuse
         // de lui-même au verrouillage.
         EtatPartage.prise = EtatPartage.priseSession

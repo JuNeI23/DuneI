@@ -1,0 +1,29 @@
+#!/bin/sh
+# dunei-bluetooth-musique — redemande le canal musique (A2DP) d'un appareil audio qui vient de se connecter (L3-05).
+# Rôle : un casque peut refuser ce canal à sa connexion (« Connection refused » au journal de bluetoothd, relevé sur le
+# Bose NC 700) et accepter le canal d'appel. BlueZ n'insiste pas : toute la musique passe alors en qualité d'appel. Ce
+# script laisse la connexion s'établir, puis demande le seul canal musique, trois fois au plus. La demande est sans effet
+# quand le canal est déjà ouvert, même pendant un appel : aucune détection préalable n'est donc nécessaire. Un appareil
+# déconnecté entre-temps est laissé tel quel, car la demande le reconnecterait.
+# Entrée : adresse, l'adresse MAC. DUNEI_BT_PAUSE : secondes d'attente avant chaque demande (3).
+# Sortie : code 0 si le canal est ouvert, ou si l'appareil est déconnecté ou n'a pas de canal musique.
+# Erreurs : code 1 et « Canal musique refusé » après trois refus ; code 64 et l'usage pour une adresse invalide.
+# Dépendances : busctl (systemd), grep, tr, sleep.
+a2dp=0000110b-0000-1000-8000-00805f9b34fb
+printf '%s\n' "$1" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' \
+    || { echo "usage : dunei-bluetooth-musique <adresse>" >&2; exit 64; }
+noeud=dev_$(printf '%s' "$1" | tr a-f: A-F_)
+
+# lire — rend une propriété de l'appareil. Entrée : son nom dans org.bluez.Device1. Sortie : la valeur, telle que busctl
+# l'écrit ; rien si l'appareil a disparu. Dépendances : busctl, chemin.
+lire() { busctl --timeout=2 get-property org.bluez "$chemin" org.bluez.Device1 "$1" 2>/dev/null; }
+
+for _ in 1 2 3; do
+    sleep "${DUNEI_BT_PAUSE:-3}"
+    chemin=$(busctl --timeout=2 --list tree org.bluez 2>/dev/null | grep -m1 "/$noeud\$")
+    lire Connected | grep -q true || exit 0
+    lire UUIDs | grep -q "$a2dp" || exit 0
+    busctl --timeout=15 call org.bluez "$chemin" org.bluez.Device1 ConnectProfile s "$a2dp" 2>/dev/null && exit 0
+done
+echo "Canal musique refusé : $1" >&2
+exit 1
