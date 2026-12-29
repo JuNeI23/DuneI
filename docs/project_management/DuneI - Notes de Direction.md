@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.56. Historique en fin de document.
+Version 2.57. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -939,6 +939,9 @@ le moniteur système (L3-19), par la grille du chapitre 12.
 Le moniteur système est `htop` (L3-19, D443), déjà installé ; toutes les catégories d'applications du chapitre 12 ont désormais leur choix.
 Prochaine étape : l'impression, service et outil ensemble (L3-06 et L3-24).
 
+L'impression est reportée (L3-06 et L3-24, D444) : JuneI n'a pas d'imprimante. Prochaine étape : les volumes amovibles, montage et interface
+d'éjection ensemble (L3-07 et L3-08).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -989,6 +992,7 @@ Prochaine étape : l'impression, service et outil ensemble (L3-06 et L3-24).
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
+| 2.57 | 2026-12-29 | L3-06 et L3-24 reportés (D444) ; prochaine étape : les volumes amovibles (L3-07, L3-08) |
 | 2.56 | 2026-12-29 | L3-19 fait (D443) ; prochaine étape : l'impression (L3-06, L3-24) |
 | 2.55 | 2026-12-29 | L3-18 fait (D442) ; prochaine étape : le moniteur système (L3-19) |
 | 2.54 | 2026-12-29 | L3-17 retiré (D441) ; prochaine étape : la calculatrice (L3-18) |

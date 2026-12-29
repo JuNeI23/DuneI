@@ -9138,3 +9138,15 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** `htop` montre des processus, sans les regrouper par application.
 
 *Touché : bible, backlog, notes de direction.*
+
+### D444 · L'impression attend une imprimante
+
+29 décembre 2026 · L3-06 et L3-24, choix de JuneI.
+
+- **Décision.** La vérification du service d'impression et la configuration de son outil sont reportées, sans lot fixé. Elles se reprendront
+  ensemble le jour où JuneI aura une imprimante.
+- **Raison.** JuneI n'a pas d'imprimante : l'impression ne lui sert à rien pour l'instant, et rien ne pourrait être éprouvé.
+- **Conséquence.** Rien ne change sur la machine. Les paquets d'impression restent provisoires dans `paquets.toml`, et `cups.socket` reste
+  activé : il ne démarre le service qu'à la demande.
+
+*Touché : backlog, notes de direction.*
