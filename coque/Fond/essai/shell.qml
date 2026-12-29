@@ -78,7 +78,7 @@ ShellRoot {
         target: "fond"
 
         // etat — photographie de l'Affichage et de ce qu'il publie.
-        // Entrées : aucune. Sortie : JSON {etat, imageAffichee, enAttente, fondPublie, y, opacite, haut, base,
+        // Entrées : aucune. Sortie : JSON {etat, imageAffichee, enAttente, fondPublie, textePublie, y, opacite, haut, base,
         // statutBase, largeurBase, hauteurBase, source (largeur de sourceSize), second (image du second Affichage, ou
         // null), sourceSecond (sa largeur de sourceSize, ou null)}.
         // Erreurs : « null » tant que la vitrine n'existe pas. Dépendances : vitrine, second, Theme.
@@ -87,7 +87,7 @@ ShellRoot {
             if (!a) return "null"
             const h = a.coucheHaute, b = a.coucheBasse
             return JSON.stringify({ etat: a.etat, imageAffichee: a.imageAffichee, enAttente: a.enAttente,
-                                    fondPublie: Theme.fondPublie, y: h.y, opacite: h.opacity, haut: h.source.toString(),
+                                    fondPublie: Theme.fondPublie, textePublie: Theme.textePublie, y: h.y, opacite: h.opacity, haut: h.source.toString(),
                                     base: b.source.toString(), statutBase: b.status, largeurBase: b.implicitWidth,
                                     hauteurBase: b.implicitHeight, source: b.sourceSize.width,
                                     second: second.item?.imageAffichee ?? null,

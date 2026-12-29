@@ -66,6 +66,7 @@ Singleton {
             { page: "apparence", chemin: ["apparence", "accent"], libelle: "Accent", motsCles: ["couleur", "teinte", "pastilles", "nuancier"], exige: "" },
             { page: "apparence", chemin: ["apparence", "intensite"], libelle: "Intensité", motsCles: ["saturation", "sourde", "douce", "vive", "couleur"], exige: "" },
             { page: "apparence", chemin: ["apparence", "gris"], libelle: "Gris de la nuit", motsCles: ["neutres", "teinte des gris", "nuit thématisée", "couleur"], exige: "" },
+            { page: "apparence", chemin: ["apparence", "barre"], libelle: "Texte de la barre", motsCles: ["blanc", "noir", "clair", "sombre", "lisible", "barre"], exige: "" },
             { page: "apparence", chemin: ["apparence", "mouvement"], libelle: "Réduire les animations", motsCles: ["mouvement réduit", "transitions", "accessibilité"], exige: "" }
           ] },
         { id: "wifi", groupe: "Réseau", libelle: "Wi-Fi", glyphe: "network-wireless-signal-excellent", teinte: 3,

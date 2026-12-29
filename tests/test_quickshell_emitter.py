@@ -35,6 +35,17 @@ class QuickshellEmitterTest(unittest.TestCase):
         self.assertEqual(list(self.nuit), ["color", "states", "focus", "disabled", "elevation", "material", "glass", "render",
                                            "knob", "controls"])
 
+    def test_seuil_du_bureau(self):
+        """Sur chaque gris, le texte que désigne le seuil est le plus lisible des deux en APCA, à un point près (D459)."""
+        b = self.data["bureau"]
+        clair, fonce = Oklch(**b["texte_clair"]), Oklch(**b["texte_fonce"])
+        for v in range(256):
+            fond, x = from_srgb255(v, v, v), v / 255
+            luminance = x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
+            lc = abs(apca_lc(clair, fond)), abs(apca_lc(fonce, fond))
+            choisi, autre = lc[::-1] if luminance >= b["seuil"] else lc
+            self.assertGreaterEqual(choisi, autre - 1, v)
+
     def test_nuancier(self):
         """72 accents par moment et par intensité, rangés par teinte et égaux à ceux que chaque thème affiche ; les gris
         montrent l'accent sourd de la nuit (L4-11)."""

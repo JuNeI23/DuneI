@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.34. Historique en fin de document.
+Version 2.35. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3428,6 +3428,7 @@ Module `coque/Apparence/` : `PageApparence`, `VignetteTheme`, `ImageFond`, `Nuan
 | Accent | `dunei-theme teinte <degrés>` | `theme.json` ; teinte de l'image : `applique.json`, clé `extraite` |
 | Intensité | `dunei-theme intensite <nom>` | `theme.json` |
 | Gris de la nuit | `dunei-theme gris <degrés>` ou `gris accent` | `theme.json` |
+| Texte de la barre | `dunei-fond texte auto`, `blanc` ou `noir` | `bureau.json`, clé `texte` ; mémoire par fond : `~/.local/state/dunei/textes.json` |
 | Réduire les animations | `dunei-mouvement reduit` ou `normal` | `mouvement.json` |
 
 `theme.json` garde la famille voulue pour la nuit, même pendant le jour (D398) ; `dunei-theme` sans argument affiche le couple
@@ -3443,6 +3444,7 @@ Recette : choisir Jour puis Nuit par les vignettes ; le jour, changer « Nuit th
 ouvrir la galerie et changer de fond, page ouverte ; réduire puis rétablir les animations ; parcourir la page au clavier.
 
 Recette de L4-11 : choisir un accent parmi les dix, puis dans la grille ; changer l'intensité et les gris ; passer à un autre fond et revenir.
+Recette de L4-29 : sur un fond, choisir Noir puis Blanc ; passer à un autre fond et revenir ; remettre Auto. L'écran de verrouillage suit le même choix.
 
 ## Le thème de curseurs — L2-43
 
@@ -4157,6 +4159,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.32 | 2026-12-29 | Texte du cadre de Firefox à 15 px (L3-20, D453) |
 | 2.33 | 2026-12-29 | Lot 3 clos sans recette de sortie, réserves listées (D454) |
 | 2.34 | 2026-12-29 | Couleurs du fond d'écran (L4-11) : commandes, mémoire par fond, thèmes de KWrite des réglages particuliers, page Apparence |
+| 2.35 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29) : `dunei-fond texte`, `textes.json` |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

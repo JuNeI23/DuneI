@@ -2,9 +2,9 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.75. Historique en fin de document.
+Version 2.76. Historique en fin de document.
 
-La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
+La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **220 éléments** répartis en **cinq lots**, sur six chantiers.
 
 Ce document dit ce qui est attendu, dans quel ordre, et à quelle condition c'est terminé. Il ne dit pas à quoi ça ressemble — c'est le rôle de la bible de design. En cas de contradiction : la bible l'emporte sur l'apparence, ce document l'emporte sur le périmètre.
 
@@ -431,6 +431,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-26 | E | Écrit | Thème de l'environnement de développement |
 | L4-27 | C | Écrit | Arbitrer le traitement des dossiers étiquetés |
 | L4-28 | B | Écrit | Revue complète de Dolphin et des applications Qt, suite de L2-49 — style Darkly, par exception AUR compilée avec `makepkg` (D56), réglé par un `darklyrc` généré depuis les jetons (rayons, transparence, contraste), avec version et sha256 épinglées, crochet pacman qui recompile après une montée de Qt, `kdecoration` ou `libplasma`, et test du chargement du style ; refonte de la disposition de Dolphin sur le modèle de Paramètres (barre d'outils réduite par `dolphinui.rc`, colonne d'emplacements, menu hamburger) ; L2-49 se limite à une même langue sous Breeze, choix de JuneI du 17 décembre 2026 |
+| L4-29 | B | Fait | Texte de la barre, blanc ou noir, par fond d'écran — **fait (D459), recette à l'écran en attente** : l'automatique prend le plus lisible des deux (le seuil était trop bas) ; la rangée « Texte de la barre » de la page « Apparence » permet de trancher, et chaque fond retient ce choix ; demandé par JuneI à la recette de L4-11 |
 
 ### Lot 5 — écrans système et voix
 
@@ -618,6 +619,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.73 | 2026-12-29 | L3-05 fait (D452) et texte de Firefox (D453), recettes validées |
 | 2.74 | 2026-12-29 | Lot 3 clos (D454), étiquette `lot3` ; L3-26 reste ouvert au fil de l'eau ; deux points ouverts du lot 3 tranchés ; 219 éléments |
 | 2.75 | 2026-12-29 | L4-11 et L4-08 faits (D455 à D458), recette validée ; 219 éléments |
+| 2.76 | 2026-12-29 | Ajout de L4-29, texte de la barre par fond d'écran, fait (D459) ; 220 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

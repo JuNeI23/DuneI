@@ -13,13 +13,15 @@ import "../Vague"
 // le jour, il ne change que l'aperçu de la vignette Nuit, et vaut pour la nuit suivante. « Fond d'écran » : l'aperçu, le nom
 // et la taille de l'image, et le bouton « Choisir… », qui ouvre la galerie de la presqu'île, puis les couleurs que le
 // service de thème retient pour ce fond (L4-11) : l'accent, son intensité et la teinte des gris de la nuit, cette dernière
-// repliée quand la nuit n'est pas thématisée. Ces trois rangées attendent les jetons qui portent le nuancier. « Mouvement » :
+// repliée quand la nuit n'est pas thématisée. Une dernière rangée choisit le texte de la barre sur ce fond (D459), que
+// l'automatique prend blanc ou noir selon l'image. Les trois rangées de couleurs attendent les jetons qui portent le nuancier. « Mouvement » :
 // l'interrupteur « Réduire les animations ». La page suit les fichiers écrits par les commandes : un changement fait
 // ailleurs s'y voit.
 // Contrat de page (voir ConteneurPage) : conteneur, atteindre, implicitHeight.
 // Entrées : conteneur, le ConteneurPage, posé par lui.
 // Sorties : phrase ; enTete, vignetteJour, vignetteNuit, interrupteurNuit, interrupteurMouvement, boutonFond, nomFond,
-// tailleFond, nuancierAccent, segmentsIntensite, nuancierGris et blocGris, lus par les essais. Fonction : atteindre.
+// tailleFond, nuancierAccent, segmentsIntensite, nuancierGris, blocGris et
+// segmentsBarre, lus par les essais. Fonction : atteindre.
 // Erreurs : aucune ; sans image, ou si elle est illisible, le nom vaut « Aucune image ». Voir EtatApparence.
 // Dépendances : EtatApparence, VignetteTheme, ImageFond, Nuancier ; EtatVague ; EnTetePage, TitreSection, Apparition,
 // Registre (Parametres) ;
@@ -43,17 +45,20 @@ Item {
     readonly property alias segmentsIntensite: segmentsIntensite
     readonly property alias nuancierGris: nuancierGris
     readonly property alias blocGris: blocGris
+    readonly property alias segmentsBarre: segmentsBarre
+    // Textes de la barre dans l'ordre des segments ; les noms sont ceux de dunei-fond.
+    readonly property var textes: ["auto", "blanc", "noir"]
     // Intensités dans l'ordre des segments ; les noms sont ceux des jetons.
     readonly property var intensites: ["sourde", "douce", "vive"]
 
     implicitHeight: colonne.implicitHeight
 
     // atteindre — conduit à un réglage de la page. Entrée : chemin, ancre au format de recherche.js (la page, puis
-    // « theme », « nuit », « fond », « accent », « intensite », « gris » ou « mouvement »). Sortie : aucune. Erreurs : aucune ;
+    // « theme », « nuit », « fond », « accent », « intensite », « gris », « barre » ou « mouvement »). Sortie : aucune. Erreurs : aucune ;
     // une ancre inconnue montre l'en-tête, et « gris », quand la nuit n'est pas thématisée, l'interrupteur qui les montre. Dépendances : conteneur (montrer).
     function atteindre(chemin) {
         conteneur.montrer({ theme: carteTheme, nuit: ligneNuit, fond: carteFond, accent: nuancierAccent,
-            intensite: ligneIntensite, gris: blocGris.montre ? nuancierGris : ligneNuit, mouvement: carteMouvement }[chemin[1]] ?? enTete)
+            intensite: ligneIntensite, gris: blocGris.montre ? nuancierGris : ligneNuit, barre: ligneBarre, mouvement: carteMouvement }[chemin[1]] ?? enTete)
     }
 
     Column {
@@ -234,6 +239,22 @@ Item {
                     }
                     onChoisi: v => EtatApparence.gris.poser(v)
                     onDeplie: page.conteneur?.montrerFocus(nuancierGris)
+                }
+            }
+            Ligne {
+                id: ligneBarre
+                objectName: "barre"
+                width: carteFond.width
+                libelle: qsTr("Texte de la barre")
+                Onglets {
+                    id: segmentsBarre
+                    readonly property int voulu: page.textes.indexOf(EtatApparence.texteBarre.valeur)
+                    onVouluChanged: cocher(voulu)
+                    Component.onCompleted: cocher(voulu)
+                    onActivated: i => EtatApparence.texteBarre.poser(page.textes[i])
+                    Onglet { text: qsTr("Auto") }
+                    Onglet { text: qsTr("Blanc") }
+                    Onglet { text: qsTr("Noir") }
                 }
             }
         }

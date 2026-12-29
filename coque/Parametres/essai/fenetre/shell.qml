@@ -54,6 +54,7 @@ ShellRoot {
         EtatEcrans.relire()
         EtatVague.commande = [dossier + "/dunei-theme"]
         EtatApparence.commandeTheme = [dossier + "/dunei-theme"]
+        EtatApparence.commandeFond = [dossier + "/dunei-fond"]
         EtatApparence.commandeMouvement = [dossier + "/dunei-mouvement"]
         EtatApparence.ipc = [dossier + "/qs"]
         registre = Registre.pages
@@ -319,7 +320,7 @@ ShellRoot {
         // { accent et gris, chacun { valeur ; choisies, les rangs des pastilles à l'anneau (0 l'origine, 1 à 10 les teintes, 11 le
         // chevron) ; origine, si sa pastille est montrée ; ouvert ; rang, anneau (la case où il est) et vise de la grille (null repliée) ; couleurs, celles
         // de l'origine et du chevron ; curseurs, les rangs sous le curseur ; grille, si elle porte le curseur ; hauteur } ;
-        // intensite, le segment coché ; replie, la part dépliée du bloc des gris }.
+        // intensite et barre, le segment coché ; replie, la part dépliée du bloc des gris }.
         // Erreurs : page Apparence absente, TypeError au journal. Dépendances : PageApparence, Nuancier.
         function couleursFond(): string {
             const p = fenetre.conteneur.courante, rangs = (l, f) => l.map((x, i) => f(x) ? i : -1).filter(i => i >= 0)
@@ -328,7 +329,7 @@ ShellRoot {
                 couleurs: [String(n.pastilles()[0].couleur), String(n.pastilles()[11].couleur)],
                 curseurs: rangs(n.pastilles(), x => x.sousCurseur), hauteur: n.height })
             return JSON.stringify({ accent: lire(p.nuancierAccent), gris: lire(p.nuancierGris),
-                intensite: p.segmentsIntensite.currentIndex, replie: p.blocGris.progression })
+                intensite: p.segmentsIntensite.currentIndex, barre: p.segmentsBarre.currentIndex, replie: p.blocGris.progression })
         }
 
         // pastille — clique une pastille d'un nuancier. Entrées : nuancier, « nuancierAccent » ou « nuancierGris » ; rang,
@@ -361,6 +362,10 @@ ShellRoot {
             e.mouseClick(g, rang % g.colonnes * pas + g.cote / 2, Math.floor(rang / g.colonnes) * pas + g.cote / 2, Qt.LeftButton, Qt.NoModifier, -1)
             e.destroy()
         }
+
+        // segmentBarre — clique un segment du texte de la barre. Entrée : rang. Sortie : aucune. Erreurs : rang inconnu,
+        // TypeError au journal. Dépendances : PageApparence.
+        function segmentBarre(rang: int): void { fenetre.conteneur.courante.segmentsBarre.contentChildren[rang].click() }
 
         // segmentIntensite — clique un segment de l'intensité. Entrée : rang. Sortie : aucune. Erreurs : rang inconnu,
         // TypeError au journal. Dépendances : PageApparence.

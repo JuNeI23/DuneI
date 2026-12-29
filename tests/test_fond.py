@@ -277,6 +277,30 @@ class FondTest(EssaiCoque, unittest.TestCase):
 
     # --- Montée ---
 
+    def test_texte_publie_avec_l_image(self):
+        """Le texte choisi change à l'arrivée de l'image, avec son fond ; choisi pour l'image en place, il change aussitôt."""
+        a, b = self.image("a.png"), self.image("b.png", BLEU)
+        self.demarrer(a, ROUGE, lent=True)
+        self.repos_sur(a)
+        self.ecrire("bureau.json", {"origine": "fond", "fond": BLEU, "image": b, "texte": "noir"})
+        self.attendre_que(lambda e: e["etat"] == "vol")
+        self.assertEqual(self.etat()["textePublie"], "")
+        self.repos_sur(b)
+        self.assertEqual(self.etat()["textePublie"], "noir")
+        self.ecrire("bureau.json", {"origine": "fond", "fond": BLEU, "image": b, "texte": "blanc"})
+        self.attendre_que(lambda e: e["textePublie"] == "blanc")
+        self.ecrire("bureau.json", {"origine": "fond", "fond": ROUGE, "image": a, "texte": "noir"})
+        self.attendre_que(lambda e: e["etat"] == "vol")
+        self.ecrire("bureau.json", {"origine": "fond", "fond": ROUGE, "image": a})
+        self.repos_sur(a)
+        self.assertEqual(self.etat()["textePublie"], "")
+
+    def test_texte_au_demarrage(self):
+        """Posé dès le lancement, avec ou sans image."""
+        self.demarrer(self.image("a.png"))
+        self.ecrire("bureau.json", {"origine": "theme", "fond": ROUGE, "texte": "noir"})
+        self.attendre_que(lambda e: e["imageAffichee"] == "" and e["textePublie"] == "noir")
+
     def test_montee(self):
         a, b = self.image("a.png"), self.image("b.png", BLEU)
         self.demarrer(a, ROUGE, lent=True)
