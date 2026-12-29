@@ -3800,7 +3800,7 @@ relit pas l'autre thème s'il l'a déjà chargé ; après chaque passage du jour
 ### Recette
 
 - [x] Code 1.138 sur un profil jetable : teinte changée à chaud, bascule dans les deux sens, thème inactif réécrit puis relu, second démarrage
-- [ ] Installé, validé à l'écran par JuneI
+- [x] Installé, validé à l'écran par JuneI le 29 décembre 2026
 
 ## La visionneuse d'images — L3-14
 

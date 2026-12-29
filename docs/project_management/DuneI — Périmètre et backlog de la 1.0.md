@@ -391,7 +391,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-22 | E | Configuré | Client de messagerie — **fait (D430), le 27 décembre 2026** : dans Firefox, sans application dédiée ; l'usage quotidien de JuneI vaut recette |
 | L3-23 | E | Configuré | Environnement de développement — **fait (D250), recette validée à l'écran le 27 décembre 2026** : Code - OSS, du dépôt `extra` ; installation, démarrage local et navigation TypeScript vérifiés sur Caladan avec un projet Next.js |
 | L3-24 | E | Reporté | Impression — outil tiers assumé visible — **reporté (D444)**, avec L3-06 |
-| L3-25 | E | Écrit | Recenser les applications de palier D et leur traitement — **fait (D450, D451), recette à l'écran en attente** : Steam, Bitwarden et ColbertI laissés tels quels ; Code - OSS thématisé, jour et nuit, suivi à chaud |
+| L3-25 | E | Écrit | Recenser les applications de palier D et leur traitement — **fait (D450, D451), recette validée à l'écran le 29 décembre 2026** : Steam, Bitwarden et ColbertI laissés tels quels ; Code - OSS thématisé, jour et nuit, suivi à chaud |
 | L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) |
 | L3-27 | B | Reporté | Écouteurs LE Audio seuls, à éprouver avec un appareil — **reporté (D449)** (suite de L2-57, D343) — l'exécutable d'appairage force le transport `bredr` pour tout appareil audio (D107), si bien que des écouteurs qui ne parlent que LE Audio restent introuvables ; choisir le transport exige de lire les services annoncés par l'appareil, sans jamais appairer en LE un appareil double comme le Bose NC 700 ; JuneI n'en a pas et n'en prévoit pas : la ligne attend un appareil pour l'épreuve |
 | L3-28 | B | Retiré | « Coup d'œil » — **retiré (D447)** : JuneI n'y voit pas d'intérêt — aperçu en grand du fichier sélectionné à la barre d'espace, à la manière de macOS (D433) ; `Espace` ouvre aujourd'hui le volet d'aperçu de Dolphin |
@@ -617,7 +617,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
 | 2.69 | 2026-12-29 | L3-09 et L3-27 reportés (D449), faute d'appareil |
-| 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette à l'écran en attente |
+| 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |
 | 2.68 | 2026-12-29 | L2-71 fait (D448) : recherche de fichiers dans le lanceur |
 | 2.67 | 2026-12-29 | L3-28 retiré (D447) ; L2-71 repris |
 | 2.66 | 2026-12-29 | L3-07 et L3-08 faits (D445, D446) : clés USB par notification |
