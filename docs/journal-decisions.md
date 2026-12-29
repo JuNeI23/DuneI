@@ -9330,3 +9330,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Verrou.** Deux réglages changés coup sur coup lançaient deux `dunei-theme` qui pouvaient s'effacer l'un l'autre : la commande prend un verrou.
 
 *Touché : `coque/Apparence/`, `coque/Parametres/Registre.qml`, `config/bin/dunei-theme`, bible chapitre 2 et annexe E, carnet.*
+
+### D458 · La zone de clic d'une petite pastille prend toute la place disponible
+
+29 décembre 2026 · L4-11, première recette de JuneI.
+
+- **Constat.** JuneI peinait à cliquer les pastilles de la page « Apparence » et les deux boutons de la proposition de teinte, dans la presqu'île.
+  Mesuré à la souris simulée : 36 % seulement de la rangée répondait, l'écart, le dessus et le dessous des disques étant morts. Les boutons de
+  la presqu'île faisaient 16 px dans une encoche de 28 px, et ignoraient le bord de l'écran, où le pointeur vient buter.
+- **Décision.** Le dessin ne change pas ; la zone de clic prend toute la hauteur de la rangée ou de l'encoche, et les voisines se touchent.
+- **Réponse immédiate.** La proposition part au clic, sans attendre le démon (jusqu'à une seconde et demie) ; une commande en échec la ramène.
+- **Démon.** Sa garde de dix tours comptait aussi les choix enchaînés de JuneI, et pouvait perdre le dernier. Elle ne compte plus que ses
+  propres écritures de `theme.json`.
+- **Écarté après mesure.** Des pastilles recréées à chaque relecture des jetons, ou une page figée pendant le changement de thème (22 ms au pire).
+
+*Touché : `coque/Apparence/`, `coque/Presquile/`, `dunei_theme/appliquer/__main__.py`, bible annexe E.*

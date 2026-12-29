@@ -335,6 +335,24 @@ ShellRoot {
         // celui de couleursFond. Sortie : aucune. Erreurs : rang inconnu, TypeError au journal. Dépendances : Nuancier.
         function pastille(nuancier: string, rang: int): void { fenetre.conteneur.courante[nuancier].pastilles()[rang].click() }
 
+        // balayageRangee — clique à la souris tous les 3 px en largeur et 4 px en hauteur, de la première des dix pastilles au
+        // chevron exclu, sur toute la hauteur de la rangée d'accent. Entrées : aucune. Sortie : « <clics entendus>/<clics> ».
+        // Erreurs : aucune. Dépendances : TestEvent, Nuancier.
+        function balayageRangee(): string {
+            const n = fenetre.conteneur.courante.nuancierAccent, p = n.pastilles(), x0 = p[1].mapToItem(n, 0, 0).x
+            const x1 = p[10].mapToItem(n, p[10].width, 0).x, e = Qt.createQmlObject("import QtTest; TestEvent {}", n)
+            let entendus = 0, clics = 0
+            const compter = () => entendus++
+            n.choisi.connect(compter)
+            for (let x = x0 + 1; x < x1; x += 3) for (let y = 2; y < n.height; y += 4) {
+                e.mouseClick(n, x, y, Qt.LeftButton, Qt.NoModifier, -1)
+                clics++
+            }
+            n.choisi.disconnect(compter)
+            e.destroy()
+            return entendus + "/" + clics
+        }
+
         // caseTeinte — clique une case d'une grille dépliée, à la souris. Entrées : nuancier, comme pastille ; rang, celui de
         // la teinte. Sortie : aucune. Erreurs : grille repliée, TypeError au journal. Dépendances : TestEvent, GrilleTeintes.
         function caseTeinte(nuancier: string, rang: int): void {

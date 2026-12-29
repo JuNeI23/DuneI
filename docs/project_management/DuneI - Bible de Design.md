@@ -1066,7 +1066,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | Numéro d'écran | E3 | `overlay` | `overlay` | Calque `dunei-identifier`, centré sur chaque écran 2,5 s : une carte opaque et le numéro de la vignette ; ni voile, ni flou, ni clavier, les clics le traversent (D390) |
 | Palette flottante | E3 | `surface` + `interactive` | `window` | Contextuel : ombre seule, pas de voile |
 | Média plein écran | E0 | `surface` | `spectacle` | Tous effets désactivés : rayon 0, aucune ombre. Neutre colorimétrique pur |
-| Nuancier | E2 | `surface` + `interactive` | `state`, `reveal` | Carte « Fond d'écran » de la page Apparence (L4-11) : une rangée de pastilles rondes de 22 px (origine, trait, dix teintes, chevron) et, sous le chevron, une grille de 72 cases en trois lignes. Choisie : anneau neutre en `text-secondary` ; sous le curseur, souris ou clavier, l'anneau prend l'accent autonome, seule marque. Une teinte hors des dix donne sa couleur et l'anneau au chevron. Rangée et grille sont chacune un arrêt de tabulation. Cotes au jeton `apparence.*` (D457) |
+| Nuancier | E2 | `surface` + `interactive` | `state`, `reveal` | Carte « Fond d'écran » de la page Apparence (L4-11) : une rangée de pastilles rondes de 22 px (origine, trait, dix teintes, chevron) et, sous le chevron, une grille de 72 cases en trois lignes. Choisie : anneau neutre en `text-secondary` ; sous le curseur, souris ou clavier, l'anneau prend l'accent autonome, seule marque. Une teinte hors des dix donne sa couleur et l'anneau au chevron. La zone de clic d'une pastille prend toute la hauteur de la rangée et touche ses voisines : aucun point mort (D458). Rangée et grille sont chacune un arrêt de tabulation. Cotes au jeton `apparence.*` (D457) |
 
 ### Couche 3 — la superposition système
 
@@ -1112,7 +1112,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.99 | 2026-12-29 | Annexe E, lanceur : les fichiers (L2-71, D448) |
 | 0.101 | 2026-12-29 | Chapitre 12 : texte du cadre de Firefox à 15 px (D453) |
 | 0.102 | 2026-12-29 | Chapitre 12 : les deux points ouverts sont tranchés (D454) |
-| 0.103 | 2026-12-29 | Chapitre 2 : contrat à trois variables, planchers tenus à toutes les teintes, panneau de thème réalisé (L4-11, D455 à D457) ; annexe E : Nuancier |
+| 0.103 | 2026-12-29 | Chapitre 2 : contrat à trois variables, planchers tenus à toutes les teintes, panneau de thème réalisé (L4-11, D455 à D458) ; annexe E : Nuancier |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |

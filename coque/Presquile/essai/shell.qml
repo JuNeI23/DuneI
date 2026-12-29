@@ -664,10 +664,12 @@ ShellRoot {
         // teinteModule — crée le module réel de l'annonceur hors fenêtre, en relève le rendu et le détruit.
         // Entrées : aucune. Sortie : JSON {hauteur, largeur, pastille, pleine, couleurPastille, libelle, couleurLibelle,
         // adopter, garder (glyphes), nomAdopter, nomGarder (noms accessibles), xPastille, xLibelle, finLibelle,
-        // xAdopter, xGarder (abscisses dans le module), cote (largeur d'un bouton), hauteurBouton}. Erreurs : aucune.
+        // xAdopter, xGarder (abscisses dans le module), cote (largeur d'un bouton), hauteurBouton, zones ([x, y, largeur, hauteur] où
+        // chaque bouton entend un clic)}. Erreurs : aucune.
         // Dépendances : essaiTeinte.
         function teinteModule(): string {
             const m = essaiTeinte.module.createObject(null, { ecran: null })
+            m.height = m.implicitHeight
             const x = el => Math.round(el.mapToItem(m, 0, 0).x)
             const r = { hauteur: m.implicitHeight, largeur: m.implicitWidth, pastille: m.pastille.nom,
                         pleine: m.pastille.pleine, couleurPastille: String(m.pastille.couleur),
@@ -677,7 +679,9 @@ ShellRoot {
                         xPastille: x(m.pastille), xLibelle: x(m.libelle),
                         finLibelle: x(m.libelle) + Math.round(m.libelle.implicitWidth), xAdopter: x(m.boutonAdopter),
                         xGarder: x(m.boutonGarder), cote: m.boutonAdopter.width,
-                        hauteurBouton: m.boutonAdopter.height }
+                        hauteurBouton: m.boutonAdopter.height,
+                        zones: [m.boutonAdopter, m.boutonGarder].map(b => b.zone.mapToItem(m, 0, 0, b.zone.width, b.zone.height))
+                            .map(r => [r.x, r.y, r.width, r.height]) }
             m.destroy()
             return JSON.stringify(r)
         }

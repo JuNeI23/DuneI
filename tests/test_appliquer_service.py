@@ -438,6 +438,27 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.servir()[0], 0)
         self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()), {**base, "moment": "jour", "teinte": 120})
 
+    def test_choix_enchaines_au_dela_de_la_garde(self):
+        """La garde ne compte que les tours où le service écrit theme.json : quinze choix enchaînés sont tous suivis."""
+        sys.path.insert(0, str(ROOT))
+        from dunei_theme.appliquer import __main__ as service
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit"})
+        vus = []
+
+        def tour(ch, data, emp, env):
+            """Tour factice pendant lequel un choix de plus arrive, quinze fois."""
+            vus.append(json.loads(ch.theme.read_text()).get("teinte"))
+            if len(vus) <= 15:
+                self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 5 * len(vus)})
+            return False
+        with mock.patch.object(service, "tour", tour):
+            self.assertEqual(service.main(self.env), 0)
+        self.assertEqual(vus[-1], 75)
+        vus.clear()
+        with mock.patch.object(service, "tour", lambda *a: tour(*a) or True):
+            service.main(self.env)
+        self.assertEqual(len(vus), service.TOURS_MAX)
+
     def test_entree_memorisee_invalide_reproposee(self):
         """Une entrée de teintes.json aux valeurs inconnues est notée puis traitée comme un fond nouveau."""
         _, cle = self.fond_image()

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import "../Theme"
 import "../Composants"
 import "../Parametres"
@@ -35,6 +36,7 @@ Column {
 
     readonly property var teintes: Theme.brut?.teintes ?? []
     readonly property var visibles: Theme.apparence?.nuancier ?? []
+    readonly property real ecart: Theme.apparence?.pastilleEcart ?? 0
     readonly property bool hors: valeur !== origine && !visibles.includes(valeur)
     readonly property alias grille: tenue.item
 
@@ -52,8 +54,9 @@ Column {
         libelle: nuancier.libelle
         GroupeClavier {
             orientation: Qt.Horizontal
+            // Chaque pastille porte la moitié de l'écart de part et d'autre : la dernière la rend au bord de la carte.
+            Layout.rightMargin: -nuancier.ecart / 2
             Row {
-                spacing: Theme.apparence?.pastilleEcart ?? 0
                 PastilleTeinte {
                     id: pastilleOrigine
                     visible: nuancier.teinteOrigine !== null
@@ -63,17 +66,21 @@ Column {
                     choisie: nuancier.valeur === nuancier.origine
                     onClicked: nuancier.choisi(nuancier.origine)
                 }
-                Rectangle {
+                Item {
                     visible: pastilleOrigine.visible
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: Theme.apparence?.pastilleFilet ?? 0
-                    color: Theme.color?.borderDefault ?? "transparent"
+                    width: 1 + nuancier.ecart
+                    height: pastilleOrigine.height
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 1
+                        height: Theme.apparence?.pastilleFilet ?? 0
+                        color: Theme.color?.borderDefault ?? "transparent"
+                    }
                 }
                 // Placées par leur rang, et non par une Row : construite avec la fenêtre Paramètres, de façon asynchrone,
                 // celle-ci range les délégués dans l'ordre de leur arrivée (même défaut qu'Onglets, L2-102).
                 Item {
-                    width: dix.count * (height + parent.spacing) - parent.spacing
+                    width: dix.count * pastilleChevron.width
                     height: pastilleChevron.height
                     Repeater {
                         id: dix
@@ -82,7 +89,7 @@ Column {
                             required property int index
                             required property int modelData
                             readonly property int teinte: modelData
-                            x: index * (width + (Theme.apparence?.pastilleEcart ?? 0))
+                            x: index * width
                             text: qsTr("Teinte %1°").arg(teinte)
                             couleur: nuancier.couleur(teinte)
                             choisie: nuancier.valeur === teinte && nuancier.valeur !== nuancier.origine

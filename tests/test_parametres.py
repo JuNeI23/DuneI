@@ -813,6 +813,13 @@ echo "{nom} $*" >> "{self.dir}/appels"
         (self.dir / "applique.json").unlink()
         self.attente_couleurs(lambda c: not c["accent"]["origine"] and c["accent"]["choisies"] == [7], "teinte extraite perdue")
 
+    def test_rangee_sans_zone_morte(self):
+        # Chaque point de la rangée choisit une teinte : ni l'écart entre deux pastilles, ni le dessus, ni le dessous ne
+        # perdent un clic (recette du 29 décembre 2026 : 36 % seulement répondaient).
+        entendus, clics = self.ipc("essai", "balayageRangee").strip().split("/")
+        self.assertGreater(int(clics), 500)
+        self.assertEqual(entendus, clics)
+
     def test_clics_rapides(self):
         # Le dernier clic l'emporte et la pastille ne revient jamais sur un choix précédent.
         for rang in (1, 4, 6, 9):

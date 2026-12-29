@@ -45,13 +45,18 @@ Item {
     // BoutonPoint — bouton rond de la proposition, un point de bureau fermé agrandi.
     // Rôle : disque de presquile.bouton, en textDisabled au repos et en textTertiary au survol, par un ColorSpring ;
     //        glyphe de presquile.glyphe en textPrimary, centré. Un clic émet clicked().
-    // Entrées : icone, nom du glyphe ; Accessible.name, l'intitulé lu par l'infobulle.
-    // Sorties : signal clicked() ; click(), le même effet par programme (essais) ; survole, vrai sous le pointeur.
+    //        La zone de clic prend toute la hauteur de la presqu'île, bord de l'écran compris, où le pointeur vient buter,
+    //        et déborde du disque des deux côtés (recette de L4-11 : 16 px se manquaient).
+    // Entrées : icone, nom du glyphe ; debordGauche et debordDroit, débord de la zone de clic, en pixels logiques ; Accessible.name, l'intitulé lu par l'infobulle.
+    // Sorties : signal clicked() ; zone, la zone de clic, lue par les essais ; click(), le même effet par programme (essais) ; survole, vrai sous le pointeur.
     // Erreurs : aucune ; un glyphe absent laisse le disque vide.
     // Dépendances : Theme (tokens.presquile, color), ColorSpring, Icone.
     component BoutonPoint: Item {
         id: bouton
         property string icone
+        property real debordGauche: 0
+        property real debordDroit: 0
+        readonly property alias zone: zone
         readonly property bool survole: zone.containsMouse
         signal clicked()
         function click() { clicked() }
@@ -72,7 +77,16 @@ Item {
             taille: proposition.gabarit?.glyphe ?? 0
             couleur: encreBouton.value
         }
-        MouseArea { id: zone; anchors.fill: parent; hoverEnabled: true; onClicked: bouton.clicked() }
+        MouseArea {
+            id: zone
+            anchors.fill: parent
+            anchors.topMargin: -(proposition.implicitHeight - bouton.height) / 2
+            anchors.bottomMargin: anchors.topMargin
+            anchors.leftMargin: -bouton.debordGauche
+            anchors.rightMargin: -bouton.debordDroit
+            hoverEnabled: true
+            onClicked: bouton.clicked()
+        }
     }
 
     // La proposition, seule dans la presqu'île, depuis la marge.
@@ -110,6 +124,8 @@ Item {
                 id: boutonAdopter
                 anchors.verticalCenter: parent.verticalCenter
                 icone: "object-select"
+                debordGauche: (Theme.space?.scale[3] ?? 0) / 2
+                debordDroit: parent.spacing / 2
                 Accessible.name: "Adopter la teinte"
                 onClicked: proposition.adopter()
             }
@@ -117,6 +133,8 @@ Item {
                 id: boutonGarder
                 anchors.verticalCenter: parent.verticalCenter
                 icone: "window-close"
+                debordGauche: parent.spacing / 2
+                debordDroit: proposition.marge
                 Accessible.name: "Garder la teinte actuelle"
                 onClicked: proposition.garder()
             }

@@ -134,12 +134,12 @@ def _patienter(ch: Chemins, emp: str, duree: float, pas: float = 0.05) -> bool:
     return True
 
 
-def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
+def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> bool:
     """Un tour d'application : lecture, décision du fond, sorties, rechargements, mémoire de l'état appliqué.
 
     Entrées : ch — chemins ; data — tokens.toml ; emp — empreinte des entrées lue par regrouper ; env — variables
     (DUNEI_THEME_SANS_KITTY=1, réservée aux tests, vide la liste des kitty à signaler).
-    Sortie : aucune. Effets : teintes.json, proposition.json (avec l'accent du thème actif à la teinte proposée,
+    Sortie : vrai si le tour s'est arrêté sur l'écriture de theme.json, à appliquer au suivant. Effets : teintes.json, proposition.json (avec l'accent du thème actif à la teinte proposée,
     « accent » en #rrggbb, pour la pastille de la coque ; une proposition en attente pour le fond courant est
     réécrite quand le thème change, son accent suivant le thème actif, sans effet si le contenu est identique), theme.json (seulement pour le réglage connu d'un
     fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json
@@ -157,7 +157,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
         reglage = depuis(theme, data)
     except ValueError as e:
         journal.error("%s dans %s : rien n'est appliqué", e, ch.theme)
-        return
+        return False
 
     def extraire(image: str) -> tuple[int, bool]:
         """Teinte d'une image, au pas des teintes.
@@ -205,7 +205,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
             if empreinte_fichier(ch.theme) == emp_theme:
                 ecrire_atomique(ch.theme, _json({"famille": theme.get("famille", famille),
                                                  "moment": theme.get("moment", moment), **d.reglage_a_ecrire.dict()}))
-        return
+        return True
 
     emplacement = applique.get("emplacement_gtk3", "A")
     sorties = calculer(data, famille, moment, reglage, ch, emplacement)
@@ -246,6 +246,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
         dolphin.rafraichir(journal.warning)
     if fil.ident:  # attendu : une entrée changée d'ici là est reprise par main, l'unité .path ne la verrait pas
         fil.join()
+    return False
 
 
 def oublier_fond(ch: Chemins) -> bool:
@@ -281,8 +282,8 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
     Sortie : 0 ; 1 si tokens.toml est illisible ou incomplet, ou si le verrou ne s'ouvre pas (rien n'est fait),
     ou si --reproposer n'a pas de fond (message sur la sortie d'erreur, rien n'est modifié) ; 2 pour un argument
     inconnu.
-    Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix tours sans que les
-    entrées se stabilisent, le service s'arrête et le note. Dépendances : fcntl.flock, regrouper, tour,
+    Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix écritures de theme.json par le
+    service sans que les entrées se stabilisent, le service s'arrête et le note. Dépendances : fcntl.flock, regrouper, tour,
     curseur.montrer.
     """
     if not journal.handlers:
@@ -317,12 +318,13 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
         if args and not oublier_fond(ch):
             journal.error("le fond actuel n'a pas d'image propre : rien à proposer")
             return 1
-        for _ in range(TOURS_MAX):
+        ecritures = 0  # seules celles du service peuvent boucler ; les choix enchaînés de JuneI sont tous suivis
+        while ecritures < TOURS_MAX:
             emp = regrouper(ch)
-            tour(ch, data, emp, env)
+            ecritures += tour(ch, data, emp, env)
             if empreinte_entrees(ch) == emp:
                 return 0
-        journal.error("entrées encore changeantes après %d tours : arrêt", TOURS_MAX)
+        journal.error("theme.json réécrit %d fois par le service sans se stabiliser : arrêt", TOURS_MAX)
     return 0
 
 

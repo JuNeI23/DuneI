@@ -413,7 +413,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-08 | C | Fait | Mécanisme de surcharge — accent, intensité et gris hors de la source — **fait avec L4-11 (D455)** : `theme.json` pour le réglage en vigueur, `teintes.json` pour la mémoire de chaque fond |
 | L4-09 | C | Écrit | Rechargement à chaud vérifié sur session vivante |
 | L4-10 | C | Écrit | Palette catégorielle — génération et écart angulaire vérifié |
-| L4-11 | B | Fait | Panneau de thème — **fait (D455 à D457), recette à l'écran en attente** : la carte « Fond d'écran » de la page « Apparence » règle l'accent parmi les 72 teintes, son intensité et la teinte des gris de la nuit ; chaque fond retient les trois ; les 22 teintes interdites sont permises ; demandé par JuneI le 27 décembre 2026, car certains accents extraits du fond ne lui plaisent pas |
+| L4-11 | B | Fait | Panneau de thème — **fait (D455 à D458), recette à l'écran en attente** : la carte « Fond d'écran » de la page « Apparence » règle l'accent parmi les 72 teintes, son intensité et la teinte des gris de la nuit ; chaque fond retient les trois ; les 22 teintes interdites sont permises ; demandé par JuneI le 27 décembre 2026, car certains accents extraits du fond ne lui plaisent pas |
 | L4-12 | D | Écrit | Thème d'icônes et chaîne d'héritage, noms freedesktop — **en cours (D101)** : première tranche faite, avancée avant L2-11 pour que le popover réseau soit dessiné avec ses vraies icônes ; thème XDG « DuneI » (`generated/icons/DuneI`, héritage lu dans `tokens.toml`), 50 noms freedesktop en `-symbolic` et `-fill-symbolic`, table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), SVG Phosphor 2.1.1 (MIT) en bold et fill versionnés sous `icones/phosphor/`, `make phosphor` (rafraîchissement manuel) et `make icones`, destination `icones` de `deploy.py` (lien, `settings.ini` GTK 3 et 4, `gsettings`), `//@ pragma IconTheme DuneI` dans les cinq coques ; graisse bold retenue à l'écran ; reste : icônes-objet bicolores, premier lot par fréquence d'apparition, Qt (L2-49) |
 | L4-13 | D | Écrit | Icônes-objet — dossiers et variantes |
 | L4-14 | D | Écrit | Icônes-objet — types de fichiers génériques |
@@ -617,7 +617,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.69 | 2026-12-29 | L3-09 et L3-27 reportés (D449), faute d'appareil |
 | 2.73 | 2026-12-29 | L3-05 fait (D452) et texte de Firefox (D453), recettes validées |
 | 2.74 | 2026-12-29 | Lot 3 clos (D454), étiquette `lot3` ; L3-26 reste ouvert au fil de l'eau ; deux points ouverts du lot 3 tranchés ; 219 éléments |
-| 2.75 | 2026-12-29 | L4-11 et L4-08 faits (D455 à D457), recette en attente ; 219 éléments |
+| 2.75 | 2026-12-29 | L4-11 et L4-08 faits (D455 à D458), recette en attente ; 219 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

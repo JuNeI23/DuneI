@@ -15,15 +15,16 @@ import "../Theme"
 // Glissement et revient à la sortie avec son module arbitré, la proposition comprise : rien n'est à faire ici.
 // « Adopter » lance « dunei-theme configuration <proposée> vive accent » : un fond nouveau part d'un réglage neuf (L4-11).
 // « Garder » lance « dunei-theme teinte <en vigueur> » (Theme.brut.hue, la teinte des jetons chargés), forme qui recopie
-// l'intensité et les gris. Dans les deux cas le service range les trois réglages sous le fond et supprime le fichier.
+// l'intensité et les gris. Le module part au clic, sans attendre le service, qui met jusqu'à une seconde et demie à
+// supprimer le fichier ; une commande en échec le ramène. Dans les deux cas le service range les trois réglages sous le fond et supprime le fichier.
 // Entrées : les presqu'îles, inscrites par inscrire() et retirées par retirer() ; chacune porte demander() et liberer() ;
 //           chemin, le fichier surveillé, $XDG_STATE_HOME/dunei/proposition.json (défaut ~/.local/state), que les essais
 //           redirigent ; module, le composant du module (les essais le lisent pour nommer le module arbitré).
 // Sorties : proposition, { teinte, accent } lue et validée, ou null ; adopter() et garder() ; demandes « teinte » et
 //           leur libération.
 // Erreurs : un fichier absent vaut « aucune proposition », en silence ; un contenu invalide (JSON illisible, teinte non
-//           entière, accent hors #rrggbb) vaut de même, avec un console.warn ; sans dunei-theme dans le PATH, un clic est
-//           sans effet (journal de Quickshell).
+//           entière, accent hors #rrggbb) vaut de même, avec un console.warn ; une commande en échec ou introuvable est
+//           notée au journal et ramène la proposition.
 // Dépendances : quickshell ≥ 0.3 (Quickshell.env, Quickshell.Io : FileView, Process), Theme (brut.hue),
 //               PropositionTeinte.
 Scope {
@@ -33,6 +34,11 @@ Scope {
     property string chemin: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
         + "/dunei/proposition.json"
     property var proposition: null
+    // Empreinte du fond proposé par le fichier, et celle du fond auquel JuneI vient de répondre : tant que le fichier porte
+    // encore cette dernière, il n'est plus montré.
+    property string _empreinte: ""
+    property string _repondue: ""
+    property int _code: -1
     property Component module: Component {
         PropositionTeinte {
             accent: annonceur.proposition?.accent ?? "transparent"
@@ -67,27 +73,57 @@ Scope {
     }
 
     // adopter — applique la teinte proposée, en accent vif et gris assortis. Entrées : aucune. Sortie : aucune. Erreurs : sans effet sans proposition.
-    // Dépendances : lancer.
-    function adopter() { if (proposition) lancer(["configuration", proposition.teinte, "vive", "accent"]) }
+    // Dépendances : repondre.
+    function adopter() { if (proposition) repondre(["configuration", proposition.teinte, "vive", "accent"]) }
 
     // garder — garde les trois réglages en vigueur, que le service range sous le fond. Entrées : aucune. Sortie : aucune.
-    // Erreurs : sans effet avant le chargement des jetons. Dépendances : lancer, Theme.brut.
-    function garder() { if (Number.isInteger(Theme.brut?.hue)) lancer(["teinte", Theme.brut.hue]) }
+    // Erreurs : sans effet avant le chargement des jetons. Dépendances : repondre, Theme.brut.
+    function garder() { if (Number.isInteger(Theme.brut?.hue)) repondre(["teinte", Theme.brut.hue]) }
 
-    // lancer — lance dunei-theme. Entrée : arguments_, la liste de ses arguments. Sortie : aucune.
-    // Erreurs : un échec de lancement s'écrit au journal de Quickshell. Dépendances : commande.
-    function lancer(arguments_) { commande.command = ["dunei-theme", ...arguments_.map(String)]; commande.running = true }
+    // recevoir — montre la proposition d'un fichier lu, sauf si JuneI vient d'y répondre. Entrée : texte, son contenu.
+    // Sortie : aucune. Erreurs : celles de lire. Dépendances : lire, _empreinte, _repondue.
+    function recevoir(texte) {
+        const p = lire(texte)
+        _empreinte = p ? String(JSON.parse(texte).empreinte ?? "") : ""
+        if (_empreinte !== _repondue) _repondue = ""
+        proposition = _repondue ? null : p
+    }
 
-    Process { id: commande }
+    // repondre — lance dunei-theme et retire aussitôt la proposition. Entrée : arguments_, la liste de ses arguments.
+    // Sortie : aucune. Erreurs : voir clore. Dépendances : commande, _repondue.
+    function repondre(arguments_) {
+        _code = -1
+        commande.command = ["dunei-theme", ...arguments_.map(String)]
+        commande.running = true
+        _repondue = _empreinte
+        proposition = null
+    }
+
+    // clore — à la fin de la commande, ramène la proposition si elle a échoué. Entrées : aucune. Sortie : aucune.
+    // Erreurs : l'échec est noté au journal. Dépendances : fichier, _repondue.
+    function clore() {
+        if (commande.running || _code === 0) return
+        console.warn("AnnonceurTeinte : réponse refusée, " + commande.command.join(" ") + " (" + _code + ")")
+        _repondue = ""
+        fichier.reload()
+    }
+
+    Process {
+        id: commande
+        onExited: code => annonceur._code = code
+        // Différé : le code de sortie est alors connu, et une commande introuvable n'en donne aucun.
+        onRunningChanged: if (!running) Qt.callLater(annonceur.clore)
+    }
 
     // Le fichier est remplacé par renommage et supprimé à la réponse : chaque changement le relit, et son absence
     // (au lancement comme à la suppression) efface la proposition.
     FileView {
+        id: fichier
         path: annonceur.chemin
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: annonceur.proposition = annonceur.lire(text())
-        onLoadFailed: annonceur.proposition = null
+        onLoaded: annonceur.recevoir(text())
+        onLoadFailed: { annonceur._repondue = ""; annonceur.proposition = null }
     }
 }
