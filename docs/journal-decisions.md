@@ -9244,3 +9244,18 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   intégré restent celles de Code.
 
 *Touché : `dunei_theme/`, `deploy.py`, bible, carnet, backlog, notes de direction.*
+
+### D452 · La coque redemande le canal musique d'un casque qui se connecte
+
+29 décembre 2026 · L3-05, choix de JuneI.
+
+- **Décision.** À chaque connexion d'un appareil audio, la coque lance `dunei-bluetooth-musique`, qui redemande le canal musique (A2DP) après
+  trois secondes, trois fois au plus.
+- **Raison.** Le Bose NC 700 a refusé ce canal à sa connexion (« Connection refused », aussi au journal du 13 décembre) et n'a gardé que le
+  canal d'appel : une vidéo passait en qualité de téléphone. BlueZ n'insiste pas de lui-même. La cause du refus, côté casque, reste inconnue.
+- **Sans détection.** La demande est sans effet quand le canal est déjà ouvert, même pendant un appel (éprouvé sur le casque) : l'exécutable
+  n'a donc pas à reconnaître la panne. Il ne demande rien à un appareil déconnecté entre-temps, que la demande reconnecterait.
+- **Écarté.** Couper la bascule automatique de WirePlumber en mode appel : elle n'était pas en cause, et le micro du casque y perdrait.
+- **Limite.** Après trois refus, la coque ne dit rien : le casque garde un son, en qualité d'appel.
+
+*Touché : `coque/Bluetooth/`, `coque/shell.qml`, `config/bin/`, carnet, backlog, notes de direction.*

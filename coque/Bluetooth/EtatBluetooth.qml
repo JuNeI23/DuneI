@@ -16,7 +16,8 @@ import "bluetooth.js" as Bt
 // d'essai remplace par un factice aux mêmes noms.
 // Entrées : recherche, en écriture : vrai demande la recherche des appareils voisins (discovering), faux la rend ;
 // commandeAppairage, la commande lancée avec l'adresse et le transport (« dunei-bluetooth-appairer » par défaut,
-// remplacée par la coque d'essai) ; elle est lancée sous lien (setpriv --pdeathsig TERM), pour mourir avec la coque.
+// remplacée par la coque d'essai) ; elle est lancée sous lien (setpriv --pdeathsig TERM), pour mourir avec la coque ;
+// commandeMusique, la commande qui redemande le canal musique d'un appareil audio connecté (L3-05).
 // Sorties : disponible, vrai si un adaptateur existe ; allume ; recherche ; rechercheVoulue, la recherche demandée
 // hors appairage en cours ; enRecherche, vrai tant que l'adaptateur recherche ; appareils, les BluetoothDevice de
 // l'adaptateur ; parAdresse, ces appareils indexés par adresse (bluetooth.js, indexer) ; connecte, le premier
@@ -29,7 +30,8 @@ import "bluetooth.js" as Bt
 // l'état déconnecté. Un appareil oublié pendant son appairage n'émet aucun échec : son exécutable est arrêté.
 // Dépendances : Quickshell (Singleton, Instantiator, ObjectModel de adaptateur.devices), Quickshell.Io (Process),
 // Quickshell.Bluetooth (Bluetooth, BluetoothDeviceState), Quickshell.Services.Pipewire (Pipewire.nodes), bluetooth.js
-// (resume, transport, estConnecte, audioPret, indexer), setpriv (util-linux), dunei-bluetooth-appairer (config/bin).
+// (resume, transport, estConnecte, audioPret, indexer), setpriv (util-linux), dunei-bluetooth-appairer et
+// dunei-bluetooth-musique (config/bin).
 Singleton {
     id: etat
 
@@ -48,6 +50,7 @@ Singleton {
     readonly property string resumeTexte: Bt.resume(allume, connecte ? {
         nom: connecte.name, batterie: connecte.batteryAvailable ? connecte.battery : null } : null)
     property var commandeAppairage: ["dunei-bluetooth-appairer"]
+    property var commandeMusique: ["dunei-bluetooth-musique"]
     // Préfixe qui lie un processus à la coque : à sa mort, le noyau envoie TERM au processus lancé (comme Relance.qml).
     readonly property var lien: ["setpriv", "--pdeathsig", "TERM"]
     signal appairageLance(string adresse)
@@ -204,14 +207,33 @@ Singleton {
         }
     }
 
-    // Suivi de chaque appareil : issue d'une connexion demandée. Le modèle est l'ObjectModel de l'adaptateur, dont
+    // commandeMusiquePour — la commande qui redemande le canal musique d'un appareil audio connecté : un casque peut le
+    // refuser à sa connexion et ne garder que le canal d'appel (L3-05). L'exécutable est sans effet si le canal est ouvert.
+    // Entrée : a, un BluetoothDevice. Sortie : la commande, ou un tableau vide si l'appareil n'est pas audio ou pas
+    // connecté. Erreurs : aucune. Dépendances : commandeMusique, bluetooth.js (transport).
+    function commandeMusiquePour(a): var {
+        return a.state === BluetoothDeviceState.Connected && Bt.transport(a.icon) === "bredr"
+            ? commandeMusique.concat([a.address]) : []
+    }
+
+    // demanderMusique — lance cette commande, détachée : elle est bornée et finit seule.
+    // Entrée : a, un BluetoothDevice. Sortie : aucune. Erreurs : un refus répété reste muet, car le casque garde un son.
+    // Dépendances : commandeMusiquePour, Quickshell.execDetached.
+    function demanderMusique(a): void {
+        const commande = commandeMusiquePour(a)
+        if (commande.length) Quickshell.execDetached(commande)
+    }
+
+    // Suivi de chaque appareil : issue d'une connexion demandée, et canal musique d'un appareil audio, y compris s'il
+    // était déjà connecté au démarrage de la coque. Le modèle est l'ObjectModel de l'adaptateur, dont
     // le seul rôle est modelData : un appareil ajouté ou retiré n'ajoute ou ne retire que son délégué.
     Instantiator {
         model: etat.adaptateur?.devices ?? null
         delegate: Connections {
             required property var modelData
             target: modelData
-            function onStateChanged() { etat.suiviEtat(modelData) }
+            function onStateChanged() { etat.suiviEtat(modelData); etat.demanderMusique(modelData) }
+            Component.onCompleted: etat.demanderMusique(modelData)
         }
     }
 }
