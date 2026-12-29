@@ -393,6 +393,26 @@ class ServiceTest(unittest.TestCase):
             self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text()), {**base, **reglages[nom]})
             self.assertIsInstance(self.applique()["extraite"], int)
 
+    def test_themes_de_kwrite_des_reglages_particuliers(self):
+        """Le service pose les thèmes du réglage en vigueur et de ceux des autres fonds, et retire ceux qui ne servent plus."""
+        dossier = self.home / ".local/share/org.kde.syntax-highlighting/themes"
+        dossier.mkdir(parents=True)
+        for n in ("dunei-fond-perime.theme", "dunei-dominante-nuit-055.theme", "perso.theme"):
+            (dossier / n).write_text("{}")
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes.json").write_text(json.dumps({"autre": {"teinte": 90, "gris": 250, "chemin": None},
+                                                            "faux": {"teinte": 37}, "vieux": {"teinte": 20}}))
+        (self.etat / "applique.json").write_text('{"fond": "theme"}')  # même fond : le réglage de theme.json vaut
+        self.ecrire("theme.json", {"famille": "thematisee", "moment": "nuit", "teinte": 200, "intensite": "douce"})
+        code, err = self.servir()
+        self.assertEqual(code, 0, err)
+        self.assertEqual({f.name for f in dossier.iterdir()}, {"dunei-dominante-nuit-055.theme", "perso.theme"} | {
+            f"dunei-fond-{t}-{r}.theme" for t in ("thematisee-nuit", "dominante-nuit", "dominante-jour")
+            for r in ("200-douce-accent", "090-vive-250")})
+        self.ecrire("theme.json", {"famille": "thematisee", "moment": "nuit", "teinte": 200})
+        self.assertEqual(self.servir()[0], 0)
+        self.assertEqual(len(list(dossier.glob("dunei-fond-*"))), 3)
+
     def test_entree_memorisee_invalide_reproposee(self):
         """Une entrée de teintes.json aux valeurs inconnues est notée puis traitée comme un fond nouveau."""
         _, cle = self.fond_image()

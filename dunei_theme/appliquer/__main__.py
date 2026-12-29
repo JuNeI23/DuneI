@@ -27,7 +27,7 @@ from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, emprei
 from .fond import Decision, ExtractionImpossible, decider
 from .curseur import MARQUE, aligner_curseur, montrer
 from .recharges import pids_kitty, recharger
-from .sorties import calculer, theme_icones
+from .sorties import calculer, editeur, theme_icones
 
 TOURS_MAX = 10  # garde contre une boucle d'écriture
 
@@ -75,6 +75,21 @@ def _avec_accent(data: dict, famille: str, moment: str, proposition: dict) -> st
     """
     accent = model.resolve(model.theme_data(data, famille, moment), proposition["teinte"])["accent"]
     return _json({**proposition, "accent": to_hex(accent)})
+
+
+def _retenus(data: dict, memoire: dict) -> list[Reglage]:
+    """Réglages valides de la mémoire des fonds.
+
+    Entrées : data — tokens.toml ; memoire — teintes.json. Sortie : liste de Reglage, sans les entrées aux valeurs
+    inconnues, que tour signale au retour de leur fond. Erreurs : aucune. Dépendances : reglage.depuis.
+    """
+    out = []
+    for entree in memoire.values():
+        try:
+            out.append(depuis(_dict(entree), data))
+        except ValueError:
+            continue
+    return out
 
 
 def _lire(p: Path) -> str | None:
@@ -131,7 +146,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     (« extraite » y porte la teinte de l'image du fond, null sans image lisible).
     Erreurs : aucune levée ; une valeur inconnue de theme.json, une extraction ou une écriture impossibles sont notées au journal
     (valeur inconnue : rien n'est écrit ; dans teintes.json, l'entrée est oubliée). Le lien du thème de curseurs suit le moment (aligner_curseur).
-    Dépendances : reglage.depuis, decider, calculer, recharger, aligner_curseur, code.redater, dolphin.rafraichir, hue, teintes, model, color.to_hex.
+    Dépendances : reglage.depuis, decider, calculer, editeur, recharger, aligner_curseur, code.redater, dolphin.rafraichir, hue, teintes, model, color.to_hex.
     """
     applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
     theme, bureau = _dict(lire_json(ch.theme, {})), _dict(lire_json(ch.bureau, {}))
@@ -195,6 +210,8 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     if alterne:  # le CSS change : il va dans l'autre emplacement, que gtk-theme désignera
         emplacement = "B" if emplacement == "A" else "A"
         sorties = calculer(data, famille, moment, reglage, ch, emplacement)
+    themes_editeur, perimes = editeur(data, [reglage, *_retenus(data, d.memoire)], ch)
+    sorties += themes_editeur
     changees = {"gtk3"} if alterne else set()
     for s in sorties:
         try:
@@ -202,6 +219,11 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
                 changees.add(s.cible)
         except OSError as e:
             journal.error("écriture de %s impossible : %s", s.chemin, e)
+    for p in perimes:
+        try:
+            supprimer(p)
+        except OSError as e:
+            journal.error("suppression de %s impossible : %s", p, e)
     icones = theme_icones(data, emplacement) if any(s.cible == "icones" for s in sorties) else ""
     if changees and not icones:
         journal.warning("dossiers de Breeze introuvables : le thème d'icônes GTK reste inchangé")

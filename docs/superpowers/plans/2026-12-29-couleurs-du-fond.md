@@ -67,8 +67,8 @@ le nuancier que la coque affiche ; la coque ne calcule aucune couleur.
 
 **Produces:** `coque-tokens.json` : `nuancier.accent[moment][intensite]` et `nuancier.gris`, listes de 72 `#rrggbb` rangées par teinte ; `Theme.nuancier`, `Theme.reglage {teinte, intensite, gris}`, `Theme.teinteExtraite` ; `syntaxe.particuliers(data, reglages) -> dict[str, str]`.
 
-- [ ] Essais vus en échec : longueurs et valeurs du nuancier égales à celles de `resolve` ; `gris` égal à l'accent sourd de la nuit ; un thème KWrite par réglage particulier retenu et par couple, les inutiles retirés ; `make install` ne retire pas ceux du service.
-- [ ] Implémentation ; `make golden` ; essais au vert ; commit.
+- [x] Essais vus en échec : longueurs et valeurs du nuancier égales à celles de `resolve` ; `gris` égal à l'accent sourd de la nuit ; un thème KWrite par réglage particulier retenu et par couple, les inutiles retirés ; `make install` ne retire pas ceux du service.
+- [x] Implémentation ; `make golden` ; essais au vert ; commit.
 
 ### Task 5: page « Apparence »
 

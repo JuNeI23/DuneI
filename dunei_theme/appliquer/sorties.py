@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from .. import model as modele
-from ..emitters import code, gtk, hyprland, icones_gtk, kde, kitty, quickshell
+from ..emitters import code, gtk, hyprland, icones_gtk, kde, kitty, quickshell, syntaxe
 from ..reglage import Reglage, depuis
 from .etat import Chemins
 
@@ -16,7 +17,8 @@ from .etat import Chemins
 class Sortie:
     """Fichier à écrire pour une cible.
 
-    Champs : cible — « coque », « hyprland », « kitty », « gtk3 », « gtk4 », « kde » ou « icones » ; chemin — destination ;
+    Champs : cible — « coque », « hyprland », « kitty », « gtk3 », « gtk4 », « kde », « code », « icones » ou
+             « editeur » ; chemin — destination ;
              texte — contenu complet.
     """
 
@@ -112,6 +114,21 @@ def theme_icones(data: dict, emplacement: str) -> str:
     Erreurs : KeyError si [icons].gtk_theme manque. Dépendances : aucune.
     """
     return f"{data['icons']['gtk_theme']}-{emplacement}"
+
+
+def editeur(data: dict, reglages: Iterable[Reglage], xdg: Chemins) -> tuple[list[Sortie], list[Path]]:
+    """Thèmes de coloration de KWrite des réglages particuliers retenus par les fonds d'écran (L4-11).
+
+    Entrées : data — TOML brut ; reglages — réglage en vigueur et ceux de la mémoire ; xdg — chemins.
+    Sortie : (sorties de cible « editeur », fichiers du service qui ne servent plus) ; rien tant que make install n'a pas
+             créé le dossier. Erreurs : celles de syntaxe.particuliers. Dépendances : emitters.syntaxe.
+    """
+    dossier = xdg.data_dir.joinpath(*syntaxe.DOSSIER)
+    if not dossier.is_dir():
+        return [], []
+    voulus = syntaxe.particuliers(data, reglages)
+    return ([Sortie("editeur", dossier / n, t) for n, t in voulus.items()],
+            [p for p in dossier.glob(f"{syntaxe.PREFIXE_FOND}*.theme") if p.name not in voulus])
 
 
 def calculer(data: dict, famille: str, moment: str, reglage: Reglage, xdg: Chemins,

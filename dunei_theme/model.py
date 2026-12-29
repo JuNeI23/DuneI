@@ -124,6 +124,18 @@ def bureaux(raw: dict) -> int:
     return n
 
 
+def accent_plein(data: dict, teinte: float, intensite: str) -> Oklch:
+    """Accent de remplissage, sans résoudre le reste du thème : le nuancier en demande des centaines (L4-11).
+
+    Entrées : data — TOML brut, ou données d'un thème (theme_data) ; teinte — en degrés ; intensite — nom d'une entrée de
+              [intensites]. Sortie : la couleur que resolve range sous « accent ».
+    Erreurs : KeyError si une section ou l'intensité manque ; IndexError si l'échelon n'existe pas. Dépendances : color.oklch.
+    """
+    acc, th = data["accent"], data["theme"]
+    return oklch(acc.get("fill_lightness", data["lightness"]["steps"][acc["fill_step"]]),
+                 th["accent_chroma"] * data["intensites"][intensite], teinte, th["chroma_ceiling"])
+
+
 def resolve(data: dict, teinte: float | None = None, intensite: str = INTENSITE, gris: float | None = None) -> dict:
     """Résolution — applique les trois variables du thème à l'échelle invariante.
 
@@ -136,7 +148,7 @@ def resolve(data: dict, teinte: float | None = None, intensite: str = INTENSITE,
              sur surface-raised, le pixel qu'affiche la coque.
     Erreurs : KeyError si une section attendue manque dans le TOML ou si l'intensité est inconnue ;
               IndexError si un échelon dépasse l'échelle de luminosité.
-    Dépendances : color.Oklch, color.oklch, color.compose.
+    Dépendances : color.Oklch, color.oklch, color.compose, accent_plein.
     """
     th = data["theme"]
     hue = th["hue"] if teinte is None else teinte % 360
@@ -176,7 +188,7 @@ def resolve(data: dict, teinte: float | None = None, intensite: str = INTENSITE,
         "ramp": ramp,
         "roles": roles,
         "elevation": {name: ramp[lvl["step"]] for name, lvl in data["elevation"].items()},
-        "accent": accent(acc["fill_step"], acc.get("fill_lightness")),
+        "accent": accent_plein(data, hue, intensite),
         "accent_standalone": accent(acc["standalone_step"], acc.get("standalone_lightness")),
         "accent_discret": accent(acc["standalone_step"], acc["discret_lightness"], acc["discret_chroma_ratio"]),
         "knob": knob,
