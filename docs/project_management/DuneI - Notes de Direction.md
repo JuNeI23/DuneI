@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.55. Historique en fin de document.
+Version 2.56. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -936,6 +936,9 @@ calculatrice (L3-18), par la même grille.
 La calculatrice est le lanceur (L3-18, D442) : il calcule et convertit déjà, et aucune application dédiée n'est installée. Prochaine étape :
 le moniteur système (L3-19), par la grille du chapitre 12.
 
+Le moniteur système est `htop` (L3-19, D443), déjà installé ; toutes les catégories d'applications du chapitre 12 ont désormais leur choix.
+Prochaine étape : l'impression, service et outil ensemble (L3-06 et L3-24).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -986,6 +989,7 @@ le moniteur système (L3-19), par la grille du chapitre 12.
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
+| 2.56 | 2026-12-29 | L3-19 fait (D443) ; prochaine étape : l'impression (L3-06, L3-24) |
 | 2.55 | 2026-12-29 | L3-18 fait (D442) ; prochaine étape : le moniteur système (L3-19) |
 | 2.54 | 2026-12-29 | L3-17 retiré (D441) ; prochaine étape : la calculatrice (L3-18) |
 | 2.53 | 2026-12-28 | L3-16 fait (D440), recette validée à l'écran ; prochaine étape : le lecteur multimédia (L3-17) |

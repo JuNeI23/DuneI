@@ -9126,3 +9126,15 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** Le lanceur ne donne qu'une réponse à la fois.
 
 *Touché : bible, backlog, notes de direction.*
+
+### D443 · htop est le moniteur système
+
+29 décembre 2026 · L3-19, choix de JuneI.
+
+- **Décision.** `htop`, déjà installé avec les outils de JuneI, sert de moniteur système. Aucune application graphique ne s'ajoute.
+- **Raison.** JuneI juge que `htop` lui suffit pour trouver ce qui ralentit la machine.
+- **Écartées.** Plasma System Monitor, de la famille coopérative, à reprendre si le besoin d'une vue par application se présente ; btop, aux
+  couleurs à régler à part ; Mission Center et Resources, à la géométrie figée.
+- **Limite.** `htop` montre des processus, sans les regrouper par application.
+
+*Touché : bible, backlog, notes de direction.*

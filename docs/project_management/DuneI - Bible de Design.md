@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.96. Historique en fin de document.
+Document normatif. Version 0.97. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -763,6 +763,9 @@ couleurs : une application de la famille dominante n'ajouterait qu'une fenêtre 
 **Exception : la calculatrice est le lanceur** (L3-18, D442). Il calcule et convertit à la frappe, dans la coque même ; une fenêtre de plus
 n'apporterait rien à l'usage de JuneI.
 
+**Exception : le moniteur système est `htop`** (L3-19, D443), dans le terminal. JuneI ne le consulte que rarement, et kitty porte déjà nos
+couleurs.
+
 **Le gestionnaire d'archives est Ark** (L3-16, D440), de la famille dominante. Une barre en icônes : extraire, aperçu, rechercher,
 informations, menu. La liste du contenu occupe toute la fenêtre, et l'extraction se fait aussi au clic droit dans Dolphin.
 
@@ -1097,6 +1100,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.89 | 2026-12-27 | Chapitre 12 : Dolphin ; icônes des applications KDE, colonne pleine à l'accent (L3-12, D433, D434) |
 | 0.90 | 2026-12-27 | Icônes et police des applications GTK, accordées à Dolphin (L3-29, D436) |
 | 0.92 | 2026-12-28 | Chapitre 12 : Gwenview est la visionneuse d'images ; chapitre 2, la visionneuse sort de la règle du neutre pur (L3-14, D438) |
+| 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |
 | 0.96 | 2026-12-29 | Chapitre 12 : le lanceur est la calculatrice, par exception (L3-18, D442) |
 | 0.95 | 2026-12-29 | Chapitre 12 : le lecteur multimédia quitte les catégories à pourvoir (L3-17, D441) |
 | 0.94 | 2026-12-28 | Chapitre 12 : Ark est le gestionnaire d'archives (L3-16, D440) |

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.63. Historique en fin de document.
+Version 2.64. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -385,7 +385,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-16 | E | Configuré | Gestionnaire d'archives — **fait (D440), recette validée à l'écran le 29 décembre 2026** : Ark à barre réduite, aperçu des fichiers sans extraction, « Extract » et « Compress » au clic droit de Dolphin ; ZIP, 7z, RAR et tar compressés |
 | L3-17 | E | Retiré | Lecteur multimédia — **retiré (D441)** : JuneI n'a aucun fichier vidéo ou audio à ouvrir ; ce qu'il regarde ou écoute passe par Firefox |
 | L3-18 | E | Configuré | Calculatrice — **fait (D442), le 29 décembre 2026** : le lanceur (L2-16) calcule et convertit, sans application dédiée |
-| L3-19 | E | Configuré | Moniteur système |
+| L3-19 | E | Configuré | Moniteur système — **fait (D443), le 29 décembre 2026** : `htop` dans kitty, déjà installé, sans application graphique |
 | L3-20 | E | Configuré | Navigateur — installation et configuration — **fait (D426 à D428), recette validée à l'écran le 27 décembre 2026** : Firefox aux couleurs de DuneI, en direct, par le thème du système et deux feuilles de couleurs système ; réglages et quatre extensions posés par une politique |
 | L3-21 | E | Configuré | Client de visioconférence — **fait (D429), le 27 décembre 2026** : Google Meet dans Firefox, sans application dédiée ; l'usage professionnel de JuneI vaut recette |
 | L3-22 | E | Configuré | Client de messagerie — **fait (D430), le 27 décembre 2026** : dans Firefox, sans application dédiée ; l'usage quotidien de JuneI vaut recette |
@@ -616,6 +616,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.55 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; ajout de L3-28, « Coup d'œil », et de L3-29, fenêtres de fichiers GTK ; L4-11 précisé ; 219 éléments |
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
+| 2.64 | 2026-12-29 | L3-19 fait (D443) : `htop` est le moniteur système |
 | 2.63 | 2026-12-29 | L3-18 fait (D442) : le lanceur est la calculatrice |
 | 2.62 | 2026-12-29 | L3-17 retiré (D441) : pas de lecteur multimédia |
 | 2.61 | 2026-12-28 | L3-16 fait (D440), recette validée à l'écran |
