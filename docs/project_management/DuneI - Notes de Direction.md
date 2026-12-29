@@ -927,8 +927,8 @@ Le lecteur de documents est Firefox (L3-15, D439) : JuneI ne fait que lire ses P
 association est désormais fixée par DuneI. Prochaine étape : le gestionnaire d'archives (L3-16), par la grille du chapitre 12.
 
 Le gestionnaire d'archives est Ark (L3-16, D440). Un double-clic montre le contenu d'une archive, un second l'aperçu d'un de ses fichiers, et
-Dolphin l'extrait au clic droit. Éprouvé au banc, il attend l'installation et la recette de JuneI. Prochaine étape : cette recette, puis le
-lecteur multimédia (L3-17), par la même grille.
+Dolphin l'extrait au clic droit. JuneI l'a validé à l'écran le 29 décembre 2026. Prochaine étape : le lecteur multimédia (L3-17), par la
+même grille.
 
 ## Historique des versions
 
@@ -980,7 +980,7 @@ lecteur multimédia (L3-17), par la même grille.
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
-| 2.53 | 2026-12-28 | L3-16 fait (D440), recette à l'écran en attente |
+| 2.53 | 2026-12-28 | L3-16 fait (D440), recette validée à l'écran ; prochaine étape : le lecteur multimédia (L3-17) |
 | 2.52 | 2026-12-28 | L3-15 fait (D439) ; prochaine étape : le gestionnaire d'archives (L3-16) |
 | 2.51 | 2026-12-28 | L3-14 fait (D438), recette validée à l'écran ; prochaine étape : le lecteur de documents (L3-15) |
 | 2.50 | 2026-12-28 | L3-13 fait (D437), recette validée à l'écran ; prochaine étape : la visionneuse d'images (L3-14) |

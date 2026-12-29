@@ -3850,7 +3850,7 @@ Ark montre et extrait les archives (D440).
 - [x] Ark 26.12 lancé depuis les paquets extraits, dans un compositeur imbriqué, configuration jetable : contenu d'un ZIP, d'un 7z, d'un
   tar.xz et d'un RAR, aperçu d'un texte et d'une image, fenêtre d'extraction, extraction d'un 7z et d'un RAR en ligne de commande, menu
   « Extract » présent dans Dolphin
-- [ ] Installé, validé à l'écran par JuneI : « Extract here » au clic droit
+- [x] Installé, validé à l'écran par JuneI le 29 décembre 2026
 
 ## Recette de sortie du lot 2
 
