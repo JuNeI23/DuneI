@@ -284,6 +284,8 @@ class ServiceTest(unittest.TestCase):
         """Termine un appel udisks2 factice. Entrées : methode, invocation. Sortie : aucune."""
         if methode in self.erreurs:
             return invocation.return_dbus_error("org.freedesktop.UDisks2.Error." + self.erreurs[methode], "refus factice")
+        if methode == "Unmount" and (fs := self.objets.get(invocation.get_object_path(), {}).get(UD + "Filesystem")):
+            fs["MountPoints"] = fs["MountPoints"][1:]  # un point par appel, comme le vrai
         invocation.return_value({"Mount": GLib.Variant("(s)", ("/run/media/junei/SANDISK",)),
                                  "CreatePartitionAndFormat": GLib.Variant("(o)", ("/nouvelle",))}.get(methode))
 
@@ -486,6 +488,33 @@ class ServiceTest(unittest.TestCase):
         self.jusqua(lambda: self.notes[-1]["corps"] != "14,9 Go, sans retour possible")
         self.laisser()
         self.assertEqual(self.appels, [])
+
+    def test_identite_changee_pendant_le_demontage(self):
+        self.prete(montages=("/run/media/junei/SANDISK",))
+        self.retenus["Unmount"] = None
+        self.choisir("formater")
+        self.note("Tout effacer sur SANDISK ?")
+        self.choisir("effacer")
+        self.jusqua(lambda: self.retenus["Unmount"])
+        self.objets[RACINE + "drives/sdb"][UD + "Drive"]["Serial"] = "autre"
+        self.conclure("Unmount", self.retenus["Unmount"])
+        self.note("Échec sur SANDISK")
+        self.assertEqual(self.noms(), ["Unmount"])
+
+    def test_carte_arrachee_pendant_le_retrait(self):
+        objets = self.prete(montages=("/run/media/junei/SANDISK",), lecteur={"MediaCompatibility": ["flash_sd"]})
+        self.retenus["Unmount"] = None
+        self.choisir("retirer")
+        self.jusqua(lambda: self.retenus["Unmount"])
+        self.debrancher(objets)
+        self.conclure("Unmount", self.retenus["Unmount"])
+        self.note("SANDISK a été débranchée trop tôt")
+        self.assertNotIn("Tu peux retirer SANDISK", [n["titre"] for n in self.notes])
+
+    def test_encore_montee_apres_le_retrait(self):
+        self.prete(montages=("/run/media/junei/A", "/run/media/junei/B"), lecteur={"MediaCompatibility": ["flash_sd"]})
+        self.choisir("retirer")
+        self.note("SANDISK est encore utilisée")
 
     def test_arrachee(self):
         self.debrancher(self.prete(montages=("/run/media/junei/SANDISK",)))

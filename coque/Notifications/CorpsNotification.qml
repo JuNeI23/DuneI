@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import "../Theme"
 import "../Composants"
+import "garde.js" as Garde
 
 // CorpsNotification — contenu d'une notification, partagé par la carte de la pile et l'entrée du panneau (L2-67).
 // Rôle : dessine la notification d'après la maquette validée (notifications-v1) : icône à gauche, puis le titre sur
@@ -56,6 +57,7 @@ Item {
     // n'en propose plus, au lieu de se vider d'un coup.
     property var dessinees: []
     property bool pret: false
+    readonly property real nettete: renouveau.value
     readonly property string sourceIcone: photo.status === Image.Ready ? "image"
                                         : appli.status === Image.Ready ? "application" : "generique"
     readonly property bool actionsVisibles: depli.value > 0
@@ -73,9 +75,11 @@ Item {
     Ressort { id: depli; transition: "reveal"; cible: carte.survolee && carte.actions.length > 0 ? 1 : 0 }
     Ressort { id: fondu; transition: "reveal"; nature: "fondu"; cible: depli.cible }
 
-    // renouveau — fondu d'entrée d'un texte remplacé sur place. Entrées, sortie, erreurs : aucune.
+    // renouveler — fondu d'entrée d'un texte remplacé, pour une notification à étapes seulement (Garde.surPlace) : une
+    // progression ordinaire, mise à jour plusieurs fois par seconde, clignoterait. Entrées, sortie, erreurs : aucune.
+    // Dépendances : renouveau, Garde.surPlace.
+    function renouveler() { if (pret && notification && Garde.surPlace(notification)) renouveau.reprendre(0, 0) }
     Ressort { id: renouveau; transition: "state"; nature: "fondu"; cible: 1 }
-    function renouveler() { if (pret) renouveau.reprendre(0, 0) }
     onActionsChanged: if (actions.length > 0) dessinees = actions
     Component.onCompleted: { if (actions.length > 0) dessinees = actions; pret = true }
 

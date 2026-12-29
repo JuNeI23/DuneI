@@ -45,6 +45,7 @@ Item {
     // aucune. Sortie : tableau de Bouton. Erreurs : aucune. Dépendances : contenu.
     function boutonsRendus() { return contenu.boutonsRendus() }
     readonly property alias libelles: contenu.libelles
+    readonly property alias nettete: contenu.nettete
     readonly property alias texteApplication: contenu.texteApplication
     readonly property alias texteHeure: contenu.texteHeure
 

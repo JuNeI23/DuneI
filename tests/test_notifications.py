@@ -638,6 +638,11 @@ class CarteTest(EssaiCoque, unittest.TestCase):
         """
         return self.jusqua(lambda: (e := self.etat())["mouvement"] == "false" and e, "dépliant au repos")
 
+    def test_fondu_reserve_au_sur_place(self):
+        # Une progression ordinaire, mise à jour plusieurs fois par seconde, ne doit pas clignoter.
+        self.assertEqual(self.appel("nettete", "10 %", "false"), "1")
+        self.assertLess(float(self.appel("nettete", "Étape suivante", "true")), 0.5)
+
     def test_couleur_du_titre(self):
         for famille, moment in self.THEMES:
             with self.subTest(theme=f"{famille}/{moment}"):

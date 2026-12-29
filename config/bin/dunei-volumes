@@ -419,6 +419,11 @@ class Volumes:
             supports = {disque: carte.support}
         carte.occupe = False
         carte.support = supports.get(disque, carte.support)
+        # Sans extinction pour le confirmer, un retrait n'est sûr que si le support est encore là et n'est plus monté.
+        if apres == "prete" and disque not in supports and not carte.support.extinction:
+            apres = "arrachee"
+        elif apres == "prete" and disque in supports and carte.support.montages:
+            apres = "occupee"
         if disque in supports or apres == "prete":
             self.poser(carte, apres, apres == "presente", cause)
         if disque not in supports:
@@ -468,6 +473,7 @@ class Volumes:
         if not support.formatable:
             raise Refus("Cette clé ne peut pas être formatée")
         yield from self.demonter(carte)
+        yield from self.relire(carte)  # le démontage a pu durer des minutes : la clé a pu changer entre-temps
         yield support.bloc, UD + "Block", "Format", GLib.Variant("(sa{sv})", ("dos", SANS_MOT_DE_PASSE))
         nom = {"label": GLib.Variant("s", nom_exfat(support.nom))}
         yield support.bloc, UD + "PartitionTable", "CreatePartitionAndFormat", GLib.Variant(

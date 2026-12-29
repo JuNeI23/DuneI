@@ -68,6 +68,14 @@ ShellRoot {
             essai.notification.poserActions(actions === "" ? [] : actions.split(",").map(a => a.split(":")))
         }
 
+        // nettete — opacité du texte juste après un changement de titre. Entrées : resume, le nouveau titre ; surPlace, vrai
+        // pour une notification qui change sur place. Sortie : l'opacité, en texte. Erreurs : aucune.
+        // Dépendances : notification, carte (nettete).
+        function nettete(resume: string, surPlace: bool): string {
+            Object.assign(essai.notification, {resident: surPlace, hints: {"x-dunei-sur-place": surPlace}, summary: resume})
+            return String(carte.nettete)
+        }
+
         // survoler — pose le survol de l'entrée, comme le ferait le pointeur. Entrée : v. Sortie : aucune.
         // Erreurs : aucune. Dépendances : carte.
         function survoler(v: bool): void { carte.entree.survolee = v }
