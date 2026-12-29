@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.53. Historique en fin de document.
+Version 2.54. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -930,6 +930,9 @@ Le gestionnaire d'archives est Ark (L3-16, D440). Un double-clic montre le conte
 Dolphin l'extrait au clic droit. JuneI l'a validé à l'écran le 29 décembre 2026. Prochaine étape : le lecteur multimédia (L3-17), par la
 même grille.
 
+Le lecteur multimédia est retiré du périmètre (L3-17, D441) : JuneI n'a aucun fichier vidéo ou audio à ouvrir. Prochaine étape : la
+calculatrice (L3-18), par la même grille.
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -980,6 +983,7 @@ même grille.
 | 2.47 | 2026-12-27 | L3-12 fait (D433 à D435) : Dolphin ; prochaine étape : les fenêtres de fichiers GTK (L3-29) |
 | 2.48 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; prochaine étape : cette recette, puis l'éditeur de texte (L3-13) |
 | 2.49 | 2026-12-28 | L3-29 : recette validée ; prochaine étape : l'éditeur de texte (L3-13) |
+| 2.54 | 2026-12-29 | L3-17 retiré (D441) ; prochaine étape : la calculatrice (L3-18) |
 | 2.53 | 2026-12-28 | L3-16 fait (D440), recette validée à l'écran ; prochaine étape : le lecteur multimédia (L3-17) |
 | 2.52 | 2026-12-28 | L3-15 fait (D439) ; prochaine étape : le gestionnaire d'archives (L3-16) |
 | 2.51 | 2026-12-28 | L3-14 fait (D438), recette validée à l'écran ; prochaine étape : le lecteur de documents (L3-15) |
