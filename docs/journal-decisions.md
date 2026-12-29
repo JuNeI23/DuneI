@@ -9259,3 +9259,28 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** Après trois refus, la coque ne dit rien : le casque garde un son, en qualité d'appel.
 
 *Touché : `coque/Bluetooth/`, `coque/shell.qml`, `config/bin/`, carnet, backlog, notes de direction.*
+
+### D453 · Le texte du cadre de Firefox passe à 15 px
+
+29 décembre 2026 · L3-20, choix de JuneI.
+
+- **Décision.** Onglets, champ d'adresse et menus de Firefox sont à 15 px, l'échelon qui suit la taille de base de 13 px.
+- **Raison.** Firefox suivait déjà la taille de base, par la police du système ; JuneI la juge trop petite dans ce cadre.
+- **Écartés.** Agrandir la police du système, qui changerait toutes les applications GTK ; le zoom des sites, qui n'était pas en cause.
+
+*Touché : `config/firefox/userChrome.css`, bible, carnet, backlog.*
+
+### D454 · Lot 3 clos sans recette de sortie
+
+29 décembre 2026 · sortie du lot 3, choix de JuneI.
+
+- **Décision.** JuneI ne veut pas de recette pour le lot 3, sauf s'il manque quelque chose. La revue du backlog n'a trouvé aucune
+  fonction manquante : chaque ligne est faite, reportée ou retirée par une décision. L'étiquette `lot3` est posée.
+- **Raison.** Comme au lot 2 (D420), chaque fonction a été validée à sa livraison ou sert tous les jours.
+- **Réserve.** L'installation depuis zéro n'a pas été rejouée en machine virtuelle avec les ajouts du lot 3. Elle le sera à la
+  sortie du lot 4, qui en ajoutera d'autres.
+- **L3-26.** L'amélioration de l'atelier se poursuit au fil des irritants ; elle n'a pas de fin et ne retient pas le lot.
+- **Points ouverts tranchés.** Les applications sont choisies. Celles en bac à sable, dont aucune n'est installée, reçoivent le
+  clair et le sombre par le portail, sans l'accent (D265, D425).
+
+*Touché : carnet, backlog, bible, notes de direction.*

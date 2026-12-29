@@ -18,3 +18,7 @@
   --button-text-color-primary: AccentColorText !important;
   --focus-outline-color: AccentColor !important;
 }
+
+/* Texte du cadre à 15 px, l'échelon qui suit la taille de base de DuneI (D453) : à 13 px, il est trop petit pour JuneI.
+ * Les menus et panneaux reprennent chacun la police du système, d'où leur mention. Vaut sous tous les thèmes. */
+:root, menupopup, panel, tooltip { font-size: 15px !important; }

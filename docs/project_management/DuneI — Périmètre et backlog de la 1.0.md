@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.71. Historique en fin de document.
+Version 2.74. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **219 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -371,7 +371,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-02 | A | Configuré | Portail de partage d'écran — visioconférence — **fait (D421 à D424), recette validée à l'écran le 27 décembre 2026** : choix d'une fenêtre, d'un écran ou d'une zone dans la coque, sur des vignettes ; fenêtre d'origine en secours ; témoin dans la barre, avec « Arrêter » ; pointeur visible. Le client de visioconférence reste à L3-21 |
 | L3-03 | A | Configuré | Portail de sélection de fichiers — **fait (D425), le 27 décembre 2026** : servi par `xdg-desktop-portal-gtk`, ouverture et fermeture éprouvées |
 | L3-04 | A | Configuré | Portail d'apparence — teinte aux applications en bac à sable — **fait (L2-26, D425), le 27 décembre 2026** : le clair et le sombre sont servis ; l'accent ne l'est pas (D265) |
-| L3-05 | A | Écrit | Service Bluetooth — vérification avec le Bose NC 700 : la sortie audio passe au casque par WirePlumber sans réglage (D78, recette du lot 2) ; le casque passe en mode appel quand une application prend son micro, puis revient en musique — la coque redemande le canal musique refusé à la connexion (D452) ; reste la recette à l'écran, et la voix captée par le micro du casque |
+| L3-05 | A | Écrit | Service Bluetooth — **fait (D452), recette validée le 29 décembre 2026** : vérifié avec le Bose NC 700 : la sortie audio passe au casque par WirePlumber sans réglage (D78, recette du lot 2) ; le casque passe en mode appel quand une application prend son micro, puis revient en musique — la coque redemande le canal musique refusé à la connexion (D452)  ; le micro du casque capte la voix |
 | L3-06 | A | Reporté | Service d'impression — vérification — **reporté (D444)** : JuneI n'a pas d'imprimante ; à reprendre avec L3-24 le jour où il y en aura une |
 | L3-07 | A | Configuré | Service de montage des volumes amovibles — **fait (D445), le 29 décembre 2026** : `dunei-volumes`, service de session qui parle à `udisks2` ; rien n'est monté au branchement |
 | L3-08 | B | Écrit | Interface de montage et d'éjection des volumes — **fait (D445, D446), recette validée à l'écran le 29 décembre 2026** : une notification par clé, qui change sur place : Ouvrir, Retirer, Formater en exFAT |
@@ -386,13 +386,13 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-17 | E | Retiré | Lecteur multimédia — **retiré (D441)** : JuneI n'a aucun fichier vidéo ou audio à ouvrir ; ce qu'il regarde ou écoute passe par Firefox |
 | L3-18 | E | Configuré | Calculatrice — **fait (D442), le 29 décembre 2026** : le lanceur (L2-16) calcule et convertit, sans application dédiée |
 | L3-19 | E | Configuré | Moniteur système — **fait (D443), le 29 décembre 2026** : `htop` dans kitty, déjà installé, sans application graphique |
-| L3-20 | E | Configuré | Navigateur — installation et configuration — **fait (D426 à D428), recette validée à l'écran le 27 décembre 2026** : Firefox aux couleurs de DuneI, en direct, par le thème du système et deux feuilles de couleurs système ; réglages et quatre extensions posés par une politique |
+| L3-20 | E | Configuré | Navigateur — installation et configuration — **fait (D426 à D428), recette validée à l'écran le 27 décembre 2026** : Firefox aux couleurs de DuneI, en direct, par le thème du système et deux feuilles de couleurs système ; réglages et quatre extensions posés par une politique ; texte du cadre à 15 px (D453) |
 | L3-21 | E | Configuré | Client de visioconférence — **fait (D429), le 27 décembre 2026** : Google Meet dans Firefox, sans application dédiée ; l'usage professionnel de JuneI vaut recette |
 | L3-22 | E | Configuré | Client de messagerie — **fait (D430), le 27 décembre 2026** : dans Firefox, sans application dédiée ; l'usage quotidien de JuneI vaut recette |
 | L3-23 | E | Configuré | Environnement de développement — **fait (D250), recette validée à l'écran le 27 décembre 2026** : Code - OSS, du dépôt `extra` ; installation, démarrage local et navigation TypeScript vérifiés sur Caladan avec un projet Next.js |
 | L3-24 | E | Reporté | Impression — outil tiers assumé visible — **reporté (D444)**, avec L3-06 |
 | L3-25 | E | Écrit | Recenser les applications de palier D et leur traitement — **fait (D450, D451), recette validée à l'écran le 29 décembre 2026** : Steam, Bitwarden et ColbertI laissés tels quels ; Code - OSS thématisé, jour et nuit, suivi à chaud |
-| L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) |
+| L3-26 | A | Configuré | Améliorer l'atelier de développement par IA (L1-26) au fil des irritants relevés à l'usage ; premier constat : `~/CLAUDE.md` double `~/.claude/RTK.md` ; serveur de langage Python (`pyright-lsp`) posé à l'essai, à juger à l'usage sur une feature Python (D164) — **ouvert au fil de l'eau, ne retient pas la clôture du lot 3 (D454)** |
 | L3-27 | B | Reporté | Écouteurs LE Audio seuls, à éprouver avec un appareil — **reporté (D449)** (suite de L2-57, D343) — l'exécutable d'appairage force le transport `bredr` pour tout appareil audio (D107), si bien que des écouteurs qui ne parlent que LE Audio restent introuvables ; choisir le transport exige de lire les services annoncés par l'appareil, sans jamais appairer en LE un appareil double comme le Bose NC 700 ; JuneI n'en a pas et n'en prévoit pas : la ligne attend un appareil pour l'épreuve |
 | L3-28 | B | Retiré | « Coup d'œil » — **retiré (D447)** : JuneI n'y voit pas d'intérêt — aperçu en grand du fichier sélectionné à la barre d'espace, à la manière de macOS (D433) ; `Espace` ouvre aujourd'hui le volet d'aperçu de Dolphin |
 | L3-29 | B | Configuré | Fenêtres de fichiers GTK (« Enregistrer sous », « Sélectionner un fichier ») — **fait (D436), recette validée à l'écran le 28 décembre 2026** : police de l'interface, dossiers à la teinte, lieux pleins à l'accent, types de fichiers de Breeze ; une fenêtre ouverte suit la teinte |
@@ -553,8 +553,6 @@ Ils ne bloquent pas le démarrage. Chacun se tranche au lot indiqué, sur du ré
 
 | Sujet | Se tranche au | Nature |
 | --- | --- | --- |
-| Choix nominatif des applications, une fois la grille appliquée | Lot 3 | Décision technique |
-| Sort des applications en bac à sable, tributaires d'une teinte approchée | Lot 3 | Arbitrage |
 | Recoloration symbolique côté Qt | Lot 4 | Vérification au montage |
 | Rendu du bicolore à 16 px | Lot 4 | Vérification sur écran réel |
 | Format symbolique de GTK 4 et ses états | Lot 4 | Vérification au montage |
@@ -617,6 +615,9 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.56 | 2026-12-27 | L3-29 fait (D436), recette à l'écran en attente ; 219 éléments |
 | 2.57 | 2026-12-28 | L3-29 : recette validée à l'écran ; 219 éléments |
 | 2.69 | 2026-12-29 | L3-09 et L3-27 reportés (D449), faute d'appareil |
+| 2.73 | 2026-12-29 | L3-05 fait (D452) et texte de Firefox (D453), recettes validées |
+| 2.74 | 2026-12-29 | Lot 3 clos (D454), étiquette `lot3` ; L3-26 reste ouvert au fil de l'eau ; deux points ouverts du lot 3 tranchés ; 219 éléments |
+| 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |
 | 2.68 | 2026-12-29 | L2-71 fait (D448) : recherche de fichiers dans le lanceur |
