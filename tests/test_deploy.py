@@ -54,7 +54,7 @@ FAKES = {
     "reflector": "#!/bin/sh\n",
 }
 CLES_CODE = ('  "window.autoDetectColorScheme": true,\n  "workbench.preferredLightColorTheme": "DuneI jour",\n'
-             '  "workbench.preferredDarkColorTheme": "DuneI nuit"')  # clés posées dans les réglages de Code - OSS
+             '  "workbench.preferredDarkColorTheme": "DuneI nuit",\n  "window.controlsStyle": "hidden"')  # clés posées dans les réglages de Code - OSS
 MASQUE = Path("systemd/user/wayland-session-xdg-autostart@.target")
 LOGIND = Path("etc/systemd/logind.conf.d/10-dunei.conf")
 GREETD = Path("etc/greetd/dunei.toml")
@@ -1500,7 +1500,7 @@ class ThemeTest(unittest.TestCase):
     def test_code_settings_cle_presente(self):
         """Une clé déjà présente, quelle que soit sa valeur, n'est jamais réécrite ; seules les manquantes s'ajoutent."""
         self.code.parent.mkdir(parents=True)
-        choix = '{"window.autoDetectColorScheme": false, "workbench.preferredDarkColorTheme": "Monokai"}'
+        choix = '{"window.autoDetectColorScheme": false, "workbench.preferredDarkColorTheme": "Monokai", "window.controlsStyle": "native"}'
         self.code.write_text(choix, encoding="utf-8")
         texte = self.ecrit(self.code)
         self.assertEqual(texte, '{\n  "workbench.preferredLightColorTheme": "DuneI jour",' + choix[1:])

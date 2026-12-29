@@ -9236,6 +9236,8 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Raison.** Code est l'application non thématisée que JuneI regarde le plus longtemps. Elle relit à chaud un thème déclaré avec `_watch`.
 - **Écartés.** Un thème unique pour les deux moments, qui garderait des couleurs sombres le jour ; `workbench.colorCustomizations`, qui ferait
   réécrire les réglages de JuneI à chaque teinte ; un dossier d'extension déposé à la main, que Code ignore dès qu'il en connaît une autre.
+- **Boutons de fenêtre.** Réduire, agrandir et fermer sont masqués, à la demande de JuneI : les pastilles de la coque les remplacent, comme dans
+  Firefox et les fenêtres GTK.
 - **Bascule.** Code ne relit pas un thème inactif déjà chargé : le démon redate les fichiers après le passage du jour à la nuit. Il attend la fin de
   ce travail avant de s'arrêter, sans quoi un second changement, fait dans la seconde, serait perdu.
 - **Limites.** `_watch` n'est pas documenté : s'il disparaît, la teinte ne suivra qu'au redémarrage de Code. Les couleurs ANSI du terminal

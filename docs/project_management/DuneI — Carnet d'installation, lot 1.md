@@ -3784,7 +3784,7 @@ Code - OSS prend les couleurs de DuneI, de jour comme de nuit, et les suit à ch
 | --- | --- | --- |
 | `~/.vscode-oss/extensions/dunei.dunei-theme-1.0.0/` | `make install`, par `code --install-extension` | extension locale, avec les thèmes « DuneI jour » et « DuneI nuit » |
 | `themes/jour.json` et `themes/nuit.json` de l'extension | démon de thème | les couleurs, à la teinte courante |
-| `~/.config/Code - OSS/User/settings.json` | `make install`, clés manquantes seulement | suivi du jour et de la nuit, thème préféré de chaque moment |
+| `~/.config/Code - OSS/User/settings.json` | `make install`, clés manquantes seulement | suivi du jour et de la nuit, thème préféré de chaque moment, boutons de fenêtre masqués (`window.controlsStyle`) |
 
 ### Le suivi des couleurs
 

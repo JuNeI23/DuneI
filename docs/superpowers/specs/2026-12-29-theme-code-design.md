@@ -1,6 +1,6 @@
 # Thème de Code - OSS et recensement du palier D (L3-25)
 
-29 décembre 2026. Version 0.1, validée par JuneI.
+29 décembre 2026. Version 0.2, validée par JuneI, complétée à la recette.
 
 ## Intention
 
@@ -31,13 +31,14 @@ qui peut l'être, et que JuneI regarde longtemps : Code - OSS. Elle suit déjà 
 - **Accent** : ligne active des listes, curseur, focus, boutons principaux, sélection de texte en voile. La barre d'état reste neutre.
 - **Coloration syntaxique** : les cinq couleurs de KWrite, avec la même répartition.
 - **Terminal intégré** : fond, texte, sélection et curseur de DuneI ; les seize couleurs ANSI restent celles de Code.
+- **Boutons de fenêtre** : masqués, remplacés par les pastilles de la coque.
 - **États** (Git, erreurs, avertissements) : nos couleurs sémantiques.
 
 ## Construction
 
 - `dunei_theme/emitters/code.py` produit les deux thèmes et le paquet de l'extension `dunei.dunei-theme`.
 - `make install` la pose par `code --install-extension` : un dossier déposé à la main est ignoré dès qu'une autre extension existe. Il ajoute aux
-  réglages les deux clés de thème préféré si elles manquent, jamais si JuneI en a choisi d'autres.
+  réglages les deux thèmes préférés et le masquage des boutons si ces clés manquent, jamais si JuneI en a choisi d'autres.
 - Le démon de thème réécrit les deux fichiers dans l'extension à chaque changement de teinte ou de famille.
 - **Bascule.** Code garde en mémoire un thème déjà chargé et ne relit pas celui qu'il n'affiche pas. Après un changement de moment, le démon
   redate donc les fichiers, 0,3 s puis 1 s plus tard : Code relit alors le bon.
@@ -57,4 +58,5 @@ personnel jetable ; puis Code réel sur un profil jetable, et recette.
 
 | Version | Date | Changement |
 |---|---|---|
+| 0.2 | 2026-12-29 | Boutons de fenêtre masqués, demandé à la recette |
 | 0.1 | 2026-12-29 | Première rédaction |
