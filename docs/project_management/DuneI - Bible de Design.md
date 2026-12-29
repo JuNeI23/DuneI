@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.93. Historique en fin de document.
+Document normatif. Version 0.94. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -760,6 +760,9 @@ outils, plein écran, menu. La molette zoome, et les métadonnées s'ouvrent d'u
 **Exception : le lecteur de documents est Firefox** (L3-15, D439). JuneI ne fait que lire ses PDF, et le navigateur porte déjà nos
 couleurs : une application de la famille dominante n'ajouterait qu'une fenêtre de plus.
 
+**Le gestionnaire d'archives est Ark** (L3-16, D440), de la famille dominante. Une barre en icônes : extraire, aperçu, rechercher,
+informations, menu. La liste du contenu occupe toute la fenêtre, et l'extraction se fait aussi au clic droit dans Dolphin.
+
 ### Les trous inévitables
 
 Trois catégories majeures n'appartiennent à aucune famille, et aucune thématisation ne les rattrapera complètement.
@@ -1091,6 +1094,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.89 | 2026-12-27 | Chapitre 12 : Dolphin ; icônes des applications KDE, colonne pleine à l'accent (L3-12, D433, D434) |
 | 0.90 | 2026-12-27 | Icônes et police des applications GTK, accordées à Dolphin (L3-29, D436) |
 | 0.92 | 2026-12-28 | Chapitre 12 : Gwenview est la visionneuse d'images ; chapitre 2, la visionneuse sort de la règle du neutre pur (L3-14, D438) |
+| 0.94 | 2026-12-28 | Chapitre 12 : Ark est le gestionnaire d'archives (L3-16, D440) |
 | 0.93 | 2026-12-28 | Chapitre 12 : Firefox est le lecteur de documents, par exception (L3-15, D439) |
 | 0.91 | 2026-12-28 | Chapitre 12 : KWrite est l'éditeur de texte, coloration syntaxique tirée de la palette catégorielle (L3-13, D437) |
 | 0.82 | 2026-12-20 | Chapitre 9 : le curseur système, Bibata Modern au jour (Classic) et à la nuit (Ice), attente de macOS dans l'anneau de Bibata, taille 24, changement au passage de la vague (L2-43, D400, D401) |

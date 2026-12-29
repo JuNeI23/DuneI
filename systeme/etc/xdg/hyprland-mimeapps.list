@@ -1,5 +1,5 @@
 # Applications par défaut de DuneI, session Hyprland.
-# Posé par DuneI (make install) : un choix fait dans « Ouvrir avec » s'écrit dans ~/.config/mimeapps.list et l'emporte (L3-12 à L3-15).
+# Posé par DuneI (make install) : un choix fait dans « Ouvrir avec » s'écrit dans ~/.config/mimeapps.list et l'emporte (L3-12 à L3-16).
 [Default Applications]
 inode/directory=org.kde.dolphin.desktop
 application/pdf=firefox.desktop
@@ -32,3 +32,19 @@ image/x-adobe-dng=org.kde.gwenview.desktop
 image/x-fuji-raf=org.kde.gwenview.desktop
 image/x-panasonic-rw2=org.kde.gwenview.desktop
 image/x-olympus-orf=org.kde.gwenview.desktop
+application/zip=org.kde.ark.desktop
+application/x-7z-compressed=org.kde.ark.desktop
+application/vnd.rar=org.kde.ark.desktop
+application/x-tar=org.kde.ark.desktop
+application/x-compressed-tar=org.kde.ark.desktop
+application/x-bzip-compressed-tar=org.kde.ark.desktop
+application/x-bzip2-compressed-tar=org.kde.ark.desktop
+application/x-xz-compressed-tar=org.kde.ark.desktop
+application/x-zstd-compressed-tar=org.kde.ark.desktop
+application/x-lzma-compressed-tar=org.kde.ark.desktop
+application/x-lz4-compressed-tar=org.kde.ark.desktop
+application/gzip=org.kde.ark.desktop
+application/x-bzip=org.kde.ark.desktop
+application/x-bzip2=org.kde.ark.desktop
+application/x-xz=org.kde.ark.desktop
+application/zstd=org.kde.ark.desktop
