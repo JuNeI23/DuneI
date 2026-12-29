@@ -345,16 +345,16 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.applique()["emplacement_gtk3"], "B")
         self.assertEqual(self.appels().count("gsettings set org.gnome.desktop.interface gtk-theme DuneI-B"), 2)
 
-    def test_teinte_interdite_main_rien_ecrit(self):
-        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 10})
+    def test_teinte_inconnue_main_rien_ecrit(self):
+        self.ecrire("theme.json", {"famille": "dominante", "moment": "nuit", "teinte": 37})
         code, err = self.servir()
         self.assertEqual(code, 0, err)
-        self.assertIn("10", err)
+        self.assertIn("37", err)
         self.assertEqual(self.appels(), [])
         self.assertFalse((self.conf / CIBLES[0]).exists())
         self.assertFalse((self.etat / "applique.json").exists())
         self.assertFalse((self.etat / "teintes.json").exists())
-        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text())["teinte"], 10)
+        self.assertEqual(json.loads((self.conf / "dunei/theme.json").read_text())["teinte"], 37)
 
     def test_dossier_verrou_de_l_ecran_ignore(self):
         (self.etat / "verrou").mkdir(parents=True)  # dossier d'état de l'écran de verrouillage

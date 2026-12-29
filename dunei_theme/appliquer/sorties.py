@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .. import model as modele
 from ..emitters import code, gtk, hyprland, icones_gtk, kde, kitty, quickshell
-from ..teintes import valides
+from ..teintes import toutes
 from .etat import Chemins
 
 
@@ -122,17 +122,17 @@ def calculer(data: dict, famille: str, moment: str, teinte: int, xdg: Chemins, e
     Sortie : six sorties (cibles coque, hyprland, kitty, gtk3, gtk4, kde), plus index.theme du thème GTK3
              tant qu'il manque, les thèmes de Code - OSS (cible code, aucun sans son extension), et les fichiers du thème d'icônes GTK du même emplacement (cible icones, aucune sans
              Breeze). La coque est résolue au thème par défaut ; le reste, au thème actif.
-    Erreurs : ValueError si la teinte n'est pas permise (rien n'est rendu) ; KeyError si le TOML est incomplet.
-    Dépendances : teintes.valides, model, emitters, fusionner_ini, theme_icones.
+    Erreurs : ValueError si la teinte est inconnue (rien n'est rendu) ; KeyError si le TOML est incomplet.
+    Dépendances : teintes.toutes, model, emitters, fusionner_ini, theme_icones.
     """
-    if teinte not in valides(data):
-        raise ValueError(f"teinte {teinte} non permise")
+    if teinte not in toutes(data):
+        raise ValueError(f"teinte {teinte} inconnue")
     conf = xdg.coque_dir.parent
     actif = modele.resolve(modele.theme_data(data, famille, moment), teinte)
     coque = modele.resolve(modele.theme_data(data, *modele.defaut(data)), teinte)
     gtk3 = xdg.data_dir / "themes" / f"DuneI-{emplacement_gtk3}"
     sorties = [
-        Sortie("coque", xdg.coque_dir / "coque-tokens.json", quickshell.emit(coque, valides(data))),
+        Sortie("coque", xdg.coque_dir / "coque-tokens.json", quickshell.emit(coque)),
         Sortie("hyprland", conf / "hypr/generated/hyprland-tokens.lua", hyprland.emit(actif)),
         Sortie("kitty", conf / "kitty/dunei-couleurs.conf", kitty.emit(actif)),
         Sortie("gtk3", gtk3 / "gtk-3.0/gtk.css", gtk.emit_gtk3_theme(actif)),

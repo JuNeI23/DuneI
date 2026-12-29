@@ -150,11 +150,11 @@ class DuneiThemeTest(unittest.TestCase):
                 self.assertEqual(json.loads(self.choix.read_text())["teinte"], attendu)
         self.assertEqual(list(json.loads(self.choix.read_text())), ["famille", "moment", "teinte"])
 
-    def test_teinte_interdite_refusee(self):
-        """Une teinte interdite ou non numérique donne le code 2 et laisse theme.json intact."""
+    def test_teinte_non_numerique_refusee(self):
+        """Une teinte non numérique donne le code 2 et laisse theme.json intact."""
         self.lance("teinte", "55")
         avant = self.choix.read_text()
-        for arg in ("10", "75", "abc", "", "1e2"):
+        for arg in ("abc", "", "1e2", "vive"):
             with self.subTest(arg=arg):
                 res = self.lance("teinte", arg)
                 self.assertEqual(res.returncode, 2)

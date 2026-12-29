@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 from typing import NamedTuple
 
 
@@ -79,6 +80,7 @@ def fit_gamut(col: Oklch, steps: int = 30) -> Oklch:
     return col._replace(c=math.floor(lo * 1e4) / 1e4)
 
 
+@lru_cache(maxsize=None)  # le contrôle de contraste relit les mêmes couleurs des milliers de fois
 def to_srgb255(col: Oklch) -> tuple[int, int, int]:
     """OKLCH → sRGB 8 bits, après rabattement de gamut à teinte préservée.
 

@@ -2,17 +2,16 @@
 
 Une fenêtre ouverte relit la palette à chaud, mais jamais les fichiers de thème : elle cherche, parmi ceux chargés à son
 démarrage, celui dont le fond et la sélection valent exactement ceux de la palette. DuneI pose donc d'avance un thème par
-couple famille × moment et par teinte permise. Les noms de clés sont ceux de KSyntaxHighlighting 6.
+couple famille × moment et par teinte. Les noms de clés sont ceux de KSyntaxHighlighting 6.
 """
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from ..color import to_hex
 from ..model import accent_muet, resolve, theme_data, themes
-from ..teintes import valides
+from ..teintes import toutes
 
 PREFIXE = "dunei-"
 REVISION = 1
@@ -66,12 +65,12 @@ def emit(model: dict, nom: str) -> str:
                       ensure_ascii=False, indent=1) + "\n"
 
 
-def jeu(data: dict, memoire: Path | None = None) -> dict[str, str]:
+def jeu(data: dict) -> dict[str, str]:
     """Tous les thèmes de coloration que le fond d'écran peut demander.
 
-    Entrées : data — TOML brut ; memoire — cache facultatif des teintes permises (teintes.valides).
-    Sortie : {nom de fichier : contenu}, un par couple famille × moment et par teinte permise.
-    Erreurs : celles de resolve et d'emit. Dépendances : model.themes, model.theme_data, teintes.valides.
+    Entrée : data — TOML brut.
+    Sortie : {nom de fichier : contenu}, un par couple famille × moment et par teinte.
+    Erreurs : celles de resolve et d'emit. Dépendances : model.themes, model.theme_data, teintes.toutes.
     """
     return {f"{PREFIXE}{f}-{m}-{t:03}.theme": emit(resolve(theme_data(data, f, m), t), f"DuneI {f} {m} {t:03}")
-            for f, m in themes(data) for t in valides(data, memoire)}
+            for f, m in themes(data) for t in toutes(data)}

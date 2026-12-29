@@ -16,7 +16,7 @@ from dunei_theme.appliquer.sorties import calculer
 from dunei_theme.color import apca_lc, compose, to_hex
 from dunei_theme.emitters import code, kitty, syntaxe
 from dunei_theme.model import load, resolve, theme_data, themes
-from dunei_theme.teintes import valides
+from dunei_theme.teintes import toutes
 from tests.test_fichiers import ROOT
 
 DATA = load(ROOT / "tokens.toml")
@@ -28,10 +28,10 @@ class ThemeTest(unittest.TestCase):
 
     def test_themes(self):
         """Chaque moment a son thème, au bon type, aux fonds et à l'accent du modèle."""
-        t = {m: json.loads(x) for m, x in code.jeu(DATA, "dominante", valides(DATA)[0]).items()}
+        t = {m: json.loads(x) for m, x in code.jeu(DATA, "dominante", toutes(DATA)[0]).items()}
         self.assertEqual({m: x["type"] for m, x in t.items()}, {"jour": "light", "nuit": "dark"})
         for m, x in t.items():
-            modele = resolve(theme_data(DATA, "dominante", m), valides(DATA)[0])
+            modele = resolve(theme_data(DATA, "dominante", m), toutes(DATA)[0])
             c = x["colors"]
             self.assertEqual(c["editor.background"], to_hex(modele["elevation"]["e0"]))
             self.assertEqual(c["statusBar.background"], to_hex(modele["elevation"]["e1"]))
@@ -40,21 +40,21 @@ class ThemeTest(unittest.TestCase):
 
     def test_coloration_de_kwrite(self):
         """Un mot-clé, une fonction, une chaîne, un nombre et un type ont la couleur que leur donne KWrite."""
-        x = json.loads(code.jeu(DATA, "dominante", valides(DATA)[0])["nuit"])
-        k = json.loads(syntaxe.emit(resolve(theme_data(DATA, "dominante", "nuit"), valides(DATA)[0]), "k"))["text-styles"]
+        x = json.loads(code.jeu(DATA, "dominante", toutes(DATA)[0])["nuit"])
+        k = json.loads(syntaxe.emit(resolve(theme_data(DATA, "dominante", "nuit"), toutes(DATA)[0]), "k"))["text-styles"]
         for style, portees in code.PORTEES.items():
             regle = next(r for r in x["tokenColors"] if r["scope"] == portees)
             self.assertEqual(regle["settings"]["foreground"], k[style]["text-color"], style)
 
     def test_parentheses_neutres(self):
         """Les paires de parenthèses, que Code colore de lui-même, restent au texte secondaire comme la ponctuation."""
-        x = json.loads(code.jeu(DATA, "dominante", valides(DATA)[0])["nuit"])["colors"]
-        second = to_hex(resolve(theme_data(DATA, "dominante", "nuit"), valides(DATA)[0])["roles"]["text-secondary"])
+        x = json.loads(code.jeu(DATA, "dominante", toutes(DATA)[0])["nuit"])["colors"]
+        second = to_hex(resolve(theme_data(DATA, "dominante", "nuit"), toutes(DATA)[0])["roles"]["text-secondary"])
         self.assertEqual({v for k, v in x.items() if k.startswith("editorBracketHighlight")}, {second})
 
     def test_famille_sans_jour(self):
         """Une famille sans jour emprunte le jour à la première famille qui l'offre."""
-        t = valides(DATA)[0]
+        t = toutes(DATA)[0]
         self.assertNotIn(("thematisee", "jour"), themes(DATA))
         a, b = code.jeu(DATA, "thematisee", t), code.jeu(DATA, "dominante", t)
         self.assertEqual(a["jour"], b["jour"])
@@ -63,7 +63,7 @@ class ThemeTest(unittest.TestCase):
     def test_contraste(self):
         """La coloration se lit sous le voile de la sélection, et le texte secondaire sur les barres, à toute teinte."""
         for f, m in themes(DATA):
-            for teinte in valides(DATA):
+            for teinte in toutes(DATA):
                 x = resolve(theme_data(DATA, f, m), teinte)
                 voile = compose(x["accent"], code.VOILES[m][0], x["elevation"]["e0"])
                 for c in x["categorical"][:5]:
@@ -74,7 +74,7 @@ class ThemeTest(unittest.TestCase):
     def test_cles_connues(self):
         """Chaque clé de couleur existe dans Code installé ; celles de Git viennent de son extension intégrée."""
         connues = CODE_JS.read_text(encoding="utf-8", errors="ignore") + (CODE_JS.parents[3] / "extensions/git/package.json").read_text()
-        cles = json.loads(code.jeu(DATA, "dominante", valides(DATA)[0])["nuit"])["colors"]
+        cles = json.loads(code.jeu(DATA, "dominante", toutes(DATA)[0])["nuit"])["colors"]
         self.assertEqual([c for c in cles if f'"{c}"' not in connues], [])
 
     def test_paquet(self):
@@ -164,7 +164,7 @@ class DemonTest(unittest.TestCase):
 
     def sorties(self):
         """Sorties de la cible code. Entrée : aucune. Sortie : liste. Dépendances : calculer."""
-        return [s for s in calculer(DATA, "dominante", "nuit", valides(DATA)[0], self.ch, "A") if s.cible == "code"]
+        return [s for s in calculer(DATA, "dominante", "nuit", toutes(DATA)[0], self.ch, "A") if s.cible == "code"]
 
     def test_sans_extension(self):
         """Sans extension posée, le démon n'écrit rien pour Code."""
@@ -174,7 +174,7 @@ class DemonTest(unittest.TestCase):
         """Les deux moments sont écrits, pas seulement l'actif : la bascule suivante doit trouver la bonne teinte."""
         self.themes.mkdir(parents=True)
         self.assertEqual({s.chemin: s.texte for s in self.sorties()},
-                         {self.themes / f"{m}.json": t for m, t in code.jeu(DATA, "dominante", valides(DATA)[0]).items()})
+                         {self.themes / f"{m}.json": t for m, t in code.jeu(DATA, "dominante", toutes(DATA)[0]).items()})
 
     def test_redater(self):
         """Les fichiers sont redatés sans être changés, une fois par pause ; sans extension, aucune attente."""

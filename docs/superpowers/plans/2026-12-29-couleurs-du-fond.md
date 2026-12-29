@@ -36,11 +36,11 @@ le nuancier que la coque affiche ; la coque ne calcule aucune couleur.
 - `model.resolve(data, teinte=None, intensite="vive", gris=None)` ; le modèle gagne `hue_gris`.
 - `teintes.toutes(data) -> list[int]` ; `teintes.fautes(data) -> list[str]`, une ligne par combinaison fautive ; `valides`, `recaler` et leur cache supprimés.
 
-- [ ] Essais vus en échec : `test_defaut_inchange` (les couleurs de `resolve(d, 55)` et de `resolve(d, 55, "vive", 55)` sont égales), `test_gris_separes` (`resolve(d, 20, gris=250)` : rôles de 250, accent de 20), `test_intensite_accent_seul` (`sourde` ne change ni rôles ni `categorical`), `test_depuis_refuse` (37°, « forte », booléen), `test_toutes_72`, `test_aucune_faute` (`fautes(data) == []`), `test_faute_signalee` (plancher `knob-accent` relevé à 73 : liste non vide).
-- [ ] `[intensites]` remplace `chroma_scale` dans `tokens.toml` ; planchers abaissés au plus haut entier que tiennent toutes les combinaisons.
-- [ ] `fautes` mesure chaque paire de couleurs une seule fois ; `make check` l'appelle à la place de la liste des interdites. Durée visée : quelques secondes.
-- [ ] Toute couleur calculée depuis `model["hue"]` hors de `resolve` est rattachée à l'accent ou aux gris.
-- [ ] `make test T="reglage teintes golden quickshell_emitter editeur code emetteurs_l226"` au vert ; commit.
+- [x] Essais vus en échec : `test_defaut_inchange` (les couleurs de `resolve(d, 55)` et de `resolve(d, 55, "vive", 55)` sont égales), `test_gris_separes` (`resolve(d, 20, gris=250)` : rôles de 250, accent de 20), `test_intensite_accent_seul` (`sourde` ne change ni rôles ni `categorical`), `test_depuis_refuse` (37°, « forte », booléen), `test_toutes_72`, `test_aucune_faute` (`fautes(data) == []`), `test_faute_signalee` (plancher `knob-accent` relevé à 73 : liste non vide).
+- [x] `[intensites]` remplace `chroma_scale` dans `tokens.toml` ; planchers abaissés au plus haut entier que tiennent toutes les combinaisons.
+- [x] `fautes` mesure chaque paire de couleurs une seule fois ; `make check` l'appelle à la place de la liste des interdites. Durée visée : quelques secondes.
+- [x] Toute couleur calculée depuis `model["hue"]` hors de `resolve` est rattachée à l'accent ou aux gris.
+- [x] `make test T="reglage teintes golden quickshell_emitter editeur code emetteurs_l226"` au vert ; commit.
 
 ### Task 2: commande `dunei-theme`
 

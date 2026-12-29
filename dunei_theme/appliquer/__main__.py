@@ -19,7 +19,7 @@ from typing import Mapping, Sequence
 
 from .. import hue, model
 from ..color import to_hex
-from ..teintes import recaler, valides
+from ..teintes import toutes
 from . import code, dolphin
 from .etat import (Chemins, cle_fond, ecrire_atomique, empreinte_entrees, empreinte_fichier, journal, lire_json,
                    supprimer)
@@ -131,8 +131,8 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     « accent » en #rrggbb, pour la pastille de la coque ; une proposition en attente pour le fond courant est
     réécrite quand le thème change, son accent suivant le thème actif, sans effet si le contenu est identique), theme.json (seulement pour la teinte connue d'un
     fond, le tour s'arrêtant alors pour que le suivant l'applique), sorties changées, applique.json.
-    Erreurs : aucune levée ; une teinte interdite, une extraction ou une écriture impossibles sont notées au journal
-    (teinte interdite : rien n'est écrit). Le lien du thème de curseurs suit le moment (aligner_curseur).
+    Erreurs : aucune levée ; une teinte inconnue, une extraction ou une écriture impossibles sont notées au journal
+    (teinte inconnue : rien n'est écrit). Le lien du thème de curseurs suit le moment (aligner_curseur).
     Dépendances : decider, calculer, recharger, aligner_curseur, code.redater, dolphin.rafraichir, hue, teintes, model, color.to_hex.
     """
     applique, emp_theme = _dict(lire_json(ch.applique, {})), empreinte_fichier(ch.theme)  # empreinte avant lecture
@@ -143,22 +143,22 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     teinte = theme.get("teinte")
     if not isinstance(teinte, int) or isinstance(teinte, bool):
         teinte = data["theme"]["hue"]
-    if teinte not in valides(data):
-        journal.error("teinte %s interdite dans %s : rien n'est appliqué", teinte, ch.theme)
+    if teinte not in toutes(data):
+        journal.error("teinte %s inconnue dans %s : rien n'est appliqué", teinte, ch.theme)
         return
 
     def extraire(image: str) -> tuple[int, bool]:
-        """Teinte d'une image, recalée sur les teintes permises.
+        """Teinte d'une image, au pas des teintes.
 
         Entrée : image — chemin. Sortie : (teinte, achromatique).
         Erreurs : _ExtractionImpossible si l'image est illisible ou si Pillow ou numpy manquent.
-        Dépendances : hue.from_image, hue.decide, recaler.
+        Dépendances : hue.from_image, hue.decide.
         """
         try:
             r = hue.decide(hue.from_image(Path(image), data["extraction"]), data)
         except (OSError, ImportError, ValueError) as e:
             raise _ExtractionImpossible(e) from e
-        return recaler(r.hue, valides(data)), r.achromatic
+        return r.hue, r.achromatic
 
     memoire, proposition = _dict(lire_json(ch.teintes, {})), lire_json(ch.proposition, None)
     cle = cle_fond(bureau)
@@ -177,7 +177,7 @@ def tour(ch: Chemins, data: dict, emp: str, env: Mapping[str, str]) -> None:
     elif d.effacer_proposition:
         supprimer(ch.proposition)
     elif cle is not None and isinstance(proposition, dict) and proposition.get("empreinte") == cle \
-            and proposition.get("teinte") in valides(data):  # proposition en attente : l'accent suit le thème actif
+            and proposition.get("teinte") in toutes(data):  # proposition en attente : l'accent suit le thème actif
         ecrire_atomique(ch.proposition, _avec_accent(data, famille, moment, proposition))
     if d.teinte_a_ecrire is not None:
         ecrire_atomique(ch.theme, _json({"famille": theme.get("famille", famille),
@@ -252,8 +252,7 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
     ou si --reproposer n'a pas de fond (message sur la sortie d'erreur, rien n'est modifié) ; 2 pour un argument
     inconnu.
     Erreurs : notées au journal (sortie d'erreur, recueillie par journald). Au-delà de dix tours sans que les
-    entrées se stabilisent, le service s'arrête et le note. Les teintes permises sont gardées dans
-    teintes-permises.json (état) d'un lancement à l'autre. Dépendances : fcntl.flock, teintes.valides, regrouper, tour,
+    entrées se stabilisent, le service s'arrête et le note. Dépendances : fcntl.flock, regrouper, tour,
     curseur.montrer.
     """
     if not journal.handlers:
@@ -273,7 +272,6 @@ def main(env: Mapping[str, str] = os.environ, args: Sequence[str] = ()) -> int:
     toml = Path(env.get("DUNEI_THEME_LIB") or f"{data_dir}/dunei/theme") / "tokens.toml"
     try:
         data = model.load(toml)
-        valides(data, ch.permises)
     except (OSError, tomllib.TOMLDecodeError, KeyError) as e:
         journal.error("%s illisible : %s", toml, e)
         return 1

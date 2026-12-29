@@ -13,7 +13,7 @@ import deploy
 from dunei_theme.color import apca_lc
 from dunei_theme.emitters import kde, syntaxe
 from dunei_theme.model import load, resolve, theme_data, themes
-from dunei_theme.teintes import valides
+from dunei_theme.teintes import toutes
 from tests.test_fichiers import ROOT, XDG, ini
 
 INTERFACE = ROOT / "systeme/usr/local/share/kxmlgui5/kwrite/kateui.rc"
@@ -34,7 +34,7 @@ class SyntaxeTest(unittest.TestCase):
         cls.jeu = {n: json.loads(t) for n, t in syntaxe.jeu(cls.data).items()}
 
     def test_un_theme_par_teinte(self):
-        self.assertEqual(len(self.jeu), len(themes(self.data)) * len(valides(self.data)))
+        self.assertEqual(len(self.jeu), len(themes(self.data)) * len(toutes(self.data)))
         self.assertEqual(len({t["metadata"]["name"] for t in self.jeu.values()}), len(self.jeu))
 
     def test_retrouve_par_la_palette(self):
@@ -42,7 +42,7 @@ class SyntaxeTest(unittest.TestCase):
         cles = {n: (t["editor-colors"]["BackgroundColor"], t["editor-colors"]["TextSelection"]) for n, t in self.jeu.items()}
         self.assertEqual(len(set(cles.values())), len(cles))
         for f, m in themes(self.data):
-            for teinte in valides(self.data):
+            for teinte in toutes(self.data):
                 k = kde.emit(resolve(theme_data(self.data, f, m), teinte))
                 fond = re.search(r"\[Colors:View\]\nBackgroundNormal=(.*)", k)[1]
                 sel = re.search(r"\[Colors:Selection\]\nBackgroundNormal=(.*)", k)[1]
@@ -57,7 +57,7 @@ class SyntaxeTest(unittest.TestCase):
     def test_contraste(self):
         """Chaque couleur catégorielle et chaque texte se lit sur le fond : Lc 50 au moins."""
         for f, m in themes(self.data):
-            for teinte in valides(self.data):
+            for teinte in toutes(self.data):
                 x = resolve(theme_data(self.data, f, m), teinte)
                 for c in [x["categorical"][i] for i in set(syntaxe.CATEGORIES.values())] + [x["roles"][r] for r in syntaxe.ROLES.values()]:
                     self.assertGreaterEqual(abs(apca_lc(c, x["elevation"]["e0"])), 50, (f, m, teinte))
