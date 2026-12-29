@@ -1,0 +1,528 @@
+#!/usr/bin/env python3
+# dunei-volumes — annonce les clés USB, les retire sans risque et les formate (L3-07, L3-08).
+# Rôle : lire dans udisks2 les supports amovibles (clé USB, carte SD, disque USB) et décider, pour chacun, des actions
+#   que propose sa notification. Le disque interne, un support que udisks2 classe comme système et un support qui porte
+#   un dossier du système ne sont jamais retenus. Rien n'est monté au branchement.
+#   Le service tient une notification par support, que chaque étape remplace ; la carte effacée attend dans le panneau
+#   de la coque, actions comprises. « Ouvrir » monte sans droit d'exécution ; « Retirer » démonte, sans jamais forcer,
+#   puis coupe l'alimentation ; « Formater » demande confirmation, relit l'identité du disque, puis refait la clé
+#   entière (table MBR, une partition exFAT).
+# Entrées : signaux de udisks2 (bus système) et du serveur de notifications (bus de session).
+# Sortie : notifications ; un gestionnaire de fichiers ouvert sur la clé.
+# Erreurs : tout échec d'un geste est dit dans la notification ; code 1 si un bus est injoignable au démarrage. Serveur
+#   de notifications absent : la notification est reposée à son retour, sans son.
+# Dépendances : Python 3, PyGObject (python-gobject), udisks2, exfatprogs (mkfs.exfat, lancé par udisks2), uwsm,
+#   xdg-utils (xdg-open).
+import html
+import re
+import sys
+from dataclasses import dataclass
+
+from gi.repository import Gio, GLib
+
+UD = "org.freedesktop.UDisks2."
+UDISKS = "org.freedesktop.UDisks2"
+GESTIONNAIRE = "org.freedesktop.DBus.ObjectManager"
+NOTIFICATIONS = "org.freedesktop.Notifications"
+DELAIS = {"releve": 500, "confirmation": 30000}  # ms : calme attendu avant une relecture ; vie d'une demande
+SANS_MOT_DE_PASSE = {"auth.no_user_interaction": GLib.Variant("b", True)}
+# Dossiers du système : un support qui en porte un n'est jamais annoncé, même si udisks2 ne le classe pas comme système.
+SYSTEME = {"/", "/boot", "/efi", "/boot/efi", "/home", "/usr", "/var", "/nix"}
+FORMATS = {"exfat": "exFAT", "vfat": "FAT32", "ntfs": "NTFS", "iso9660": "image disque"}
+
+
+@dataclass(frozen=True)
+class Support:
+    """Un support amovible, tel que le service en a besoin.
+
+    disque : chemin udisks2 du lecteur ; bloc : chemin du bloc entier ; identite : (Id, Serial, taille, DeviceNumber),
+    comparée juste avant d'effacer ; nom et format : affichés ; volumes : blocs à système de fichiers ; verrous : blocs
+    chiffrés actuellement ouverts ; montages : points de montage ; chiffre : porte un volume chiffré ; formatable :
+    « Formater » permis ; extinction : l'alimentation peut être coupée sans gêner un autre lecteur.
+    """
+
+    disque: str
+    bloc: str
+    identite: tuple
+    nom: str
+    taille: int
+    format: str
+    volumes: tuple[str, ...]
+    verrous: tuple[str, ...]
+    montages: tuple[str, ...]
+    chiffre: bool
+    formatable: bool
+    extinction: bool
+
+
+def lire_supports(objets: dict) -> dict[str, Support]:
+    """Relève les supports amovibles à annoncer.
+
+    Entrée : objets, réponse dépaquetée de GetManagedObjects, {chemin: {interface: {propriété: valeur}}}.
+    Sortie : {chemin du lecteur: Support}. Erreurs : aucune ; un lecteur dont les blocs ne sont pas encore publiés est
+    omis. Dépendances : lire_support.
+    """
+    lecteurs = {c: i[UD + "Drive"] for c, i in objets.items() if UD + "Drive" in i}
+    freres = [d.get("SiblingId") for d in lecteurs.values()]
+    lus = {c: lire_support(c, d, objets, freres.count(d.get("SiblingId")) > 1 and bool(d.get("SiblingId")))
+           for c, d in lecteurs.items()}
+    return {c: s for c, s in lus.items() if s}
+
+
+def lire_support(chemin: str, lecteur: dict, objets: dict, partage: bool) -> Support | None:
+    """Décrit un lecteur, s'il est à annoncer.
+
+    Entrées : chemin et propriétés du lecteur ; objets, comme lire_supports ; partage, vrai si l'appareil porte d'autres
+    lecteurs. Sortie : le Support, ou None pour un lecteur interne, optique, vide ou du système.
+    Erreurs : aucune. Dépendances : SYSTEME, FORMATS.
+    """
+    if (lecteur["ConnectionBus"] not in ("usb", "sdio") or lecteur["Optical"] or not lecteur["MediaAvailable"]
+            or not lecteur["Size"]):
+        return None
+    blocs = {c: i for c, i in objets.items() if i.get(UD + "Block", {}).get("Drive") == chemin}
+    entier = next((c for c, i in blocs.items() if UD + "Partition" not in i), None)
+    if entier is None:
+        return None
+    # Volumes ouverts des partitions chiffrées : udisks2 les publie sans lecteur, rattachés à leur bloc d'origine.
+    clairs = {c: i for c, i in objets.items() if i.get(UD + "Block", {}).get("CryptoBackingDevice") in blocs}
+    tous = {**blocs, **clairs}
+    fichiers = {c: i for c, i in tous.items() if UD + "Filesystem" in i}
+    montages = tuple(bytes(m).rstrip(b"\0").decode(errors="surrogateescape")
+                     for i in fichiers.values() for m in i[UD + "Filesystem"]["MountPoints"])
+    proprietes = [i[UD + "Block"] for i in blocs.values()]
+    if any(p["HintSystem"] or p["HintIgnore"] for p in proprietes) or SYSTEME & set(montages):
+        return None
+    chiffre = any(UD + "Encrypted" in i for i in blocs.values())
+    premier = next(iter(fichiers.values()))[UD + "Block"] if fichiers else {}
+    # Le nom vient de la clé : sans chevrons ni esperluette, il ne peut pas porter de balise dans la notification.
+    nom = re.sub(r"[<>&\x00-\x1f]", "", premier.get("IdLabel") or f"{lecteur['Vendor']} {lecteur['Model']}").strip()
+    type_ = premier.get("IdType", "")
+    carte = any(m.startswith("flash_sd") for m in lecteur["MediaCompatibility"])
+    flash = any(m.startswith("flash") for m in lecteur["MediaCompatibility"])
+    return Support(
+        disque=chemin, bloc=entier,
+        identite=(lecteur["Id"], lecteur["Serial"], lecteur["Size"], blocs[entier][UD + "Block"]["DeviceNumber"]),
+        nom=nom or "Clé USB", taille=lecteur["Size"],
+        format=FORMATS.get(type_, type_) if fichiers else "chiffrée" if chiffre else "illisible",
+        volumes=tuple(fichiers), verrous=tuple({i[UD + "Block"]["CryptoBackingDevice"] for i in clairs.values()}),
+        montages=montages, chiffre=chiffre,
+        # MediaRemovable et non Removable, qui peut valoir aussi pour un disque dur USB : une sauvegarde s'y perdrait.
+        formatable=(lecteur["MediaRemovable"] or carte) and not any(p["ReadOnly"] for p in proprietes),
+        extinction=lecteur["ConnectionBus"] == "usb" and lecteur["CanPowerOff"] and not flash and not partage)
+
+
+def actions(s: Support) -> list[tuple[str, str]]:
+    """Actions de la notification d'un support au repos.
+
+    Entrée : s. Sortie : (identifiant, libellé), « Ouvrir » en tête s'il y a un volume lisible, « Formater » si le
+    support s'y prête. Erreurs, dépendances : aucune.
+    """
+    return ([("default", "Ouvrir")] if s.volumes else []) + [("retirer", "Retirer")] + (
+        [("formater", "Formater")] if s.formatable else [])
+
+
+def nom_exfat(nom: str) -> str:
+    """Nom que portera la clé formatée.
+
+    Entrée : nom, le nom présent. Sortie : le nom sans les caractères refusés par exFAT, ramené à 11 unités UTF-16, ou
+    « CLE USB » s'il n'en reste rien. Erreurs : aucune. Dépendances : re.
+    """
+    propre = re.sub(r'[\x00-\x1f"*/:<>?\\|]', "", nom).strip()
+    court = propre.encode("utf-16-le", "ignore")[:22].decode("utf-16-le", "ignore").strip()
+    return court or "CLE USB"
+
+
+def taille_lisible(octets: int) -> str:
+    """Taille affichée. Entrée : octets. Sortie : « 14,9 Go », au plus une décimale, par puissances de 1024.
+    Erreurs, dépendances : aucune."""
+    valeur, unite = next(((octets / 1024**p, u) for p, u in ((4, "To"), (3, "Go"), (2, "Mo")) if octets >= 1024**p),
+                         (octets / 1024, "Ko"))
+    return f"{valeur:.1f}".removesuffix(".0").replace(".", ",") + f" {unite}"
+
+
+def texte(etape: str, s: Support, cause: str = "") -> tuple[str, str]:
+    """Titre et corps de la notification d'une étape.
+
+    Entrées : etape (presente, ecriture, prete, occupee, confirmer, formatage, formatee, arrachee, echec) ; s ; cause,
+    la raison d'un échec. Sortie : (titre, corps). Erreurs : KeyError pour une étape inconnue.
+    Dépendances : taille_lisible.
+    """
+    taille = taille_lisible(s.taille)
+    return {
+        "presente": (s.nom, f"{taille}, {s.format}"),
+        "ecriture": (s.nom, "Écriture en cours, ne la débranche pas"),
+        "prete": (f"Tu peux retirer {s.nom}", "Tout est écrit"),
+        "occupee": (f"{s.nom} est encore utilisée", "Ferme les fichiers ouverts, puis réessaie"),
+        "confirmer": (f"Tout effacer sur {s.nom} ?", f"{taille}, sans retour possible"),
+        "formatage": (s.nom, "Formatage en cours, ne la débranche pas"),
+        "formatee": (f"{s.nom} est prête", "Vide, en exFAT"),
+        "arrachee": (f"{s.nom} a été débranchée trop tôt", "Des fichiers ont pu être perdus"),
+        "echec": (f"Échec sur {s.nom}", cause),
+    }[etape]
+
+
+class Refus(Exception):
+    """Geste refusé par le service lui-même. Son texte est la cause affichée."""
+
+
+class Carte:
+    """Suivi d'un support et de sa notification.
+
+    support : le dernier Support lu ; etape et cause : ce que montre la notification ; id : son numéro, 0 si aucune ;
+    voulue : (titre, corps, actions, silence) à montrer, None une fois écartée ; envoi : un Notify attend sa réponse ;
+    occupe : un geste est en cours ; minuterie : source GLib de la confirmation, 0 sinon.
+    """
+
+    def __init__(self, support: Support):
+        self.support = support
+        self.etape, self.cause = "presente", ""
+        self.id, self.minuterie = 0, 0
+        self.voulue = None
+        self.envoi = self.occupe = False
+
+
+class Volumes:
+    """Le service : relève les supports, tient leur notification et exécute les gestes demandés.
+
+    Entrées : systeme et session, connexions aux deux bus ; ouvrir, fonction qui ouvre un dossier ; delais, comme
+    DELAIS. Un geste est un générateur qui rend ses appels udisks2 un à un (derouler), si bien que la boucle GLib n'est
+    jamais bloquée, même pendant une longue écriture. Erreurs : voir chaque méthode. Dépendances : Gio, GLib.
+    """
+
+    def __init__(self, systeme, session, ouvrir, delais=DELAIS):
+        self.systeme, self.session, self.ouvrir, self.delais = systeme, session, ouvrir, delais
+        self.cartes: dict[str, Carte] = {}
+        self.montes: dict[str, bool] = {}  # volume : dernier état de montage connu, gardé après sa disparition
+        self.releve = 0
+        self.premier = True
+
+    def demarrer(self) -> None:
+        """Abonne le service aux signaux et relève les supports présents. Entrées, sortie, erreurs : aucune.
+        Dépendances : programmer, reposer."""
+        for interface in (GESTIONNAIRE, "org.freedesktop.DBus.Properties"):
+            self.systeme.signal_subscribe(UDISKS, interface, None, None, None, 0, self.changement)
+        self.session.signal_subscribe(NOTIFICATIONS, NOTIFICATIONS, None, None, None, 0, self.retour)
+        Gio.bus_watch_name_on_connection(self.systeme, UDISKS, Gio.BusNameWatcherFlags.AUTO_START,
+                                         lambda *_: self.programmer(), None)
+        Gio.bus_watch_name_on_connection(self.session, NOTIFICATIONS, Gio.BusNameWatcherFlags.NONE,
+                                         lambda *_: self.reposer(), lambda *_: self.perdre())
+
+    # Relevé des supports.
+
+    def changement(self, _bus, _emetteur, chemin, _interface, signal, params) -> None:
+        """Signal d'udisks2 : retient aussitôt un changement de montage, puis programme une relecture.
+        Entrées : celles de Gio. Sortie, erreurs : aucune. Dépendances : programmer."""
+        if signal == "PropertiesChanged":
+            interface, proprietes, _ = params.unpack()
+            if interface == UD + "Filesystem" and "MountPoints" in proprietes:
+                self.montes[chemin] = bool(proprietes["MountPoints"])
+        self.programmer()
+
+    def programmer(self) -> None:
+        """Relit les supports quand udisks2 s'est tu. Entrées, sortie, erreurs : aucune. Dépendances : relever."""
+        if self.releve:
+            GLib.source_remove(self.releve)
+        self.releve = GLib.timeout_add(self.delais["releve"], self.echeance)
+
+    def echeance(self) -> bool:
+        """Fin du calme attendu. Entrées : aucune. Sortie : faux, la minuterie ne se répète pas. Erreurs : aucune.
+        Dépendances : derouler, relever."""
+        self.releve = 0
+        self.derouler(self.relever())
+        return GLib.SOURCE_REMOVE
+
+    def lire(self):
+        """Lit les supports dans udisks2. Entrées : aucune. Sortie : {lecteur: Support}, rendu par le générateur ; tient
+        montes à jour. Erreurs : GLib.Error si udisks2 ne répond pas. Dépendances : lire_supports."""
+        objets = (yield "/org/freedesktop/UDisks2", GESTIONNAIRE, "GetManagedObjects", None)[0]
+        self.montes.update({c: bool(i[UD + "Filesystem"]["MountPoints"]) for c, i in objets.items()
+                            if UD + "Filesystem" in i})
+        return lire_supports(objets)
+
+    def relever(self):
+        """Accorde les notifications aux supports présents ; un support dont un geste est en cours est laissé à ce geste.
+        Entrées : aucune. Sortie : générateur. Erreurs : GLib.Error, journalisée par derouler.
+        Dépendances : lire, disparaitre, poser."""
+        supports = yield from self.lire()
+        silence, self.premier = self.premier, False
+        for disque, carte in list(self.cartes.items()):
+            present = supports.get(disque)
+            if not carte.occupe and (present is None or present.identite != carte.support.identite):
+                self.disparaitre(carte)
+        for disque, support in supports.items():
+            carte = self.cartes.get(disque)
+            if carte is None:
+                self.cartes[disque] = carte = Carte(support)
+                self.poser(carte, "presente", silence)
+            elif not carte.occupe:
+                carte.support = support
+                if carte.etape == "prete" and support.montages:
+                    self.poser(carte, "presente", True)  # remontée ailleurs après un retrait : à retirer de nouveau
+                elif carte.voulue and self.contenu(carte) != carte.voulue[:3]:
+                    self.poser(carte, carte.etape, True, carte.cause)
+
+    def disparaitre(self, carte: Carte, risque: bool = False) -> None:
+        """Oublie un support débranché. Entrées : carte ; risque, vrai si un geste qui écrit était en cours. Sortie :
+        aucune ; un avertissement si la clé était montée ou à risque, sinon sa notification est fermée, sauf « Tu peux
+        retirer » après une extinction, que la clé soit encore dans la prise ou non. Erreurs : aucune.
+        Dépendances : poser, montes."""
+        self.cartes.pop(carte.support.disque, None)
+        self.desarmer(carte)
+        if risque or any(self.montes.get(v) for v in carte.support.volumes):
+            self.poser(carte, "arrachee")
+        elif not (carte.etape == "prete" and carte.support.extinction):
+            carte.voulue = None
+            if carte.id:
+                self.appeler_notifications("CloseNotification", GLib.Variant("(u)", (carte.id,)))
+
+    # Notifications.
+
+    def contenu(self, carte: Carte) -> tuple:
+        """Contenu de la notification d'une carte. Entrée : carte. Sortie : (titre, corps, actions). Erreurs : aucune.
+        Dépendances : texte, actions."""
+        # « Annuler » prend la place de « Formater », sous le pointeur : un double clic annule au lieu d'effacer.
+        proposees = {"confirmer": [("effacer", "Tout effacer"), ("annuler", "Annuler")]}.get(
+            carte.etape, [] if carte.etape in ("ecriture", "prete", "formatage", "arrachee") else actions(carte.support))
+        return (*texte(carte.etape, carte.support, carte.cause), proposees)
+
+    def poser(self, carte: Carte, etape: str, silence: bool = False, cause: str = "") -> None:
+        """Montre une étape à la place de la précédente. Entrées : carte ; etape et cause, voir texte ; silence, sans
+        son. Sortie, erreurs : aucune. Dépendances : contenu, envoyer."""
+        carte.etape, carte.cause = etape, cause
+        carte.voulue = (*self.contenu(carte), silence)
+        self.envoyer(carte)
+
+    def envoyer(self, carte: Carte) -> None:
+        """Envoie la notification voulue ; un seul envoi à la fois par carte, le dernier contenu gagnant.
+        Entrée : carte. Sortie : aucune. Erreurs : aucune ; sans serveur, elle est reposée à son retour (reposer).
+        Dépendances : appeler_notifications."""
+        if carte.envoi or not carte.voulue:
+            return
+        carte.envoi, envoyee = True, carte.voulue
+        titre, corps, proposees, silence = envoyee
+        # Résidente et « sur place » : la coque garde la notification après un clic, et l'étape suivante la remplace là où
+        # elle se trouve, carte ou panneau (coque/Notifications/garde.js, surPlace).
+        indices = {"urgency": GLib.Variant("y", 1), "resident": GLib.Variant("b", True),
+                   "x-dunei-sur-place": GLib.Variant("b", True),
+                   "x-canonical-private-synchronous": GLib.Variant("s", "dunei-volumes:" + carte.support.disque)}
+        if silence:
+            indices["suppress-sound"] = GLib.Variant("b", True)
+
+        def recue(bus, resultat):
+            """Retient le numéro rendu, puis envoie ce qui a changé entre-temps. Entrées : celles de Gio."""
+            carte.envoi = False
+            try:
+                carte.id = bus.call_finish(resultat).unpack()[0]
+            except GLib.Error as e:
+                carte.id = 0
+                print(f"dunei-volumes : notification refusée : {e.message}", file=sys.stderr)
+                return
+            if carte.voulue is None:
+                self.appeler_notifications("CloseNotification", GLib.Variant("(u)", (carte.id,)))
+            elif carte.voulue is not envoyee:
+                self.envoyer(carte)
+
+        self.appeler_notifications("Notify", GLib.Variant("(susssasa{sv}i)", (
+            "DuneI", carte.id, "drive-removable-media-usb", titre, html.escape(corps, quote=False),
+            [mot for action in proposees for mot in action], indices, -1)), recue)
+
+    def appeler_notifications(self, methode: str, params, suite=None) -> None:
+        """Appelle le serveur de notifications sans attendre. Entrées : methode, params ; suite, rappel de Gio.
+        Sortie, erreurs : aucune ; sans suite, un échec est ignoré. Dépendances : Gio."""
+        self.session.call(NOTIFICATIONS, "/org/freedesktop/Notifications", NOTIFICATIONS, methode, params, None,
+                          Gio.DBusCallFlags.NO_AUTO_START, -1, None, suite)
+
+    def perdre(self) -> None:
+        """Serveur de notifications parti : ses numéros ne valent plus rien. Entrées, sortie, erreurs : aucune."""
+        for carte in self.cartes.values():
+            carte.id = 0
+
+    def reposer(self) -> None:
+        """Serveur de notifications (re)venu : repose sans son les notifications qui n'ont pas été écartées.
+        Entrées, sortie, erreurs : aucune. Dépendances : envoyer."""
+        for carte in self.cartes.values():
+            if carte.voulue and not carte.id:
+                carte.voulue = (*carte.voulue[:3], True)
+                self.envoyer(carte)
+
+    def retour(self, _bus, _emetteur, _chemin, _interface, signal, params) -> None:
+        """Clic ou fermeture d'une notification. Un numéro qui n'est plus celui d'une carte est ignoré : un clic sur une
+        ancienne demande n'efface rien. Entrées : celles de Gio. Sortie, erreurs : aucune. Dépendances : agir."""
+        valeurs = params.unpack()
+        carte = next((c for c in self.cartes.values() if c.id and c.id == valeurs[0]), None)
+        if carte is None:
+            return
+        if signal == "ActionInvoked" and not carte.occupe and not carte.envoi:
+            self.agir(carte, valeurs[1])
+        elif signal == "NotificationClosed":
+            carte.id = 0
+            # Un envoi en cours remplace celle qui se ferme : c'est la suite d'un clic, pas un rejet.
+            if not carte.envoi:
+                carte.voulue = None
+                if carte.etape == "confirmer":
+                    self.desarmer(carte)
+                    carte.etape = "presente"
+
+    # Gestes.
+
+    def agir(self, carte: Carte, action: str) -> None:
+        """Exécute l'action cliquée, si l'étape présente la propose. Entrées : carte ; action, son identifiant.
+        Sortie, erreurs : aucune. Dépendances : contenu, operer, poser."""
+        if action not in dict(self.contenu(carte)[2]):
+            return
+        self.desarmer(carte)
+        if action == "formater":
+            self.poser(carte, "confirmer", True)
+            carte.minuterie = GLib.timeout_add(self.delais["confirmation"], self.renoncer, carte)
+        elif action == "annuler":
+            self.poser(carte, "presente", True)
+        else:
+            corps, pendant, apres = {"default": (self.monter, "", "presente"),
+                                     "retirer": (self.retirer, "ecriture", "prete"),
+                                     "effacer": (self.formater, "formatage", "formatee")}[action]
+            self.derouler(self.operer(carte, corps, pendant, apres))
+
+    def renoncer(self, carte: Carte) -> bool:
+        """Demande restée sans réponse : revient au repos. Entrée : carte. Sortie : faux, sans répétition.
+        Erreurs : aucune. Dépendances : poser."""
+        carte.minuterie = 0
+        self.poser(carte, "presente", True)
+        return GLib.SOURCE_REMOVE
+
+    def desarmer(self, carte: Carte) -> None:
+        """Arrête la minuterie de confirmation. Entrée : carte. Sortie, erreurs : aucune. Dépendances : GLib."""
+        if carte.minuterie:
+            GLib.source_remove(carte.minuterie)
+            carte.minuterie = 0
+
+    def operer(self, carte: Carte, corps, pendant: str, apres: str):
+        """Encadre un geste : étape en cours, geste, puis résultat. Entrées : carte ; corps, générateur du geste ;
+        pendant, étape montrée pendant le geste (« » : aucune) ; apres, étape de la réussite. Sortie : générateur.
+        Erreurs : aucune ; tout échec devient l'étape « occupee », « arrachee » ou « echec ».
+        Dépendances : lire, poser, disparaitre."""
+        carte.occupe = True
+        if pendant:
+            self.poser(carte, pendant, True)
+        cause = ""
+        try:
+            yield from corps(carte)
+        except Refus as e:
+            apres, cause = "echec", str(e)
+        except GLib.Error as e:
+            occupee = (Gio.dbus_error_get_remote_error(e) or "").endswith(".DeviceBusy")
+            Gio.dbus_error_strip_remote_error(e)
+            apres, cause = "occupee" if occupee else "echec", e.message
+        disque = carte.support.disque
+        try:
+            supports = yield from self.lire()
+        except GLib.Error:
+            supports = {disque: carte.support}
+        carte.occupe = False
+        carte.support = supports.get(disque, carte.support)
+        # Sans extinction pour le confirmer, un retrait n'est sûr que si le support est encore là et n'est plus monté.
+        if apres == "prete" and disque not in supports and not carte.support.extinction:
+            apres = "arrachee"
+        elif apres == "prete" and disque in supports and carte.support.montages:
+            apres = "occupee"
+        if disque in supports or apres == "prete":
+            self.poser(carte, apres, apres == "presente", cause)
+        if disque not in supports:
+            self.disparaitre(carte, bool(pendant) and apres != "prete")
+
+    def monter(self, carte: Carte):
+        """« Ouvrir » : monte le premier volume s'il ne l'est pas, puis l'ouvre. Entrée : carte. Sortie : générateur.
+        Erreurs : GLib.Error si udisks2 refuse. Dépendances : ouvrir."""
+        support = carte.support
+        point = support.montages[0] if support.montages else (yield support.volumes[0], UD + "Filesystem", "Mount",
+            GLib.Variant("(a{sv})", ({"options": GLib.Variant("s", "noexec,nosuid,nodev"), **SANS_MOT_DE_PASSE},)))[0]
+        self.ouvrir(point)
+
+    def demonter(self, carte: Carte):
+        """Démonte les volumes montés et referme les volumes chiffrés, sans jamais forcer ; le démontage ne rend la main
+        qu'une fois tout écrit. Entrée : carte, dont le support vient d'être relu. Sortie : générateur.
+        Erreurs : GLib.Error, dont DeviceBusy si un fichier est ouvert. Dépendances : montes."""
+        options = GLib.Variant("(a{sv})", (SANS_MOT_DE_PASSE,))
+        for volume in carte.support.volumes:
+            if self.montes.get(volume):
+                yield volume, UD + "Filesystem", "Unmount", options
+        for verrou in carte.support.verrous:
+            yield verrou, UD + "Encrypted", "Lock", options
+
+    def relire(self, carte: Carte):
+        """Relit le support avant un geste qui l'engage. Entrée : carte. Sortie : générateur ; carte.support à jour.
+        Erreurs : Refus si le disque n'est plus celui que la notification nomme. Dépendances : lire."""
+        present = (yield from self.lire()).get(carte.support.disque)
+        if present is None or present.identite != carte.support.identite:
+            raise Refus("Ce n'est plus la même clé, rien n'a été touché")
+        carte.support = present
+
+    def retirer(self, carte: Carte):
+        """« Retirer » : démonte, puis coupe l'alimentation si le lecteur le permet. Entrée : carte. Sortie :
+        générateur. Erreurs : Refus, GLib.Error. Dépendances : relire, demonter."""
+        yield from self.relire(carte)
+        yield from self.demonter(carte)
+        if carte.support.extinction:
+            yield carte.support.disque, UD + "Drive", "PowerOff", GLib.Variant("(a{sv})", (SANS_MOT_DE_PASSE,))
+
+    def formater(self, carte: Carte):
+        """« Tout effacer » : refait la clé entière, table MBR et une partition exFAT alignée à 1 Mio. Entrée : carte.
+        Sortie : générateur. Erreurs : Refus si la clé a changé ou ne se formate plus, GLib.Error.
+        Dépendances : relire, demonter, nom_exfat."""
+        yield from self.relire(carte)
+        support = carte.support
+        if not support.formatable:
+            raise Refus("Cette clé ne peut pas être formatée")
+        yield from self.demonter(carte)
+        yield from self.relire(carte)  # le démontage a pu durer des minutes : la clé a pu changer entre-temps
+        yield support.bloc, UD + "Block", "Format", GLib.Variant("(sa{sv})", ("dos", SANS_MOT_DE_PASSE))
+        nom = {"label": GLib.Variant("s", nom_exfat(support.nom))}
+        yield support.bloc, UD + "PartitionTable", "CreatePartitionAndFormat", GLib.Variant(
+            "(ttssa{sv}sa{sv})", (1024**2, 0, "0x07", "", SANS_MOT_DE_PASSE, "exfat", {**nom, **SANS_MOT_DE_PASSE}))
+
+    def derouler(self, geste, valeur=None, erreur=None) -> None:
+        """Fait avancer un geste d'un appel udisks2 à l'autre, sans borne de temps. Entrées : geste, générateur qui rend
+        (objet, interface, méthode, paramètres) ; valeur, réponse dépaquetée du dernier appel ; erreur, sa GLib.Error.
+        Sortie : aucune. Erreurs : une GLib.Error que le geste ne traite pas est journalisée. Dépendances : Gio."""
+        try:
+            objet, interface, methode, params = geste.throw(erreur) if erreur else geste.send(valeur)
+        except StopIteration:
+            return
+        except GLib.Error as e:
+            print(f"dunei-volumes : {e.message}", file=sys.stderr)
+            return
+
+        def recue(bus, resultat):
+            """Rend la réponse au geste. Entrées : celles de Gio."""
+            try:
+                reponse = bus.call_finish(resultat).unpack()
+            except GLib.Error as e:
+                return self.derouler(geste, erreur=e)
+            self.derouler(geste, reponse)
+
+        self.systeme.call(UDISKS, objet, interface, methode, params, None, Gio.DBusCallFlags.NONE, GLib.MAXINT32, None,
+                          recue)
+
+
+def ouvrir_dossier(chemin: str) -> None:
+    """Ouvre un dossier dans le gestionnaire de fichiers, hors du service pour qu'il survive à son redémarrage.
+
+    Entrée : chemin. Sortie : aucune. Erreurs : GLib.Error si uwsm manque. Dépendances : uwsm, xdg-open.
+    """
+    GLib.spawn_async(["uwsm", "app", "-t", "scope", "--", "xdg-open", chemin], flags=GLib.SpawnFlags.SEARCH_PATH)
+
+
+def principal() -> int:
+    """Lance le service. Entrées : aucune. Sortie : code 1 si un bus est injoignable ; sinon ne rend pas la main.
+    Erreurs : aucune. Dépendances : Volumes, ouvrir_dossier."""
+    try:
+        bus = [Gio.bus_get_sync(b) for b in (Gio.BusType.SYSTEM, Gio.BusType.SESSION)]
+    except GLib.Error as e:
+        print(f"dunei-volumes : {e.message}", file=sys.stderr)
+        return 1
+    Volumes(*bus, ouvrir_dossier).demarrer()
+    GLib.MainLoop().run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(principal())

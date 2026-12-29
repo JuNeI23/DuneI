@@ -82,22 +82,24 @@ Scope {
     function connue(id) { return connus.includes(id) }
 
     // agir — déclenche une action d'une entrée, puis écarte sa notification si elle est encore suivie (notification
-    // résidente, que l'action ne ferme pas) ; une entrée sortante est ignorée. Entrées : a ; action, objet à
+    // résidente, que l'action ne ferme pas), sauf si elle change sur place ; une entrée sortante est ignorée. Entrées : a ; action, objet à
     // l'interface de NotificationAction. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : NotificationAction.invoke, Notification.dismiss.
+    // Dépendances : NotificationAction.invoke, Notification.dismiss, Garde.surPlace.
     function agir(a, action) {
         if (a.sortante) return
         const n = a.notification
         action.invoke()
-        if (n.resident && n.tracked) n.dismiss()
+        if (n.resident && n.tracked && !Garde.surPlace(n)) n.dismiss()
     }
 
     // ouvrir — clic sur une entrée : son action « default », celle de l'application ou l'« Ouvrir » de DuneI (L2-69),
-    // sinon un simple écart. Entrée : a. Sortie : aucune. Erreurs : aucune.
-    // Dépendances : agir, ecarter, EtatNotifications.actions.
+    // sinon un simple écart, sauf pour une notification qui change sur place : un clic à côté des boutons d'une
+    // confirmation ne doit pas la perdre. Entrée : a. Sortie : aucune. Erreurs : aucune.
+    // Dépendances : agir, ecarter, EtatNotifications.actions, Garde.surPlace.
     function ouvrir(a) {
         const defaut = EtatNotifications.actions(a.notification).find(x => x.identifier === "default")
-        defaut ? agir(a, defaut) : ecarter(a)
+        if (defaut) agir(a, defaut)
+        else if (!Garde.surPlace(a.notification)) ecarter(a)
     }
 
     // ecarter — écarte une entrée ; une entrée sortante est ignorée. Entrée : a. Sortie : aucune. Erreurs : aucune.

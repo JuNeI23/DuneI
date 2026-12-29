@@ -502,6 +502,17 @@ class PileTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.appels()[3:], ["3:invoke:default"])
         self.assertEqual(self.etat()[0], ["3s", "2s", "1s"])
 
+    def test_sur_place_en_carte(self):
+        # Une notification « sur place » n'est pas écartée par son action : l'étape suivante la remplace dans sa carte.
+        self.creer(delai=0)
+        self.appel("residente", 1)
+        self.appel("majCarte", 1, '{"hints": {"x-dunei-sur-place": true}}')
+        self.appel("agir", 1, "default")
+        self.assertEqual(self.appels(), ["1:invoke:default"])
+        self.appel("renommer", 1, "suite")
+        self.assertEqual(self.etat()[0], ["1"])
+        self.assertEqual(self.appel("resume", 1), "suite")
+
     def test_sortante_retenue_jusqu_a_oublier(self):
         # Une notification fermée est détruite dès la fin des réactions à closed, sauf verrou : l'entrée sortante
         # garde la sienne lisible pendant son animation de sortie, jusqu'à oublier.
@@ -626,6 +637,11 @@ class CarteTest(EssaiCoque, unittest.TestCase):
         Dépendances : etat, jusqua.
         """
         return self.jusqua(lambda: (e := self.etat())["mouvement"] == "false" and e, "dépliant au repos")
+
+    def test_fondu_reserve_au_sur_place(self):
+        # Une progression ordinaire, mise à jour plusieurs fois par seconde, ne doit pas clignoter.
+        self.assertEqual(self.appel("nettete", "10 %", "false"), "1")
+        self.assertLess(float(self.appel("nettete", "Étape suivante", "true")), 0.5)
 
     def test_couleur_du_titre(self):
         for famille, moment in self.THEMES:
@@ -1502,6 +1518,39 @@ class AttenteTest(PileTest):
         self.appel("ouvrirAttendue", 3)
         self.assertEqual(self.appels()[3:], ["3:dismiss"])
         self.assertEqual(self.attente()[:3], (0, False, []))
+
+    def test_sur_place_au_panneau(self):
+        # Panneau ouvert : l'étape suivante reste dans sa ligne, avec ou sans son.
+        self.appel("attendre", "A", 1)
+        self.appel("residente", 1)
+        self.appel("montrer", "true")
+        self.appel("majCarte", 1, '{"hints": {"x-dunei-sur-place": true}}')
+        self.appel("agirAttendue", 1, "default")
+        self.assertEqual(self.appels(), ["1:invoke:default"])
+        self.appel("renommer", 1, "suite")
+        time.sleep(0.2)
+        self.assertEqual(self.etat()[0], [])
+        self.assertEqual(self.attente()[2], ["1"])
+        self.assertEqual(self.appel("resumeAttendue", 1), "suite")
+        # Panneau fermé : une étape muette y reste, une étape sonore ressort en carte.
+        self.appel("montrer", "false")
+        self.appel("majCarte", 1, '{"hints": {"x-dunei-sur-place": true, "suppress-sound": true}, "summary": "muette"}')
+        time.sleep(0.2)
+        self.assertEqual((self.etat()[0], self.attente()[2]), ([], ["1"]))
+        self.appel("majCarte", 1, '{"hints": {"x-dunei-sur-place": true}, "summary": "sonore"}')
+        self.jusqua(lambda: self.etat()[0] == ["1"], "l'étape sonore passe en carte")
+        self.assertEqual(self.attente()[2], [])
+
+    def test_sur_place_clic_sans_defaut(self):
+        # Sans action par défaut (une confirmation), un clic à côté des boutons ne fait rien.
+        self.appel("attendre", "A", 1)
+        self.appel("residente", 1)
+        self.appel("montrer", "true")
+        self.appel("majCarte", 1, '{"hints": {"x-dunei-sur-place": true}}')
+        self.appel("sansAction", 1)
+        self.appel("ouvrirAttendue", 1)
+        self.assertEqual(self.appels(), [])
+        self.assertEqual(self.attente()[2], ["1"])
 
     def test_agir(self):
         self.appel("attendre", "A", 1)

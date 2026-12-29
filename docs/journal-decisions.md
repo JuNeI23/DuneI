@@ -9150,3 +9150,33 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
   activé : il ne démarre le service qu'à la demande.
 
 *Touché : backlog, notes de direction.*
+
+### D445 · Les clés USB passent par une notification
+
+29 décembre 2026 · L3-07 et L3-08, choix de JuneI.
+
+- **Décision.** Un service de session, `dunei-volumes`, parle à `udisks2` et tient une notification par support : Ouvrir, Retirer, Formater.
+  Rien n'est monté au branchement.
+- **Raison.** JuneI branche une clé pour la formater ou la retirer sans risque. Il a préféré la notification, plus légère, à l'icône de barre
+  avec popover que recommandait Claude ; le panneau garde la notification une fois la carte effacée.
+- **Écartées.** L'icône de barre et son popover ; Dolphin avec KDE Partition Manager, qui montre aussi le disque interne ; `udiskie`, qui ne
+  formate pas.
+- **Sûreté.** « Formater » se fie à `MediaRemovable` et non à `Removable`, qu'`udisks2` peut donner à un disque dur USB. Un support qui porte un
+  dossier du système n'est jamais annoncé. L'identité du disque est relue juste avant d'effacer, et une demande sans réponse expire en 30 s.
+- **Limites.** Pas de choix du nom ni du format, pas d'image ISO, pas de déverrouillage d'une clé chiffrée. Le formatage est rapide : les
+  anciennes données restent récupérables.
+
+*Touché : bible, carnet, backlog, notes de direction.*
+
+### D446 · Une notification à étapes change sur place
+
+29 décembre 2026 · L3-08, après la première recette de JuneI.
+
+- **Constat.** Un clic sur une action fermait la notification, et l'étape suivante revenait en carte sous le panneau : trois notifications pour
+  un seul formatage.
+- **Décision.** Une notification résidente qui porte l'indice `x-dunei-sur-place` n'est pas écartée par ses actions. Son application la remplace
+  là où elle se trouve, ligne du panneau ou carte. Panneau fermé, seule une étape sonore ressort en carte.
+- **Double clic.** « Annuler » prend la place de « Formater » sous le pointeur, pour qu'un double clic n'efface rien.
+- **Portée.** L'indice est propre à DuneI : les autres applications gardent leur comportement.
+
+*Touché : bible, carnet, fiche de L3-08.*
