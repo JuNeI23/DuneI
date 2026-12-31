@@ -3914,8 +3914,8 @@ Ark montre et extrait les archives (D440).
 
 - **Le panneau d'informations revient** : Ark retient son dernier état dans `~/.config/arkrc`. La clé `showInfoPanel` de sa documentation
   est sans effet en 26.12 ; seule `ShowSidebar`, dans `[General]`, compte.
-- **La jauge couvre la demande de mot de passe** : la règle Hyprland `jauge-archives` la reconnaît à son titre, « Extracting Files »
-  (D463). `hyprctl clients` donne le titre réel.
+- **La jauge couvre la demande de mot de passe** : la règle Hyprland `jauge-archives` la reconnaît à son titre, « Loading archive » ou
+  « Extracting Files » par exemple (D463). `hyprctl clients` donne le titre réel.
 
 ### Recette
 

@@ -9422,7 +9422,7 @@ annexe E, backlog, notes.*
 *Touché : `config/bin/` (`dunei-extraire`, `dunei-trousseau-prompter`), `coque/Lanceur/`, `coque/Applications/applications.js`, `paquets.toml`, bible
 annexe E, carnet, backlog, notes.*
 
-### D463 · La jauge d'extraction d'Ark s'ouvre sous la demande de mot de passe
+### D463 · Les jauges d'Ark s'ouvrent sous la demande de mot de passe
 
 31 décembre 2026 · suite de L3-16, signalée par JuneI à la recette de L4-32. Complète D440.
 
@@ -9431,6 +9431,9 @@ annexe E, carnet, backlog, notes.*
 - **Décision.** Une règle de fenêtre place la jauge au centre, sous la demande, sans lui donner le clavier. Elle vaut aussi pour « Extract »
   au clic droit de Dolphin, qui ouvre la même jauge sous son propre nom.
 - **Écartée.** Épingler la demande de mot de passe : elle resterait affichée sur tous les bureaux.
-- **Limite.** La règle reconnaît la jauge à son titre anglais, celui de la session ; une autre langue demanderait de l'ajouter.
+- **Titres.** Ark en a plusieurs : « Loading archive » à l'ouverture d'une archive aux noms chiffrés, oublié d'abord et trouvé par JuneI,
+  « Extracting Files », « Extracting all files »… La règle les reprend en entier, pour ne pas confondre une archive et une jauge. Le critère
+  `float` de Hyprland faisait manquer la jauge d'ouverture.
+- **Limite.** Ces titres sont ceux d'une session en anglais ; une autre langue demanderait de les ajouter.
 
 *Touché : `config/hypr/modules/regles.lua`, tests, carnet, backlog.*

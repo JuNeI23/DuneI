@@ -1,6 +1,7 @@
 """Modules env, fenetres et regles — exécutés par Lua avec un faux hl, dans un dossier imitant ~/.config/hypr."""
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -143,6 +144,19 @@ class ModulesTest(unittest.TestCase):
     def test_entree_applique_la_preference(self):
         entree = (ROOT / "config" / "hypr" / "hyprland.lua").read_text(encoding="utf-8")
         self.assertIn('modules.motion").apply(require("modules.motion").preference())', entree)
+
+
+class JaugeArchivesTest(unittest.TestCase):
+    """Titres relevés sur Ark 26.12 que la règle jauge-archives reconnaît, et ceux qu'elle doit laisser (D463)."""
+
+    def test_titres(self):
+        regles = (Path(__file__).resolve().parent.parent / "config/hypr/modules/regles.lua").read_text()
+        motif = re.search(r'"jauge-archives".*?title = "(.*?)" }', regles, re.S)[1].replace("\\\\", "\\")
+        for titre in ("Loading archive — Ark", "Extracting Files — Ark", "Extracting Files (50%) — Dolphin",
+                      "Extracting all files — Ark", "Extracting 3 files — Ark"):
+            self.assertRegex(titre, motif)
+        for titre in ("Password — Ark", "Extract — Ark", "secret.7z — Ark", "Extracting notes.zip — Ark"):
+            self.assertNotRegex(titre, motif)
 
 
 if __name__ == "__main__":
