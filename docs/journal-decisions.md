@@ -9475,6 +9475,7 @@ annexe E, carnet, backlog, notes.*
 - **Conséquence assumée.** Le trait de Phosphor bold est plus fin que celui d'Adwaita : les actions paraissent plus légères qu'avant, au même
   trait que la coque.
 - **Écartée.** Les petites icônes seules, monochromes : contraire à la bible, et les grandes images d'`AdwaitaLegacy` seraient restées.
+- **Recette.** Validée à l'écran par JuneI le 31 décembre 2026.
 - **Hors périmètre.** Dolphin garde les icônes de Breeze jusqu'à L4-28 : n'en changer que vingt mêlerait deux styles dans ses menus.
 
 *Touché : `icones/`, `generate_icones.py`, `dunei_theme/`, tests, bible chapitre 9, carnet, backlog, notes de direction.*
