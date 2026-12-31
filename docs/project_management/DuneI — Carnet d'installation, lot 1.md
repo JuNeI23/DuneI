@@ -3914,6 +3914,8 @@ Ark montre et extrait les archives (D440).
 
 - **Le panneau d'informations revient** : Ark retient son dernier état dans `~/.config/arkrc`. La clé `showInfoPanel` de sa documentation
   est sans effet en 26.12 ; seule `ShowSidebar`, dans `[General]`, compte.
+- **La jauge couvre la demande de mot de passe** : la règle Hyprland `jauge-archives` la reconnaît à son titre, « Extracting Files »
+  (D463). `hyprctl clients` donne le titre réel.
 
 ### Recette
 
@@ -4165,7 +4167,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.34 | 2026-12-29 | Couleurs du fond d'écran (L4-11) : commandes, mémoire par fond, thèmes de KWrite des réglages particuliers, page Apparence |
 | 2.35 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29) : `dunei-fond texte`, `textes.json` |
 | 2.36 | 2026-12-29 | Lecteur d'empreinte : `dunei-reveil` et écoute d'avance au démarrage (L4-30, D460) |
-| 2.37 | 2026-12-31 | Lanceur : extraction d'une archive, `dunei-extraire` (L4-32, D462) |
+| 2.37 | 2026-12-31 | Lanceur : extraction d'une archive, `dunei-extraire` (L4-32, D462) ; Ark : jauge sous la demande de mot de passe (D463) |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

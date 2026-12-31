@@ -94,7 +94,7 @@ class ModulesTest(unittest.TestCase):
                                                      "layer\tdunei-verrou\t-100\tnil\ttrue",
                                                      "layer\tdunei-vague\tnil\tnil\ttrue",
                                                      "rule\tsans-agrandissement", "rule\tglisser-xwayland",
-                                                     "rule\tfenetre-parametres", "rule\tfenetre-maj", "rule\tfenetre-fichiers",
+                                                     "rule\tfenetre-parametres", "rule\tfenetre-maj", "rule\tfenetre-fichiers", "rule\tjauge-archives",
                                                      # Paramètres et le terminal des mises à jour, eux seuls, reprennent
                                                      # la sortie commune.
                                                      "on\twindow.open", "dispatch\tanimation=popin 90% Paramètres",
