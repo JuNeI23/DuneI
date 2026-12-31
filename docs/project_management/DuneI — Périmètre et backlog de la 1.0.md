@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.79. Historique en fin de document.
+Version 2.80. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **223 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -405,7 +405,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | --- | --- | --- | --- |
 | L4-01 | C | Fait | Cible Qt — brancher et valider sur applications réelles — **fait (D379)** : thème de plateforme KDE et style Breeze, Dolphin, Ark, Gwenview et KWrite |
 | L4-02 | C | Fait | Cible GTK 3 — brancher et valider — **fait (D266, D436)** : adw-gtk3 aux couleurs de DuneI, fenêtres de fichiers comprises |
-| L4-03 | C | Écrit | Cible GTK 4 — brancher et valider ; traiter les fonds pleins sémantiques de libadwaita (D12) — **en partie fait (D266)** : la cible est branchée ; reste le texte sombre sur rouge des boutons destructifs et des bandeaux, la nuit (Lc 32), que les applications GTK 3 reçoivent aussi |
+| L4-03 | C | Fait | Cible GTK 4 — brancher et valider ; traiter les fonds pleins sémantiques de libadwaita (D12) — **fait (D266, D465)** : la cible est branchée ; les fonds sémantiques et le bouton destructif gardent leurs couleurs, choix de JuneI |
 | L4-04 | C | Fait | Valider le contrat minimal : fond E1, police, accent — **fait (D266, D379, D436)** : les trois valeurs sont émises pour Qt et pour GTK |
 | L4-05 | C | Fait | Convergence du rayon de fenêtre — seule convergence géométrique — **fait (D266)** : 12 px dans Hyprland comme dans libadwaita, depuis le même jeton |
 | L4-06 | C | Fait | Extraction de teinte depuis le fond d'écran — **fait (L2-26, D261, D262)** : proposée pour un fond inconnu, retenue ensuite pour lui |
@@ -626,6 +626,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.77 | 2026-12-29 | Ajout de L4-30, empreinte prête aussitôt, et de L4-31, marque des listes unifiée, faits, recette en attente (D460, D461) ; 222 éléments |
 | 2.78 | 2026-12-31 | Ajout de L4-32, extraire une archive depuis le lanceur, fait (D462) ; recettes de L4-30 à L4-32 validées ; 223 éléments |
 | 2.79 | 2026-12-31 | Revue du lot 4 (D464) : treize lignes déjà couvertes passent à « Fait », L4-07, L4-13 à L4-15 et L4-22 sont retirées ; restent L4-03, L4-12, L4-16, L4-18, L4-20, L4-23, L4-27 et L4-28 ; 223 éléments |
+| 2.80 | 2026-12-31 | L4-03 clos sans changement de couleur (D465) ; 223 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

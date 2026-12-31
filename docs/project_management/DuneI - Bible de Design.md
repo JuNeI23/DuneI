@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.107. Historique en fin de document.
+Document normatif. Version 0.108. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -947,7 +947,6 @@ Chacun correspond à une erreur observée dans des systèmes existants.
 | Écrans système détaillés | Chapitre non écrit |
 | Parité de la gouttière | Hyprland applique la demi-gouttière de chaque côté : une gouttière impaire serait arrondie sans contrôle |
 | `shade_opacity` (0,36) et `surface-edge-shadow` (0,12) | Deux opacités d'ombre distinctes, à rapprocher ou non |
-| Fonds pleins sémantiques côté GTK | libadwaita remplit boutons destructifs et bandeaux avec les sémantiques ; texte illisible (Lc 32 sur `error` en sombre). À traiter avec la cible GTK 4, L4-03 |
 
 ## Annexe D — Fichiers
 
@@ -1104,6 +1103,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.105 | 2026-12-29 | Chapitre 7 et annexe E : une rangée de liste se marque sur place, en fondu, sans plaque qui glisse ; la souris retient la ligne du lanceur (L4-31, D461) |
 | 0.106 | 2026-12-31 | Annexe E, lanceur : extraire une archive (L4-32, D462) |
 | 0.107 | 2026-12-31 | Chapitre 2 : pas de cache de thème ; chapitre 9 : icônes-objet de Breeze, aucune à dessiner ; annexe C : recoloration côté Qt réglée (D464) |
+| 0.108 | 2026-12-31 | Annexe C : fonds sémantiques des applications GTK gardés tels quels (D465) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |
