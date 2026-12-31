@@ -1,8 +1,12 @@
-"""Extraction d'une archive — dunei-extraire sur de vraies archives, avec de faux notify-send, pinentry et xdg-open (L4-32)."""
+"""Extraction d'une archive — dunei-extraire sur de vraies archives, avec de faux notify-send et xdg-open (L4-32).
 
+Les mots de passe passent par le vrai pont de l'îlot, dunei-trousseau-prompter, sur un bus de session privé."""
+
+import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,10 +16,29 @@ FAUX = {
     "notify-send": 'printf "%s|" "$@" >> "$ESSAI/avis"; echo >> "$ESSAI/avis"\n'
                    'case "$*" in *--wait*) cat "$ESSAI/action" 2>/dev/null;; *-p*) echo 7;; esac',
     "xdg-open": 'echo "$1" >> "$ESSAI/ouverts"',
-    # Rend un mot de passe par appel, pris en tête du fichier « secrets » ; sans secret, la demande est abandonnée.
-    "pinentry-gnome3": 'cat >> "$ESSAI/demandes"; s=$(head -n1 "$ESSAI/secrets"); sed -i 1d "$ESSAI/secrets"\n'
-                       'if [ -n "$s" ]; then echo "D $s"; else echo "ERR 83886179 cancelled"; fi',
 }
+
+# Joue la coque : lance le pont, puis le script sur l'archive, répond aux demandes par les mots de passe donnés (une annulation
+# quand il n'en reste plus) et écrit en JSON le code de sortie du script et les messages du pont.
+COQUE = """
+import json, subprocess, sys, threading
+pont, script, archive, *secrets = sys.argv[1:]
+p = subprocess.Popen([pont], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+assert json.loads(p.stdout.readline()) == {"pret": True}
+messages = []
+def repondre():
+    for ligne in p.stdout:
+        messages.append(json.loads(ligne))
+        if "demande" in messages[-1]:
+            p.stdin.write(json.dumps({"reponse": secrets.pop(0)} if secrets else {"annule": True}) + "\\n")
+            p.stdin.flush()
+fil = threading.Thread(target=repondre)
+fil.start()
+code = subprocess.run([script, archive], timeout=20).returncode
+p.stdin.close()
+fil.join()
+print(json.dumps({"code": code, "messages": messages}))
+"""
 
 
 @unittest.skipUnless(shutil.which("7z") and shutil.which("bsdtar"), "7z et bsdtar requis")
@@ -83,24 +106,43 @@ class DuneiExtraireTest(unittest.TestCase):
         self.assertEqual(self.extraire(self.archiver("-y & <b> $A.zip", "a", "b")), ["-y & <b> $A"])
         self.assertIn("-y &amp; &lt;b> $A · Téléchargements", self.lire("avis"))
 
+    def proteger(self, archive: Path, *secrets: str) -> list[dict]:
+        """Extrait une archive protégée face au vrai pont. Entrées : archive ; secrets, réponses successives.
+        Sortie : les messages reçus par la coque. Erreurs : échec si le code n'est pas 0. Dépendances : COQUE."""
+        r = subprocess.run(["dbus-run-session", "--", sys.executable, "-c", COQUE, SCRIPT.with_name("dunei-trousseau-prompter"),
+                            SCRIPT, archive, *secrets], env=self.env, capture_output=True, text=True, timeout=40)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        bilan = json.loads(r.stdout)
+        self.assertEqual(bilan["code"], 0, r.stderr)
+        return bilan["messages"]
+
     def test_mot_de_passe(self):
+        """La demande reste ouverte après un mot de passe faux : la fermer ferait annoncer « Autorisé » par l'îlot."""
         # 7z ne sait pas fabriquer un ZIP à mot de passe accentué.
-        for nom, secret in (("s.zip", "bon%"), ("s.7z", "bon%é")):
+        for nom, secret in (("s & % é.zip", "bon%"), ("s & % é.7z", "bon%é")):
             with self.subTest(nom=nom):
-                (self.base / "secrets").write_text("faux\n" + secret.replace("%", "%25") + "\n")
-                (self.base / "demandes").unlink(missing_ok=True)
                 archive = self.archiver(nom, "a.txt", "b.txt", secret=secret)
-                self.assertEqual(self.extraire(archive), ["s"])
-                self.assertEqual((self.ici / "s/a.txt").read_text(), "a.txt")
-                self.assertEqual(self.lire("demandes").count("GETPIN"), 2)
-                self.assertEqual(self.lire("demandes").count("SETERROR"), 1)
-                shutil.rmtree(self.ici / "s")
+                messages = self.proteger(archive, "faux", "", secret)
+                self.assertEqual([m.get("avertissement", "fin") for m in messages],
+                                 ["", "Mot de passe incorrect", "Mot de passe incorrect", "fin"])
+                self.assertEqual((messages[0]["titre"], messages[0]["message"]), ("Ouvrir l'archive", f"Mot de passe de « {nom} »"))
+                self.assertEqual((self.ici / "s & % é/a.txt").read_text(), "a.txt")
+                shutil.rmtree(self.ici / "s & % é")
                 archive.unlink()
 
     def test_mot_de_passe_abandonne(self):
-        (self.base / "secrets").write_text("")
-        self.assertEqual(self.extraire(self.archiver("s.zip", "a.txt", secret="x")), [])
+        archive = self.archiver("s.zip", "a.txt", secret="x")
+        self.assertEqual(len(self.proteger(archive, "faux")), 3)
+        self.assertEqual(list(self.ici.iterdir()), [archive])
         self.assertEqual(self.lire("avis"), "")
+
+    def test_mot_de_passe_puis_extraction_longue(self):
+        """Une extraction qui dure rend l'îlot dès qu'elle est annoncée, sans attendre sa fin."""
+        archive, vrai = self.archiver("s.zip", "a", "b", secret="x"), shutil.which("7z")
+        (self.base / "bin/7z").write_text(f'#!/bin/sh\n[ -e "$ESSAI/lent" ] && sleep 1.3\ntouch "$ESSAI/lent"\nexec {vrai} "$@"\n')
+        (self.base / "bin/7z").chmod(0o755)
+        self.assertEqual([m.get("demande", "fin") for m in self.proteger(archive, "x")], ["password", "fin"])
+        self.assertEqual([l.split("|")[-3] for l in self.lire("avis").splitlines()], ["Extraction en cours", "Archive extraite"])
 
     def test_echecs(self):
         archive = self.archiver("x.zip", "a", "b")

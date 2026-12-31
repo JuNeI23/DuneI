@@ -2459,7 +2459,7 @@ dans le groupe « session » de `paquets.toml`, donc `make install` le garde.
   mesurer le parcours depuis Claude Code, appeler le script et non `find`, que son terminal remplace par un autre outil.
 - **Les archives** (L4-32, D462). `Ctrl + Entrée` sur une archive, ou « extraire » suivi de quelques lettres, lance `dunei-extraire`, que l'on peut
   aussi appeler dans un terminal avec le chemin d'une archive. Il emploie `bsdtar` pour les tar et `7z` pour le reste, et demande un mot de passe par
-  `pinentry-gnome3`, servi par l'îlot de la coque. Une extraction interrompue de force peut laisser un dossier caché `.dunei-extraction-…` à côté de
+  `gcr-4`, servi par l'îlot de la coque. Une extraction interrompue de force peut laisser un dossier caché `.dunei-extraction-…` à côté de
   l'archive ; il se supprime sans risque. Essais : `python3 -m unittest tests.test_dunei_extraire`.
 - **Vérifier.** `qs ipc -c dunei call lanceur etat` répond une fois la coque lancée ; `qalc 2+2` répond `2 + 2 = 4`.
 - **Les tests.** `python3 -m unittest tests.test_lanceur tests.test_paquets`. Les essais graphiques passent par la

@@ -9410,12 +9410,14 @@ annexe E, backlog, notes.*
   n'est écrasé, un nom pris est suivi de « (2) ». L'extraction se fait dans un dossier caché, renommé à la fin : un échec ne laisse rien.
   L'archive est gardée.
 - **Savoir.** Une notification annonce la fin et ouvre le résultat ; au-delà d'une seconde, une autre dit d'abord que l'extraction est en cours.
-- **Mot de passe.** Il se demande dans l'îlot d'autorisation, par `pinentry-gnome3`, que le pont du trousseau sert déjà, et se redemande
-  tant qu'il est faux. Il n'apparaît dans aucune ligne de commande.
+- **Mot de passe.** Il se demande dans l'îlot d'autorisation, par gcr-4, que le pont du trousseau sert déjà, et se redemande
+  tant qu'il est faux. Il n'apparaît dans aucune ligne de commande. La demande reste ouverte jusqu'au verdict de l'archive : à la recette,
+  `pinentry-gnome3`, retenu d'abord, la fermait après chaque saisie, et l'îlot annonçait « Autorisé » avant de redemander.
 - **Écartées.** `ark --batch` : une archive abîmée ou protégée attend une réponse dans une fenêtre, sans code de sortie qui permette d'annoncer le résultat.
   Extraire par `Entrée` dès la recherche par nom : un lancement par mégarde écrirait sur le disque. Ouvrir le dossier d'office : une fenêtre non demandée.
 - **Icône.** Dans la coque, les archives prennent « application-zip », de Breeze : Qt peignait un carré noir derrière le dessin d'Adwaita.
-- **Limites.** Le lanceur ne voit que le dossier personnel : une archive sur une clé USB passe par Dolphin. L'avancement n'est pas chiffré.
+- **Limites.** Le lanceur ne voit que le dossier personnel : une archive sur une clé USB passe par Dolphin. L'avancement n'est pas chiffré. Au-delà d'une
+  seconde d'extraction, l'îlot est rendu sans attendre : un mot de passe jugé faux plus tard rouvre une demande.
 
 *Touché : `config/bin/` (`dunei-extraire`, `dunei-trousseau-prompter`), `coque/Lanceur/`, `coque/Applications/applications.js`, `paquets.toml`, bible
 annexe E, carnet, backlog, notes.*
