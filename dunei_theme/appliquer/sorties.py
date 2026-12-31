@@ -164,4 +164,4 @@ def calculer(data: dict, famille: str, moment: str, reglage: Reglage, xdg: Chemi
                               f"Name={nom}\n\n[X-GNOME-Metatheme]\nGtkTheme={nom}\n"))
     nom = theme_icones(data, emplacement_gtk3)
     return sorties + [Sortie("icones", xdg.data_dir / "icons" / nom / rel, texte)
-                      for rel, texte in icones_gtk.emettre(actif, nom).items()]
+                      for rel, texte in icones_gtk.emettre(actif, nom, xdg.data_dir / "icons").items()]

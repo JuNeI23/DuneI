@@ -9463,3 +9463,19 @@ annexe E, carnet, backlog, notes.*
   aurait ajouté une couleur et éloigné GTK du rouge de la coque.
 
 *Touché : backlog, bible annexe C, notes de direction.*
+
+### D466 · Icônes d'action et de dialogue dans les applications GTK
+
+31 décembre 2026 · L4-16 et L4-18, voie et dessins choisis par JuneI sur une planche avant/après. Clôt L4-12.
+
+- **Décision.** Quatorze actions et quatre dialogues de plus viennent de Phosphor. Les dialogues portent les couleurs sémantiques, en petit
+  comme en grand ; le mot de passe reste neutre, car il ne signale aucun état.
+- **Limite éprouvée.** GTK 4.24 ne colore une petite icône qu'en erreur, avertissement ou succès : une couleur écrite en dur et la classe
+  `accent` sont ignorées. Information et question ne sont donc bleues qu'en grand.
+- **Conséquence assumée.** Le trait de Phosphor bold est plus fin que celui d'Adwaita : les actions paraissent plus légères qu'avant, au même
+  trait que la coque.
+- **Écartée.** Les petites icônes seules, monochromes : contraire à la bible, et les grandes images d'`AdwaitaLegacy` seraient restées.
+- **Recette.** Validée à l'écran par JuneI le 31 décembre 2026.
+- **Hors périmètre.** Dolphin garde les icônes de Breeze jusqu'à L4-28 : n'en changer que vingt mêlerait deux styles dans ses menus.
+
+*Touché : `icones/`, `generate_icones.py`, `dunei_theme/`, tests, bible chapitre 9, carnet, backlog, notes de direction.*

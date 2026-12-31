@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.37. Historique en fin de document.
+Version 2.38. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2246,6 +2246,20 @@ Rien à lancer à la main : `make install` régénère le thème (`make icones`)
   pixel aux tailles de la barre : écart accepté (D101).
 - **Non couvert : Qt.** Dolphin garde ses icônes ; le thème de plateforme Qt est la ligne L2-49 du backlog.
 
+## Les icônes d'action et de dialogue — L4-16, L4-18
+
+Rien à lancer à la main : `make install` suffit, sans accès au réseau.
+
+- **Les actions.** Le groupe `[actions]` de `icones/correspondances.toml` complète les vingt noms de la bible, servis en
+  `-symbolic` aux applications GTK.
+- **Les dialogues, en petit.** Le groupe `[dialogues]` donne les glyphes ; `generate_icones.py` pose la classe `error` ou
+  `warning` sur les tracés, et GTK la remplace par `error_color` ou `warning_color`.
+- **Les dialogues, en grand.** Le démon de thème écrit les cinq noms sans suffixe dans `DuneI-GTK-A` ou `-B`, à la couleur
+  du moment. La table `DIALOGUES` de `dunei_theme/emitters/icones_gtk.py` associe chaque nom à sa couleur sémantique.
+- **Piège rencontré.** Le démon tourne depuis une copie, `~/.local/share/dunei/theme`, sans `generated/` : il lit donc les
+  glyphes dans le thème `DuneI` installé. La première version les cherchait dans le dépôt et omettait les images en silence.
+- **Voir le résultat.** `zenity --error --text="Essai"`, ou le sélecteur de fichiers de Firefox (`Ctrl + O`).
+
 ## Le réseau : popover et fenêtre — L2-11
 
 Rien de plus à installer : le popover et la fenêtre sont dans la même coque (`dunei-coque.service`), et `make install`
@@ -4168,6 +4182,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.35 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29) : `dunei-fond texte`, `textes.json` |
 | 2.36 | 2026-12-29 | Lecteur d'empreinte : `dunei-reveil` et écoute d'avance au démarrage (L4-30, D460) |
 | 2.37 | 2026-12-31 | Lanceur : extraction d'une archive, `dunei-extraire` (L4-32, D462) ; Ark : jauge sous la demande de mot de passe (D463) |
+| 2.38 | 2026-12-31 | Section « Les icônes d'action et de dialogue » (L4-16, L4-18, D466) |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

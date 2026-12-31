@@ -87,6 +87,9 @@ class TestSorties(unittest.TestCase):
         self.assertEqual(fusionner_ini(out, ajout), out)
 
 
+ICONES = TOKENS.parent / "generated/icons"
+
+
 class TestIconesGtk(unittest.TestCase):
     """Dossiers de Breeze à la teinte pour GTK (L3-29) ; Breeze est simulé, car absent de la vérification GitHub."""
 
@@ -100,22 +103,34 @@ class TestIconesGtk(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for n in ("folder", "folder-music"):
                 (Path(tmp) / f"{n}.svg").write_text(SVG)
-            textes = icones_gtk.emettre(m, "DuneI-GTK-A", Path(tmp))
-        self.assertEqual(set(textes), {"index.theme", "dossiers/folder.svg", "dossiers/inode-directory.svg", "dossiers/folder-music.svg"})
+            textes = icones_gtk.emettre(m, "DuneI-GTK-A", ICONES, Path(tmp))
+        self.assertEqual(set(textes), {"index.theme", "dossiers/folder.svg", "dossiers/inode-directory.svg", "dossiers/folder-music.svg",
+                                       *(f"dialogues/{n}.svg" for n in icones_gtk.DIALOGUES)})
         self.assertEqual(textes["dossiers/inode-directory.svg"], SVG.replace("#3daee9", to_hex(m["accent"])))
         self.assertIn("Inherits=DuneI-GTK,DuneI,Adwaita,", textes["index.theme"])
+
+    def test_dialogues_aux_couleurs_du_moment(self):
+        """Chaque dialogue porte sa couleur sémantique, de jour comme de nuit ; le mot de passe, celle du texte."""
+        for moment in ("jour", "nuit"):
+            m = model.resolve(model.theme_data(self.data, "dominante", moment), toutes(self.data)[0])
+            svg = icones_gtk.dialogues(m, ICONES)
+            self.assertEqual(set(svg), set(icones_gtk.DIALOGUES))
+            for nom, couleur in icones_gtk.DIALOGUES.items():
+                with self.subTest(moment=moment, nom=nom):
+                    attendu = m["semantic"][couleur] if couleur else m["roles"]["text-primary"]
+                    self.assertIn(f".ColorScheme-Text{{color:{to_hex(attendu)}}}", svg[nom])
 
     def test_sans_breeze(self):
         """Sans Breeze, aucun thème n'est écrit."""
         m = model.resolve(model.theme_data(self.data, "dominante", "jour"), toutes(self.data)[0])
-        self.assertEqual(icones_gtk.emettre(m, "X", Path("/absent")), {})
+        self.assertEqual(icones_gtk.emettre(m, "X", ICONES, Path("/absent")), {})
 
     def test_sorties_dans_l_emplacement(self):
-        """Les fichiers vont sous data_dir/icons, dans l'emplacement alterné."""
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(icones_gtk, "emettre", lambda m, nom: {"index.theme": nom}):
+        """Les fichiers vont sous data_dir/icons, dans l'emplacement alterné, et les dialogues se lisent au même endroit."""
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(icones_gtk, "emettre", lambda m, nom, icones: {"index.theme": f"{nom} {icones}"}):
             s = calculer(self.data, "dominante", "nuit", Reglage(toutes(self.data)[0]), Chemins.depuis_env({"HOME": tmp}), "B")[-1]
         self.assertEqual((s.cible, s.chemin, s.texte),
-                         ("icones", Path(tmp) / ".local/share/icons/DuneI-GTK-B/index.theme", "DuneI-GTK-B"))
+                         ("icones", Path(tmp) / ".local/share/icons/DuneI-GTK-B/index.theme", f"DuneI-GTK-B {tmp}/.local/share/icons"))
 
     def test_icon_theme_bascule(self):
         """icon-theme suit gtk3 comme icones, et n'est pas touché sans thème à désigner ni sans changement concerné."""

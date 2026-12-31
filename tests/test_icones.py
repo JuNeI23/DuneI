@@ -7,7 +7,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from generate_icones import composer, generer, index_theme, monochrome, recolorable
+from generate_icones import composer, generer, index_theme, monochrome, recolorable, semantique
 from phosphor import charger, externes, glyphes, nom_fichier
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +43,9 @@ ATTENDUS = (
        "folder-music", "folder-pictures", "folder", "folder-videos", "folder-network", "folder-open-recent", "document-open-recent",
        "go-jump-today", "view-calendar-day", "drive-harddisk", "drive-harddisk-root", "drive-removable-media",
        "drive-removable-media-usb"]
+    + ["edit-cut", "edit-paste", "edit-delete", "edit-find", "edit-undo", "edit-redo", "document-new", "document-open",
+       "document-save", "go-previous", "go-up", "go-home", "open-menu", "view-more"]
+    + ["dialog-information", "dialog-question", "dialog-error", "dialog-password"]
 )
 
 
@@ -197,6 +200,14 @@ class IconesTest(unittest.TestCase):
         sans = recolorable('<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>')
         self.assertIn('fill="currentColor"', sans)
 
+    def test_semantique(self):
+        """Erreur et avertissement portent la classe que GTK colore ; aucun autre nom n'en reçoit (L4-18)."""
+        svg = '<svg><path d="M0 0"/></svg>'
+        self.assertEqual(semantique(svg, "dialog-error"), '<svg><path class="error" d="M0 0"/></svg>')
+        self.assertEqual(semantique(svg, "dialog-warning"), '<svg><path class="warning" d="M0 0"/></svg>')
+        for nom in ("dialog-information", "dialog-question", "dialog-password", "edit-cut"):
+            self.assertEqual(semantique(svg, nom), svg)
+
     def test_generer_deux_variantes(self):
         with tempfile.TemporaryDirectory() as d:
             generer(ROOT, Path(d))
@@ -204,7 +215,7 @@ class IconesTest(unittest.TestCase):
                 self.assertTrue((Path(d) / "DuneI" / "symbolic" / f"{nom}-symbolic.svg").is_file())
                 plein = (Path(d) / "DuneI" / "symbolic" / f"{nom}-fill-symbolic.svg").read_text(encoding="utf-8")
                 bruts = [(SVG / "fill" / nom_fichier(g, "fill")).read_text(encoding="utf-8") for g in glyphes(phosphor)]
-                self.assertEqual(plein, recolorable(composer(*bruts) if len(bruts) == 2 else bruts[0]))
+                self.assertEqual(plein, semantique(recolorable(composer(*bruts) if len(bruts) == 2 else bruts[0]), nom))
 
     def test_source_manquante(self):
         with tempfile.TemporaryDirectory() as d:
