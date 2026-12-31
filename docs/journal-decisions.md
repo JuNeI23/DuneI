@@ -9451,3 +9451,15 @@ annexe E, carnet, backlog, notes.*
 - **Reste.** L4-03, L4-12 (par L4-16 et L4-18), L4-20, L4-23, L4-27 et L4-28, dans l'ordre : L4-03 d'abord, Dolphin en dernier.
 
 *Touché : backlog, bible chapitres 2 et 9 et annexe C, notes de direction.*
+
+### D465 · Les fonds d'erreur des applications GTK gardent leurs couleurs
+
+31 décembre 2026 · L4-03, choix de JuneI sur une planche de trois rendus. Clôt le point laissé ouvert par D12.
+
+- **Constat.** La nuit, un bandeau d'erreur GTK porte un texte sombre sur rouge (Lc 32), et le bouton destructif un texte rouge sur un voile
+  rouge (Lc 28), alors que D12 le supposait sur fond plein.
+- **Décision.** Rien ne change. C'est une dérogation : ces textes restent sous les planchers de lisibilité de la bible.
+- **Écartées.** Un texte clair sur le rouge (Lc 75), codé, éprouvé puis abandonné ; en plus, un rouge éclairci pour le bouton (Lc 45), qui
+  aurait ajouté une couleur et éloigné GTK du rouge de la coque.
+
+*Touché : backlog, bible annexe C, notes de direction.*
