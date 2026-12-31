@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.68. Historique en fin de document.
+Version 2.69. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -981,6 +981,11 @@ réveil et dès le chargement de la coque (L4-30, D460). Toutes les listes se ma
 Le lanceur extrait aussi les archives (L4-32, D462) : par `Ctrl + Entrée` sur celle qu'on a trouvée, ou en tapant « extraire ». JuneI a
 validé ces trois améliorations à l'écran le 31 décembre 2026. Prochaine étape : la revue des lignes du lot 4 que le démon de thème couvre déjà.
 
+La revue du lot 4 est faite le 31 décembre 2026 (D464) : treize lignes étaient déjà couvertes, cinq sont retirées, dont les icônes-objet, que
+Breeze fournit. Restent le contraste des fonds d'erreur GTK (L4-03), les icônes d'action et de dialogue (L4-16 et L4-18, qui closent L4-12),
+l'icône sur une rangée sélectionnée (L4-20), le fond d'écran original (L4-23), les dossiers étiquetés (L4-27) et Dolphin (L4-28), gardé pour la fin.
+Prochaine étape : le texte illisible des boutons destructifs et des bandeaux d'erreur GTK, la nuit (L4-03).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -1038,6 +1043,7 @@ validé ces trois améliorations à l'écran le 31 décembre 2026. Prochaine ét
 | 2.66 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29, D459) ; prochaine étape : la revue des lignes déjà couvertes du lot 4 |
 | 2.67 | 2026-12-29 | L4-30 et L4-31 faits (D460, D461), recette en attente ; prochaine étape : cette recette, puis la revue du lot 4 |
 | 2.68 | 2026-12-31 | L4-32 fait (D462) ; recettes de L4-30 à L4-32 validées ; prochaine étape : la revue du lot 4 |
+| 2.69 | 2026-12-31 | Revue du lot 4 (D464) ; prochaine étape : les fonds d'erreur GTK (L4-03) |
 | 2.62 | 2026-12-29 | L3-05 : canal musique du casque redemandé par la coque (D452) ; prochaine étape : sa recette |
 | 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette validée ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |
