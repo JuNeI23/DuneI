@@ -77,8 +77,34 @@ graisse = "bold"
 "list-add" = "plus"
 "list-remove" = "minus"
 "go-next" = "caret-right"
-"dialog-warning" = "warning-circle"
 "web-browser" = "arrow-square-out"
+
+# Actions les plus fréquentes des applications GTK (L4-16) ; edit-copy, view-refresh, list-add, list-remove, go-next et
+# window-close sont dans les groupes de la coque, qui les demande aussi.
+[actions]
+"edit-cut" = "scissors"
+"edit-paste" = "clipboard"
+"edit-delete" = "trash"
+"edit-find" = "magnifying-glass"
+"edit-undo" = "arrow-u-up-left"
+"edit-redo" = "arrow-u-up-right"
+"document-new" = "file-plus"
+"document-open" = "folder-open"
+"document-save" = "floppy-disk"
+"go-previous" = "caret-left"
+"go-up" = "caret-up"
+"go-home" = "house"
+"open-menu" = "list"
+"view-more" = "dots-three-vertical"
+
+# Dialogues (L4-18) : leur couleur sémantique est nommée par DIALOGUES, dans dunei_theme/emitters/icones_gtk.py. La coque
+# demande aussi dialog-warning et le colore elle-même.
+[dialogues]
+"dialog-information" = "info"
+"dialog-question" = "question"
+"dialog-warning" = "warning-circle"
+"dialog-error" = "x-circle"
+"dialog-password" = "key"
 
 # Types d'appareils du popover Bluetooth (L2-14), d'après la propriété Icon de BlueZ (bluetooth.js, iconeAppareil).
 [bluetooth]

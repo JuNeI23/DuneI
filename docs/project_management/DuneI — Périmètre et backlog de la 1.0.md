@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.80. Historique en fin de document.
+Version 2.81. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **223 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -414,13 +414,13 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-09 | C | Fait | Rechargement à chaud vérifié sur session vivante — **fait (D261, D266, D379, D426, D451)** : Hyprland, GTK, Qt, kitty, Firefox et Code - OSS suivent en direct |
 | L4-10 | C | Fait | Palette catégorielle — génération et écart angulaire vérifié — **fait (D362, D399)** : sept teintes, écart d'au moins 30° contrôlé par `make check` |
 | L4-11 | B | Fait | Panneau de thème — **fait (D455 à D458), recette validée le 29 décembre 2026** : la carte « Fond d'écran » de la page « Apparence » règle l'accent parmi les 72 teintes, son intensité et la teinte des gris de la nuit ; chaque fond retient les trois ; les 22 teintes interdites sont permises ; demandé par JuneI le 27 décembre 2026, car certains accents extraits du fond ne lui plaisent pas |
-| L4-12 | D | Écrit | Thème d'icônes et chaîne d'héritage, noms freedesktop — **en cours (D101)** : première tranche faite, avancée avant L2-11 pour que le popover réseau soit dessiné avec ses vraies icônes ; thème XDG « DuneI » (`generated/icons/DuneI`, héritage lu dans `tokens.toml`), 50 noms freedesktop en `-symbolic` et `-fill-symbolic`, table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), SVG Phosphor 2.1.1 (MIT) en bold et fill versionnés sous `icones/phosphor/`, `make phosphor` (rafraîchissement manuel) et `make icones`, destination `icones` de `deploy.py` (lien, `settings.ini` GTK 3 et 4, `gsettings`), `//@ pragma IconTheme DuneI` dans les cinq coques ; graisse bold retenue à l'écran ; Qt fait (L2-49), icônes-objet retirées (D464) ; reste : L4-16 et L4-18 |
+| L4-12 | D | Fait | Thème d'icônes et chaîne d'héritage, noms freedesktop — première tranche faite, avancée avant L2-11 pour que le popover réseau soit dessiné avec ses vraies icônes ; thème XDG « DuneI » (`generated/icons/DuneI`, héritage lu dans `tokens.toml`), 50 noms freedesktop en `-symbolic` et `-fill-symbolic`, table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), SVG Phosphor 2.1.1 (MIT) en bold et fill versionnés sous `icones/phosphor/`, `make phosphor` (rafraîchissement manuel) et `make icones`, destination `icones` de `deploy.py` (lien, `settings.ini` GTK 3 et 4, `gsettings`), `//@ pragma IconTheme DuneI` dans les cinq coques ; graisse bold retenue à l'écran ; Qt fait (L2-49), icônes-objet retirées (D464) ; **fait (D466)** avec L4-16 et L4-18 |
 | L4-13 | D | Retiré | Icônes-objet — dossiers et variantes — **retiré (D464)** : les images de Breeze, à la teinte pour les dossiers, sont validées par JuneI (D434, D436) |
 | L4-14 | D | Retiré | Icônes-objet — types de fichiers génériques — **retiré (D464)** : les images de Breeze, à la teinte pour les dossiers, sont validées par JuneI (D434, D436) |
 | L4-15 | D | Retiré | Icônes-objet — disques, périphériques, paquets, corbeille — **retiré (D464)** : les images de Breeze, à la teinte pour les dossiers, sont validées par JuneI (D434, D436) |
-| L4-16 | D | Écrit | Symboliques d'action — les vingt à très haute fréquence — six faites (`edit-copy`, `view-refresh`, `list-add`, `list-remove`, `window-close`, `go-next`) ; reste les quatorze autres de la bible, chapitre 9 |
+| L4-16 | D | Fait | Symboliques d'action — les vingt à très haute fréquence — six faites (`edit-copy`, `view-refresh`, `list-add`, `list-remove`, `window-close`, `go-next`) ; **fait (D466)** : les vingt noms, pour les applications GTK |
 | L4-17 | D | Fait | Symboliques d'état — réseau, batterie, volume, Bluetooth — **fait (D101)** : groupes `[barre]`, `[reseau]`, `[bluetooth]` et `[audio]` de la table des icônes |
-| L4-18 | D | Écrit | Symboliques de dialogue — couleurs sémantiques invariantes — `dialog-warning` existe dans la coque ; reste les quatre autres, et leurs couleurs dans les applications |
+| L4-18 | D | Fait | Symboliques de dialogue — couleurs sémantiques invariantes — `dialog-warning` existe dans la coque ; **fait (D466)** : cinq dialogues, mot de passe neutre |
 | L4-19 | D | Fait | Bascule contour → plein à l'état sélectionné actif — **fait (D101)** : variante `-fill-symbolic` de chaque icône, employée par la coque |
 | L4-20 | D | Écrit | Règle du fond d'accent — bascule en monochrome sur-accent |
 | L4-21 | D | Fait | Vérifier la recoloration symbolique côté Qt — **fait (D379)** : `FollowsColorScheme`, icônes recolorées selon la palette |
@@ -627,6 +627,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.78 | 2026-12-31 | Ajout de L4-32, extraire une archive depuis le lanceur, fait (D462) ; recettes de L4-30 à L4-32 validées ; 223 éléments |
 | 2.79 | 2026-12-31 | Revue du lot 4 (D464) : treize lignes déjà couvertes passent à « Fait », L4-07, L4-13 à L4-15 et L4-22 sont retirées ; restent L4-03, L4-12, L4-16, L4-18, L4-20, L4-23, L4-27 et L4-28 ; 223 éléments |
 | 2.80 | 2026-12-31 | L4-03 clos sans changement de couleur (D465) ; 223 éléments |
+| 2.81 | 2026-12-31 | L4-12, L4-16 et L4-18 faits (D466) ; restent L4-20, L4-23, L4-27 et L4-28 ; 223 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

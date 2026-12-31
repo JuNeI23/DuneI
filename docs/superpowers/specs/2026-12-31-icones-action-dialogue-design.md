@@ -1,6 +1,6 @@
 # Icônes d'action et de dialogue (L4-16, L4-18) — conception
 
-Statut : soumise à JuneI le 31 décembre 2026.
+Statut : validée par JuneI le 31 décembre 2026.
 
 ## Intention
 
@@ -27,7 +27,8 @@ d'Adwaita ; les grandes icônes de dialogue sont d'anciennes images d'`AdwaitaLe
    déjà tirées des jetons.
 3. **Dialogues, grande taille.** L'émetteur `icones_gtk` écrit les cinq noms sans suffixe, en variante pleine, dans le
    thème `DuneI-GTK-A` ou `-B` que le démon refait à chaque changement de moment : erreur et avertissement à leur
-   couleur sémantique, information et question à la couleur `info`, mot de passe à la couleur du texte.
+   couleur sémantique, information et question à la couleur `info`, mot de passe à la couleur du texte. Il lit les glyphes
+   dans le thème `DuneI` installé, car le démon tourne depuis une copie sans `generated/`.
 4. **Bible.** Le chapitre 9 consigne le mot de passe neutre et la limite ci-dessous.
 
 ## Limite éprouvée

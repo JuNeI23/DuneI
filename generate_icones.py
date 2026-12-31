@@ -19,6 +19,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from dunei_theme.emitters.icones_gtk import DIALOGUES
 from phosphor import DEST, TABLE, charger, externes, glyphes, nom_fichier
 
 # Couleur de repli du texte, reprise par la feuille de style que GTK remplace par la couleur du thème.
@@ -110,6 +111,18 @@ def recolorable(svg: str) -> str:
     return svg[: m.start()] + racine + style + svg[m.end():]
 
 
+def semantique(svg: str, freedesktop: str) -> str:
+    """Pose la couleur sémantique d'une icône de dialogue.
+
+    Entrées : svg — sortie de recolorable ; freedesktop — nom de l'icône.
+    Sortie : le SVG dont les tracés portent la classe « error » ou « warning », que GTK remplace par la couleur du thème ;
+             inchangé pour tout autre nom, car GTK ne connaît pas d'autre couleur utile dans une icône symbolique (L4-18).
+    Erreurs : aucune. Dépendances : DIALOGUES.
+    """
+    couleur = DIALOGUES.get(freedesktop)
+    return svg.replace("<path ", f'<path class="{couleur}" ') if couleur in ("error", "warning") else svg
+
+
 def monochrome(svg: str) -> str:
     """Rend monochrome un glyphe hors Phosphor (un logo en dégradé), sans toucher à sa forme.
 
@@ -187,7 +200,7 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     Les glyphes hors Phosphor (section [externes]) donnent la même image, monochrome, aux deux variantes.
     Erreurs : TypeError si une entrée compose plus de deux glyphes ; FileNotFoundError dont le message nomme le SVG source manquant ; OSError, ValueError (table,
               tokens.toml) en cas de lecture impossible. Dépendances : phosphor.charger, phosphor.externes,
-              phosphor.nom_fichier, monochrome, recolorable, composer.
+              phosphor.nom_fichier, monochrome, recolorable, semantique, composer.
     """
     icones = tomllib.loads((repo / "tokens.toml").read_text(encoding="utf-8")).get("icons", {})
     manquantes = [k for k in ("xdg_theme", "xdg_inherits", "kde_theme", "kde_inherits", "gtk_theme") if k not in icones]
@@ -206,7 +219,8 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
                 if not chemin.is_file():
                     raise FileNotFoundError(f"SVG Phosphor manquant : {chemin}")
                 textes.append(chemin.read_text(encoding="utf-8"))
-            contenus[f"{freedesktop}{suffixe}-symbolic.svg"] = recolorable(composer(*textes) if len(textes) == 2 else textes[0])
+            contenus[f"{freedesktop}{suffixe}-symbolic.svg"] = semantique(
+                recolorable(composer(*textes) if len(textes) == 2 else textes[0]), freedesktop)
     for freedesktop, relatif in sorted(externes(repo / TABLE).items()):
         chemin = repo / TABLE.parent / relatif
         if not chemin.is_file():

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.108. Historique en fin de document.
+Document normatif. Version 0.109. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -585,6 +585,10 @@ Aucun à dessiner : Breeze les fournit (D464).
 
 **Ces cinq-là sont particulières :** elles portent les couleurs sémantiques, qui sont des invariants. Elles ne se recolorent donc **pas** avec le thème, contrairement aux autres symboliques. Un avertissement reste orange sur toutes les machines.
 
+**Précisions (D466).** Erreur en rouge, avertissement en orange, information et question à la couleur `info` ; le **mot de passe est
+neutre**, à la couleur du texte, car il ne signale aucun état. En petite taille, GTK ne sait colorer que l'erreur et l'avertissement :
+information et question y gardent la couleur du texte. Dolphin garde les icônes de Breeze jusqu'à L4-28.
+
 ### Le curseur système
 
 **Un seul curseur, celui de Bibata Modern, sur tout le système** (L2-43, D400). Toutes les formes viennent de Bibata
@@ -1104,6 +1108,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.106 | 2026-12-31 | Annexe E, lanceur : extraire une archive (L4-32, D462) |
 | 0.107 | 2026-12-31 | Chapitre 2 : pas de cache de thème ; chapitre 9 : icônes-objet de Breeze, aucune à dessiner ; annexe C : recoloration côté Qt réglée (D464) |
 | 0.108 | 2026-12-31 | Annexe C : fonds sémantiques des applications GTK gardés tels quels (D465) |
+| 0.109 | 2026-12-31 | Chapitre 9 : couleurs des cinq icônes de dialogue, mot de passe neutre, limite de GTK en petite taille (D466) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |

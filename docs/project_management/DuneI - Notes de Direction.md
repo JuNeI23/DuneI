@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.70. Historique en fin de document.
+Version 2.71. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -989,6 +989,9 @@ Prochaine étape : le texte illisible des boutons destructifs et des bandeaux d'
 L4-03 est clos le même jour (D465) : JuneI a comparé trois rendus et garde les couleurs actuelles des fonds d'erreur GTK. Prochaine étape :
 les icônes d'action et de dialogue qui manquent encore (L4-16 et L4-18), pour clore L4-12.
 
+L4-16 et L4-18 sont faits le même jour (D466), ce qui clôt L4-12 : les applications GTK ont les vingt actions et les cinq dialogues de DuneI,
+les dialogues aux couleurs sémantiques. Prochaine étape : la lisibilité d'une icône sur une rangée sélectionnée (L4-20).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -1048,6 +1051,7 @@ les icônes d'action et de dialogue qui manquent encore (L4-16 et L4-18), pour c
 | 2.68 | 2026-12-31 | L4-32 fait (D462) ; recettes de L4-30 à L4-32 validées ; prochaine étape : la revue du lot 4 |
 | 2.69 | 2026-12-31 | Revue du lot 4 (D464) ; prochaine étape : les fonds d'erreur GTK (L4-03) |
 | 2.70 | 2026-12-31 | L4-03 clos sans changement (D465) ; prochaine étape : les icônes d'action et de dialogue (L4-16, L4-18) |
+| 2.71 | 2026-12-31 | Icônes d'action et de dialogue faites (D466) ; prochaine étape L4-20 |
 | 2.62 | 2026-12-29 | L3-05 : canal musique du casque redemandé par la coque (D452) ; prochaine étape : sa recette |
 | 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette validée ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |
