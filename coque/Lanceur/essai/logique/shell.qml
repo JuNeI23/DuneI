@@ -49,7 +49,7 @@ ShellRoot {
         function iconeFichier(chemin: string, type: string): string { return Fichiers.icone(chemin, type) }
 
         // mesurerFichiers — temps de lecture puis de recherche sur n noms factices. Entrées : n ; saisies, séparées par des
-        // virgules. Sortie : JSON {lecture, saisie: ms, …}. Erreurs : aucune. Dépendances : Fichiers.
+        // virgules. Sortie : JSON {lecture, archives, saisie: ms, …}. Erreurs : aucune. Dépendances : Fichiers.
         function mesurerFichiers(n: int, saisies: string): string {
             const noms = [], lignes = []
             for (let i = 0; i < n; i++) {
@@ -60,6 +60,9 @@ ShellRoot {
             const texte = noms.join("\n") + "\n\n" + lignes.join("\n")
             let t = Date.now()
             const liste = Fichiers.lire(texte), r = { lecture: Date.now() - t }
+            t = Date.now()
+            Fichiers.archives(liste)
+            r.archives = Date.now() - t
             for (const s of saisies.split(",")) {
                 t = Date.now()
                 for (let k = 0; k < 10; k++) Fichiers.chercher(liste, s, 5)

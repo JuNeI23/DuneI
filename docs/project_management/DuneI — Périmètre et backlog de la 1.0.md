@@ -2,9 +2,9 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.77. Historique en fin de document.
+Version 2.78. Historique en fin de document.
 
-La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **222 éléments** répartis en **cinq lots**, sur six chantiers.
+La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **223 éléments** répartis en **cinq lots**, sur six chantiers.
 
 Ce document dit ce qui est attendu, dans quel ordre, et à quelle condition c'est terminé. Il ne dit pas à quoi ça ressemble — c'est le rôle de la bible de design. En cas de contradiction : la bible l'emporte sur l'apparence, ce document l'emporte sur le périmètre.
 
@@ -382,7 +382,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L3-13 | E | Configuré | Éditeur de texte — **fait (D437), recette validée à l'écran le 28 décembre 2026** : KWrite à barre réduite, coloration syntaxique à la teinte, suivie à chaud ; ouvre les fichiers texte à la place de LibreOffice Writer |
 | L3-14 | E | Configuré | Visionneuse d'images — **fait (D438), recette validée à l'écran le 28 décembre 2026** : Gwenview à barre réduite, zoom à la molette, métadonnées par `I`, fond du thème actif ; ouvre les images à la place de Firefox, et HEIC, TIFF, JPEG XL et RAW |
 | L3-15 | E | Configuré | Lecteur de documents — **fait (D439), le 28 décembre 2026** : les PDF dans Firefox, sans application dédiée ; association fixée par `make install` |
-| L3-16 | E | Configuré | Gestionnaire d'archives — **fait (D440), recette validée à l'écran le 29 décembre 2026** : Ark à barre réduite, aperçu des fichiers sans extraction, « Extract » et « Compress » au clic droit de Dolphin ; ZIP, 7z, RAR et tar compressés |
+| L3-16 | E | Configuré | Gestionnaire d'archives — **fait (D440), recette validée à l'écran le 29 décembre 2026** : Ark à barre réduite, aperçu des fichiers sans extraction, « Extract » et « Compress » au clic droit de Dolphin ; ZIP, 7z, RAR et tar compressés ; la jauge d'extraction ne couvre plus la demande de mot de passe (D463) |
 | L3-17 | E | Retiré | Lecteur multimédia — **retiré (D441)** : JuneI n'a aucun fichier vidéo ou audio à ouvrir ; ce qu'il regarde ou écoute passe par Firefox |
 | L3-18 | E | Configuré | Calculatrice — **fait (D442), le 29 décembre 2026** : le lanceur (L2-16) calcule et convertit, sans application dédiée |
 | L3-19 | E | Configuré | Moniteur système — **fait (D443), le 29 décembre 2026** : `htop` dans kitty, déjà installé, sans application graphique |
@@ -432,8 +432,9 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-27 | C | Écrit | Arbitrer le traitement des dossiers étiquetés |
 | L4-28 | B | Écrit | Revue complète de Dolphin et des applications Qt, suite de L2-49 — style Darkly, par exception AUR compilée avec `makepkg` (D56), réglé par un `darklyrc` généré depuis les jetons (rayons, transparence, contraste), avec version et sha256 épinglées, crochet pacman qui recompile après une montée de Qt, `kdecoration` ou `libplasma`, et test du chargement du style ; refonte de la disposition de Dolphin sur le modèle de Paramètres (barre d'outils réduite par `dolphinui.rc`, colonne d'emplacements, menu hamburger) ; L2-49 se limite à une même langue sous Breeze, choix de JuneI du 17 décembre 2026 |
 | L4-29 | B | Fait | Texte de la barre, blanc ou noir, par fond d'écran — **fait (D459), recette validée le 29 décembre 2026** : l'automatique prend le plus lisible des deux (le seuil était trop bas) ; la rangée « Texte de la barre » de la page « Apparence » permet de trancher, et chaque fond retient ce choix ; demandé par JuneI à la recette de L4-11 |
-| L4-30 | A | Écrit | Empreinte prête aussitôt au réveil et au démarrage — **fait (D460), recette en attente** : la lecture repart dès que fprintd est arrêté au réveil, sans nos délais de relance ; au démarrage, elle commence dès que la coque est chargée ; demandé par JuneI le 29 décembre 2026 |
-| L4-31 | B | Écrit | Une seule marque de survol pour toutes les listes, celle des popovers — **fait (D461), recette en attente** : la plaque en relief qui glissait disparaît du lanceur, des Paramètres, des listes déroulantes et des menus de la barre ; demandé par JuneI le 29 décembre 2026 |
+| L4-30 | A | Fait | Empreinte prête aussitôt au réveil et au démarrage — **fait (D460), recette validée à l'écran le 31 décembre 2026** : la lecture repart dès que fprintd est arrêté au réveil, sans nos délais de relance ; au démarrage, elle commence dès que la coque est chargée ; demandé par JuneI le 29 décembre 2026 |
+| L4-31 | B | Fait | Une seule marque de survol pour toutes les listes, celle des popovers — **fait (D461), recette validée à l'écran le 31 décembre 2026** : la plaque en relief qui glissait disparaît du lanceur, des Paramètres, des listes déroulantes et des menus de la barre ; demandé par JuneI le 29 décembre 2026 |
+| L4-32 | C | Fait | Extraire une archive depuis le lanceur — **fait (D462), recette validée à l'écran le 31 décembre 2026** : `Ctrl + Entrée` sur une archive trouvée par son nom, ou « extraire », qui propose les plus récentes ; résultat à côté de l'archive, sans rien écraser, annoncé par une notification ; mot de passe demandé dans l'îlot ; demandé par JuneI le 31 décembre 2026 |
 
 ### Lot 5 — écrans système et voix
 
@@ -623,6 +624,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.75 | 2026-12-29 | L4-11 et L4-08 faits (D455 à D458), recette validée ; 219 éléments |
 | 2.76 | 2026-12-29 | Ajout de L4-29, texte de la barre par fond d'écran, fait (D459) ; 220 éléments |
 | 2.77 | 2026-12-29 | Ajout de L4-30, empreinte prête aussitôt, et de L4-31, marque des listes unifiée, faits, recette en attente (D460, D461) ; 222 éléments |
+| 2.78 | 2026-12-31 | Ajout de L4-32, extraire une archive depuis le lanceur, fait (D462) ; recettes de L4-30 à L4-32 validées ; 223 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

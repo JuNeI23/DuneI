@@ -23,6 +23,12 @@ M.behaviour = {
     -- Les fenêtres du portail GTK (ouvrir, enregistrer sous) flottent au centre ; en mosaïque, GTK mémoriserait une hauteur
     -- démesurée (L3-29). Leur taille maximale vient du jeton fichiers.part_max (règle générée fenetre-fichiers-taille).
     { name = "fenetre-fichiers", match = { class = "^xdg-desktop-portal-gtk$" }, float = true, center = true },
+    -- Les jauges d'Ark (ouverture, extraction, contrôle), que Dolphin ouvre aussi sous son propre nom, naissent après la demande de mot de
+    -- passe : elles s'ouvrent sous elle, sans lui prendre le clavier (D463). Leurs titres sont ceux d'une session en anglais, repris
+    -- en entier : une archive nommée « Extracting….zip » n'est pas une jauge. Le critère « float » ferait manquer la jauge d'ouverture.
+    { name = "jauge-archives", match = { class = "^org\\.kde\\.(ark|dolphin)$",
+      title = "^(Loading archive|Testing archive|Extracting (Files|all files|one file|[0-9]+ files))( \\([0-9]+%\\))? — (Ark|Dolphin)$" },
+      no_initial_focus = true, move = { "(monitor_w-window_w)/2", "monitor_h*0.65" } },
 }
 
 -- Règle de calque du verrouillage (L2-22), de comportement et non d'apparence : le bloc passe devant tout (ordre le

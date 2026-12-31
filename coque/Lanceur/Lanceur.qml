@@ -148,8 +148,8 @@ Singleton {
     // « up », « down », « left », « right », « tab », « shift+tab », « ctrl+j » ou « ctrl+k ». Sortie : vrai si la
     // touche est prise (← est laissée au champ dans la liste ; → y entre dans l'aperçu, comme Tab). Échap ramène
     // l'aperçu à la liste, sinon vide la saisie, sinon ferme ; Ctrl + Entrée lance une nouvelle instance de
-    // l'application retenue dans la liste. Erreurs : aucune.
-    // Dépendances : Logique.deplacer, dispo, bouger, entree, nouvelleInstance, fermer.
+    // l'application retenue dans la liste, ou extrait l'archive retenue. Erreurs : aucune.
+    // Dépendances : Logique.deplacer, dispo, bouger, entree, raccourci, fermer.
     function touche(nom) {
         if (nom === "escape") {
             if (sel.zone === "apercu") { sel = Logique.deplacer(sel, nom, dispo()); bouger() }
@@ -158,7 +158,7 @@ Singleton {
             return true
         }
         if (nom === "return") { entree(); return true }
-        if (nom === "ctrl+return") { nouvelleInstance(); return true }
+        if (nom === "ctrl+return") { raccourci(); return true }
         if (nom === "backspace") { saisie = saisie.slice(0, -1); return true }
         if (!["up", "down", "left", "right", "tab", "shift+tab", "ctrl+j", "ctrl+k"].includes(nom)) return false
         if (nom === "left" && sel.zone === "liste") return false
@@ -191,11 +191,13 @@ Singleton {
         executer(c.action, c.cle)
     }
 
-    // nouvelleInstance — Ctrl + Entrée : lance une nouvelle instance de l'application de la ligne retenue (qu'elle ait
+    // raccourci — Ctrl + Entrée : extrait l'archive de la ligne retenue (L4-32), ou lance une nouvelle instance de l'application de la ligne retenue (qu'elle ait
     // ou non des fenêtres), par le même chemin que « Nouvelle fenêtre », puis ferme. Entrées : aucune. Sortie : aucune.
-    // Erreurs : aucune ; hors d'une ligne d'application de la liste, rien. Dépendances : sel, choisi, executer.
-    function nouvelleInstance() {
-        if (sel.zone === "liste" && choisi?.genre === "application")
+    // Erreurs : aucune ; hors d'une ligne d'application ou d'archive de la liste, rien. Dépendances : sel, choisi, executer.
+    function raccourci() {
+        const extraire = sel.zone === "liste" ? choisi?.secondaires.find(a => a.genre === "extraire") : undefined
+        if (extraire) executer(extraire, choisi.cle)
+        else if (sel.zone === "liste" && choisi?.genre === "application")
             executer({ libelle: "Nouvelle fenêtre", genre: "nouvelle", cible: choisi.cle.slice(4) }, choisi.cle)
     }
 
@@ -222,8 +224,8 @@ Singleton {
     // (Scene.executer), qui la fait partir une fois le fondu de sortie fini et le calque du lanceur retiré par le
     // compositeur, pour que l'action trouve le clavier rendu, comme si elle partait de son raccourci, ou aussitôt sans
     // fenêtre (coque d'essai hors écran) ; la scène la rend par son signal realiser.
-    // Entrées : action, {libelle, genre (« amener », « lancer », « nouvelle », « action », « commande », « copier »),
-    // cible} ; cle, la clé notée au relevé d'usage (facultative ; une fenêtre n'y entre pas). Sortie : aucune.
+    // Entrées : action, {libelle, genre (« amener », « lancer », « nouvelle », « action », « commande », « copier »,
+    // « ouvrir », « extraire »), cible} ; cle, la clé notée au relevé d'usage (facultative ; une fenêtre n'y entre pas). Sortie : aucune.
     // Erreurs : aucune. Dépendances : memoire, realiser, scene.executer, ouvert.
     function executer(action, cle) {
         if (cle) memoire.noter(cle)
@@ -235,7 +237,7 @@ Singleton {
     // realiser — exécute une action. « nouvelle » lance toujours une nouvelle instance de l'entrée, sans amener.
     // Entrée : action (voir executer). Sortie : aucune. Erreurs : aucune ; une commande inconnue ne lance rien.
     // Dépendances : executeur, Hyprland.dispatch, Apps.commandeFocus, Applications (amenerOuLancer, lancerAction),
-    // Apps.commandeLancement, Apps.commandeOuverture, sources (entrees, ligne), Quickshell (execDetached, clipboardText).
+    // Apps.commandeLancement, Apps.commandeOuverture, Apps.commandeExtraction, sources (entrees, ligne), Quickshell (execDetached, clipboardText).
     function realiser(action) {
         if (executeur) executeur(action)
         else if (action.genre === "amener") Hyprland.dispatch(Apps.commandeFocus(action.cible))
@@ -245,6 +247,7 @@ Singleton {
         else if (action.genre === "action") Applications.lancerAction(action.cible)
         else if (action.genre === "copier") Quickshell.clipboardText = action.cible
         else if (action.genre === "ouvrir") Quickshell.execDetached(Apps.commandeOuverture(action.cible))
+        else if (action.genre === "extraire") Quickshell.execDetached(Apps.commandeExtraction(action.cible))
         else if (action.genre === "commande") {
             const l = sources.ligne(action.cible)
             if (l) Quickshell.execDetached(l)
