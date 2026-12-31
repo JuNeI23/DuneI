@@ -70,10 +70,13 @@ def titre(proprietes: dict) -> str:
     """Choisit le titre de l'îlot pour une demande. Entrée : les propriétés gcr cumulées de la demande. Sortie :
     « Créer le trousseau » si password-new est vrai ; « Ouvrir la clé » pour une demande de gcr-ssh-agent, reconnue
     à son titre « Unlock private key » (relevé tests/donnees/trousseau/cle-ssh.json), en anglais ou traduit dans le
-    domaine gettext gcr-4 de la langue courante ; sinon « Ouvrir le trousseau ». Erreurs : aucune.
+    domaine gettext gcr-4 de la langue courante ; « Ouvrir l'archive » pour celle de dunei-extraire, reconnue à son titre
+    « Archive protégée » (L4-32) ; sinon « Ouvrir le trousseau ». Erreurs : aucune.
     Dépendances : gettext."""
     if proprietes.get("password-new") is True:
         return "Créer le trousseau"
+    if proprietes.get("title") == "Archive protégée":
+        return "Ouvrir l'archive"
     cle = "Unlock private key"
     ssh = proprietes.get("title") in (cle, gettext.dgettext("gcr-4", cle))
     return "Ouvrir la clé" if ssh else "Ouvrir le trousseau"

@@ -9398,3 +9398,24 @@ glissement de L2-73 et de D311 ; la couleur de la marque (P2, D317) ne change pa
 
 *Touché : `coque/Composants/` (`Liste`, `Rangee`, `Plaque` retirée), `coque/Lanceur/`, `coque/Parametres/BarreLaterale.qml`, bible chapitre 7 et
 annexe E, backlog, notes.*
+
+### D462 · Une archive s'extrait depuis le lanceur, sans ouvrir Ark
+
+31 décembre 2026 · L4-32, demandé par JuneI, qui a laissé à Claude le soin d'imaginer le parcours. Complète D440 et D448.
+
+- **Trouver.** Une archive cherchée par son nom s'ouvre toujours par `Entrée` et s'extrait par `Ctrl + Entrée`, le raccourci de la deuxième action
+  déjà connu des applications. « extraire » (ou « décompresser », « dézipper », « extract », « unzip ») propose en tête les cinq archives les plus
+  récentes, puis filtre dès la première lettre ; `Entrée` y extrait.
+- **Extraire.** Le résultat arrive à côté de l'archive : un élément unique garde son nom, plusieurs reçoivent un dossier au nom de l'archive. Rien
+  n'est écrasé, un nom pris est suivi de « (2) ». L'extraction se fait dans un dossier caché, renommé à la fin : un échec ne laisse rien.
+  L'archive est gardée.
+- **Savoir.** Une notification annonce la fin et ouvre le résultat ; au-delà d'une seconde, une autre dit d'abord que l'extraction est en cours.
+- **Mot de passe.** Il se demande dans l'îlot d'autorisation, par `pinentry-gnome3`, que le pont du trousseau sert déjà, et se redemande
+  tant qu'il est faux. Il n'apparaît dans aucune ligne de commande.
+- **Écartées.** `ark --batch` : une archive abîmée ou protégée attend une réponse dans une fenêtre, sans code de sortie qui permette d'annoncer le résultat.
+  Extraire par `Entrée` dès la recherche par nom : un lancement par mégarde écrirait sur le disque. Ouvrir le dossier d'office : une fenêtre non demandée.
+- **Icône.** Dans la coque, les archives prennent « application-zip », de Breeze : Qt peignait un carré noir derrière le dessin d'Adwaita.
+- **Limites.** Le lanceur ne voit que le dossier personnel : une archive sur une clé USB passe par Dolphin. L'avancement n'est pas chiffré.
+
+*Touché : `config/bin/` (`dunei-extraire`, `dunei-trousseau-prompter`), `coque/Lanceur/`, `coque/Applications/applications.js`, `paquets.toml`, bible
+annexe E, carnet, backlog, notes.*

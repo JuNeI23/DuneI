@@ -76,7 +76,7 @@ session = [
     "gwenview",                     # visionneuse d'images (L3-14)
     "kimageformats",                # HEIC, JPEG XL, RAW et PSD dans Gwenview et Dolphin (L3-14)
     "ark",                          # gestionnaire d'archives, et son menu dans Dolphin (L3-16)
-    "7zip",                         # archives 7z dans Ark (L3-16)
+    "7zip",                         # archives 7z dans Ark (L3-16), et extraction depuis le lanceur (L4-32)
     "unrar",                        # archives RAR dans Ark, en lecture (L3-16)
     "udisks2",                      # clés USB et cartes SD : montage, retrait, formatage (L3-07)
     "exfatprogs",                   # mkfs.exfat, formatage des clés (L3-07)

@@ -84,9 +84,18 @@ function commandeLancement(entree) {
 // uwsm. La coque lance en service : sans KillMode=process, une application que xdg-open aurait détachée mourrait avec lui.
 // systemd remplace les ${VARIABLES} d'une ligne de commande : chaque « $ » du chemin est doublé.
 // Entrée : chemin, absolu. Sortie : tableau d'arguments pour Quickshell.execDetached. Erreurs : aucune.
-// Dépendances : aucune (uwsm et xdg-open à l'exécution).
-function commandeOuverture(chemin) {
-    return ["uwsm", "app", "-t", "service", "-p", "KillMode=process", "--", "xdg-open", chemin.replace(/\$/g, "$$$$")]
+// Dépendances : commandeFichier (uwsm et xdg-open à l'exécution).
+function commandeOuverture(chemin) { return commandeFichier("xdg-open", chemin) }
+
+// commandeExtraction — commande qui extrait une archive à côté d'elle, hors de la coque (L4-32) : une longue extraction
+// survit au redémarrage de la coque. Entrée : chemin, absolu. Sortie : tableau d'arguments. Erreurs : aucune.
+// Dépendances : commandeFichier (dunei-extraire à l'exécution).
+function commandeExtraction(chemin) { return commandeFichier("dunei-extraire", chemin) }
+
+// commandeFichier — service systemd qui passe un fichier à un programme (voir commandeOuverture pour les deux précautions).
+// Entrées : programme ; chemin, absolu. Sortie : tableau d'arguments. Erreurs : aucune. Dépendances : aucune.
+function commandeFichier(programme, chemin) {
+    return ["uwsm", "app", "-t", "service", "-p", "KillMode=process", "--", programme, chemin.replace(/\$/g, "$$$$")]
 }
 
 // commandeAction — commande qui lance une action de bureau (Desktop Action) dans sa propre unité systemd, par uwsm,

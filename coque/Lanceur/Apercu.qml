@@ -11,6 +11,7 @@ import "lanceur.js" as Logique
 //   - fenêtre : médaillon de son application, titre, « application · bureau n », sa vignette en grand, Amener ;
 //   - action de bureau : médaillon, nom de l'action, nom de l'application, bouton ;
 //   - commande : médaillon à glyphe, libellé, état présent s'il en a un, Exécuter ;
+//   - fichier ou archive à extraire : médaillon, nom, dossier, boutons ;
 //   - calcul : « expression = », la valeur en très grand corps, Copier, le tout centré ;
 //   - aucun résultat : « Aucun résultat », sobre.
 // Les boutons (Puce) portent l'action principale, puis les secondaires. Le clavier y voit une grille dans l'ordre
@@ -18,7 +19,7 @@ import "lanceur.js" as Logique
 // qu'à l'élément sous le curseur : tant que le curseur est dans la liste, tous les boutons sont neutres, et le bouton
 // principal porte seulement le rappel ↵ en texte secondaire, pour dire ce que fait Entrée ; dès que le curseur entre
 // dans l'aperçu, seul l'élément sous lui prend l'accent (Puce choisie, VignetteFenetre choisie) et porte ↵. « Nouvelle
-// fenêtre » porte « Ctrl ↵ », son raccourci depuis la liste, sauf sous le curseur, où Entrée suffit et seul ↵
+// fenêtre » et « Extraire », s'il n'est pas l'action principale, portent « Ctrl ↵ », leur raccourci depuis la liste, sauf sous le curseur, où Entrée suffit et seul ↵
 // s'affiche. Le contenu rejoue son entrée en cascade quand la ligne retenue change.
 // Entrées : resultat (Lanceur.choisi) ; sel (Lanceur.sel) ; libellePrincipal (Lanceur.libellePrincipal) ;
 // Lanceur.saisie (pour l'expression du calcul) est lu directement.
@@ -209,12 +210,12 @@ Item {
             delegate: Puce {
                 required property int index
                 readonly property var action: apercu.boutons[index]
-                readonly property bool nouvelle: action?.genre === "nouvelle"
+                readonly property bool raccourci: index > 0 && ["nouvelle", "extraire"].includes(action?.genre)
                 texte: index === 0 ? Lanceur.libellePrincipal : action?.libelle ?? ""
                 icone: apercu.genre === "calcul" && index === 0 ? "edit-copy" : ""
-                texteRappel: nouvelle && index !== apercu.boutonChoisi ? "Ctrl ↵" : "↵"
+                texteRappel: raccourci && index !== apercu.boutonChoisi ? "Ctrl ↵" : "↵"
                 reserveRappel: true
-                rappel: nouvelle || (apercu.dansApercu ? index === apercu.boutonChoisi : index === 0)
+                rappel: raccourci || (apercu.dansApercu ? index === apercu.boutonChoisi : index === 0)
                 choisie: index === apercu.boutonChoisi
                 onActivee: Lanceur.choisir("apercu", index, "boutons")
             }

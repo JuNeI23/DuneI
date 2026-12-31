@@ -2,9 +2,9 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.77. Historique en fin de document.
+Version 2.78. Historique en fin de document.
 
-La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **222 éléments** répartis en **cinq lots**, sur six chantiers.
+La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **223 éléments** répartis en **cinq lots**, sur six chantiers.
 
 Ce document dit ce qui est attendu, dans quel ordre, et à quelle condition c'est terminé. Il ne dit pas à quoi ça ressemble — c'est le rôle de la bible de design. En cas de contradiction : la bible l'emporte sur l'apparence, ce document l'emporte sur le périmètre.
 
@@ -434,6 +434,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-29 | B | Fait | Texte de la barre, blanc ou noir, par fond d'écran — **fait (D459), recette validée le 29 décembre 2026** : l'automatique prend le plus lisible des deux (le seuil était trop bas) ; la rangée « Texte de la barre » de la page « Apparence » permet de trancher, et chaque fond retient ce choix ; demandé par JuneI à la recette de L4-11 |
 | L4-30 | A | Écrit | Empreinte prête aussitôt au réveil et au démarrage — **fait (D460), recette en attente** : la lecture repart dès que fprintd est arrêté au réveil, sans nos délais de relance ; au démarrage, elle commence dès que la coque est chargée ; demandé par JuneI le 29 décembre 2026 |
 | L4-31 | B | Écrit | Une seule marque de survol pour toutes les listes, celle des popovers — **fait (D461), recette en attente** : la plaque en relief qui glissait disparaît du lanceur, des Paramètres, des listes déroulantes et des menus de la barre ; demandé par JuneI le 29 décembre 2026 |
+| L4-32 | C | Écrit | Extraire une archive depuis le lanceur — **fait (D462), recette en attente** : `Ctrl + Entrée` sur une archive trouvée par son nom, ou « extraire », qui propose les plus récentes ; résultat à côté de l'archive, sans rien écraser, annoncé par une notification ; mot de passe demandé dans l'îlot ; demandé par JuneI le 31 décembre 2026 |
 
 ### Lot 5 — écrans système et voix
 
@@ -623,6 +624,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.75 | 2026-12-29 | L4-11 et L4-08 faits (D455 à D458), recette validée ; 219 éléments |
 | 2.76 | 2026-12-29 | Ajout de L4-29, texte de la barre par fond d'écran, fait (D459) ; 220 éléments |
 | 2.77 | 2026-12-29 | Ajout de L4-30, empreinte prête aussitôt, et de L4-31, marque des listes unifiée, faits, recette en attente (D460, D461) ; 222 éléments |
+| 2.78 | 2026-12-31 | Ajout de L4-32, extraire une archive depuis le lanceur, fait, recette en attente (D462) ; 223 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

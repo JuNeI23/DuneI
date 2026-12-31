@@ -33,19 +33,20 @@ function actionVisee(nomApp, nomAction, saisie) {
 
 // classer — ordre d'affichage des résultats du lanceur.
 // Entrées : resultats, tableau de résultats (les fenêtres rangées portent retrait et app, la clé de leur application) ;
-// poids, objet {clé: nombre} d'usage. Sortie : nouveau tableau : le calcul d'abord ; puis les groupes d'application
+// poids, objet {clé: nombre} d'usage. Sortie : nouveau tableau : le calcul d'abord ; les archives à extraire ; puis les groupes d'application
 // (l'application suivie de ses fenêtres rangées par titre), puis les actions, les commandes, les
 // fenêtres isolées et les fichiers ; chaque rang trié par pertinence, poids puis titre, sauf les
-// fichiers, que leur source a déjà rangés. Erreurs : aucune. Dépendances : aucune.
+// archives et les fichiers, que leur source a déjà rangés. Erreurs : aucune. Dépendances : aucune.
 function classer(resultats, poids) {
     const p = r => poids[r.cle] || 0
     const ordre = (a, b) => b.pertinence - a.pertinence || p(b) - p(a) || (a.titre || "").localeCompare(b.titre || "")
     const rang = g => resultats.filter(r => r.genre === g && !r.retrait).sort(ordre)
     const rangees = a => resultats.filter(r => r.retrait && r.app === a.cle)
                                     .sort((x, y) => (x.titre || "").localeCompare(y.titre || ""))
-    return [].concat(rang("calcul"), ...rang("application").map(a => [a].concat(rangees(a))),
+    const tels = g => resultats.filter(r => r.genre === g)
+    return [].concat(rang("calcul"), tels("extraction"), ...rang("application").map(a => [a].concat(rangees(a))),
                      rang("action"), rang("commande"), rang("fenetre"),
-                     resultats.filter(r => r.genre === "fichier"))
+                     tels("fichier"))
 }
 
 // depuis — équivalent d'Object.fromEntries, délégué à usage.js. Entrée : paires. Sortie : l'objet.
@@ -53,9 +54,9 @@ function classer(resultats, poids) {
 function depuis(paires) { return Usage.depuis(paires) }
 
 // duree — dit si une clé désigne un résultat qui dure assez pour être noté au relevé d'usage.
-// Entrée : cle. Sortie : faux pour une fenêtre (« fen:<adresse> »), dont l'adresse ne vaut que le temps de sa vie et
+// Entrée : cle. Sortie : faux pour un fichier, une archive à extraire, et une fenêtre (« fen:<adresse> »), dont l'adresse ne vaut que le temps de sa vie et
 // peut être reprise par une autre ; vrai sinon. Erreurs : aucune. Dépendances : aucune.
-function duree(cle) { return !/^(fen|fic):/.test(cle) }
+function duree(cle) { return !/^(fen|fic|ext):/.test(cle) }
 
 // noter — enregistre une utilisation dans le relevé d'usage, hors des clés qui ne durent pas.
 // Entrées : usage, objet {clé: {n, dernier}} ; cle, la clé du résultat lancé ; maintenant, l'instant en millisecondes.

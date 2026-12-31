@@ -2,12 +2,15 @@
 .import "../Composants/usage.js" as Usage
 
 // fichiers.js — recherche d'un fichier ou d'un dossier par son nom, fonctions pures du lanceur (L2-71).
-// Rôle : lit la liste que rend dunei-fichiers et y cherche une saisie. Les noms restent un seul texte, une ligne
+// Rôle : lit la liste que rend dunei-fichiers et y cherche une saisie, parmi tous les noms ou les seules archives (L4-32). Les noms restent un seul texte, une ligne
 // « nom/rang » par élément, du plus récent au plus ancien : une recherche native dans ce texte évite de créer un objet
 // par fichier et par frappe, que le moteur JavaScript de QML paie cher.
 // Entrées, sorties, erreurs : voir chaque fonction. Dépendances : usage.js (normaliser).
 
 const MINIMUM = 3       // lettres avant de chercher
+// Archives qu'ouvre dunei-extraire, et verbes qui demandent d'en extraire une (forme normalisée).
+const ARCHIVE = /\.(zip|7z|rar|tar|tgz|tbz2?|txz|tzst|gz|bz2|xz|zst)$/i
+const VERBE = /^\s*(?:extraire|decompresser|dezipper|extract|unzip)(?:\s+|$)/
 const LECTURES = 1500   // noms examinés au plus par passe : borne le temps d'une saisie très répandue
 
 // lire — met en forme la réponse de dunei-fichiers.
@@ -18,6 +21,27 @@ function lire(texte) {
     const i = (texte || "").indexOf("\n\n")
     return i < 0 ? { noms: "", lignes: [] }
                  : { noms: "\n" + Usage.normaliser(texte.slice(0, i)) + "\n", lignes: texte.slice(i + 2).split("\n") }
+}
+
+// estArchive — dit si un élément est une archive à extraire. Entrée : ligne, « type/chemin ». Sortie : booléen, faux pour
+// un dossier. Erreurs : aucune. Dépendances : ARCHIVE.
+function estArchive(ligne) { return ligne[0] === "f" && ARCHIVE.test(ligne) }
+
+// archives — les seules archives d'une liste, dans le même ordre. Entrée : liste, rendue par lire. Sortie : une liste de
+// même forme. Erreurs : aucune. Dépendances : estArchive, Usage.normaliser.
+function archives(liste) {
+    const lignes = liste.lignes.filter(estArchive)
+    return { lignes, noms: "\n" + lignes.map((l, i) => Usage.normaliser(l.slice(l.lastIndexOf("/") + 1)) + "/" + i + "\n").join("") }
+}
+
+// aExtraire — archives que vise une saisie qui commence par un verbe d'extraction. Entrées : liste, rendue par archives ;
+// saisie ; n, nombre au plus. Sortie : tableau de {chemin, type, pertinence}, les plus récentes si rien ne suit le verbe,
+// sinon celles que trouve la suite, dès une lettre ; [] sans verbe. Erreurs : aucune. Dépendances : VERBE, chercher.
+function aExtraire(liste, saisie, n) {
+    const texte = Usage.normaliser(saisie), reste = texte.replace(VERBE, "")
+    if (reste === texte) return []
+    return reste ? chercher(liste, reste, n, 1)
+                 : liste.lignes.slice(0, n).map(l => ({ chemin: l.slice(2), type: l[0], pertinence: 4 }))
 }
 
 // parcourir — visite les noms qui portent tous les mots, du plus récent au plus ancien.
@@ -42,13 +66,13 @@ function parcourir(noms, mots, visiter) {
 }
 
 // chercher — éléments dont le nom porte la saisie.
-// Entrées : liste, rendue par lire ; saisie ; n, nombre de résultats au plus. Sortie : tableau de {chemin, type,
+// Entrées : liste, rendue par lire ; saisie ; n, nombre de résultats au plus ; minimum, lettres exigées (MINIMUM). Sortie : tableau de {chemin, type,
 // pertinence} : 5 si le nom est la saisie même, le moins profond d'abord ; 4 si le nom commence par le premier mot de la saisie, 3 si l'un de ses mots commence par lui, 2 s'il le
-// contient ; à égalité, le plus récent d'abord. Tous les mots de la saisie doivent être dans le nom. [] sous MINIMUM
-// lettres. Erreurs : aucune. Dépendances : Usage.normaliser, parcourir, MINIMUM.
-function chercher(liste, saisie, n) {
+// contient ; à égalité, le plus récent d'abord. Tous les mots de la saisie doivent être dans le nom. [] sous ce minimum
+// de lettres. Erreurs : aucune. Dépendances : Usage.normaliser, parcourir, MINIMUM.
+function chercher(liste, saisie, n, minimum = MINIMUM) {
     const mots = Usage.normaliser(saisie).split(/\s+/).filter(m => m)
-    if (mots.join("").length < MINIMUM || saisie.includes("/")) return []
+    if (mots.join("").length < minimum || saisie.includes("/")) return []
     const noms = liste.noms, premier = mots[0], paliers = { 4: [], 3: [], 2: [] }
     const exacts = [], profondeur = rang => (liste.lignes[Number(rang)] || "").split("/").length
     parcourir(noms, ["\n" + mots.join(" ") + "/"], (d, barre, fin) => { exacts.push(noms.slice(barre + 1, fin)) })
@@ -73,11 +97,12 @@ function chercher(liste, saisie, n) {
     return resultats(5).concat(resultats(4), resultats(3), resultats(2)).slice(0, n)
 }
 
-// Icônes par extension : noms freedesktop génériques, présents dans tout thème.
+// Icônes par extension : noms freedesktop génériques, présents dans tout thème. Exception : « application-zip », de Breeze,
+// car le dessin d'Adwaita pour « package-x-generic » a un masque que Qt peint en carré noir (L4-32).
 const ICONES = {
     "application-pdf": "pdf", "image-x-generic": "png jpg jpeg gif webp svg heic avif bmp tif tiff jxl raw",
     "video-x-generic": "mp4 mkv webm mov avi", "audio-x-generic": "mp3 flac ogg opus wav m4a",
-    "package-x-generic": "zip 7z rar tar gz xz zst bz2 deb rpm", "x-office-document": "doc docx odt rtf",
+    "application-zip": "zip 7z rar tar tgz tbz tbz2 txz tzst gz xz zst bz2 deb rpm", "x-office-document": "doc docx odt rtf",
     "x-office-spreadsheet": "xls xlsx ods csv", "x-office-presentation": "ppt pptx odp",
     "text-x-script": "sh py js ts lua qml c cpp h rs go java php rb", "text-html": "html htm"
 }

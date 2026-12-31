@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.36. Historique en fin de document.
+Version 2.37. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2457,6 +2457,10 @@ dans le groupe « session » de `paquets.toml`, donc `make install` le garde.
   les oublie à la fermeture : ni index, ni service, ni trace sur le disque. Sont écartés les fichiers cachés, `node_modules`, `__pycache__`,
   `venv` et les dossiers qui contiennent un `PKGBUILD`. Un fichier manque : `dunei-fichiers | grep <nom>` dit si le parcours le voit. Pour
   mesurer le parcours depuis Claude Code, appeler le script et non `find`, que son terminal remplace par un autre outil.
+- **Les archives** (L4-32, D462). `Ctrl + Entrée` sur une archive, ou « extraire » suivi de quelques lettres, lance `dunei-extraire`, que l'on peut
+  aussi appeler dans un terminal avec le chemin d'une archive. Il emploie `bsdtar` pour les tar et `7z` pour le reste, et demande un mot de passe par
+  `pinentry-gnome3`, servi par l'îlot de la coque. Une extraction interrompue de force peut laisser un dossier caché `.dunei-extraction-…` à côté de
+  l'archive ; il se supprime sans risque. Essais : `python3 -m unittest tests.test_dunei_extraire`.
 - **Vérifier.** `qs ipc -c dunei call lanceur etat` répond une fois la coque lancée ; `qalc 2+2` répond `2 + 2 = 4`.
 - **Les tests.** `python3 -m unittest tests.test_lanceur tests.test_paquets`. Les essais graphiques passent par la
   coque d'essai, qui désactive le clavier exclusif (`clavierExclusif`, D194) et pilote la saisie par IPC ; ils exigent
@@ -4161,6 +4165,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.34 | 2026-12-29 | Couleurs du fond d'écran (L4-11) : commandes, mémoire par fond, thèmes de KWrite des réglages particuliers, page Apparence |
 | 2.35 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29) : `dunei-fond texte`, `textes.json` |
 | 2.36 | 2026-12-29 | Lecteur d'empreinte : `dunei-reveil` et écoute d'avance au démarrage (L4-30, D460) |
+| 2.37 | 2026-12-31 | Lanceur : extraction d'une archive, `dunei-extraire` (L4-32, D462) |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

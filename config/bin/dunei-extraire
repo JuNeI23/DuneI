@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+# dunei-extraire — extrait une archive à côté d'elle, sans fenêtre, et l'annonce (L4-32, D462).
+# Rôle : extrait dans un dossier caché voisin de l'archive, puis donne au résultat son nom définitif d'un seul geste : un
+#   élément unique garde son nom, plusieurs reçoivent un dossier au nom de l'archive. Rien n'est jamais écrasé : un nom
+#   pris est suivi de « (2) », « (3) »… Un échec ou un abandon ne laisse rien derrière lui. Une archive protégée demande
+#   son mot de passe dans l'îlot de la coque, par pinentry-gnome3, et le redemande tant qu'il est faux.
+# Entrée : $1, le chemin de l'archive.
+# Sortie : code 0 après extraction, ou si la demande de mot de passe est abandonnée ; une notification « Extraction en
+#   cours » si l'extraction dépasse une seconde, remplacée par « Archive extraite », dont les actions ouvrent le résultat ou
+#   son dossier.
+# Erreurs : code 1 et notification « Extraction échouée » pour une archive absente, abîmée ou d'un format inconnu, un
+#   dossier sans droit d'écriture ou un disque plein ; code 2 sans argument.
+# Dépendances : 7z (7zip), bsdtar (libarchive, pour les tar compressés, que 7z n'ouvre qu'à moitié), pinentry-gnome3,
+#   notify-send, xdg-open.
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import unquote
+
+ATTENTE = 1  # secondes avant d'annoncer une extraction en cours
+TAR = re.compile(r"\.(tar(\.\w+)?|tgz|tbz2?|txz|tzst)$", re.I)
+
+
+class Echec(Exception):
+    """Extraction impossible ; son texte est la raison montrée à JuneI."""
+
+
+def notifier(titre: str, corps: str, *options: str) -> str:
+    """Envoie une notification. Entrées : titre ; corps ; options de notify-send. Sortie : ce que rend notify-send.
+    Erreurs : aucune ; sans notify-send, chaîne vide. Dépendances : notify-send."""
+    # Le corps d'une notification est du balisage : un « & » ou un « < » de nom de fichier y est échappé.
+    corps = corps.replace("&", "&amp;").replace("<", "&lt;")
+    try:
+        return subprocess.run(["notify-send", "-a", "DuneI", "-i", "application-zip", *options, "--", titre, corps],
+                              stdout=subprocess.PIPE, text=True).stdout.strip()
+    except OSError:
+        return ""
+
+
+def demander(nom: str, faux: bool) -> str | None:
+    """Demande le mot de passe d'une archive. Entrées : nom de l'archive ; faux, vrai après un mot de passe refusé.
+    Sortie : le mot de passe, None si la demande est abandonnée. Erreurs : Echec si pinentry-gnome3 est introuvable.
+    Dépendances : pinentry-gnome3 (protocole Assuan : « % » et sauts de ligne codés en %XX)."""
+    code = re.sub(r"[%\r\n]", lambda m: f"%{ord(m[0]):02X}", nom)
+    # L'îlot montre l'invite et le titre, que dunei-trousseau-prompter reconnaît ; il ne montre pas la description.
+    lignes = ["OPTION lc-ctype=C.UTF-8", "SETTITLE Archive protégée", f"SETPROMPT Mot de passe de « {code} »"]
+    lignes += ["SETERROR Mot de passe incorrect"] if faux else []
+    try:
+        sortie = subprocess.run(["pinentry-gnome3"], input="\n".join([*lignes, "GETPIN", "BYE", ""]),
+                                stdout=subprocess.PIPE, text=True).stdout
+    except OSError as e:
+        raise Echec("la demande de mot de passe est indisponible") from e
+    return next((unquote(ligne[2:]) for ligne in sortie.splitlines() if ligne.startswith("D ")), None)
+
+
+def extraire(archive: Path, dossier: str, secret: str, en_cours) -> bool:
+    """Extrait une archive dans un dossier vide. Entrées : archive ; dossier ; secret, mot de passe ou chaîne vide ;
+    en_cours, fonction appelée si l'extraction dépasse ATTENTE. Sortie : vrai si l'archive est extraite, faux s'il lui
+    faut un autre mot de passe. Erreurs : Echec si elle est illisible ou si l'écriture échoue. Dépendances : 7z, bsdtar."""
+    commande = (["bsdtar", "-xf", str(archive), "-C", dossier] if TAR.search(archive.name)
+                else ["7z", "x", "-y", "-bd", f"-o{dossier}", "--", str(archive)])
+    # Le mot de passe passe par l'entrée standard, jamais par la ligne de commande, que tout processus peut lire.
+    try:
+        proc = subprocess.Popen(commande, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, errors="replace", env={**os.environ, "LC_ALL": "C.UTF-8"})
+    except OSError as e:
+        raise Echec(f"{commande[0]} est introuvable") from e
+    try:
+        try:
+            journal, _ = proc.communicate(secret + "\n" if secret else "", timeout=ATTENTE)
+        except subprocess.TimeoutExpired:
+            en_cours()
+            journal, _ = proc.communicate()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    if proc.returncode == 0:
+        return True
+    if "Wrong password" in journal or ("Enter password" in journal and not secret):
+        return False
+    if "No space left" in journal:
+        raise Echec("le disque est plein")
+    raise Echec("l'archive est abîmée ou d'un format inconnu")
+
+
+def ranger(dossier: Path, archive: Path) -> Path:
+    """Donne à l'extraction son nom définitif, à côté de l'archive. Entrées : dossier d'extraction ; archive.
+    Sortie : chemin de l'élément unique, ou du dossier au nom de l'archive. Erreurs : Echec si l'archive est vide ;
+    OSError si le déplacement échoue. Dépendances : TAR."""
+    elements = list(dossier.iterdir())
+    if not elements:
+        raise Echec("l'archive est vide")
+    seul = len(elements) == 1
+    source = elements[0] if seul else dossier
+    nom = source.name if seul else TAR.sub("", archive.name) if TAR.search(archive.name) else archive.stem
+    suffixe = Path(nom).suffix if seul and not source.is_dir() else ""
+    cible, n = archive.with_name(nom), 2
+    while os.path.lexists(cible):
+        cible, n = archive.with_name(f"{nom.removesuffix(suffixe)} ({n}){suffixe}"), n + 1
+    if not seul:  # Le dossier d'extraction est privé ; il prend les droits d'un dossier ordinaire.
+        masque = os.umask(0)
+        os.umask(masque)
+        dossier.chmod(0o777 & ~masque)
+    source.rename(cible)
+    return cible
+
+
+def main() -> int:
+    """Extrait l'archive de la ligne de commande et l'annonce. Entrées : sys.argv. Sortie : code de sortie (voir en-tête).
+    Erreurs : aucune exception attendue. Dépendances : demander, extraire, ranger, notifier, xdg-open."""
+    if len(sys.argv) != 2:
+        print("usage : dunei-extraire <archive>", file=sys.stderr)
+        return 2
+    # Un arrêt demandé passe par les « finally », qui retirent le dossier d'extraction.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    archive, avis = Path(sys.argv[1]).absolute(), []
+
+    def en_cours() -> None:
+        """Annonce une extraction longue, une seule fois. Entrées, sortie, erreurs : aucune. Dépendances : notifier."""
+        if not avis:
+            avis.append(notifier("Extraction en cours", archive.name, "-p", "-t", "0"))
+
+    dossier = None
+    try:
+        if not archive.is_file():
+            raise Echec("l'archive est introuvable")
+        dossier = tempfile.mkdtemp(prefix=".dunei-extraction-", dir=archive.parent)
+        secret = ""
+        while not extraire(archive, dossier, secret, en_cours):
+            # Un mot de passe refusé laisse des fichiers vides : le dossier repart de zéro.
+            shutil.rmtree(dossier)
+            os.mkdir(dossier, 0o700)
+            secret = demander(archive.name, bool(secret))
+            if not secret:
+                return 0
+        cible = ranger(Path(dossier), archive)
+    except (Echec, OSError) as e:
+        raison = str(e) if isinstance(e, Echec) else e.strerror or str(e)
+        notifier("Extraction échouée", f"{archive.name} : {raison}", "-u", "critical", *(["-r", avis[0]] if avis and avis[0] else []))
+        return 1
+    finally:
+        if dossier:
+            shutil.rmtree(dossier, ignore_errors=True)
+    remplace = ["-r", avis[0]] if avis and avis[0] else []
+    actions = ["-A", "ouvrir=Ouvrir"] + ([] if cible.is_dir() else ["-A", "dossier=Dossier"])
+    action = notifier("Archive extraite", f"{cible.name} · {archive.parent.name}", *remplace, *actions, "--wait")
+    if action in ("ouvrir", "dossier"):
+        subprocess.run(["xdg-open", str(cible if action == "ouvrir" else cible.parent)])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

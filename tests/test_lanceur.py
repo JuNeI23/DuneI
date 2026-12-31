@@ -244,6 +244,9 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
         app = {"cle": "app:a", "genre": "application", "titre": "A", "pertinence": 1}
         recents = [{"cle": "fic:" + t, "genre": "fichier", "titre": t, "pertinence": 4} for t in ("z", "a")]
         self.assertEqual(self.appeler("classer", recents, {}), recents)
+        archive = {"cle": "ext:/b", "genre": "extraction", "titre": "b", "pertinence": 4}
+        self.assertEqual([r["cle"] for r in self.appeler("classer", [app, archive], {})], ["ext:/b", "app:a"])
+        self.assertEqual([self.appeler("duree", c) for c in ("ext:/b", "fic:/a", "app:a")], [False, False, True])
         fichier = {"cle": "fic:/a", "genre": "fichier", "titre": "a", "pertinence": 4}
         self.assertEqual(self.appeler("filtrer", [fichier, app]), [fichier, app])
         self.assertEqual([r["cle"] for r in self.appeler("classer", [fichier, app], {})], ["app:a", "fic:/a"])
@@ -319,7 +322,8 @@ class LogiqueTest(EssaiCoque, unittest.TestCase):
 
     def test_fichiers_icone(self):
         """Dossier, extension connue sans égard à la casse, défaut."""
-        for chemin, type_, icone in (("a.pdf", "d", "folder"), ("a.PDF", "f", "application-pdf"), ("a", "f", "text-x-generic")):
+        for chemin, type_, icone in (("a.pdf", "d", "folder"), ("a.PDF", "f", "application-pdf"), ("a", "f", "text-x-generic"),
+                                      ("a.tar.gz", "f", "application-zip")):
             sortie = subprocess.run([QS, "ipc", "--pid", str(self.proc.pid), "call", "essai", "iconeFichier", chemin, type_],
                                     check=True, capture_output=True, text=True, timeout=DELAI).stdout.strip()
             self.assertEqual(sortie, icone)
@@ -744,6 +748,29 @@ class SourcesTest(EssaiCoque, unittest.TestCase):
         self.lister_fichiers("f/IMG_20241012.jpg", "f/releve 2024-05.pdf")
         for saisie, titre in (("20241012", "IMG_20241012.jpg"), ("2024-05", "releve 2024-05.pdf")):
             self.assertEqual([r["titre"] for r in self.chercher(saisie) if r["genre"] == "fichier"], [titre])
+
+    def test_archive_par_son_nom(self):
+        """Une archive s'ouvre par défaut et s'extrait en deuxième action ; un dossier du même nom, non (L4-32)."""
+        self.lister_fichiers("f/Reçus/projet $1.tar.gz", "d/projet.zip")
+        dossier, archive = sorted((r for r in self.chercher("projet") if r["genre"] == "fichier"), key=lambda r: r["titre"], reverse=True)
+        self.assertEqual([archive["principale"]["libelle"]] + [a["libelle"] for a in archive["secondaires"]],
+                         ["Ouvrir", "Extraire", "Ouvrir le dossier"])
+        self.assertEqual(archive["secondaires"][0], {"libelle": "Extraire", "genre": "extraire", "cible": "/maison/Reçus/projet $1.tar.gz"})
+        self.assertEqual([a["libelle"] for a in dossier["secondaires"]], ["Ouvrir le dossier"])
+
+    def test_archive_par_le_verbe(self):
+        """« extraire » propose les archives en tête, les plus récentes d'abord, puis filtre dès une lettre (L4-32)."""
+        self.lister_fichiers("f/b/zèbre.ZIP", "f/note.txt", "f/a/alpha.7z", "d/dossier.zip", *(f"f/v{i}.rar" for i in range(6)))
+        titres = lambda s: [r["titre"] for r in self.chercher(s) if r["genre"] == "extraction"]
+        for verbe in ("extraire", "Dézipper ", "décompresser"):
+            self.assertEqual(titres(verbe), ["zèbre.ZIP", "alpha.7z", "v0.rar", "v1.rar", "v2.rar"], verbe)
+        self.assertEqual(titres("extraire ze"), ["zèbre.ZIP"])
+        self.assertEqual(titres("extraire a"), ["alpha.7z"] + [f"v{i}.rar" for i in range(4)])
+        for rien in ("extrait", "extraire zzz", "zebre", "extraires"):
+            self.assertEqual(titres(rien), [], rien)
+        r = self.chercher("extraire")[0]
+        self.assertEqual((r["genre"], r["principale"]["genre"], [a["libelle"] for a in r["secondaires"]]),
+                         ("extraction", "extraire", ["Ouvrir", "Ouvrir le dossier"]))
 
     def test_fichiers_commande_absente(self):
         """Sans dunei-fichiers, le reste du lanceur marche ; lanceur fermé, la liste est rendue."""
@@ -1504,6 +1531,25 @@ class ClavierTest(FenetreTest):
         self.cle("ctrl+return")
         self.attendre("essai : exécuté nouvelle kitty")
         self.jusqua(lambda: not self.etat()["ouvert"], "lanceur fermé")
+        for motif in ("TypeError", "ReferenceError", "Error:", "WARN qml"):
+            self.assertNotIn(motif, self.journal())
+
+    def test_ctrl_entree_extrait_l_archive(self):
+        """Par de vraies touches : Ctrl + Entrée extrait l'archive trouvée par son nom, Entrée celle demandée par le verbe (L4-32)."""
+        (self.dir / "liste").write_text("photos.zip/0\n\nf/Reçus/photos.zip\n")
+        self.essai_ipc("injecter", json.dumps({"commandeFichiers": ["cat", str(self.dir / "liste")], "maison": "/maison"}))
+        for saisie, cle, boutons, touche in (("photos.zip", "fic:", ["Ouvrir", "Extraire", "Ouvrir le dossier"], "ctrl+return"),
+                                             ("extraire", "ext:", ["Extraire", "Ouvrir", "Ouvrir le dossier"], "return")):
+            with self.subTest(saisie=saisie):
+                vus = self.journal().count("essai : exécuté extraire /maison/Reçus/photos.zip")
+                self.lanceur("ouvrir")
+                self.jusqua(lambda: self.etat()["ouvert"], "lanceur ouvert")
+                self.taper(saisie)
+                self.jusqua(lambda: self.etat()["cles"][:1] == [cle + "Reçus/photos.zip"], "archive en tête")
+                self.assertEqual(self.etat()["boutons"], boutons)
+                self.cle(touche)
+                self.jusqua(lambda: self.journal().count("essai : exécuté extraire /maison/Reçus/photos.zip") > vus, "extraction lancée")
+                self.jusqua(lambda: not self.etat()["ouvert"], "lanceur fermé")
         for motif in ("TypeError", "ReferenceError", "Error:", "WARN qml"):
             self.assertNotIn(motif, self.journal())
 

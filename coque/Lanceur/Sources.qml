@@ -11,7 +11,8 @@ import "../Applications/applications.js" as Apps
 // Sources — ce que le lanceur sait trouver, rendu en résultats d'une même forme (L2-16).
 // Rôle : transforme une saisie en résultats non classés (applications, leurs fenêtres, actions de bureau, commandes
 // DuneI, pages de Paramètres, calcul, fichiers personnels, L2-71) et compose l'accueil (six médaillons, trois puces). Le classement reste à
-// lanceur.js (classer). Forme d'un résultat : {cle, genre, titre, sousTitre, icone, type, retrait, app, pertinence,
+// lanceur.js (classer). Une archive s'extrait par sa deuxième action, ou en tête de liste après un verbe (« extraire »,
+// L4-32). Forme d'un résultat : {cle, genre, titre, sousTitre, icone, type, retrait, app, pertinence,
 // principale, secondaires, apercu} ; une action : {libelle, genre, cible}.
 // Entrées : entrees (entrées de bureau, DesktopEntries par défaut) ; actif, vrai par défaut : faux, les fenêtres ne
 // sont pas suivies (lanceur fermé, L2-74 d) ; fenetres ({adresse, classe, titre, bureau, historique},
@@ -39,6 +40,7 @@ Scope {
     property string maison: Quickshell.env("HOME")
 
     property var fichiers: Fichiers.lire("")
+    readonly property var archives: Fichiers.archives(fichiers)
     property var etats: ({})
     property var declarees: []
     property var motsRoles: []
@@ -49,7 +51,7 @@ Scope {
         icone: p.glyphe, ipc: ["parametres", "ouvrir", p.id], commande: null, etat: null })))
 
     // action — une action de résultat.
-    // Entrées : libelle, genre (« amener », « lancer », « nouvelle », « action », « commande », « copier »), cible.
+    // Entrées : libelle, genre (« amener », « lancer », « nouvelle », « action », « commande », « copier », « ouvrir », « extraire »), cible.
     // Sortie : {libelle, genre, cible}. Erreurs : aucune. Dépendances : aucune.
     function action(libelle, genre, cible) { return { libelle, genre, cible } }
 
@@ -99,9 +101,9 @@ Scope {
     }
 
     // fichier — résultat d'un fichier ou d'un dossier personnel : à droite, le dossier qui le contient ; il s'ouvre dans
-    // son application habituelle, ou son dossier dans le gestionnaire de fichiers.
+    // son application habituelle, ou son dossier dans le gestionnaire de fichiers ; une archive s'extrait aussi.
     // Entrée : f, {chemin, type, pertinence} de Fichiers.chercher. Sortie : le résultat. Erreurs : aucune.
-    // Dépendances : action, maison, Fichiers.icone.
+    // Dépendances : action, maison, Fichiers (icone, estArchive).
     function fichier(f) {
         const i = f.chemin.lastIndexOf("/"), dossier = f.chemin.slice(0, Math.max(0, i))
         return { cle: "fic:" + f.chemin, genre: "fichier", titre: f.chemin.slice(i + 1),
@@ -109,19 +111,29 @@ Scope {
             icone: Fichiers.icone(f.chemin, f.type), type: dossier.slice(dossier.lastIndexOf("/") + 1) || "~",
             retrait: false, app: "", pertinence: f.pertinence,
             principale: action("Ouvrir", "ouvrir", maison + "/" + f.chemin),
-            secondaires: [action("Ouvrir le dossier", "ouvrir", dossier ? maison + "/" + dossier : maison)], apercu: {} }
+            secondaires: (Fichiers.estArchive(f.type + "/" + f.chemin) ? [action("Extraire", "extraire", maison + "/" + f.chemin)] : [])
+                .concat(action("Ouvrir le dossier", "ouvrir", dossier ? maison + "/" + dossier : maison)), apercu: {} }
+    }
+
+    // extraction — résultat d'une archive demandée par un verbe : celui de fichier, où extraire devient l'action
+    // principale et ouvrir la suivante. Entrée : f, élément rendu par Fichiers.aExtraire. Sortie : le résultat.
+    // Erreurs : aucune. Dépendances : fichier.
+    function extraction(f) {
+        const r = fichier(f), [extraire, dossier] = r.secondaires
+        return Object.assign(r, { cle: "ext:" + f.chemin, genre: "extraction", pertinence: 4,
+            principale: extraire, secondaires: [r.principale, dossier] })
     }
 
     // chercher — résultats d'une saisie, non classés.
     // Entrée : saisie. Sortie : tableau de résultats : le calcul si celui publié répond à cette saisie ; chaque
     // application qui correspond, suivie de ses fenêtres en retrait (une fenêtre déjà rangée sous une autre
     // application ne se répète pas) ; les actions de bureau visées ; les fenêtres
-    // dont seul le titre correspond ; les commandes ; cinq fichiers au plus, sauf si la saisie est un calcul
+    // dont seul le titre correspond ; les commandes ; cinq archives au plus après un verbe d'extraction ; cinq fichiers au plus, sauf si la saisie est un calcul
     // (un nombre ou une date seuls n'en sont pas un : bien des fichiers en portent). Une saisie vide ne donne rien. Erreurs : aucune.
     // Dépendances : Logique (pertinence, score, actionVisee), CalculLogique (aEnvoyer, traduire), Apps.fenetres,
-    // application, fenetre, commandeResultat, fichier, Fichiers.chercher.
+    // application, fenetre, commandeResultat, fichier, extraction, Fichiers (chercher, aExtraire).
     function chercher(saisie) {
-        const r = [], prises = new Set(), c = calcul
+        const r = Fichiers.aExtraire(archives, saisie, 5).map(extraction), prises = new Set(), c = calcul
         if (c && c.valeur && CalculLogique.aEnvoyer(saisie) && c.expression === CalculLogique.traduire(saisie))
             r.push({ cle: "calc", genre: "calcul", titre: c.valeur, sousTitre: c.expression,
                 icone: "accessories-calculator", type: "Calcul", retrait: false, app: "", pertinence: 4,

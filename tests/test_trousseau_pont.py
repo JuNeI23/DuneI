@@ -199,6 +199,7 @@ class TrousseauPontTest(unittest.TestCase):
 
     def test_titres_releves(self):
         titre = charger_pont().titre
+        self.assertEqual(titre({"title": "Archive protégée"}), "Ouvrir l'archive")
         attendus = {"creer": "Créer le trousseau", "ouvrir": "Ouvrir le trousseau", "cle-ssh": "Ouvrir la clé"}
         for nom, attendu in attendus.items():
             with self.subTest(nom):
