@@ -974,12 +974,12 @@ Les 22 teintes interdites jusque-là sont permises. JuneI a validé la recette l
 Le texte de la barre se choisit aussi pour chaque fond d'écran, blanc ou noir (L4-29, D459) ; l'automatique, dont le seuil était trop bas,
 prend désormais le plus lisible des deux. JuneI l'a validé le même jour. Prochaine étape : la revue des lignes du lot 4 que le démon de thème couvre déjà (L4-01 à L4-07, L4-09 et L4-10), pour ne garder que ce qui manque vraiment.
 
-Avant cette revue, JuneI a demandé deux améliorations, faites le 29 décembre 2026 et en attente de sa recette. Le lecteur d'empreinte écoute dès le
+Avant cette revue, JuneI a demandé deux améliorations, faites le 29 décembre 2026. Le lecteur d'empreinte écoute dès le
 réveil et dès le chargement de la coque (L4-30, D460). Toutes les listes se marquent comme celles des popovers, sur place, sans plaque qui glisse
 (L4-31, D461).
 
-Le lanceur extrait aussi les archives (L4-32, D462) : par `Ctrl + Entrée` sur celle qu'on a trouvée, ou en tapant « extraire ». Prochaine étape : la
-recette de ces trois améliorations, puis la même revue des lignes du lot 4 que le démon de thème couvre déjà.
+Le lanceur extrait aussi les archives (L4-32, D462) : par `Ctrl + Entrée` sur celle qu'on a trouvée, ou en tapant « extraire ». JuneI a
+validé ces trois améliorations à l'écran le 31 décembre 2026. Prochaine étape : la revue des lignes du lot 4 que le démon de thème couvre déjà.
 
 ## Historique des versions
 
@@ -1037,7 +1037,7 @@ recette de ces trois améliorations, puis la même revue des lignes du lot 4 que
 | 2.65 | 2026-12-29 | Lot 4 ouvert : couleurs du fond d'écran (L4-11, D455 à D458) ; parti pris n° 2 à trois variables ; prochaine étape : la couleur du texte de la barre |
 | 2.66 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29, D459) ; prochaine étape : la revue des lignes déjà couvertes du lot 4 |
 | 2.67 | 2026-12-29 | L4-30 et L4-31 faits (D460, D461), recette en attente ; prochaine étape : cette recette, puis la revue du lot 4 |
-| 2.68 | 2026-12-31 | L4-32 fait (D462), recette en attente avec L4-30 et L4-31 ; prochaine étape : ces recettes, puis la revue du lot 4 |
+| 2.68 | 2026-12-31 | L4-32 fait (D462) ; recettes de L4-30 à L4-32 validées ; prochaine étape : la revue du lot 4 |
 | 2.62 | 2026-12-29 | L3-05 : canal musique du casque redemandé par la coque (D452) ; prochaine étape : sa recette |
 | 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette validée ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |

@@ -1,6 +1,6 @@
 # Extraire une archive depuis le lanceur (L4-32)
 
-31 décembre 2026 · parcours confié à Claude par JuneI ; recette à l'écran en attente. Décision et raisons : D462.
+31 décembre 2026 · parcours confié à Claude par JuneI ; recette validée à l'écran le même jour. Décision et raisons : D462.
 
 ## Intention
 Extraire une archive sans ouvrir Ark ni Dolphin, au clavier, et retrouver aussitôt le résultat.
