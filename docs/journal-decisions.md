@@ -9437,3 +9437,17 @@ annexe E, carnet, backlog, notes.*
 - **Limite.** Ces titres sont ceux d'une session en anglais ; une autre langue demanderait de les ajouter.
 
 *Touché : `config/hypr/modules/regles.lua`, tests, carnet, backlog.*
+
+### D464 · Revue du lot 4 : treize lignes closes, cinq retirées
+
+31 décembre 2026 · validé par JuneI. Le démon de thème et le lot 3 avaient couvert une grande partie du lot 4 sans que le backlog le dise.
+
+- **Closes.** L4-01, L4-02, L4-04 à L4-06, L4-09, L4-10, L4-17, L4-19, L4-21 et L4-24 à L4-26, d'après le code et les décisions citées à chaque
+  ligne du backlog. Aucun nouvel essai à l'écran : ces points ont eu leur recette ou servent au quotidien.
+- **Cache de thème retiré (L4-07).** Le journal du démon montre un thème calculé et envoyé aux applications en une demi-seconde environ. Un cache
+  ajouterait des fichiers à tenir à jour pour un gain minime.
+- **Icônes-objet retirées (L4-13 à L4-15, L4-22).** JuneI a validé les dossiers et les types de fichiers de Breeze (D434, D436) ; les redessiner
+  remplacerait ce qui convient déjà.
+- **Reste.** L4-03, L4-12 (par L4-16 et L4-18), L4-20, L4-23, L4-27 et L4-28, dans l'ordre : L4-03 d'abord, Dolphin en dernier.
+
+*Touché : backlog, bible chapitres 2 et 9 et annexe C, notes de direction.*

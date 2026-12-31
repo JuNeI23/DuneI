@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.78. Historique en fin de document.
+Version 2.79. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **223 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -403,32 +403,32 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 
 | Réf | Ch. | Nature | Élément |
 | --- | --- | --- | --- |
-| L4-01 | C | Écrit | Cible Qt — brancher et valider sur applications réelles |
-| L4-02 | C | Écrit | Cible GTK 3 — brancher et valider |
-| L4-03 | C | Écrit | Cible GTK 4 — brancher et valider ; traiter les fonds pleins sémantiques de libadwaita (D12) |
-| L4-04 | C | Écrit | Valider le contrat minimal : fond E1, police, accent |
-| L4-05 | C | Écrit | Convergence du rayon de fenêtre — seule convergence géométrique |
-| L4-06 | C | Écrit | Extraction de teinte depuis le fond d'écran |
-| L4-07 | C | Écrit | Cache de thème indexé par empreinte d'image |
+| L4-01 | C | Fait | Cible Qt — brancher et valider sur applications réelles — **fait (D379)** : thème de plateforme KDE et style Breeze, Dolphin, Ark, Gwenview et KWrite |
+| L4-02 | C | Fait | Cible GTK 3 — brancher et valider — **fait (D266, D436)** : adw-gtk3 aux couleurs de DuneI, fenêtres de fichiers comprises |
+| L4-03 | C | Écrit | Cible GTK 4 — brancher et valider ; traiter les fonds pleins sémantiques de libadwaita (D12) — **en partie fait (D266)** : la cible est branchée ; reste le texte sombre sur rouge des boutons destructifs et des bandeaux, la nuit (Lc 32), que les applications GTK 3 reçoivent aussi |
+| L4-04 | C | Fait | Valider le contrat minimal : fond E1, police, accent — **fait (D266, D379, D436)** : les trois valeurs sont émises pour Qt et pour GTK |
+| L4-05 | C | Fait | Convergence du rayon de fenêtre — seule convergence géométrique — **fait (D266)** : 12 px dans Hyprland comme dans libadwaita, depuis le même jeton |
+| L4-06 | C | Fait | Extraction de teinte depuis le fond d'écran — **fait (L2-26, D261, D262)** : proposée pour un fond inconnu, retenue ensuite pour lui |
+| L4-07 | C | Retiré | Cache de thème indexé par empreinte d'image — **retiré (D464)** : le calcul et l'envoi du thème prennent environ une demi-seconde, un cache n'y gagnerait presque rien |
 | L4-08 | C | Fait | Mécanisme de surcharge — accent, intensité et gris hors de la source — **fait avec L4-11 (D455)** : `theme.json` pour le réglage en vigueur, `teintes.json` pour la mémoire de chaque fond |
-| L4-09 | C | Écrit | Rechargement à chaud vérifié sur session vivante |
-| L4-10 | C | Écrit | Palette catégorielle — génération et écart angulaire vérifié |
+| L4-09 | C | Fait | Rechargement à chaud vérifié sur session vivante — **fait (D261, D266, D379, D426, D451)** : Hyprland, GTK, Qt, kitty, Firefox et Code - OSS suivent en direct |
+| L4-10 | C | Fait | Palette catégorielle — génération et écart angulaire vérifié — **fait (D362, D399)** : sept teintes, écart d'au moins 30° contrôlé par `make check` |
 | L4-11 | B | Fait | Panneau de thème — **fait (D455 à D458), recette validée le 29 décembre 2026** : la carte « Fond d'écran » de la page « Apparence » règle l'accent parmi les 72 teintes, son intensité et la teinte des gris de la nuit ; chaque fond retient les trois ; les 22 teintes interdites sont permises ; demandé par JuneI le 27 décembre 2026, car certains accents extraits du fond ne lui plaisent pas |
-| L4-12 | D | Écrit | Thème d'icônes et chaîne d'héritage, noms freedesktop — **en cours (D101)** : première tranche faite, avancée avant L2-11 pour que le popover réseau soit dessiné avec ses vraies icônes ; thème XDG « DuneI » (`generated/icons/DuneI`, héritage lu dans `tokens.toml`), 50 noms freedesktop en `-symbolic` et `-fill-symbolic`, table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), SVG Phosphor 2.1.1 (MIT) en bold et fill versionnés sous `icones/phosphor/`, `make phosphor` (rafraîchissement manuel) et `make icones`, destination `icones` de `deploy.py` (lien, `settings.ini` GTK 3 et 4, `gsettings`), `//@ pragma IconTheme DuneI` dans les cinq coques ; graisse bold retenue à l'écran ; reste : icônes-objet bicolores, premier lot par fréquence d'apparition, Qt (L2-49) |
-| L4-13 | D | Écrit | Icônes-objet — dossiers et variantes |
-| L4-14 | D | Écrit | Icônes-objet — types de fichiers génériques |
-| L4-15 | D | Écrit | Icônes-objet — disques, périphériques, paquets, corbeille |
-| L4-16 | D | Écrit | Symboliques d'action — les vingt à très haute fréquence |
-| L4-17 | D | Écrit | Symboliques d'état — réseau, batterie, volume, Bluetooth |
-| L4-18 | D | Écrit | Symboliques de dialogue — couleurs sémantiques invariantes |
-| L4-19 | D | Écrit | Bascule contour → plein à l'état sélectionné actif |
+| L4-12 | D | Écrit | Thème d'icônes et chaîne d'héritage, noms freedesktop — **en cours (D101)** : première tranche faite, avancée avant L2-11 pour que le popover réseau soit dessiné avec ses vraies icônes ; thème XDG « DuneI » (`generated/icons/DuneI`, héritage lu dans `tokens.toml`), 50 noms freedesktop en `-symbolic` et `-fill-symbolic`, table `icones/correspondances.toml` (groupes `[barre]` et `[reseau]`), SVG Phosphor 2.1.1 (MIT) en bold et fill versionnés sous `icones/phosphor/`, `make phosphor` (rafraîchissement manuel) et `make icones`, destination `icones` de `deploy.py` (lien, `settings.ini` GTK 3 et 4, `gsettings`), `//@ pragma IconTheme DuneI` dans les cinq coques ; graisse bold retenue à l'écran ; Qt fait (L2-49), icônes-objet retirées (D464) ; reste : L4-16 et L4-18 |
+| L4-13 | D | Retiré | Icônes-objet — dossiers et variantes — **retiré (D464)** : les images de Breeze, à la teinte pour les dossiers, sont validées par JuneI (D434, D436) |
+| L4-14 | D | Retiré | Icônes-objet — types de fichiers génériques — **retiré (D464)** : les images de Breeze, à la teinte pour les dossiers, sont validées par JuneI (D434, D436) |
+| L4-15 | D | Retiré | Icônes-objet — disques, périphériques, paquets, corbeille — **retiré (D464)** : les images de Breeze, à la teinte pour les dossiers, sont validées par JuneI (D434, D436) |
+| L4-16 | D | Écrit | Symboliques d'action — les vingt à très haute fréquence — six faites (`edit-copy`, `view-refresh`, `list-add`, `list-remove`, `window-close`, `go-next`) ; reste les quatorze autres de la bible, chapitre 9 |
+| L4-17 | D | Fait | Symboliques d'état — réseau, batterie, volume, Bluetooth — **fait (D101)** : groupes `[barre]`, `[reseau]`, `[bluetooth]` et `[audio]` de la table des icônes |
+| L4-18 | D | Écrit | Symboliques de dialogue — couleurs sémantiques invariantes — `dialog-warning` existe dans la coque ; reste les quatre autres, et leurs couleurs dans les applications |
+| L4-19 | D | Fait | Bascule contour → plein à l'état sélectionné actif — **fait (D101)** : variante `-fill-symbolic` de chaque icône, employée par la coque |
 | L4-20 | D | Écrit | Règle du fond d'accent — bascule en monochrome sur-accent |
-| L4-21 | D | Écrit | Vérifier la recoloration symbolique côté Qt |
-| L4-22 | D | Écrit | Vérifier le rendu bicolore à 16 px sur écran réel |
+| L4-21 | D | Fait | Vérifier la recoloration symbolique côté Qt — **fait (D379)** : `FollowsColorScheme`, icônes recolorées selon la palette |
+| L4-22 | D | Retiré | Vérifier le rendu bicolore à 16 px sur écran réel — **retiré (D464)** : sans objet, aucune icône bicolore n'est plus à dessiner |
 | L4-23 | D | Écrit | Fond d'écran original — chaleur, pas de vide sidéral |
-| L4-24 | E | Écrit | Thème du navigateur généré depuis la source de vérité |
-| L4-25 | E | Écrit | Coloration syntaxique par la palette catégorielle |
-| L4-26 | E | Écrit | Thème de l'environnement de développement |
+| L4-24 | E | Fait | Thème du navigateur généré depuis la source de vérité — **fait avec L3-20 (D426)** : Firefox lit le thème GTK, sans cible de plus |
+| L4-25 | E | Fait | Coloration syntaxique par la palette catégorielle — **fait (D437, D451)** : KWrite et Code - OSS |
+| L4-26 | E | Fait | Thème de l'environnement de développement — **fait avec L3-25 (D451)** : Code - OSS, jour et nuit, suivi à chaud |
 | L4-27 | C | Écrit | Arbitrer le traitement des dossiers étiquetés |
 | L4-28 | B | Écrit | Revue complète de Dolphin et des applications Qt, suite de L2-49 — style Darkly, par exception AUR compilée avec `makepkg` (D56), réglé par un `darklyrc` généré depuis les jetons (rayons, transparence, contraste), avec version et sha256 épinglées, crochet pacman qui recompile après une montée de Qt, `kdecoration` ou `libplasma`, et test du chargement du style ; refonte de la disposition de Dolphin sur le modèle de Paramètres (barre d'outils réduite par `dolphinui.rc`, colonne d'emplacements, menu hamburger) ; L2-49 se limite à une même langue sous Breeze, choix de JuneI du 17 décembre 2026 |
 | L4-29 | B | Fait | Texte de la barre, blanc ou noir, par fond d'écran — **fait (D459), recette validée le 29 décembre 2026** : l'automatique prend le plus lisible des deux (le seuil était trop bas) ; la rangée « Texte de la barre » de la page « Apparence » permet de trancher, et chaque fond retient ce choix ; demandé par JuneI à la recette de L4-11 |
@@ -625,6 +625,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.76 | 2026-12-29 | Ajout de L4-29, texte de la barre par fond d'écran, fait (D459) ; 220 éléments |
 | 2.77 | 2026-12-29 | Ajout de L4-30, empreinte prête aussitôt, et de L4-31, marque des listes unifiée, faits, recette en attente (D460, D461) ; 222 éléments |
 | 2.78 | 2026-12-31 | Ajout de L4-32, extraire une archive depuis le lanceur, fait (D462) ; recettes de L4-30 à L4-32 validées ; 223 éléments |
+| 2.79 | 2026-12-31 | Revue du lot 4 (D464) : treize lignes déjà couvertes passent à « Fait », L4-07, L4-13 à L4-15 et L4-22 sont retirées ; restent L4-03, L4-12, L4-16, L4-18, L4-20, L4-23, L4-27 et L4-28 ; 223 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

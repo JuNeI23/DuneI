@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.106. Historique en fin de document.
+Document normatif. Version 0.107. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -118,7 +118,7 @@ Cinq règles rendent cette extraction robuste, quelle que soit l'image fournie :
 - Quantifier la teinte par pas de 5°. Sinon deux images presque identiques produisent des thèmes visiblement différents, et le système paraît instable.
 - **Ne garder que la teinte.** Luminosité et chroma sont imposés par l'échelle.
 
-Le thème généré est mis en cache, indexé par empreinte de l'image.
+Le thème n'est pas mis en cache : le recalculer et l'envoyer aux applications prend environ une demi-seconde (D464).
 
 Tous les paramètres de l'extraction (seuil de quasi-neutre, pas de quantification, pénalité des extrêmes…) vivent dans la section `[extraction]` de `tokens.toml`. L'extracteur sort une teinte et un état : **une image achromatique est signalée, jamais tranchée** — la teinte de repli est proposée et le choix revient à l'utilisateur, via le panneau de thème (`extract_hue.py --json`, code de retour 3).
 
@@ -510,14 +510,12 @@ Contour monochrome, trait 2,25 px (Phosphor bold, retenu par JuneI à l'écran, 
 
 #### 2. Icônes-objet
 
-Bicolores et teintées. Dossiers, disques, périphériques, paquets, types de fichiers génériques.
+Dossiers, disques, périphériques, paquets, types de fichiers génériques. **Ce sont celles de Breeze** : DuneI ne dessine pas les siennes (D464).
 
-- **Suivent le thème machine** : dossiers bleus sur une machine, ambres sur une autre.
+- Les **dossiers suivent la teinte** du thème, dans les applications KDE comme GTK (D434, D436) ; les types de fichiers gardent les couleurs de Breeze.
 - Restent des **objets avec du volume**, pas des pictogrammes — c'est ce qui permet de distinguer un dossier d'un document au premier coup d'œil dans une liste dense.
-- Plan arrière à l'échelon 5 (L 0,37) avec chroma 0,09 ; plan avant à l'échelon 8 (L 0,63) avec chroma 0,15.
-- L'écart de luminosité de 0,26 est bien supérieur aux 0,04 de nos surfaces. C'est voulu : à 16 px, une icône a besoin d'une séparation franche là où une surface se contente d'un liseré.
 
-**Règle du fond d'accent.** Posée sur une rangée sélectionnée, une icône-objet teintée perd son contraste. Sur fond d'accent, elle bascule donc en **monochrome sur-accent** — elle emprunte le traitement des symboliques. C'est le seul endroit du système où une classe d'icône change de nature.
+**Règle du fond d'accent.** Posée sur une rangée sélectionnée, une icône teintée peut perdre son contraste. Elle doit y rester lisible, au besoin en **monochrome sur-accent** ; à vérifier à l'écran avec les images de Breeze (L4-20).
 
 #### 3. Marques tierces
 
@@ -569,18 +567,9 @@ dossiers et types de fichiers de Breeze, les dossiers à l'accent de remplissage
 
 Classé par nombre d'affichages par jour, pas par facilité de dessin. C'est le seul critère qui compte : une icône vue mille fois mérite dix fois plus de soin qu'une icône vue dix fois.
 
-#### Objets — priorité absolue
+#### Objets
 
-| Nom normalisé | Note |
-| --- | --- |
-| `folder` | L'icône la plus affichée du système entier |
-| `folder-open`, `folder-remote`, `folder-download`, `folder-documents`, `folder-pictures` | Variantes, même construction |
-| `text-x-generic` | Type de fichier par défaut |
-| `application-x-executable` |  |
-| `image-x-generic`, `video-x-generic`, `audio-x-generic` |  |
-| `package-x-generic` |  |
-| `drive-harddisk`, `drive-removable-media` |  |
-| `user-home`, `user-trash`, `user-trash-full` |  |
+Aucun à dessiner : Breeze les fournit (D464).
 
 #### Symboliques d'action — très haute fréquence
 
@@ -611,9 +600,7 @@ la coque relèvent du chapitre 7, pas de ce thème.
 
 ### À vérifier au montage
 
-- **La recoloration symbolique côté Qt.** Le mécanisme est natif côté GTK ; côté Qt il est différent et probablement moins automatique. Première chose à tester.
 - **Le format symbolique de GTK 4 et ses états.** Il accepte des couleurs nommées et gère des transitions entre états, avec apparition et disparition de tracés. Si cela tient ses promesses, notre bascule contour → plein pourrait être **un seul fichier à deux états** plutôt que deux fichiers permutés — plus propre que le plan initial.
-- **Le rendu du bicolore à 16 px.** Le plan avant fait environ 6 px de haut à cette taille. À vérifier sur écran réel avant de dessiner le lot complet.
 
 ### Ce qui reste ouvert
 
@@ -956,7 +943,6 @@ Chacun correspond à une erreur observée dans des systèmes existants.
 | Seuils de conteneur | Validation à l'usage |
 | Délai d'infobulle (celui de la barre de défilement, 800 ms, est validé à l'usage par l'essai de L2-33, D370) | Validation à l'usage |
 | Opacité du voile | À revérifier une fois le flou en place |
-| Recoloration symbolique côté Qt | À vérifier au montage |
 | Dossiers étiquetés et palette catégorielle | Arbitrage |
 | Écrans système détaillés | Chapitre non écrit |
 | Parité de la gouttière | Hyprland applique la demi-gouttière de chaque côté : une gouttière impaire serait arrondie sans contrôle |
@@ -1117,6 +1103,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.104 | 2026-12-29 | Chapitre 2 : texte de la barre au meilleur contraste APCA, ou choisi pour chaque fond (L4-29, D459) |
 | 0.105 | 2026-12-29 | Chapitre 7 et annexe E : une rangée de liste se marque sur place, en fondu, sans plaque qui glisse ; la souris retient la ligne du lanceur (L4-31, D461) |
 | 0.106 | 2026-12-31 | Annexe E, lanceur : extraire une archive (L4-32, D462) |
+| 0.107 | 2026-12-31 | Chapitre 2 : pas de cache de thème ; chapitre 9 : icônes-objet de Breeze, aucune à dessiner ; annexe C : recoloration côté Qt réglée (D464) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |
