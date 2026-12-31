@@ -1332,16 +1332,13 @@ ShellRoot {
         }
 
         // rangee — journalise, pour la rangée 1 (la courante), le rôle de son Etat, sa hauteur et sa largeur, puis la
-        // géométrie et le rayon de sa pastille, dans le repère de la rangée, puis la cible de la plaque de la liste,
-        // dans le repère de la rangée, son rayon et sa teinte visée, enfin le nombre d'enfants de la pastille (aucun
-        // contour). Entrées : aucune. Sortie : aucune ; « essai : rangee <rôle> <h> <l> | <x> <l> <h> <rayon> | <x>
-        // <y> <l> <h> <rayon> <#teinte> | <enfants> ». Erreurs : aucune. Dépendances : listeEssai (plaque) ; la
-        // pastille est le premier enfant du fond de la rangée.
+        // géométrie et le rayon de sa pastille, dans le repère de la rangée, enfin le nombre d'enfants de la pastille
+        // (aucun contour). Entrées : aucune. Sortie : aucune ; « essai : rangee <rôle> <h> <l> | <x> <l> <h> <rayon> |
+        // <enfants> ». Erreurs : aucune. Dépendances : listeEssai (Rangee.pastille).
         function rangee(): void {
-            const r = listeEssai.itemAtIndex(1), t = r.background.children[0], c = listeEssai.plaque.cible
+            const r = listeEssai.itemAtIndex(1), t = r.pastille
             essai.journal("rangee", [r.etat.role, r.height, r.width, "|", t.mapToItem(r, 0, 0).x, t.width, t.height,
-                t.radius, "|", c.x - r.x, c.y - r.y, c.width, c.height, listeEssai.plaque.rayon, listeEssai.plaque.teinte,
-                "|", t.children.length].join(" "))
+                t.radius, "|", t.children.length].join(" "))
         }
 
         // rangeeImposer — pose sur la rangée 0 de la liste d'essai une icône, la variante pleine, des teintes

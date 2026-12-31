@@ -448,6 +448,48 @@ class ControleurTest(EssaiCoque, unittest.TestCase):
         self.verrou("tomber", 2)
         self.jusqua(lambda: not self.etat()["couvre"], "déverrouillage au doigt", 3.5)
 
+    def test_empreinte_d_avance(self):
+        """Au démarrage sous une session tenue, le doigt est écouté avant que le verrou soit pris ; reconnu d'avance, il
+        rend le verrou dès qu'il est tenu, sans que le contenu se soit montré."""
+        self.appel("empreinte", "succes")
+        self.appel("refuser", "true")
+        self.appel("demarrer")
+        m = self.jusqua(lambda: (m := self.mesure())["reconnuTot"] and m, "doigt retenu")
+        self.assertEqual((m["avance"], m["tient"], m["vu"]), (False, False, False))
+        self.assertTrue(self.etat()["couvre"])
+        self.appel("refuser", "false")
+        self.jusqua(lambda: not self.etat()["couvre"], "verrou rendu au doigt retenu")
+        m = self.mesure()
+        self.assertEqual((m["vu"], m["voulu"], m["reconnuTot"], m["tVuFaux"]), (False, False, False, 0))
+
+    def test_empreinte_d_avance_session_ouverte(self):
+        """Démarrée sur une session ouverte, la coque abandonne l'écoute d'avance et oublie un doigt reconnu : il ne
+        rend jamais le verrou suivant."""
+        self.appel("lecture", "false")
+        self.appel("empreinte", "succes")
+        self.appel("demarrer")
+        self.jusqua(lambda: not (m := self.mesure())["avance"] and not m["reconnuTot"], "écoute abandonnée")
+        time.sleep(0.5)
+        m = self.mesure()
+        self.assertEqual((m["empreinte"], m["reconnuTot"], self.etat()["couvre"]), (False, False, False))
+
+    def test_reveil_renouvelle_l_empreinte(self):
+        """Au réveil, la lecture repart aussitôt : une pile « échec » (compte bloqué, relance à 60 s) laisse le verrou
+        tenu ; après l'ordre reveil, la pile « succes » est lue sans attendre et le verrou est rendu."""
+        self.verrou("tomber", 1)
+        self.tenu()
+        time.sleep(0.3)
+        self.appel("empreinte", "succes")
+        self.verrou("reveil")
+        self.jusqua(lambda: not self.etat()["couvre"], "déverrouillage au doigt après le réveil", 3.5)
+
+    def test_reveil_sans_verrou(self):
+        """Un réveil hors du verrou n'ouvre aucune lecture."""
+        self.appel("empreinte", "succes")
+        self.verrou("reveil")
+        time.sleep(0.4)
+        self.assertEqual((self.mesure()["empreinte"], self.etat()["couvre"]), (False, False))
+
     def test_echec_garde_le_verrou(self):
         """Un mauvais mot de passe montre ses points en rouge, sans message, puis referme le champ, et laisse le verrou
         tenu."""
@@ -1121,8 +1163,8 @@ class SourceTest(unittest.TestCase):
             self.assertNotIn(interdit, empreinte)
         self.assertIn("Empreinte 1.0 Empreinte.qml", self.lire("Verrou/qmldir"))
         verrou = self.lire("Verrou/Verrou.qml")
-        self.assertRegex(verrou, r"readonly property Empreinte empreinte: Empreinte \{ actif: verrou\.tient && verrou\.vu \}")
-        self.assertRegex(verrou, r"function onReconnu\(\) \{[^}]*verrou\.saisie\.abandonner\(\)[^}]*verrou\.liberer\(\)")
+        self.assertRegex(verrou, r"readonly property Empreinte empreinte: Empreinte \{ actif: verrou\.avance \|\| verrou\.tient && verrou\.vu \}")
+        self.assertRegex(verrou, r"function onReconnu\(\) \{[\s\S]*?verrou\.saisie\.abandonner\(\)[^}]*verrou\.liberer\(\)")
         self.assertRegex(verrou, r"function onReussi\(\) \{ verrou\.liberer\(\) \}")
         surface = self.lire("Verrou/Surface.qml")
         self.assertRegex(surface, r"Keys\.onPressed[^}]*Verrou\.empreinte\.reprendre\(\)")

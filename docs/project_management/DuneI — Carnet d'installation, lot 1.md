@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.35. Historique en fin de document.
+Version 2.36. Historique en fin de document.
 
 Socle amorçable.
 
@@ -1107,7 +1107,7 @@ Une vidéo en lecture plein écran suspend l'échelle : Firefox demande le bloca
 sudo rm -f /etc/systemd/system/dunei-garde-reveil.service && sudo systemctl daemon-reload
 ```
 
-**Lecteur d'empreinte au réveil** (D411, 2026-12-22). Une lecture en cours à l'entrée en veille laisse fprintd bloqué. `systeme/etc/systemd/system/dunei-empreinte-reveil.service`, tiré par `sleep.target.d/10-dunei.conf`, arrête `fprintd.service` à chaque réveil ; la coque relance sa lecture une seconde plus tard. Pour vérifier :
+**Lecteur d'empreinte au réveil** (D411, 2026-12-22). Une lecture en cours à l'entrée en veille laisse fprintd bloqué. `systeme/etc/systemd/system/dunei-empreinte-reveil.service`, tiré par `sleep.target.d/10-dunei.conf`, arrête `fprintd.service` à chaque réveil. `dunei-reveil`, lancé par `hypridle` (`after_sleep_cmd`), rallume l'écran, attend la fin de cet arrêt, puis demande à la coque une lecture neuve (IPC `verrou reveil`, D460). Au démarrage, `dunei-verrou-initial` éveille fprintd et la coque écoute le doigt dès son chargement. Le délai se lit au journal, entre « PM: suspend exit » et « Place your finger » : `journalctl -b -o short-precise | grep -E 'suspend exit|Place your finger'`. Pour vérifier :
 
 ```
 systemctl show sleep.target -p Wants          # contient dunei-empreinte-reveil.service
@@ -4160,6 +4160,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.33 | 2026-12-29 | Lot 3 clos sans recette de sortie, réserves listées (D454) |
 | 2.34 | 2026-12-29 | Couleurs du fond d'écran (L4-11) : commandes, mémoire par fond, thèmes de KWrite des réglages particuliers, page Apparence |
 | 2.35 | 2026-12-29 | Texte de la barre par fond d'écran (L4-29) : `dunei-fond texte`, `textes.json` |
+| 2.36 | 2026-12-29 | Lecteur d'empreinte : `dunei-reveil` et écoute d'avance au démarrage (L4-30, D460) |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

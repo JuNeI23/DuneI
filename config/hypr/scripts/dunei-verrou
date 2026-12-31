@@ -520,6 +520,15 @@ while :; do
             rideau_lever; relayer
             [ "$tenant" = hyprlock ] || continue
             [ -z "$verrouille" ] || [ "$pris" = 1 ] || pris=1 vu=1
+            # Session franchement rendue sous un hyprlock encore vivant : la coque a pris puis rendu le verrou entre deux
+            # sondes (doigt reconnu dès l'ouverture, D460). hyprlock, supplanté, ne sortirait jamais de lui-même et le
+            # clavier resterait dans le mode verrou-initial : il est terminé, et le verrou est fini.
+            if [ "$pris" = 1 ] && [ "$(verrou)" = non ]; then
+                journal "session rendue sous hyprlock : hyprlock terminé"
+                kill -TERM "$pid" 2>/dev/null; g=$(($(maintenant) + TERME))
+                while vivant "$pid" && [ "$(maintenant)" -lt "$g" ]; do sleep 0.02; done
+                kill -KILL "$pid" 2>/dev/null; wait "$pid"; issue=fin; break
+            fi
             # Écran nu sans coque depuis $OUVERTURE_MAX ms : rideau, puis hyprlock est terminé en laissant le verrou, et
             # la branche de sortie ci-dessous le relance sur le secours complet, ou rend la session à une coque revenue.
             if [ "$nu$pris" = 11 ] && [ "$(maintenant)" -ge $((lance + OUVERTURE_MAX)) ]; then

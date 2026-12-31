@@ -11,6 +11,7 @@ SCRIPT = ROOT / "config" / "hypr" / "scripts" / "dunei-verrou-initial"
 # Chaque faux outil consigne son appel dans $FAKE_LOG, une ligne par appel. hyprctl répond $FAKE_HYPRCTL
 # (« ok » par défaut) ; uwsm sort avec le code $FAKE_UWSM (0 par défaut).
 FAKES = {name: f'#!/bin/sh\necho "{name} $*" >> "$FAKE_LOG"\n' for name in ("hyprctl", "uwsm", "logger")}
+FAKES["busctl"] = '#!/bin/sh\necho "$*" >> "$FAKE_LOG.busctl"\n'   # À part : il part en arrière-plan.
 FAKES["hyprctl"] += 'echo "${FAKE_HYPRCTL:-ok}"\n'
 FAKES["uwsm"] += 'exit "${FAKE_UWSM:-0}"\n'
 RESET = "hyprctl dispatch hl.dsp.submap(\"reset\")"
@@ -44,6 +45,11 @@ class VerrouInitialTest(unittest.TestCase):
         res = self.run_script("true")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertEqual(self.calls(), [RESET])
+
+    def test_eveille_fprintd(self):
+        """Le lecteur d'empreinte est éveillé dès l'ouverture, sans retarder le verrouilleur."""
+        self.run_script("sleep 0.3")
+        self.assertIn("net.reactivated.Fprint.Manager GetDefaultDevice", Path(f"{self.log}.busctl").read_text())
 
     def test_three_failures_close_the_session(self):
         res = self.run_script("false")

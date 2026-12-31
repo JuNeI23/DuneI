@@ -6,14 +6,14 @@ import "etats.js" as Etats
 
 // Rangee — rangée d'une Liste : libellé, icône facultative, sélection et curseur.
 // Rôle : habille le gabarit sans style T.ItemDelegate (conception, § 7.1). La rangée prend le rôle de son conteneur,
-// sans cran (§ 7.4). Elle est sélectionnée quand elle est la rangée courante, ou, si la liste ne fait pas suivre la
-// sélection, quand l'appelant pose selectionnee (§ 7.5). Elle suit le curseur de sa vue (Etat.suitCurseur) : survolée,
-// elle le prend et, dans une Liste, devient la rangée courante, comme dans un menu de macOS ; la Liste le lui donne
-// aussi au clavier. Le curseur suit la marque P2 de l'Etat (L2-32) : une plaque neutre, K2, le gris de survol de la
-// sélection inactive, l'icône seule à l'accent autonome, le libellé à la couleur de texte de l'état. Dans une Liste,
-// la rangée ne peint pas son fond : la plaque de la liste se tient sous la rangée courante, K2 sous le curseur, au fond
-// neutre controlRaised sinon. Hors d'une Liste (seule dans un popover, ou dans un Repeater), la rangée garde son
-// propre fond, une pastille arrondie en retrait des bords à la manière de macOS (§ 7.10) : K2 sous le curseur,
+// sans cran (§ 7.4). Elle est sélectionnée quand l'appelant pose selectionnee, ou, dans une colonne de navigation
+// dont la sélection suit la rangée courante, quand elle est cette rangée (§ 7.5). Elle suit le curseur de sa vue
+// (Etat.suitCurseur) : survolée, elle le prend et, dans une Liste, devient la rangée courante, comme dans un menu de
+// macOS ; la Liste le lui donne aussi au clavier. Le curseur suit la marque P2 de l'Etat (L2-32) : une plaque neutre,
+// K2, le gris de survol de la sélection inactive, l'icône seule à l'accent autonome, le libellé à la couleur de texte
+// de l'état. Dans une Liste comme hors d'elle, la rangée peint son propre fond, qui paraît et s'efface sur place au
+// ressort des états, sans jamais glisser d'une rangée à l'autre (D461) : une pastille arrondie en retrait des bords à
+// la manière de macOS (§ 7.10), K2 sous le curseur,
 // transparente sinon, survolée sans le curseur comprise, pour laisser voir le fond de verre ou opaque du conteneur au
 // lieu d'en repeindre la couleur (une sélection fournie y garde le fond neutre de la clé « inactive »). Dans une
 // colonne de navigation (Liste.navigation), la rangée sélectionnée prend un fond neutre levé d'un cran (controlRaised,
@@ -23,30 +23,29 @@ import "etats.js" as Etats
 // aucun focus dans une Liste, qui est l'unique arrêt ; hors liste, elle est membre d'un GroupeClavier (dnMembre) : elle
 // accepte le focus du clavier sans être un arrêt de tabulation, et Entrée comme Espace y émettent active(). Un
 // contrôle secondaire qu'elle porte se déclare par « property Item dnSecondaire » chez l'appelant (flèche droite y
-// entre, flèche gauche en revient, voir GroupeClavier). Un clic en fait la rangée courante, donne le focus à la liste sans le
-// compter comme clavier, puis émet active().
-// Entrées : arret, faux par défaut : vrai, une rangée isolée (hors liste et hors groupe) est un arrêt de tabulation ; index, requis, rang dans le modèle (fourni par la ListView) ; text, libellé ; icone, nom
-// freedesktop d'une icône symbolique, vide par défaut (pas d'icône) ; selectionnee, sélection fournie par
-// l'appelant quand la liste ne la fait pas suivre currentIndex ; accessoire, composant facultatif posé en tête
-// de la rangée, avant l'icône, comme la colonne des coches d'un menu de macOS (le Deroulant y pose sa Coche) ;
-// null par défaut ; suffixe, composant facultatif posé en fin de rangée, après le libellé (le popover réseau y pose
-// « Connexion… », l'indicateur d'activité et le cadenas), null par défaut ; accentue, libellé à l'accent autonome et en
-// graisse moyenne, comme le réseau joint du popover, faux par défaut ; pleine, variante pleine de l'icône
-// (Icone.pleine), faux par défaut ; teinteIcone et teinteTexte, couleurs imposées à l'icône et au libellé,
-// transparentes par défaut : les couleurs de l'état s'appliquent alors, sinon l'imposée les remplace, en fondu
-// (ColorSpring), et elle l'emporte sur accentue ; sous le curseur, l'icône prend toujours l'accent autonome
-// (Etat.iconeCible), teinte imposée comprise, tandis que le libellé garde sa teinte imposée ou son accent autonome,
-// lisibles sur la plaque neutre (le réseau joint garde son accent) ; teinteSecondaire et teinteTertiaire, couleurs du
-// texte secondaire et tertiaire d'un suffixe, sous le curseur comme hors de lui, color.textSecondary et
-// color.textTertiary par défaut (le Bluetooth y met color.error pour un appareil en erreur).
+// entre, flèche gauche en revient, voir GroupeClavier). Un clic en fait la rangée courante, donne le focus à la liste
+// sans le compter comme clavier, puis émet active().
+// Entrées : arret, faux par défaut : vrai, une rangée isolée (hors liste et hors groupe) est un arrêt de tabulation ;
+// index, requis, rang dans le modèle (fourni par la ListView) ; text, libellé ; icone, nom freedesktop d'une icône
+// symbolique, vide par défaut (pas d'icône) ; selectionnee, sélection fournie par l'appelant quand la liste ne la fait
+// pas suivre currentIndex ; accessoire, composant facultatif posé en tête de la rangée, avant l'icône, comme la colonne
+// des coches d'un menu de macOS (le Deroulant y pose sa Coche) ; null par défaut ; suffixe, composant facultatif posé
+// en fin de rangée, après le libellé (le popover réseau y pose « Connexion… », l'indicateur d'activité et le cadenas),
+// null par défaut ; accentue, libellé à l'accent autonome et en graisse moyenne, comme le réseau joint du popover, faux
+// par défaut ; pleine, variante pleine de l'icône (Icone.pleine), faux par défaut ; teinteIcone et teinteTexte,
+// couleurs imposées à l'icône et au libellé, transparentes par défaut : les couleurs de l'état s'appliquent alors,
+// sinon l'imposée les remplace, en fondu (ColorSpring), et elle l'emporte sur accentue ; sous le curseur, l'icône prend
+// toujours l'accent autonome (Etat.iconeCible), teinte imposée comprise, tandis que le libellé garde sa teinte imposée
+// ou son accent autonome, lisibles sur la plaque neutre (le réseau joint garde son accent) ; teinteSecondaire et
+// teinteTertiaire, couleurs du texte secondaire et tertiaire d'un suffixe, sous le curseur comme hors de lui,
+// color.textSecondary et color.textTertiary par défaut (le Bluetooth y met color.error pour un appareil en erreur).
 // Sorties : etat, l'Etat de la rangée (rôle, interaction, sélection, curseur, couleurs) ; dansListe, vrai quand la
 // rangée est le délégué d'une Liste ; gras, vrai quand le libellé est en graisse moyenne (par défaut accentue, ou
 // rangée sélectionnée d'une colonne de navigation ; l'appelant peut le poser), que suit un contentItem remplacé ;
-// fondIcone et fondTexte, les ressorts des couleurs de l'icône et du libellé ; libelle, le Texte du libellé par
-// défaut ; glyphe, l'Icone ; encreSecondaire et encreTertiaire, les encres d'un suffixe : teinteSecondaire et
-// teinteTertiaire, en fondu (transparentes, sans ressort, pour une rangée sans suffixe) ; signal active(), émis au
-// clic et à Entrée (la Liste
-// l'émet pour sa rangée courante).
+// pastille, le rectangle du fond ; fondIcone et fondTexte, les ressorts des couleurs de l'icône et du libellé ;
+// libelle, le Texte du libellé par défaut ; glyphe, l'Icone ; encreSecondaire et encreTertiaire, les encres d'un
+// suffixe : teinteSecondaire et teinteTertiaire, en fondu (transparentes, sans ressort, pour une rangée sans suffixe) ;
+// signal active(), émis au clic et à Entrée (la Liste l'émet pour sa rangée courante).
 // Erreurs : aucune ; hors d'une ListView, la rangée garde sa largeur implicite et n'est jamais courante ni
 // sélectionnée par currentIndex ; avant le chargement des tokens, les cotes sont nulles et les couleurs transparentes.
 // Le clic suppose une Liste : une ListView ordinaire ne déclare pas focusClavier, que le clic écrit.
@@ -75,6 +74,7 @@ T.ItemDelegate {
     readonly property color encreTertiaire: ressortTertiaire.value
 
     readonly property alias etat: etat
+    readonly property alias pastille: pastille
     readonly property alias fondIcone: fondIcone
     readonly property alias fondTexte: fondTexte
     property bool gras: accentue || (vue?.navigation ?? false) && etat.selectionne
@@ -89,7 +89,8 @@ T.ItemDelegate {
     signal active()
 
     // Dans une Liste, la rangée n'accepte aucun focus (la liste est l'unique arrêt) ; hors liste, elle accepte celui
-    // du clavier (Qt.TabFocus) mais n'est jamais un arrêt de tabulation : le GroupeClavier qui la porte l'est à sa place.
+    // du clavier (Qt.TabFocus) mais n'est jamais un arrêt de tabulation : le GroupeClavier qui la porte l'est à sa
+    // place.
     focusPolicy: dansListe ? Qt.NoFocus : Qt.TabFocus
     // Qt 6.12 : focusPolicy recalcule activeFocusOnTab quand il change, une valeur déclarée ici serait écrasée ; seule
     // une affectation à la fin de la construction tient.
@@ -115,28 +116,28 @@ T.ItemDelegate {
     }
 
     // entrée — hors d'une Liste, Entrée active la rangée focalisée comme Espace (le gabarit ne traite qu'Espace) : elle
-    // émet active() une fois : une touche tenue (répétition automatique) est avalée sans rien refaire. Entrées : l'événement de touche. Sortie : aucune. Erreurs : aucune ; dans une Liste, la
-    // rangée n'a jamais le focus et la liste émet active() elle-même. Dépendances : dansListe.
+    // émet active() une fois : une touche tenue (répétition automatique) est avalée sans rien refaire. Entrées :
+    // l'événement de touche. Sortie : aucune. Erreurs : aucune ; dans une Liste, la rangée n'a jamais le focus et la
+    // liste émet active() elle-même. Dépendances : dansListe.
     Keys.onPressed: event => {
         if (dansListe || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)) return
         if (!event.isAutoRepeat) active()
         event.accepted = true
     }
 
-    // survol — dans une Liste, fait de la rangée survolée la rangée courante, donc la rangée sélectionnée ; l'Etat
+    // survol — dans une Liste, fait de la rangée survolée la rangée courante, celle qu'Entrée activera ; l'Etat
     // lui donne le curseur. Entrées : aucune. Sortie : aucune. Erreurs : aucune ; hors d'une Liste, et quand le
     // pointeur quitte la rangée, la rangée courante ne change pas. Dépendances : vue (Liste), dansListe.
     onHoveredChanged: if (hovered && dansListe) vue.currentIndex = index
 
-    // La rangée reste au rôle de son conteneur : pas de cran, donc le dnRole hérité tel quel. Dans une Liste, la
-    // plaque peint le fond à sa place ; ailleurs, survolée sans le curseur, elle reste transparente.
+    // La rangée reste au rôle de son conteneur : pas de cran, donc le dnRole hérité tel quel. Survolée sans
+    // le curseur, elle reste transparente ; courante sans être sélectionnée (un menu que le pointeur a quitté) aussi.
     Etat {
         id: etat
         controle: rangee
         role: Etats.herite(rangee, "dnRole", "surfaceWindow")
-        selectionne: (rangee.vue?.selectionSuitCourant ?? true) ? rangee.courante : rangee.selectionnee
+        selectionne: rangee.selectionnee || rangee.courante && (rangee.vue?.navigation ?? false) && rangee.vue.selectionSuitCourant
         suitCurseur: true
-        peintFond: !rangee.dansListe
         fondReposTransparent: true
         fondSurvolTransparent: true
         selectionNeutre: rangee.vue?.navigation ?? false
@@ -170,9 +171,10 @@ T.ItemDelegate {
 
     // Fond : une pastille de sélection et de curseur, premier enfant du fond, en retrait de space.scale[0] de
     // chaque bord et sur toute la hauteur, au rayon radius.control, comme la sélection d'une barre latérale ou d'un
-    // menu de macOS (§ 7.10) ; transparente dans une Liste, dont la plaque prend le relais.
+    // menu de macOS (§ 7.10).
     background: Item {
         Rectangle {
+            id: pastille
             anchors.fill: parent
             anchors.leftMargin: Theme.space?.scale[0] ?? 0
             anchors.rightMargin: anchors.leftMargin

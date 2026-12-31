@@ -151,6 +151,8 @@ ShellRoot {
                                     points: Verrou.saisie.points, refuse: Verrou.saisie.refuse,
                                     message: Verrou.saisie.message,
                                     verifie: Verrou.saisie.verifie, empreinte: Verrou.empreinte.actif,
+                                    avance: Verrou.avance, reconnuTot: Verrou.reconnuTot,
+                                    arrete: Verrou.empreinte.arrete,
                                     tPose: essai.tPose, tVoulu: essai.tVoulu, tVuFaux: essai.tVuFaux,
                                     tVouluFaux: essai.tVouluFaux })
         }

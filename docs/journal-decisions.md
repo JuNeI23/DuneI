@@ -9360,3 +9360,41 @@ dont le contenu a été comparé de la même façon : l'identifiant fige le cont
 - **Limite.** Une image très contrastée sous la barre n'a pas de couleur parfaite partout. L'écran de verrouillage suit le même choix.
 
 *Touché : `tokens.toml`, `config/bin/dunei-fond`, `coque/Theme/`, `coque/Fond/`, `coque/Apparence/`, bible chapitre 2, carnet, backlog, notes.*
+
+### D460 · Le doigt est écouté dès le réveil et dès le chargement de la coque, sans attendre nos propres délais
+
+29 décembre 2026 · L4-30, demandé par JuneI. Précise D241, D246, D249 et D411.
+
+- **Constat.** Au réveil, le lecteur n'écoutait qu'environ trois secondes après la sortie de veille. Relevé au journal du 29 décembre, à 12 h 39 : veille finie à
+  44,39 s, fprintd arrêté à 44,43 s (D411), échec constaté par `pam_fprintd` à 45,63 s, nouvelle lecture à 46,67 s après notre relance d'une
+  seconde, puis l'ouverture du lecteur. Au démarrage, la coque était chargée à 3,2 s, mais n'écoutait qu'une fois le verrou pris et le contenu montré,
+  à 4,9 s, et le lecteur répondait à 5,8 s. Le lecteur seul demande 0,28 s, 0,74 s quand fprintd doit démarrer.
+- **Au réveil.** `hypridle` lance `dunei-reveil` : écran rallumé, attente de l'arrêt de fprintd, puis ordre `reveil` à la coque, qui abandonne la
+  lecture morte et en ouvre une neuve aussitôt. Attendre la fin de cet arrêt évite que la lecture neuve soit coupée à son tour.
+- **Au démarrage.** `dunei-verrou-initial` éveille fprintd en arrière-plan, et la coque écoute le doigt dès qu'elle est chargée, sans attendre le
+  verrou. Un doigt reconnu trop tôt est retenu : le verrou se rend dès qu'il est tenu, et jamais avant. Sur une session ouverte, l'écoute
+  est abandonnée et le doigt oublié.
+- **Course corrigée.** La coque pouvait prendre et rendre le verrou entre deux sondes du lanceur : la session s'ouvrait, `hyprlock` survivait
+  et le clavier restait bloqué. Reproduit sur un Hyprland imbriqué. Le lanceur termine désormais `hyprlock` dès que la session est rendue.
+- **Écarté.** Laisser `hyprlock` lire le doigt au démarrage : le bureau paraîtrait sans la coque, et les deux se disputeraient le lecteur (D410).
+  Garder fprintd en vie pendant la veille : c'est ce qui le bloquait (D411).
+- **Limite.** Le démarrage de fprintd, une demi-seconde, reste à payer au réveil.
+
+*Touché : `coque/Verrou/`, `config/hypr/scripts/` (`dunei-reveil`, `dunei-verrou`, `dunei-verrou-initial`), `dunei_energie/emitters/hypridle.py`,
+carnet, backlog, notes.*
+
+### D461 · Une rangée se marque sur place ; la plaque qui glissait disparaît
+
+29 décembre 2026 · L4-31, demandé par JuneI, qui juge laide la plaque en relief qui suivait la souris. Remplace, pour les listes, le
+glissement de L2-73 et de D311 ; la couleur de la marque (P2, D317) ne change pas.
+
+- **Décision.** Toutes les listes prennent la marque des popovers : la rangée sous le curseur se teinte sur place, en fondu, à plat. Le composant
+  `Plaque`, avec son reflet, son liseré et son étirement, est supprimé. Cela vaut pour le lanceur, la barre latérale des Paramètres, les listes
+  déroulantes et les menus de la barre, celui de Bitwarden compris.
+- **Pointeur sorti.** Un menu ne garde plus aucune marque, comme les autres popovers. Dans les Paramètres, la page ouverte reste marquée en neutre, même
+  pendant qu'on en survole une autre.
+- **Lanceur.** La souris y retient désormais la ligne survolée, et l'aperçu la suit. Seul un mouvement réel compte : des lignes qui changent sous une souris
+  immobile ne volent pas la sélection au clavier. *Choix de Claude, à corriger au besoin.*
+
+*Touché : `coque/Composants/` (`Liste`, `Rangee`, `Plaque` retirée), `coque/Lanceur/`, `coque/Parametres/BarreLaterale.qml`, bible chapitre 7 et
+annexe E, backlog, notes.*

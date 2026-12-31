@@ -335,11 +335,10 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(lu[:5], [taille] * 5, lu)
 
     def test_selection_liste(self):
-        # Une Liste vide garde currentIndex à -1 sans erreur. Dans la liste de trois rangées, la sélection suit
-        # currentIndex (1) : la rangée 1 est sélectionnée, en « inactive » puisque la liste n'a pas le focus
-        # (sans fenêtre, activeFocus ne devient jamais vrai), les deux autres ne le sont pas.
+        # Une Liste vide garde currentIndex à -1 sans erreur. Dans la liste de trois rangées, la rangée courante (1),
+        # hors du curseur, ne porte aucune sélection : seule une colonne de navigation en garde une (D461).
         self.demarrer()
-        self.assertEqual(self.valeur("liste"), "-1 none inactive none")
+        self.assertEqual(self.valeur("liste"), "-1 none none none")
         for erreur in ERREURS:
             with self.subTest(erreur=erreur):
                 self.assertNotIn(erreur, self.journal())
@@ -379,14 +378,11 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
     def test_rangee(self):
         # La rangée prend le rôle de son conteneur (surfacePanel, sans cran), la hauteur density.rowHeight et la
         # largeur de la liste (200). Sa pastille, au rayon radius.control, est en retrait de space.scale[0] de chaque
-        # bord de la liste et garde toute la hauteur, sans contour de focus (L2-73). La plaque de la liste se pose
-        # sous la rangée courante sur ce même rectangle arrondi ; sans curseur dans la liste, elle prend le fond
-        # neutre controlRaised.
+        # bord de la liste et garde toute la hauteur, sans contour de focus (L2-73).
         self.demarrer()
         tokens = self.tokens55()[0]
         h, r, rayon = tokens["density"]["comfortable"]["rowHeight"], tokens["space"]["scale"][0], tokens["radius"]["control"]
-        neutre = tokens["states"]["controlRaised"]["none"]["rest"]["fill"]
-        attendu = (f"surfacePanel {h} 200 | {r} {200 - 2 * r} {h} {rayon} | {r} 0 {200 - 2 * r} {h} {rayon} {neutre} | 0")
+        attendu = f"surfacePanel {h} 200 | {r} {200 - 2 * r} {h} {rayon} | 0"
         self.assertEqual(self.valeur("rangee").lower(), attendu.lower())
 
     def test_rangee_pleine(self):
@@ -446,8 +442,8 @@ class CoqueComposantsTest(EssaiCoque, unittest.TestCase):
 
     def test_rangee_transparente_au_repos(self):
         # Défaut relevé à l'écran : sur le verre d'un menu, chaque rangée au repos peignait la couleur opaque de sa
-        # surface et formait une plaque distincte. Dans une Liste, la rangée ne peint plus jamais son fond, au repos,
-        # courante, survolée ou désactivée : la plaque de la liste le peint à sa place (L2-73).
+        # surface et formait une plaque distincte. Dans une Liste aussi, une rangée hors du curseur reste
+        # transparente, courante comprise : seule celle que le curseur désigne se peint (D461).
         self.demarrer()
         self.assertEqual(self.valeur("pastillesRangees").split(), ["0"] * 5)
 
@@ -1866,7 +1862,7 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
             time.sleep(0.05)
 
     def test_p2_plaque_neutre(self):
-        # Marque P2 (L2-32) : sous le curseur, le fond d'une Rangee hors liste, de la plaque d'une Liste, d'un Onglet et
+        # Marque P2 (L2-32) : sous le curseur, le fond d'une Rangee hors liste, d'une rangée de Liste, d'un Onglet et
         # d'une ZoneCurseur est la plaque neutre K2, le gris de survol de la sélection inactive de son rôle, jamais
         # l'accent. Le rôle attendu de chaque élément est écrit ici, pour qu'un rôle de fond erroné ne passe pas.
         self.demarrer()
@@ -2500,12 +2496,12 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.valeur("contours"), "0 0")
 
     def plaque(self) -> list:
-        """Lit la plaque de la liste du menu de la coque d'essai du clavier.
+        """Lit la marque de la liste du menu de la coque d'essai du clavier.
 
-        Rôle : traduit la teinte visée de la plaque en « k2 » (plaque neutre de la marque P2, fond de survol de la
+        Rôle : traduit la teinte visée de la rangée peinte en « k2 » (plaque neutre de la marque P2, fond de survol de la
         sélection inactive du rôle surfaceWindow), « neutre » (fond controlRaised au repos) ou la couleur lue, pour des
         comparaisons lisibles.
-        Entrées : aucune. Sortie : [courante, teinte, rang de la plaque, porteur, activée], en chaînes.
+        Entrées : aucune. Sortie : [courante, teinte, rangs peints, porteur, activée], en chaînes.
         Erreurs : échec du test si la coque ne répond pas. Dépendances : valeur, tokens55.
         """
         etats = self.tokens55()[0]["states"]
@@ -2534,12 +2530,12 @@ class CoqueClavierTest(EssaiCoque, unittest.TestCase):
         self.assertEqual(self.plaque(), ["2", "k2", "2", "2", "-1"])
 
     def test_pointeur_quitte_la_liste(self):
-        # Le pointeur qui quitte la liste emporte le curseur : la rangée courante reste marquée par la plaque, au fond
-        # neutre controlRaised.
+        # Le pointeur qui quitte la liste emporte le curseur : il ne reste aucune marque, comme dans un
+        # popover (D461), et la rangée courante reste celle qu'Entrée activera.
         self.demarrer()
         self.ipc("survol", "1")
         self.ipc("survol", "aucun")
-        self.assertEqual(self.plaque(), ["1", "neutre", "1", "aucun", "-1"])
+        self.assertEqual(self.plaque(), ["1", "aucune", "-1", "aucun", "-1"])
 
     def test_curseur_a_l_ouverture(self):
         # Une liste qui paraît sous le pointeur immobile donne le curseur à la rangée survolée : la plaque neutre K2

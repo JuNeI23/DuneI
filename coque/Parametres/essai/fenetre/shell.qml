@@ -87,9 +87,13 @@ ShellRoot {
         e.destroy()
     }
 
-    // plaque — état de la plaque d'une Liste. Entrée : l, la Liste. Sortie : { courant, dedans, teinte }.
-    // Erreurs : aucune. Dépendances : Liste (currentIndex, curseurDedans, plaque).
-    function plaque(l) { return { courant: l.currentIndex, dedans: l.curseurDedans, teinte: String(l.plaque.teinte) } }
+    // marque — état de la marque d'une Liste. Entrée : l, la Liste. Sortie : { courant, dedans, teinte (visée par le fond
+    // de la rangée courante), marquees (rangs des rangées peintes) }.
+    // Erreurs : aucune. Dépendances : Liste (currentIndex, curseurDedans), Rangee (etat).
+    function marque(l) {
+        return { courant: l.currentIndex, dedans: l.curseurDedans, teinte: String(l.currentItem?.etat.fondCible ?? ""),
+                 marquees: Array.from({ length: l.count }, (_, i) => i).filter(i => l.itemAtIndex(i)?.etat.fondCible.a > 0) }
+    }
 
     // marques — segments d'un contrôle segmenté qui se montrent cochés, que currentIndex seul ne dit pas.
     // Entrée : o, les Onglets. Sortie : liste de textes. Erreurs : aucune. Dépendances : Onglet (checked).
@@ -123,7 +127,7 @@ ShellRoot {
 
         // etat — état de la coquille. Entrées : aucune. Sortie : JSON { ouverte, page, chemin (EtatParametres) ;
         // fenetre (construite) ; titre ; entrees (libellés des pages), groupes (titres de groupe), ys (ordonnées
-        // des entrées), gras (libellé de l'entrée en graisse moyenne), entreesVisibles ; plaque { y, cible, hauteur } ;
+        // des entrées), gras (libellé de l'entrée en graisse moyenne), entreesVisibles ;
         // champ (texte de la recherche) ; resultats [{ libelle, origine }] ; chargees (pages construites) ;
         // defilement { y, cible, max, anime } ; niveau, retour, glisse (pile de sous-pages) ; barre (barre de
         // défilement du conteneur, voir essai.barre) ; temoin (témoin de défilement de la liste des pages : { saisie,
@@ -131,7 +135,7 @@ ShellRoot {
         // depuis son origine ; course ; hauteur de la vue ; courant, ordonnée de l'entrée courante depuis l'origine, -1
         // sans entrée courante ; hauteurCourant }) ; evidence (objectName
         // de l'élément mis en évidence, vide sinon) ; curseur { pages, resultats : { courant (currentIndex),
-        // dedans (curseurDedans), teinte (teinte visée par la plaque) } ; neutre, le fond controlRaised ; ombres,
+        // dedans (curseurDedans), teinte (visée par la rangée courante), marquees (rangs peints) } ; neutre, le fond controlRaised ; ombres,
         // nombre d'OmbreControle dans la barre } }. Erreurs : aucune ; fenêtre fermée, seuls les quatre premiers
         // champs sont renseignés. Dépendances : fenetre, EtatParametres, Registre, Theme (stateColors).
         function etat(): string {
@@ -146,7 +150,6 @@ ShellRoot {
                 ys: rangees.map(r => r?.y ?? -1),
                 gras: Registre.pages.filter((p, i) => rangees[i]?.gras).map(p => p.libelle).join(","),
                 entreesVisibles: b.liste.visible,
-                plaque: { y: b.plaque?.y ?? -1, cible: b.ciblePlaque, hauteur: b.plaque?.height ?? -1 },
                 champ: b.champ.text,
                 resultats: b.cherche ? b.trouves.map(r => ({ libelle: r.libelle, origine: Registre.page(r.page).libelle })) : [],
                 chargees: c.chargees,
@@ -158,7 +161,7 @@ ShellRoot {
                     hauteur: b.liste.height, courant: b.liste.currentItem ? b.liste.currentItem.y - b.liste.originY : -1,
                     hauteurCourant: b.liste.currentItem?.height ?? 0 },
                 evidence: c.enEvidence?.objectName ?? "",
-                curseur: { pages: essai.plaque(b.liste), resultats: essai.plaque(b.resultats),
+                curseur: { pages: essai.marque(b.liste), resultats: essai.marque(b.resultats),
                     neutre: String(Theme.stateColors("controlRaised", "none", "rest").fill), ombres: essai.ombres(b) }
             }))
         }

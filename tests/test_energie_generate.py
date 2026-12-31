@@ -40,7 +40,7 @@ class GenerateTest(unittest.TestCase):
         text = self.generate()
         for line in (f"    lock_cmd = {SCRIPTS}/dunei-verrou\"",
                      "    before_sleep_cmd = loginctl lock-session",
-                     "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'",
+                     f"    after_sleep_cmd = {SCRIPTS}/dunei-reveil\"",
                      "    inhibit_sleep = 3", "    ignore_dbus_inhibit = false",
                      "    ignore_systemd_inhibit = false", "    ignore_wayland_inhibit = false"):
             self.assertIn(line + "\n", text)

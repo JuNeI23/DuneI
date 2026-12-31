@@ -1,0 +1,22 @@
+#!/bin/sh
+# dunei-reveil — sortie de veille : écran rallumé, puis lecture du doigt relancée sur le verrou (D460).
+# Rôle : rallume l'écran, puis attend que dunei-empreinte-reveil.service ait fini d'arrêter fprintd (D411) avant de
+#        prévenir la coque : relancée plus tôt, sa lecture serait coupée par cet arrêt. La coque ouvre alors une lecture
+#        neuve sans attendre que pam_fprintd constate la perte de fprintd (une seconde) ni son propre délai de relance.
+# Entrées : aucune. Sortie : code 0. L'attente est bornée à ATTENTE pas de 20 ms.
+# Erreurs : aucune n'est remontée ; unité absente, elle compte pour arrêtée ; coque absente ou muette, rien : hyprlock,
+#           s'il garde la session, suit seul la sortie de veille.
+# Dépendances : sh, hyprctl, systemctl, qs (coque, IPC verrou.reveil), timeout.
+ATTENTE=50
+
+hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' &
+i=0
+while [ "$i" -lt "$ATTENTE" ]; do
+    case $(timeout 1 systemctl show -P ActiveState dunei-empreinte-reveil.service 2>/dev/null) in
+        active | activating | deactivating) sleep 0.02; i=$((i + 1)) ;;
+        *) break ;;
+    esac
+done
+timeout 1 qs ipc -c dunei call verrou reveil >/dev/null 2>&1
+wait
+exit 0

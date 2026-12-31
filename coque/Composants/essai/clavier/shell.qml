@@ -769,18 +769,17 @@ ShellRoot {
 
                 // marque — journalise la marque du curseur d'un élément (L2-32) : vrai s'il porte le curseur, le rôle de
                 // son Etat et la couleur visée par le ressort de son fond, puis, pour une rangée, la couleur peinte de
-                // son icône, celle de son libellé et vrai en graisse moyenne. Pour « menu », la plaque de la liste du
-                // menu : vrai si le curseur est dans la liste, le rôle et la teinte visée de la plaque, puis l'icône, le
-                // libellé et la graisse de la rangée courante.
+                // son icône, celle de son libellé et vrai en graisse moyenne. Pour « menu », la
+                // rangée courante de la liste du menu, le premier champ étant vrai si le curseur est dans la liste.
                 // Entrée : nom, "C", "D", "R", "Z", "V", "T" (l'onglet « tokens »), "rr0", "rr1", "rr2" ou "menu".
                 // Sortie : aucune ; « essai : marque <bool> <rôle> <#fond> [<#icône> <#libellé> <gras>] ».
-                // Erreurs : TypeError pour un nom inconnu. Dépendances : les éléments nommés, listeMenu (plaque,
-                // curseurDedans, currentItem), journal.
+                // Erreurs : TypeError pour un nom inconnu. Dépendances : les éléments nommés, listeMenu
+                // (curseurDedans, currentItem), journal.
                 function marque(nom: string): void {
                     const rangee = r => [r.glyphe.couleur, r.libelle.color, r.gras]
                     if (nom === "menu") {
                         const l = listeMenu
-                        essai.journal("marque", [l.curseurDedans, l.plaque.role, l.plaque.teinte,
+                        essai.journal("marque", [l.curseurDedans, l.currentItem.etat.role, l.currentItem.etat.fondCible,
                                                  ...rangee(l.currentItem)].join(" "))
                         return
                     }
@@ -1350,16 +1349,18 @@ ShellRoot {
                     essai.journal("contours", vus.join(" "))
                 }
 
-                // plaqueListe — journalise la rangée courante de la liste du menu, la teinte visée de sa plaque, le
-                // rang de la rangée sous la plaque (-1 si la plaque est masquée), le rang du porteur du curseur de la
+                // plaqueListe — journalise la rangée courante de la liste du menu, la teinte visée par la
+                // rangée peinte (« aucune » si aucune ne l'est), le rang de cette rangée (-1 si aucune), le rang du porteur du curseur de la
                 // liste (« aucun » s'il n'est pas une de ses rangées) et le rang de la dernière rangée activée (-1
                 // avant toute activation). Entrées : aucune. Sortie : aucune ; « essai : plaqueListe <courante>
                 // <#teinte> <rang> <porteur> <activée> ». Erreurs : aucune.
-                // Dépendances : listeMenu (plaque, dnVue, curseurDedans), journal.
+                // Dépendances : listeMenu (itemAtIndex, dnVue, curseurDedans), journal.
                 function plaqueListe(): void {
-                    const l = listeMenu, c = l.plaque.cible, p = l.dnVue.porteur
-                    essai.journal("plaqueListe", [l.currentIndex, l.plaque.teinte,
-                        l.plaque.visible ? l.indexAt(c.x + c.width / 2, c.y + c.height / 2) : -1,
+                    const l = listeMenu, p = l.dnVue.porteur
+                    const peintes = [0, 1, 2].filter(i => l.itemAtIndex(i)?.etat.fondCible.a > 0)
+                    essai.journal("plaqueListe", [l.currentIndex,
+                        peintes.length ? l.itemAtIndex(peintes[0]).etat.fondCible : "aucune",
+                        peintes.length ? peintes.join(",") : -1,
                         l.curseurDedans ? p.index : "aucun", l.activee].join(" "))
                 }
 

@@ -15,7 +15,7 @@ import "verrou.js" as Logique
 // n'est prévue) reste sans réponse.
 // Entrées : actif (la vérification doit tourner : verrou tenu, contenu montré, déverrouillage non commencé) ; pile et
 // dossierPile (la pile PAM et son dossier, remplacés par les essais) ; relance et blocage (délais en ms, les jetons par
-// défaut) ; reprendre().
+// défaut) ; reprendre() ; renouveler().
 // Sorties : signaux reconnu() (le verrou peut se lever) et refuse() (un doigt a été lu et refusé).
 // Erreurs : start() faux (pile illisible) compte comme une erreur ; error() de PamContext est suivi d'un
 // completed(PamResult.Error), seul traité, pour qu'une même erreur ne compte pas deux fois.
@@ -66,6 +66,19 @@ Item {
     function reprendre() {
         if (!arrete || !actif) return
         arrete = false
+        lancer()
+    }
+
+    // renouveler — abandonne la vérification en cours et en ouvre une neuve aussitôt. Au réveil, fprintd vient d'être
+    // arrêté (D411) : pam_fprintd met jusqu'à une seconde à le constater, puis la relance en attend une autre (D460).
+    // Entrées, sortie : aucune. Erreurs : sans effet si l'empreinte ne doit pas tourner.
+    // Dépendances : actif, suite, pam, lancer.
+    function renouveler() {
+        if (!actif) return
+        suite.stop()
+        if (pam.active) pam.abort()
+        arrete = false
+        erreurs = []
         lancer()
     }
 

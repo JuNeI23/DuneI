@@ -6,12 +6,12 @@ import "recherche.js" as Moteur
 
 // BarreLaterale — barre latérale de l'application Paramètres : champ de recherche, puis pages ou résultats.
 // Rôle : liste les pages du registre sous le titre de leur groupe, en entrées compactes (vignette et libellé). La
-// liste est une colonne de navigation (Liste.navigation) et sa plaque, la seule de la barre, marque à la fois le
-// curseur de la fenêtre et la page courante (conception L2-73, arbitrage 1 : une vue, la fenêtre entière) : à
-// l'accent sur l'entrée survolée, ou sur l'entrée courante quand la liste est parcourue au clavier ; au fond neutre
-// controlRaised, sans ombre (D195), sur la page courante quand le curseur est ailleurs. Le libellé de la page courante
+// liste est une colonne de navigation (Liste.navigation) : la page courante garde le fond neutre controlRaised, sans
+// ombre (D195), et l'entrée sous le curseur prend la plaque neutre K2, chacune peinte sur place, en fondu, sans plaque
+// qui glisse de l'une à l'autre (D461). Le libellé de la page courante
 // passe en graisse moyenne. Le survol ne déplace que le curseur : un clic ou Entrée ouvre la page, et les flèches la
-// changent, comme une barre latérale de macOS ; le pointeur sorti de la liste, la plaque revient à la page courante.
+// changent, comme une barre latérale de macOS ; le pointeur sorti de la liste, l'entrée courante redevient la page
+// courante.
 // Dès que le champ porte un terme, les entrées laissent place aux résultats de la recherche (libellé du réglage, page
 // d'origine), dont le courant, celui qu'Entrée ouvrirait, porte le curseur, comme au lanceur : un clic, ou Entrée
 // depuis le champ, ouvre la page du résultat courant et conduit à son réglage, puis vide le champ ; les flèches haut
@@ -29,14 +29,13 @@ import "recherche.js" as Moteur
 // Registre par défaut.
 // Sorties : champ, la Recherche ; liste, la Liste des pages ; resultats, la Liste des résultats ; trouves, les
 // résultats ([{ page, chemin, libelle }]) ; cherche, vrai quand le champ porte un terme ; rang, rang de la page
-// courante ; plaque, la Plaque de la liste des pages (y, height) ; ciblePlaque, l'ordonnée qu'elle vise. Fonctions :
+// courante. Fonctions :
 // choisir, parcourir, rentrer, viser, garderVisible ; temoin, le BarreDefilement de la liste des pages.
 // Erreurs : aucune ; avant le chargement des tokens, les cotes sont nulles.
 // Dépendances : EtatParametres (page, presents, ouvrir), Registre, recherche.js (chercher), Recherche, Liste, Rangee,
 // Texte, VignetteVerre, BarreDefilement, Molette, VueCurseur (par Liste), Theme (reglages, space, color).
 // Cotes : retrait reglages.sidebarInset ; entrées de reglages.entryHeight, résultats plus hauts de space.scale[1] ;
-// titre de groupe en échelon 0, à space.scale[2] au-dessus et space.scale[0] au-dessous ; la plaque est celle de
-// Liste.
+// titre de groupe en échelon 0, à space.scale[2] au-dessus et space.scale[0] au-dessous.
 Item {
     id: barre
 
@@ -47,8 +46,6 @@ Item {
     readonly property var trouves: Moteur.chercher(index, champ.text, EtatParametres.presents)
     readonly property bool cherche: champ.text.trim() !== ""
     readonly property real retrait: Theme.reglages?.sidebarInset ?? 0
-    readonly property real ciblePlaque: liste.plaque.cible.y
-    readonly property Item plaque: liste.plaque
     readonly property alias champ: champ
     readonly property alias liste: liste
     readonly property alias resultats: resultats
@@ -77,9 +74,9 @@ Item {
         if (liste.currentIndex !== rang) EtatParametres.ouvrir(pages[liste.currentIndex].id, [])
     }
 
-    // rentrer — rend la plaque à la page courante quand le curseur a quitté la liste des pages. Le retour est de place
-    // seulement : le curseur reste où il est (ailleurs dans la fenêtre, ou nulle part), même si la liste, qui a le
-    // focus du clavier, le reprendrait en changeant d'entrée courante. Entrées : aucune. Sortie : aucune.
+    // rentrer — refait de la page courante l'entrée courante quand le curseur a quitté la liste des pages. Le retour
+    // est de place seulement : le curseur reste où il est (ailleurs dans la fenêtre, ou nulle part), même si la liste,
+    // qui a le focus du clavier, le reprendrait en changeant d'entrée courante. Entrées : aucune. Sortie : aucune.
     // Erreurs : aucune ; le curseur revenu dans la liste entre-temps, rien. Dépendances : liste (Liste, dnVue), rang.
     function rentrer() {
         if (liste.curseurDedans) return

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 SCRIPTS = '"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts'   # Guillemet fermé après le nom du script.
 ALLUMER = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'"
+REVEIL = f'{SCRIPTS}/dunei-reveil"'                             # Écran rallumé et lecture du doigt relancée (D460).
 ETEINDRE = "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'"
 CONDITIONS = {"batterie": f'{SCRIPTS}/dunei-sur-batterie"', "secteur": f'! {SCRIPTS}/dunei-sur-batterie"'}
 NOMS = {"attenuation": "écran atténué, clavier éteint", "verrouillage": "verrouillage",
@@ -33,7 +34,7 @@ def emit(model: dict) -> str:
 
     Entrée : model — sortie de dunei_energie.model.resolve.
     Sortie : section general, puis un listener par palier et par alimentation, batterie d'abord.
-    Erreurs : KeyError si model est incomplet. Dépendances : actions, CONDITIONS, NOMS, ALLUMER.
+    Erreurs : KeyError si model est incomplet. Dépendances : actions, CONDITIONS, NOMS, REVEIL.
     """
     act = actions(model)
     out = ["# hypridle.conf — échelle d'inactivité de DuneI (L1-09).",
@@ -41,7 +42,7 @@ def emit(model: dict) -> str:
            "", "general {",
            f"    lock_cmd = {model['verrouilleur']}",
            f"    before_sleep_cmd = {model['verrouiller']}",
-           f"    after_sleep_cmd = {ALLUMER}",
+           f"    after_sleep_cmd = {REVEIL}",
            "    inhibit_sleep = 3",
            "    ignore_dbus_inhibit = false",
            "    ignore_systemd_inhibit = false",
