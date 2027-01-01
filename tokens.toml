@@ -838,10 +838,8 @@ front_chroma = 0.15
 # 0.04 de nos surfaces. Justifié : à 16 px, une icône a besoin d'une
 # séparation franche là où une surface se contente d'un liseré.
 
-# RÈGLE DU FOND D'ACCENT : posée sur une sélection, une icône-objet teintée
-# perd son contraste. Sur fond d'accent, elle bascule donc en MONOCHROME
-# sur-accent — c'est-à-dire qu'elle emprunte le traitement des symboliques.
-on_accent_monochrome = true
+# RÈGLE DU FOND D'ACCENT : sur une sélection, un type de fichier se lit par son
+# propre fond, et le petit dossier par un pictogramme (D467, generate_icones.py).
 
 
 # ===========================================================================

@@ -38,6 +38,11 @@ GRANDS = {"user-desktop": "places/96/folder-desktop"}
 CORBEILLES, DOSSIER_CORBEILLE = ("user-trash", "user-trash-full"), Path("icones/breeze/dossier-corbeille.svg")
 # Cadre des pictogrammes de lieux : une marge autour du glyphe, pour qu'il ne pèse pas plus que son libellé.
 CADRE_LIEUX = "-20 -20 296 296"
+# En petit, Breeze dessine les types de fichiers au trait, en couleur, sans fond : ils se perdent sur une sélection en accent
+# plein. Ses feuilles de 32 px, qui portent leur propre fond, les remplacent (L4-20) : dossier = tailles nominale, minimale, maximale.
+FEUILLES = {"breeze/mimetypes/32": (32, 8, LIEUX_MAX), "breeze/mimetypes/64": (64, LIEUX_MAX + 1, 256)}
+# Le dossier plein, à la teinte, disparaîtrait dans cet accent : en petit, il garde son pictogramme, placé devant les feuilles.
+PETITS = {"inode-directory": "places/16/folder"}
 # Types de fichiers de Breeze, repris par le thème des applications GTK (L3-29).
 TYPES = BREEZE / "mimetypes/64"
 
@@ -48,11 +53,13 @@ def index_kde(nom: str, herite: list[str]) -> str:
     Entrées : nom — nom du thème ; herite — thèmes parents, par ordre de priorité.
     Sortie : index_theme complété des lieux de DuneI en petit et de ceux de Breeze en grand. KDE prend un nom dans le
              premier thème qui le porte, à toute taille : sans les grands de Breeze ici, le dossier Documents deviendrait un
-             pictogramme dans la vue.
-    Erreurs : aucune. Dépendances : index_theme, LIEUX, LIEUX_MAX, GRANDS, BREEZE_TAILLES.
+             pictogramme dans la vue. Les types de fichiers sont des feuilles à toute taille, sauf le petit dossier (L4-20).
+    Erreurs : aucune. Dépendances : index_theme, LIEUX, LIEUX_MAX, GRANDS, PETITS, BREEZE_TAILLES, FEUILLES.
     """
     tailles = {f"breeze/{d}": f"Size={t}\nMinSize={t}\nMaxSize={t if t != 96 else 256}\n" for d, t in BREEZE_TAILLES.items()}
     dossiers = {LIEUX: f"Size=22\nMinSize=8\nMaxSize={LIEUX_MAX}\n", "grands": f"Size=96\nMinSize={LIEUX_MAX + 1}\nMaxSize=256\n"} | tailles
+    dossiers |= {"petits": f"Size=16\nMinSize=8\nMaxSize={LIEUX_MAX}\n"}
+    dossiers |= {d: f"Size={t}\nMinSize={mini}\nMaxSize={maxi}\n" for d, (t, mini, maxi) in FEUILLES.items()}
     return (index_theme(nom, herite).replace("Directories=symbolic", "Directories=" + ",".join(["symbolic", *dossiers]))
             + "".join(f"\n[{d}]\n{corps}Type=Scalable\n" for d, corps in dossiers.items()))
 
@@ -243,9 +250,10 @@ def generer(repo: Path, sortie: Path) -> list[Path]:
     (kde / "symbolic").symlink_to(Path("..") / nom / "symbolic")
     (kde / "breeze").symlink_to(BREEZE)
     (kde / LIEUX).mkdir()
-    (kde / "grands").mkdir()
-    for lieu, dessin in GRANDS.items():
-        (kde / "grands" / f"{lieu}.svg").symlink_to(Path("..") / "breeze" / f"{dessin}.svg")
+    for dossier, liens in (("grands", GRANDS), ("petits", PETITS)):
+        (kde / dossier).mkdir()
+        for image, dessin in liens.items():
+            (kde / dossier / f"{image}.svg").symlink_to(Path("..") / "breeze" / f"{dessin}.svg")
     for lieu in CORBEILLES:
         ecrits.append(kde / "grands" / f"{lieu}.svg")
         ecrits[-1].write_text((repo / DOSSIER_CORBEILLE).read_text(encoding="utf-8"), encoding="utf-8")

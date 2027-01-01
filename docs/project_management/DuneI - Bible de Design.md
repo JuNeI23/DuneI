@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.109. Historique en fin de document.
+Document normatif. Version 0.110. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -515,7 +515,7 @@ Dossiers, disques, périphériques, paquets, types de fichiers génériques. **C
 - Les **dossiers suivent la teinte** du thème, dans les applications KDE comme GTK (D434, D436) ; les types de fichiers gardent les couleurs de Breeze.
 - Restent des **objets avec du volume**, pas des pictogrammes — c'est ce qui permet de distinguer un dossier d'un document au premier coup d'œil dans une liste dense.
 
-**Règle du fond d'accent.** Posée sur une rangée sélectionnée, une icône teintée peut perdre son contraste. Elle doit y rester lisible, au besoin en **monochrome sur-accent** ; à vérifier à l'écran avec les images de Breeze (L4-20).
+**Règle du fond d'accent (D467).** Posée sur une rangée sélectionnée, une icône doit rester lisible. Un type de fichier l'est par **son propre fond** : c'est une feuille à toute taille, jamais un tracé de couleur nu. Un dossier à la teinte disparaîtrait dans l'accent : en petit, il est un pictogramme à la couleur du texte.
 
 #### 3. Marques tierces
 
@@ -559,6 +559,7 @@ après validation à l'écran.
 **Applications KDE (D434).** Elles lisent un thème voisin, `DuneI-KDE` : les mêmes pictogrammes, et les dossiers de Breeze à l'accent en grand.
 La colonne des lieux y est en variante **pleine, à l'accent**, avec une marge autour du glyphe : le contour bold, clair, pesait plus que les
 libellés. Aucun dossier ne garde de couleur fixe, Bureau et corbeille compris, et un dossier à miniatures suit la teinte comme les autres.
+Les types de fichiers y sont les feuilles de Breeze, même en petit (D467).
 
 **Applications GTK (D436).** Elles suivent la même règle : lieux en variante **pleine**, à l'accent dans la colonne des fenêtres de fichiers,
 dossiers et types de fichiers de Breeze, les dossiers à l'accent de remplissage. Leur police est celle de l'interface.
@@ -1109,6 +1110,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.107 | 2026-12-31 | Chapitre 2 : pas de cache de thème ; chapitre 9 : icônes-objet de Breeze, aucune à dessiner ; annexe C : recoloration côté Qt réglée (D464) |
 | 0.108 | 2026-12-31 | Annexe C : fonds sémantiques des applications GTK gardés tels quels (D465) |
 | 0.109 | 2026-12-31 | Chapitre 9 : couleurs des cinq icônes de dialogue, mot de passe neutre, limite de GTK en petite taille (D466) |
+| 0.110 | 2027-01-01 | Chapitre 9 : règle du fond d'accent réécrite, l'icône se lit par son propre fond et non en monochrome (D467) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |

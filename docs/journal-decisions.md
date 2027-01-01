@@ -9479,3 +9479,18 @@ annexe E, carnet, backlog, notes.*
 - **Hors périmètre.** Dolphin garde les icônes de Breeze jusqu'à L4-28 : n'en changer que vingt mêlerait deux styles dans ses menus.
 
 *Touché : `icones/`, `generate_icones.py`, `dunei_theme/`, tests, bible chapitre 9, carnet, backlog, notes de direction.*
+
+### D467 · Une icône sélectionnée se lit par son propre fond
+
+1er janvier 2027 · L4-20, voie choisie par JuneI sur une planche comparant trois rendus d'Ark.
+
+- **Constat.** Dolphin et GTK voilent la sélection d'accent, et leurs icônes se lisent. Ark remplit la case du nom : les petits types de
+  fichiers de Breeze, tracés de couleur sans fond, s'y perdaient.
+- **Décision.** Les applications KDE montrent les feuilles de Breeze à toute taille, sélectionnées ou non. Le dossier garde son pictogramme
+  en petit, car sa version pleine, à la teinte, disparaît dans l'accent.
+- **Écartée : le monochrome sur-accent**, que prévoyait la bible. De jour, Ark ne passe pas l'icône sélectionnée en clair : elle reste
+  sombre sur l'accent. La couleur des types serait aussi perdue hors sélection.
+- **Limite.** Pour la même raison, le pictogramme du dossier reste sombre sur l'accent, de jour.
+- **Recette.** Validée à l'écran par JuneI le 1er janvier 2027.
+
+*Touché : `generate_icones.py`, `tokens.toml`, `generated/icons/DuneI-KDE`, tests, bible chapitre 9, carnet, backlog, notes de direction.*
