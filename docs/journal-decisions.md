@@ -9491,5 +9491,6 @@ annexe E, carnet, backlog, notes.*
 - **Écartée : le monochrome sur-accent**, que prévoyait la bible. De jour, Ark ne passe pas l'icône sélectionnée en clair : elle reste
   sombre sur l'accent. La couleur des types serait aussi perdue hors sélection.
 - **Limite.** Pour la même raison, le pictogramme du dossier reste sombre sur l'accent, de jour.
+- **Recette.** Validée à l'écran par JuneI le 1er janvier 2027.
 
 *Touché : `generate_icones.py`, `tokens.toml`, `generated/icons/DuneI-KDE`, tests, bible chapitre 9, carnet, backlog, notes de direction.*

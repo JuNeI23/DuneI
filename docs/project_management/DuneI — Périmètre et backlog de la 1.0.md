@@ -422,7 +422,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-17 | D | Fait | Symboliques d'état — réseau, batterie, volume, Bluetooth — **fait (D101)** : groupes `[barre]`, `[reseau]`, `[bluetooth]` et `[audio]` de la table des icônes |
 | L4-18 | D | Fait | Symboliques de dialogue — couleurs sémantiques invariantes — `dialog-warning` existe dans la coque ; **fait (D466)** : cinq dialogues, mot de passe neutre |
 | L4-19 | D | Fait | Bascule contour → plein à l'état sélectionné actif — **fait (D101)** : variante `-fill-symbolic` de chaque icône, employée par la coque |
-| L4-20 | D | Fait | Règle du fond d'accent — **fait (D467)** : dans les applications KDE, un type de fichier est une feuille à toute taille, lisible par son propre fond ; le monochrome prévu d'abord est écarté |
+| L4-20 | D | Fait | Règle du fond d'accent — **fait (D467), recette validée à l'écran le 1er janvier 2027** : dans les applications KDE, un type de fichier est une feuille à toute taille, lisible par son propre fond ; le monochrome prévu d'abord est écarté |
 | L4-21 | D | Fait | Vérifier la recoloration symbolique côté Qt — **fait (D379)** : `FollowsColorScheme`, icônes recolorées selon la palette |
 | L4-22 | D | Retiré | Vérifier le rendu bicolore à 16 px sur écran réel — **retiré (D464)** : sans objet, aucune icône bicolore n'est plus à dessiner |
 | L4-23 | D | Écrit | Fond d'écran original — chaleur, pas de vide sidéral |
