@@ -9494,3 +9494,19 @@ annexe E, carnet, backlog, notes.*
 - **Recette.** Validée à l'écran par JuneI le 1er janvier 2027.
 
 *Touché : `generate_icones.py`, `tokens.toml`, `generated/icons/DuneI-KDE`, tests, bible chapitre 9, carnet, backlog, notes de direction.*
+
+### D468 · Le fond de DuneI est une seule dune, neutre et chaude
+
+1er janvier 2027 · L4-23, image choisie par JuneI sur trois séries d'esquisses.
+
+- **Décision.** Une seule grande dune abstraite, à la crête arrondie en S ample, sous une lumière rasante. Elle reste neutre, car chaque
+  machine reçoit ensuite son ambiance propre. La même image sert de jour et de nuit.
+- **Fabrication.** Blender, sur `kaitain` ; l'image et son script sont dans le dépôt, et Blender n'est pas une dépendance. Un premier
+  programme en numpy est écarté : JuneI a jugé sa lumière et ses cadrages d'un niveau amateur.
+- **Écartées.** L'arche et la nef, qui évoquent une architecture ; la faille ; une première dune, trop pointue et entourée d'autres.
+- **Installation.** L'image rejoint la galerie et ne s'affiche que si aucun fond n'a été choisi. Elle reçoit alors la teinte par défaut du
+  système, pour que le premier démarrage ne propose aucun changement.
+- **Revient sur L2-27**, qui n'admettait aucune image dans le dépôt : celle-ci est originale, sans droits de tiers.
+- **Recette.** Validée à l'écran par JuneI le 1er janvier 2027.
+
+*Touché : `fonds/`, `deploy.py`, tests, bible chapitre 13, carnet, backlog, notes de direction.*
