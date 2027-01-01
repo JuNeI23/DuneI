@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.39. Historique en fin de document.
+Version 2.40. Historique en fin de document.
 
 Socle amorçable.
 
@@ -3084,8 +3084,8 @@ Sur `caladan`, 906 images mesurées sur 37 mouvements : première image à 34 ms
 
 `qt6-imageformats` s'ajoute par `make paquets` (WebP et TIFF, D123) ; Pillow est déjà déclaré, et le calque est dans la
 coque (`dunei-coque.service`). `make install` lie `dunei-fond` dans `~/.local/bin`, crée `~/Documents/Images/Wallpapers` s'il
-manque, sans y copier d'image, et préserve `bureau.json` tant que son origine vaut `fond`. Les décisions sont D121 à D123
-du journal. Aucune image n'entre dans le dépôt.
+manque, y pose le fond de DuneI (L4-23, section suivante), et préserve `bureau.json` tant que son origine vaut `fond`. Les décisions sont D121 à D123
+du journal. Aucune image tierce n'entre dans le dépôt : seul le fond original y est (D468).
 
 ### La commande `dunei-fond`
 
@@ -3115,6 +3115,29 @@ Sur `caladan` (1920 × 1200, échelle 1,25), mémoire PSS de la coque : 267 Mo s
 image. Processeur au repos : 1 à 2 tics sur 10 s avec l'image, 6 sur l'aplat. JuneI a validé la recette à l'écran le
 2026-11-06. Le mouvement réduit a été essayé par Claude, sans capture intermédiaire du fondu, et l'écran externe n'a pas
 été éprouvé (D121).
+
+## Le fond d'écran original — L4-23
+
+`fonds/dune.jpg`, en 3840 × 2400, est le fond de DuneI : une seule grande dune, calculée pour le projet (D468). `make install`
+le copie dans `~/Documents/Images/Wallpapers` s'il y manque, sans jamais écraser un fichier du même nom ; supprimé, il revient
+donc à l'installation suivante. Sur une machine neuve, où `bureau.json` n'existe pas encore, l'installation l'affiche aussi par
+`dunei-fond` et retient pour lui la teinte par défaut du système, si bien qu'aucune teinte n'est proposée au premier démarrage.
+Si `dunei-fond` échoue, le bureau garde l'aplat et le bilan de l'installation le signale.
+
+### Recalculer l'image
+
+L'image est livrée toute faite : Blender n'est pas une dépendance de DuneI. Pour la retoucher, `fonds/dune.py` porte en tête ses
+réglages : le tracé de la crête à l'écran, la caméra, la lumière, la couleur du sable et l'assombrissement du haut.
+
+```bash
+blender -b -P fonds/dune.py -- 960 24 /tmp/dune.png    # essai
+blender -b -P fonds/dune.py -- 3840 64 /tmp/dune.png   # image livrée
+python3 -c "from PIL import Image; Image.open('/tmp/dune.png').convert('RGB').save('fonds/dune.jpg', quality=95, subsampling=0)"
+```
+
+Le calcul se fait sur `kaitain`, en priorité basse, avec Blender 5.3.1 posé dans `~/blender` sans paquet système. Les
+bibliothèques d'affichage absentes de cette machine sans écran sont dans `~/blender/libs`, à donner par `LD_LIBRARY_PATH`.
+Supprimer `~/blender` retire tout. Lancer le calcul avec `nohup setsid` : une connexion coupée ne l'interrompt pas.
 
 ## La galerie de fonds — L2-60
 
@@ -4198,6 +4221,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.37 | 2026-12-31 | Lanceur : extraction d'une archive, `dunei-extraire` (L4-32, D462) ; Ark : jauge sous la demande de mot de passe (D463) |
 | 2.38 | 2026-12-31 | Section « Les icônes d'action et de dialogue » (L4-16, L4-18, D466) |
 | 2.39 | 2027-01-01 | Section « Les types de fichiers sur une sélection » (L4-20, D467) |
+| 2.40 | 2027-01-01 | Section « Le fond d'écran original » (L4-23, D468) ; `make install` pose ce fond et l'affiche sur une machine neuve |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |

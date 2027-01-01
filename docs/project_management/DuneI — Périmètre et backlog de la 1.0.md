@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.82. Historique en fin de document.
+Version 2.83. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **223 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -425,7 +425,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-20 | D | Fait | Règle du fond d'accent — **fait (D467), recette validée à l'écran le 1er janvier 2027** : dans les applications KDE, un type de fichier est une feuille à toute taille, lisible par son propre fond ; le monochrome prévu d'abord est écarté |
 | L4-21 | D | Fait | Vérifier la recoloration symbolique côté Qt — **fait (D379)** : `FollowsColorScheme`, icônes recolorées selon la palette |
 | L4-22 | D | Retiré | Vérifier le rendu bicolore à 16 px sur écran réel — **retiré (D464)** : sans objet, aucune icône bicolore n'est plus à dessiner |
-| L4-23 | D | Écrit | Fond d'écran original — chaleur, pas de vide sidéral |
+| L4-23 | D | Fait | Fond d'écran original — chaleur, pas de vide sidéral — **fait (D468), recette en attente** : une seule grande dune abstraite, calculée avec Blender, livrée en 3840 × 2400 dans `fonds/` ; posée dans la galerie par `make install` et affichée sur une machine neuve |
 | L4-24 | E | Fait | Thème du navigateur généré depuis la source de vérité — **fait avec L3-20 (D426)** : Firefox lit le thème GTK, sans cible de plus |
 | L4-25 | E | Fait | Coloration syntaxique par la palette catégorielle — **fait (D437, D451)** : KWrite et Code - OSS |
 | L4-26 | E | Fait | Thème de l'environnement de développement — **fait avec L3-25 (D451)** : Code - OSS, jour et nuit, suivi à chaud |
@@ -629,6 +629,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.80 | 2026-12-31 | L4-03 clos sans changement de couleur (D465) ; 223 éléments |
 | 2.81 | 2026-12-31 | L4-12, L4-16 et L4-18 faits (D466) ; restent L4-20, L4-23, L4-27 et L4-28 ; 223 éléments |
 | 2.82 | 2027-01-01 | L4-20 fait (D467) ; restent L4-23, L4-27 et L4-28 ; 223 éléments |
+| 2.83 | 2027-01-01 | L4-23 fait (D468) ; restent L4-27 et L4-28 ; 223 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

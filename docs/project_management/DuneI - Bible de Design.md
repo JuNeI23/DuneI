@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI
 
-Document normatif. Version 0.110. Historique en fin de document.
+Document normatif. Version 0.111. Historique en fin de document.
 
 ## Comment lire ce document
 
@@ -825,6 +825,10 @@ Cette inspiration n'est pas décorative : elle recouvre nos principes, et ce n'e
 
 **Le point de différenciation.** Le registre spatial est devenu le look le plus imité de l'industrie, et il est presque toujours froid, bleu-noir, technologique. Ce qui distingue DuneI, c'est **la chaleur** — le désert plutôt que le vide sidéral. C'est là qu'il faut appuyer.
 
+**Le fond d'écran original suit ces règles** (L4-23, D468) : une seule grande dune abstraite, à la crête arrondie, en gris sable sous une
+lumière rasante. Il reste neutre à dessein, car il précède l'ambiance propre de chaque machine (chapitre 13.4). Le haut en est assombri
+pour que le texte de la barre se lise sur toute la largeur.
+
 #### Conséquences pratiques
 
 **`dune` est déjà pris en ligne de commande** — c'est le système de construction d'OCaml, largement installé. Le préfixe est donc **`dunei`** partout, sans exception.
@@ -1111,6 +1115,7 @@ Le test : *l'utilisateur peut-il continuer à lire ce qu'il y a derrière ?* Si 
 | 0.108 | 2026-12-31 | Annexe C : fonds sémantiques des applications GTK gardés tels quels (D465) |
 | 0.109 | 2026-12-31 | Chapitre 9 : couleurs des cinq icônes de dialogue, mot de passe neutre, limite de GTK en petite taille (D466) |
 | 0.110 | 2027-01-01 | Chapitre 9 : règle du fond d'accent réécrite, l'icône se lit par son propre fond et non en monochrome (D467) |
+| 0.111 | 2027-01-01 | Chapitre 13 : le fond d'écran original, neutre et chaud (L4-23, D468) |
 | 0.100 | 2026-12-29 | Chapitre 12 : applications de palier D recensées, thème de Code - OSS (L3-25, D450, D451) |
 | 0.98 | 2026-12-29 | Annexe E : une notification à étapes change sur place (L3-08, D446) |
 | 0.97 | 2026-12-29 | Chapitre 12 : `htop` est le moniteur système, par exception (L3-19, D443) |

@@ -2,7 +2,7 @@
 
 Oct 10, 2026 · @JuneI — révisée le 22 octobre 2026
 
-Version 2.72. Historique en fin de document.
+Version 2.73. Historique en fin de document.
 
 *Pour le chef de projet. La bible complète fait treize chapitres, le backlog cent soixante-quinze lignes ; celle-ci dit ce qu'il faut en retenir pour piloter.*
 
@@ -995,6 +995,9 @@ les dialogues aux couleurs sémantiques. Prochaine étape : la lisibilité d'une
 L4-20 est fait le 1er janvier 2027 (D467) : seul Ark était en défaut, et les applications KDE montrent désormais les types de fichiers en
 feuilles à toute taille. Prochaine étape : le fond d'écran original (L4-23).
 
+L4-23 est fait le même jour (D468) : DuneI a son image, une seule grande dune à la crête en S, neutre et chaude, sur laquelle une machine
+neuve s'ouvre avant de recevoir son ambiance propre. Prochaine étape : le traitement des dossiers étiquetés (L4-27).
+
 ## Historique des versions
 
 | Version | Date | Changement |
@@ -1056,6 +1059,7 @@ feuilles à toute taille. Prochaine étape : le fond d'écran original (L4-23).
 | 2.70 | 2026-12-31 | L4-03 clos sans changement (D465) ; prochaine étape : les icônes d'action et de dialogue (L4-16, L4-18) |
 | 2.71 | 2026-12-31 | Icônes d'action et de dialogue faites (D466) ; prochaine étape L4-20 |
 | 2.72 | 2027-01-01 | Icônes lisibles sur une sélection (D467) ; prochaine étape L4-23 |
+| 2.73 | 2027-01-01 | Fond d'écran original (D468) ; prochaine étape L4-27 |
 | 2.62 | 2026-12-29 | L3-05 : canal musique du casque redemandé par la coque (D452) ; prochaine étape : sa recette |
 | 2.61 | 2026-12-29 | L3-25 fait (D450, D451), recette validée ; prochaine étape : le Bluetooth avec le casque (L3-05) |
 | 2.59 | 2026-12-29 | L3-28 retiré (D447) ; prochaine étape : la recherche de fichiers (L2-71) |
