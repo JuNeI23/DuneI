@@ -97,6 +97,7 @@ import argparse
 import configparser
 import contextlib
 import grp
+import hashlib
 import json
 import os
 import pwd
@@ -144,6 +145,7 @@ COQUE = (("motion.json", "GÉNÉRÉ depuis motion.toml", "motion"),
          ("materiau.frag.qsb", None, "shaders"),
          ("vague.frag.qsb", None, "shaders"))
 BUREAU = "bureau.json"                                       # État du fond du bureau lu par la coque, sous dunei/ (L2-08).
+FOND = "dune.jpg"                                           # Fond d'écran de DuneI, sous fonds/ : posé dans le dossier des fonds (L4-23).
 BUREAU_ORIGINES = ("theme", "fond")                          # Origines reconnues : suit le thème, ou fond choisi (préservé).
 SYNTAXE = syntaxe.DOSSIER                                     # Thèmes de coloration, sous $XDG_DATA_HOME (L3-13).
 # État des barres de KWrite, sous $XDG_DATA_HOME : absent, KWrite montre son menu quel que soit kwriterc (L3-13).
@@ -849,25 +851,40 @@ def plan_bin(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
 
 
 def plan_fonds(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
-    """Inspection du dossier des fonds d'écran, sans aucune modification (L2-27).
+    """Inspection du dossier des fonds d'écran et du fond de DuneI, sans aucune modification (L2-27, L4-23).
 
-    Entrées : repo — racine du dépôt ; home — dossier de configuration racine, inutilisé ici ; le dossier
-              personnel se lit dans $HOME, comme bin_home.
-    Sortie : (création du dossier [bureau].dossier de tokens.toml, parents compris, s'il manque ; erreurs).
-             Aucune image n'est jamais copiée.
-    Erreurs : aucune exception ; clé illisible dans tokens.toml, ou dossier qui n'en est pas un (fichier,
+    Entrées : repo — racine du dépôt ; home — dossier de configuration racine, où bureau.json dit si un fond a
+              déjà été choisi ; le dossier personnel se lit dans $HOME, comme bin_home.
+    Sortie : (actions, erreurs). Dans l'ordre : création du dossier [bureau].dossier de tokens.toml, parents compris,
+             s'il manque ; copie de FOND s'il y manque, jamais par-dessus un fichier du même nom. Sur une machine
+             neuve seulement (bureau.json absent) : réglage du fond à la teinte par défaut du système dans
+             teintes.json s'il manque, pour que le premier démarrage ne propose aucune teinte, puis ("fond", image).
+    Erreurs : aucune exception ; image ou clé [theme].hue absente, clé illisible dans tokens.toml, ou dossier qui n'en est pas un (fichier,
               lien cassé), deviennent des messages.
-    Dépendances : tomllib, os.environ.
+    Dépendances : tomllib, hashlib, json, os.environ, BUREAU, FOND.
     """
     try:
         with (repo / "tokens.toml").open("rb") as fh:
-            rel = tomllib.load(fh)["bureau"]["dossier"]
+            data = tomllib.load(fh)
+        rel, teinte = data["bureau"]["dossier"], data["theme"]["hue"]
     except (OSError, tomllib.TOMLDecodeError, KeyError):
-        return [], [f"{repo / 'tokens.toml'} ne donne pas [bureau].dossier"]
+        return [], [f"{repo / 'tokens.toml'} ne donne pas [bureau].dossier ou [theme].hue"]
+    src = repo / "fonds" / FOND
+    if not src.is_file():
+        return [], [f"source manquante : {src}"]
     dest = Path(os.environ["HOME"]) / rel
     if dest.is_symlink() and not dest.is_dir() or dest.exists() and not dest.is_dir():
         return [], [f"{dest} existe mais n'est pas un dossier"]
-    return ([] if dest.exists() else [("mkdir", dest)]), []
+    image = dest / FOND
+    present = image.exists() or image.is_symlink()
+    actions = ([] if dest.exists() else [("mkdir", dest)]) + ([] if present else [("copy", src, image)])
+    if not (home / "dunei" / BUREAU).exists() and not present:
+        etat = Path(os.environ.get("XDG_STATE_HOME") or Path(os.environ["HOME"]) / ".local/state") / "dunei"
+        if not (etat / "teintes.json").exists():
+            memoire = {hashlib.sha256(src.read_bytes()).hexdigest(): {"teinte": teinte, "chemin": str(image)}}
+            actions += ([] if etat.exists() else [("mkdir", etat)]) + [("ecrire", etat / "teintes.json", json.dumps(memoire, ensure_ascii=False) + "\n")]
+        actions.append(("fond", repo / "config" / "bin" / "dunei-fond", image))
+    return actions, []
 
 
 def plan_crochets(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
@@ -1311,7 +1328,7 @@ def plan_socle(repo: Path, home: Path) -> tuple[list[tuple], list[str]]:
     return actions, err
 
 
-NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible", "navigateur-absent", "code-echec")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
+NOTES = ("hors-liste", "chemin", "rtk-remplace", "atelier-saute", "atelier-sans-claude", "atelier-plugins-echec", "gsettings-absent", "pam-derive", "trousseau-absent", "aide-git-illisible", "navigateur-absent", "code-echec", "fond-echec")  # Signalements affichés après le bilan : ils n'agissent pas et ne bloquent pas.
 DESTINATIONS = {"hypr": plan_hypr, "fontconfig": plan_fontconfig, "coque": plan_coque, "icones": plan_icones, "curseurs": plan_curseurs, "syntaxe": plan_syntaxe, "polices": plan_polices, "applis": plan_applis, "navigateur": plan_navigateur,
                 "bin": plan_bin, "fonds": plan_fonds, "crochets": plan_crochets, "trousseau": plan_trousseau, "rtk": atelier.plan_rtk, "atelier": atelier.plan_atelier, "services": plan_services, "code": plan_code, "theme": plan_theme, "systeme": plan_systeme, "socle": plan_socle, "maj": plan_maj,
                 "connexion": plan_connexion}  # Nom → planification, dans l'ordre d'exécution (sudo en dernier). theme suit
@@ -1356,6 +1373,8 @@ def describe(action: tuple) -> str:
         "theme": "appliquer le thème ({0})",
         "theme-echec": "{0} a échoué : le thème n'est pas appliqué ; voir journalctl --user -u {0}, puis relancer make install",
         "ecrire": "écrire {0}",
+        "fond": "afficher le fond d'écran {1}",
+        "fond-echec": "dunei-fond a échoué : le bureau garde l'aplat du thème ; choisir un fond dans la galerie (SUPER + W)",
         "syntaxe": "mettre à jour les thèmes de coloration de KWrite dans {0}",
         "extension-code": "poser le thème DuneI dans Code - OSS",
         "code-echec": "Code - OSS a refusé le thème DuneI : il garde ses couleurs ; relancer make install (L3-25)",
@@ -1432,6 +1451,14 @@ def apply(actions: list[tuple]) -> None:
             tmp = dst.with_name(TEMP.format(dst.name))
             tmp.write_text(args[1], encoding="utf-8")
             os.replace(tmp, dst)
+        elif kind == "fond":
+            # Non bloquant : sans image, le bureau garde l'aplat du thème, et l'installation va au bout.
+            try:
+                echec = subprocess.run([str(args[0]), str(args[1])], stdout=subprocess.DEVNULL).returncode
+            except OSError:
+                echec = True
+            if echec:
+                atelier.NOTES_APPLIQUEES.append(("fond-echec",))
         elif kind == "bibliotheque":
             # Dossier complet construit à côté, puis échangé par deux renommages : le démon ne lit jamais un mélange
             # d'ancien et de nouveau ; lancé dans l'intervalle de quelques microsecondes, il échoue et est relancé ensuite.

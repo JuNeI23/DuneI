@@ -3,6 +3,7 @@
 import contextlib
 import hashlib
 import io
+import json
 import os
 import pwd
 import subprocess
@@ -1888,7 +1889,7 @@ class PolicesTest(unittest.TestCase):
 
 
 class FondsTest(unittest.TestCase):
-    """Le dossier des fonds d'écran est créé s'il manque, sans jamais recevoir d'image (L2-27)."""
+    """Le dossier des fonds d'écran est créé s'il manque, et reçoit le fond de DuneI, affiché sur une machine neuve (L2-27, L4-23)."""
 
     def setUp(self):
         """Prépare un dépôt et un dossier personnel jetables, HOME pointant sur ce dernier. Entrées : aucune. Sortie : aucune. Erreurs : aucune. Dépendances : tempfile, mock."""
@@ -1897,21 +1898,72 @@ class FondsTest(unittest.TestCase):
         self.repo, self.home = Path(self.tmp.name) / "repo", Path(self.tmp.name) / "home"
         self.repo.mkdir()
         self.home.mkdir()
-        (self.repo / "tokens.toml").write_text('[bureau]\ndossier = "Documents/Images/Wallpapers"\n', encoding="utf-8")
+        (self.repo / "tokens.toml").write_text('[theme]\nhue = 55\n[bureau]\ndossier = "Documents/Images/Wallpapers"\n', encoding="utf-8")
+        self.source = self.repo / "fonds" / deploy.FOND
+        self.source.parent.mkdir()
+        self.source.write_bytes(b"image")
+        self.cfg, self.etat = self.home / ".config", self.home / ".local" / "state" / "dunei"
+
         self.dossier = self.home / "Documents" / "Images" / "Wallpapers"
-        patch = mock.patch.dict(os.environ, {"HOME": str(self.home)})
+        patch = mock.patch.dict(os.environ, {"HOME": str(self.home), "XDG_STATE_HOME": str(self.etat.parent)})
         patch.start()
         self.addCleanup(patch.stop)
 
-    def test_fonds_cree(self):
-        """Un dossier absent donne la seule création, parents compris."""
-        self.assertEqual(deploy.plan_fonds(self.repo, self.home / ".config"), ([("mkdir", self.dossier)], []))
+    def choisir(self):
+        """Simule une machine où un fond a déjà été choisi. Entrées : aucune. Sortie : aucune. Erreurs : OSError. Dépendances : deploy.BUREAU."""
+        (self.cfg / "dunei").mkdir(parents=True)
+        (self.cfg / "dunei" / deploy.BUREAU).write_text('{"origine": "fond"}', encoding="utf-8")
 
-    def test_fonds_existant(self):
-        """Un dossier présent, avec une image, ne donne aucune action."""
+    def test_machine_neuve(self):
+        """Une machine neuve reçoit l'image, son réglage à la teinte par défaut, puis l'affiche."""
+        actions, err = deploy.plan_fonds(self.repo, self.cfg)
+        image = self.dossier / deploy.FOND
+        self.assertEqual(err, [])
+        self.assertEqual([a[0] for a in actions], ["mkdir", "copy", "mkdir", "ecrire", "fond"])
+        self.assertEqual(actions[1], ("copy", self.source, image))
+        self.assertEqual(json.loads(actions[3][2]), {hashlib.sha256(b"image").hexdigest(): {"teinte": 55, "chemin": str(image)}})
+        self.assertEqual(actions[4][2], image)
+
+    def test_fond_choisi_preserve(self):
+        """Un fond déjà choisi n'est pas remplacé : l'image rejoint seulement la galerie."""
+        self.choisir()
         self.dossier.mkdir(parents=True)
-        (self.dossier / "a.png").write_bytes(b"png")
-        self.assertEqual(deploy.plan_fonds(self.repo, self.home / ".config"), ([], []))
+        self.assertEqual(deploy.plan_fonds(self.repo, self.cfg), ([("copy", self.source, self.dossier / deploy.FOND)], []))
+
+    def test_image_presente_preservee(self):
+        """Un fichier du même nom n'est jamais écrasé."""
+        self.choisir()
+        self.dossier.mkdir(parents=True)
+        (self.dossier / deploy.FOND).write_bytes(b"autre")
+        self.assertEqual(deploy.plan_fonds(self.repo, self.cfg), ([], []))
+
+    def test_memoire_preservee(self):
+        """Des réglages de fonds déjà retenus ne sont jamais réécrits."""
+        self.etat.mkdir(parents=True)
+        (self.etat / "teintes.json").write_text("{}", encoding="utf-8")
+        self.assertNotIn("ecrire", [a[0] for a in deploy.plan_fonds(self.repo, self.cfg)[0]])
+
+    def test_source_absente(self):
+        """Une image absente du dépôt est une erreur, sans action."""
+        self.source.unlink()
+        actions, err = deploy.plan_fonds(self.repo, self.cfg)
+        self.assertEqual((actions, len(err)), ([], 1))
+
+    def test_echec_non_bloquant(self):
+        """Un dunei-fond en échec ou absent devient une note, sans interrompre l'installation."""
+        with mock.patch.object(deploy.atelier, "NOTES_APPLIQUEES", []) as notes:
+            deploy.apply([("fond", self.repo / "absent", self.source)])
+            self.assertEqual(notes, [("fond-echec",)])
+
+    def test_image_livree(self):
+        """L'image du dépôt couvre un écran 4K au format 16:10, et sa teinte est chaude, jamais celle de repli."""
+        from PIL import Image
+        chemin = ROOT / "fonds" / deploy.FOND
+        with Image.open(chemin) as image:
+            self.assertEqual(image.size, (3840, 2400))
+        sortie = json.loads(subprocess.run([sys.executable, str(ROOT / "extract_hue.py"), "--json", str(chemin)], capture_output=True, text=True).stdout)
+        self.assertFalse(sortie["achromatic"])
+        self.assertTrue(40 <= sortie["hue"] <= 80, sortie["hue"])
 
     def test_fonds_pas_un_dossier(self):
         """Un fichier à la place du dossier est une erreur, sans action."""
