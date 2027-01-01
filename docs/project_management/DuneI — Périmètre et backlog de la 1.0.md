@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.81. Historique en fin de document.
+Version 2.82. Historique en fin de document.
 
 La 1.0 est une machine de référence qui tourne au quotidien et qui est belle : **223 éléments** répartis en **cinq lots**, sur six chantiers.
 
@@ -422,7 +422,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-17 | D | Fait | Symboliques d'état — réseau, batterie, volume, Bluetooth — **fait (D101)** : groupes `[barre]`, `[reseau]`, `[bluetooth]` et `[audio]` de la table des icônes |
 | L4-18 | D | Fait | Symboliques de dialogue — couleurs sémantiques invariantes — `dialog-warning` existe dans la coque ; **fait (D466)** : cinq dialogues, mot de passe neutre |
 | L4-19 | D | Fait | Bascule contour → plein à l'état sélectionné actif — **fait (D101)** : variante `-fill-symbolic` de chaque icône, employée par la coque |
-| L4-20 | D | Écrit | Règle du fond d'accent — bascule en monochrome sur-accent |
+| L4-20 | D | Fait | Règle du fond d'accent — **fait (D467)** : dans les applications KDE, un type de fichier est une feuille à toute taille, lisible par son propre fond ; le monochrome prévu d'abord est écarté |
 | L4-21 | D | Fait | Vérifier la recoloration symbolique côté Qt — **fait (D379)** : `FollowsColorScheme`, icônes recolorées selon la palette |
 | L4-22 | D | Retiré | Vérifier le rendu bicolore à 16 px sur écran réel — **retiré (D464)** : sans objet, aucune icône bicolore n'est plus à dessiner |
 | L4-23 | D | Écrit | Fond d'écran original — chaleur, pas de vide sidéral |
@@ -628,6 +628,7 @@ Le choix de la distribution de base et du compositeur, précédemment ouverts, s
 | 2.79 | 2026-12-31 | Revue du lot 4 (D464) : treize lignes déjà couvertes passent à « Fait », L4-07, L4-13 à L4-15 et L4-22 sont retirées ; restent L4-03, L4-12, L4-16, L4-18, L4-20, L4-23, L4-27 et L4-28 ; 223 éléments |
 | 2.80 | 2026-12-31 | L4-03 clos sans changement de couleur (D465) ; 223 éléments |
 | 2.81 | 2026-12-31 | L4-12, L4-16 et L4-18 faits (D466) ; restent L4-20, L4-23, L4-27 et L4-28 ; 223 éléments |
+| 2.82 | 2027-01-01 | L4-20 fait (D467) ; restent L4-23, L4-27 et L4-28 ; 223 éléments |
 | 2.72 | 2026-12-29 | L3-20 : texte du cadre de Firefox à 15 px (D453) |
 | 2.71 | 2026-12-29 | L3-05 : canal musique du casque redemandé (D452), recette à passer |
 | 2.70 | 2026-12-29 | L3-25 fait (D450, D451), recette validée à l'écran |

@@ -2,7 +2,7 @@
 
 Oct 12, 2026 · @JuneI
 
-Version 2.38. Historique en fin de document.
+Version 2.39. Historique en fin de document.
 
 Socle amorçable.
 
@@ -2260,6 +2260,20 @@ Rien à lancer à la main : `make install` suffit, sans accès au réseau.
   glyphes dans le thème `DuneI` installé. La première version les cherchait dans le dépôt et omettait les images en silence.
 - **Voir le résultat.** `zenity --error --text="Essai"`, ou le sélecteur de fichiers de Firefox (`Ctrl + O`).
 
+## Les types de fichiers sur une sélection — L4-20
+
+Rien à lancer à la main : `make install` suffit. Une application KDE déjà ouverte garde ses anciennes images jusqu'à sa relance.
+
+- **Le défaut.** Ark remplit d'accent plein la case du nom sélectionné. Or Breeze dessine les types de fichiers de 16 à 24 px
+  au trait, en couleurs fixes et sans fond : le PDF rouge ou la musique violette s'y perdaient.
+- **La correction.** Le thème `DuneI-KDE` sert les feuilles de Breeze dès 8 px : celles de 32 px jusqu'à 47 px, celles de 64 px
+  ensuite (table `FEUILLES` de `generate_icones.py`). Celles de 32 px sont plus nettes, une fois réduites, que celles de 64 px.
+- **Le dossier.** Plein et à la teinte, il disparaîtrait dans l'accent. Le dossier `petits` passe donc devant les feuilles et garde
+  son pictogramme (table `PETITS`).
+- **Le reste n'a pas ce défaut.** Dolphin et les fenêtres de fichiers GTK voilent la rangée d'accent au lieu de la remplir ; la
+  coque pose déjà une icône claire sur l'accent.
+- **Voir le résultat.** Ouvrir une archive dans Ark, puis `Ctrl + A`.
+
 ## Le réseau : popover et fenêtre — L2-11
 
 Rien de plus à installer : le popover et la fenêtre sont dans la même coque (`dunei-coque.service`), et `make install`
@@ -4183,6 +4197,7 @@ livraison, ou tenue pour validée par l'usage quotidien de JuneI. Les réserves 
 | 2.36 | 2026-12-29 | Lecteur d'empreinte : `dunei-reveil` et écoute d'avance au démarrage (L4-30, D460) |
 | 2.37 | 2026-12-31 | Lanceur : extraction d'une archive, `dunei-extraire` (L4-32, D462) ; Ark : jauge sous la demande de mot de passe (D463) |
 | 2.38 | 2026-12-31 | Section « Les icônes d'action et de dialogue » (L4-16, L4-18, D466) |
+| 2.39 | 2027-01-01 | Section « Les types de fichiers sur une sélection » (L4-20, D467) |
 | 2.31 | 2026-12-29 | Canal musique d'un casque Bluetooth (L3-05, D452) |
 | 2.30 | 2026-12-29 | Thème de Code - OSS (L3-25, D451) |
 | 2.28 | 2026-12-29 | Volumes amovibles : `dunei-volumes`, gestes et dépannage (L3-07, L3-08, D445, D446) |
