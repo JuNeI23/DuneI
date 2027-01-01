@@ -170,6 +170,11 @@ class IconesTest(unittest.TestCase):
             for dossier in index["Icon Theme"]["Directories"].split(","):
                 self.assertIn(dossier, index)
             self.assertLess(int(index["lieux"]["MaxSize"]), int(index["breeze/places/48"]["MinSize"]))
+            # Types de fichiers : des feuilles à toute taille, sans trou ni recouvrement ; le petit dossier passe devant (L4-20).
+            self.assertEqual(int(index["breeze/mimetypes/32"]["MaxSize"]) + 1, int(index["breeze/mimetypes/64"]["MinSize"]))
+            ordre = index["Icon Theme"]["Directories"].split(",")
+            self.assertLess(ordre.index("petits"), ordre.index("breeze/mimetypes/32"))
+            self.assertEqual(str((Path(d) / "DuneI-KDE/petits/inode-directory.svg").readlink()), "../breeze/places/16/folder.svg")
             corbeille = (Path(d) / "DuneI-KDE/grands/user-trash.svg").read_text(encoding="utf-8")
             self.assertIn('class="ColorScheme-Accent"', corbeille)  # À la teinte, comme les autres dossiers.
 

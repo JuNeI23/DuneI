@@ -3,7 +3,7 @@ Name=DuneI-KDE
 Comment=Pictogrammes Phosphor du thème DuneI
 Inherits=breeze-dark,Adwaita,hicolor
 FollowsColorScheme=true
-Directories=symbolic,lieux,grands,breeze/places/48,breeze/places/64,breeze/places/96,breeze/devices/64
+Directories=symbolic,lieux,grands,breeze/places/48,breeze/places/64,breeze/places/96,breeze/devices/64,petits,breeze/mimetypes/32,breeze/mimetypes/64
 
 [symbolic]
 Size=16
@@ -45,4 +45,22 @@ Type=Scalable
 Size=64
 MinSize=64
 MaxSize=64
+Type=Scalable
+
+[petits]
+Size=16
+MinSize=8
+MaxSize=47
+Type=Scalable
+
+[breeze/mimetypes/32]
+Size=32
+MinSize=8
+MaxSize=47
+Type=Scalable
+
+[breeze/mimetypes/64]
+Size=64
+MinSize=48
+MaxSize=256
 Type=Scalable
