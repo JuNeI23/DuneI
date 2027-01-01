@@ -9507,6 +9507,6 @@ annexe E, carnet, backlog, notes.*
 - **Installation.** L'image rejoint la galerie et ne s'affiche que si aucun fond n'a été choisi. Elle reçoit alors la teinte par défaut du
   système, pour que le premier démarrage ne propose aucun changement.
 - **Revient sur L2-27**, qui n'admettait aucune image dans le dépôt : celle-ci est originale, sans droits de tiers.
-- **Recette.** En attente.
+- **Recette.** Validée à l'écran par JuneI le 1er janvier 2027.
 
 *Touché : `fonds/`, `deploy.py`, tests, bible chapitre 13, carnet, backlog, notes de direction.*

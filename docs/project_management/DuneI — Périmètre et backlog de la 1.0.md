@@ -425,7 +425,7 @@ Chaque élément porte un chantier, un lot et une nature. Le chantier dit qui fa
 | L4-20 | D | Fait | Règle du fond d'accent — **fait (D467), recette validée à l'écran le 1er janvier 2027** : dans les applications KDE, un type de fichier est une feuille à toute taille, lisible par son propre fond ; le monochrome prévu d'abord est écarté |
 | L4-21 | D | Fait | Vérifier la recoloration symbolique côté Qt — **fait (D379)** : `FollowsColorScheme`, icônes recolorées selon la palette |
 | L4-22 | D | Retiré | Vérifier le rendu bicolore à 16 px sur écran réel — **retiré (D464)** : sans objet, aucune icône bicolore n'est plus à dessiner |
-| L4-23 | D | Fait | Fond d'écran original — chaleur, pas de vide sidéral — **fait (D468), recette en attente** : une seule grande dune abstraite, calculée avec Blender, livrée en 3840 × 2400 dans `fonds/` ; posée dans la galerie par `make install` et affichée sur une machine neuve |
+| L4-23 | D | Fait | Fond d'écran original — chaleur, pas de vide sidéral — **fait (D468), recette validée à l'écran le 1er janvier 2027** : une seule grande dune abstraite, calculée avec Blender, livrée en 3840 × 2400 dans `fonds/` ; posée dans la galerie par `make install` et affichée sur une machine neuve |
 | L4-24 | E | Fait | Thème du navigateur généré depuis la source de vérité — **fait avec L3-20 (D426)** : Firefox lit le thème GTK, sans cible de plus |
 | L4-25 | E | Fait | Coloration syntaxique par la palette catégorielle — **fait (D437, D451)** : KWrite et Code - OSS |
 | L4-26 | E | Fait | Thème de l'environnement de développement — **fait avec L3-25 (D451)** : Code - OSS, jour et nuit, suivi à chaud |
